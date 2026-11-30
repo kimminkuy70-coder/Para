@@ -1140,8 +1140,18 @@ z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state
   await dgf.evaluate(()=>{window.__bin=null;window.showSaveFilePicker=async o=>({name:o.suggestedName,createWritable:async()=>({write:async b=>{window.__bin=Array.from(new Uint8Array(await b.arrayBuffer()))},close:async()=>{}})})});
   await dg.locator('#p3Xlsx').click();await dgf.waitForFunction(()=>Array.isArray(window.__bin),null,{timeout:30000});
   {const b=Buffer.from(await dgf.evaluate(()=>window.__bin));assert.equal(b.subarray(0,2).toString(),'PK');const xp=join(fixture,'defectmap_final.xlsx');await writeFile(xp,b);
-    const out=execFileSync(process.env.CODEX_PRIMARY_RUNTIME_PYTHON||'python',['-c',"import sys,openpyxl;ws=openpyxl.load_workbook(sys.argv[1]).active;print(ws.max_row,ws.max_column,len(ws._images),ws.cell(1,1).value,ws.cell(1,9).value)",xp],{env:{...process.env,PYTHONPATH:join(root,'vendor')}}).toString().trim();
-    assert.match(out,/^3 36 \d+ 5-1 # Color$/,out);assert(+out.split(' ')[2]>=3,'C1 = Color · Gray Crop · Gray 프레임 사진: '+out)}
+    // 사진 수 = 시트 그림 목록(drawingN.xml.rels)의 image 수 — openpyxl 의 ws._images 는 Pillow 가 없으면 늘 0 이라(읽을 때 그림을 버림) 쓰지 않는다(Pillow = 추가 패키지 금지).
+    // 2026-11-30(소유자): 둘째 시트 'Wafer Map' = 저장 때 화면의 지도 그림 1장(PNG, 체크 없이 늘).
+    const py="import sys,re,json,struct,zipfile,openpyxl\np=sys.argv[1];wb=openpyxl.load_workbook(p);ws=wb.worksheets[0];z=zipfile.ZipFile(p)\n"
+      +"img=lambda n:re.findall(r'relationships/image\" Target=\"../media/([^\"]+)\"',z.read('xl/drawings/_rels/drawing%d.xml.rels'%n).decode())\n"
+      +"m=img(2);png=z.read('xl/media/'+m[0]) if m else b''\n"
+      +"print(ws.max_row,ws.max_column,len(img(1)),ws.cell(1,1).value,ws.cell(1,9).value)\n"
+      +"print(json.dumps({'sheets':wb.sheetnames,'map':m,'png':png[:8]==b'\\x89PNG\\r\\n\\x1a\\n','wh':list(struct.unpack('>II',png[16:24])) if png else None,'a1':wb.worksheets[1]['A1'].value,'a2':wb.worksheets[1]['A2'].value},ensure_ascii=False))";
+    const [out,mapOut]=execFileSync(process.env.CODEX_PRIMARY_RUNTIME_PYTHON||'python',['-c',py,xp],{env:{...process.env,PYTHONPATH:join(root,'vendor')}}).toString().trim().split(/\r?\n/);
+    assert.match(out,/^3 36 \d+ 5-1 # Color$/,out);assert(+out.split(' ')[2]>=3,'C1 = Color · Gray Crop · Gray 프레임 사진: '+out);
+    const mp=JSON.parse(mapOut);assert.deepEqual(mp.sheets,['최종 목록','Wafer Map'],mapOut);assert.equal(mp.map.length,1,mapOut);assert(mp.png,mapOut);
+    assert(mp.wh[0]>=1000&&mp.wh[1]>=mp.wh[0],'지도 1100 × (1100 + 범례) 이상: '+mapOut);assert.match(mp.a1,/^Wafer Map · Defect Map Step 3 · /,mapOut);assert.equal(mp.a2,await dg.locator('#p3Cnt').innerText(),mapOut);
+    assert.match(await dg.locator('#p3FinSt').innerText(),/· Wafer Map 시트/)}
   await dgf.evaluate(()=>{window.__bin=null});await dg.locator('#p3Zip').click();await dgf.waitForFunction(()=>Array.isArray(window.__bin),null,{timeout:30000});
   assert.equal(Buffer.from(await dgf.evaluate(()=>window.__bin)).subarray(0,2).toString(),'PK');
   await dg.locator('#step3 details.card summary').click();

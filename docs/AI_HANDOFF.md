@@ -1,6 +1,22 @@
 # AI 공통 인수인계
 
 
+## 최신 재개 — Defect Map 엑셀 'Wafer Map' 시트 + UI 시험 1144줄 원인 (2026-11-30 KST, `design_rebuild`, 소유자 세션)
+
+- 마지막 갱신 2026-11-30 · 기준 커밋 `39b6250` · 판 그대로(`design_rebuild` 는 릴리스 안 함).
+- 소유자 "1144줄 실패 원인 먼저" → 원인 = 시험이 openpyxl `ws._images` 로 사진 수를 셈, openpyxl 은 Pillow 가 없으면 읽을 때 그림을 버려 늘 0. 같은 파일(사진 3장)을 Pillow 있음 = 3 · 가림 = 0 으로 확인.
+  이 환경(Pillow 있음)에서는 그 줄까지 간 6번 모두 통과. 그 세션에 Pillow 가 없었는지는 확인 못 함(추정). 프로그램(엑셀 만들기)은 정상.
+  → 소유자 "시험 코드를 고치는 거면 진행": 사진 수 = `drawing1.xml.rels` 의 image 수.
+- 소유자 "Defect 대규모 옆 탭(= Defect Map)에서 Defect 리스트 엑셀을 저장할 때 새 sheet 에 wafer map 캡쳐 — 기본, 체크박스 없이": `panelMapPng` · `xlsxBlob(…, more)` → 둘째 시트 'Wafer Map'. 자세히 = `docs/design/이어서_하기.md` '소유자 2026-11-30'.
+- 시험: `tests/test_*.py` 전부 OK(`test_defect_view_toggles.py` `test_defect_map_xlsx_map_sheet` 추가) · `npm run build` → `frontend/dist` · `tools/test_desktop_ui.mjs` 통과(Wafer Map 시트 · PNG 크기 · A1 · A2 글 확인).
+  UI 시험은 가끔 762 · 710 · 832줄에서 멈춤(이번 변경 전에도, 다시 돌리면 통과 — 원인 확인 전, 위 문서 '따로 남은 것').
+- Windows 실기(실제 Slot 의 Die · 웨이퍼 원이 있는 지도, Excel 에서 열기) 확인 못 함 — 시험 자료에는 Die 정보가 없어 점만 그려짐.
+
+| 요청 | 결과 |
+|---|---|
+| 1144줄 실패 원인 | openpyxl + Pillow 없음 = 그림 0(시험 문제) — 시험 고침 |
+| Defect Map 엑셀에 Wafer Map 캡쳐 시트(기본) | 둘째 시트 'Wafer Map' · 시험 추가 · 릴리스 없음 |
+
 ## 최신 재개 — #91 Wafer Map 수정하기 = 맵 편집기(TXT 안에서 바로 편집 · 비교 · 저장) (2026-11-27 KST, `design_rebuild`, 소유자 세션 + 자동 이슈 처리)
 
 - 마지막 갱신 2026-11-27 · 기준 커밋 `849ceea`(엔진) → 이번 커밋(화면) · 남은 일에 추가: test_desktop_ui 1144줄 기존 실패 원인 조사 · 이슈 #91 · 판 그대로(`design_rebuild` 는 릴리스 안 함 — 소유자 결정 2026-11-24, `version_v14` 로 옮길 때만).

@@ -1658,18 +1658,38 @@ function baseFlRow(P,it){const c=baseFinCells(P,it),d=it.d,n=v=>Number.isFinite(
 async function baseSaveCsv(P){const L=pFin(P);if(!L.length)return;
   const parts=['\ufeff'+FL_HEAD.map(csvQ).join(',')+'\r\n',...L.map(it=>baseFlRow(P,it).map(csvQ).join(',')+'\r\n')];
   const msg=await saveCsv(parts,`최종목록_DefectMap_${stamp()}.csv`,true);P.el('FinSt').textContent=msg?`${msg} (Defect ${L.length}개)`:'저장 취소';return msg}
+/** 2026-11-30(소유자 "Defect Map 에서 Defect 리스트 엑셀을 저장할 때 새 시트에 wafer map 캡쳐 — 기본, 체크 없음"): 지금 화면의 지도를
+ *  같은 paintMap · 같은 점(panelPts — ☑ = 색 점 · ☐ = 회색 원 · '다른 … 도 표시' 체크면 배경 점)으로 1100 × 1100 칸에 다시 그리고(깜빡이는 '보고 있는 Defect' 표시는 뺌),
+ *  아래에 범례(#p3Lg · #p4Lg 의 색 · 글)를 붙인 PNG. 화면 칸 크기와 무관하게 같은 크기. 못 그리면 null. */
+async function panelMapPng(P){if(!S.cmp)return null;const W=1100,H=1100,cv=document.createElement('canvas');
+  cv.style.cssText=`position:fixed;left:-30000px;top:0;width:${W}px;height:${H}px;max-width:none;max-height:none;min-width:0;border:0;padding:0;margin:0;visibility:hidden;pointer-events:none`;
+  document.body.append(cv);
+  try{if(!paintMap(cv,{pts:panelPts(P)}))return null;
+    const css=getComputedStyle(document.documentElement),cl=n=>css.getPropertyValue(n).trim(),k=cv.width/W,lgEl=P.el('Lg'),fam=(lgEl&&getComputedStyle(lgEl).fontFamily)||'sans-serif',font=`13px ${fam}`;
+    const lg=lgEl?[...lgEl.querySelectorAll('span')].map(s=>{const i=s.querySelector('i');return i?[getComputedStyle(i).backgroundColor,s.textContent.trim()]:null}).filter(Boolean):[];
+    const m=cv.getContext('2d');m.setTransform(1,0,0,1,0,0);m.font=font;const sw=12,gap=18,pad=22,lh=22,rows=[[]];let x=pad;
+    for(const [c,t] of lg){const w=sw+6+m.measureText(t).width;if(x+w>W-pad&&rows[rows.length-1].length){rows.push([]);x=pad}rows[rows.length-1].push([c,t,x]);x+=w+gap}
+    const LH=lg.length?rows.length*lh+12:0,out=document.createElement('canvas');out.width=cv.width;out.height=Math.round((H+LH)*k);
+    const o=out.getContext('2d');o.fillStyle=cl('--panel')||'#fff';o.fillRect(0,0,out.width,out.height);o.drawImage(cv,0,0);
+    if(LH){o.setTransform(k,0,0,k,0,0);o.font=font;o.textBaseline='middle';
+      rows.forEach((r,i)=>{const y=H+6+i*lh+lh/2;for(const [c,t,lx] of r){o.fillStyle=c;o.beginPath();o.arc(lx+sw/2,y,sw/2,0,7);o.fill();o.fillStyle=cl('--ink')||'#222';o.fillText(t,lx+sw+6,y+.5)}})}
+    const b=await new Promise(r=>out.toBlob(r,'image/png'));return b?{data:new Uint8Array(await b.arrayBuffer()),w:out.width,h:out.height,ext:'png'}:null}
+  catch(e){return null}
+  finally{cv.remove()}}
 async function baseSaveXlsx(P){const L=pFin(P);if(!L.length)return;
   const name=`최종목록_DefectMap_${stamp()}.xlsx`,h=await pickSave(name,[{description:'Excel',accept:{'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':['.xlsx']}}]);if(h===false)return;
   BIG.stop=false;const orig=XLO.on,COLS=xlCols(orig),cancel=()=>{BIG.stop=true},total=L.length,rows=[],pics=[],STEPS=['① Defect 마다 사진 읽기 · 그리기(Color · Gray Crop · Gray 프레임)','② 엑셀 파일 만들기 · 저장'];let done=0,cur='',msg;
+  const map=await panelMapPng(P),mapLines=[`Wafer Map · Defect Map Step ${P.o.step} · ${P.title||''}`,P.el('Cnt').textContent||'',
+    `지도 점 = 저장할 때 화면과 같음: ☑ = 색 점 · ☐ = 회색 원${P.el('All').checked?` · '${P.o.allLabel}' = 배경 점`:''} (최종 목록 ☑ ${L.length.toLocaleString()}개)`];   // 저장 버튼을 누른 때의 지도
   const pr=throttle(()=>busy({title:'최종 목록 엑셀 저장',steps:STEPS,step:0,done,total,unit:'Defect',files:`사진 ${pics.length}장`,detail:cur,cancel}),80);
   busy({title:'최종 목록 엑셀 저장',steps:STEPS,step:0,done:0,total,unit:'Defect',files:'',detail:'',cancel,reset:true});
   try{for(const it of L){if(BIG.stop)break;cur=`${stepName(it.d.scan)} · ID ${it.d.no??it.d.id}`;pr();
       const o=await baseXlPhotos(it,orig),ri=rows.length+1;rows.push(baseXlRow(P,it,o,orig));COLS.forEach(([,,k],ci)=>{if(k&&o[k])pics.push({row:ri,col:ci,...o[k]})});done++;pr()}
     if(BIG.stop){msg=`중지 — 저장하지 않았습니다 (${done} / ${total} 개 준비)`;return msg}
     busy({title:'최종 목록 엑셀 저장',steps:STEPS,step:1,done:total,total,unit:'Defect',files:`사진 ${pics.length}장`,detail:'xlsx 묶는 중',cancel});await nextPaint();
-    const blob=xlsxBlob('최종 목록',COLS,rows,pics);
-    if(h){const w=await h.createWritable();await w.write(blob);await w.close();msg=`저장: ${h.name} (Defect ${rows.length}개 · 사진 ${pics.length}장 · ${(blob.size/1048576).toFixed(1)} MB)`}
-    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);msg=`다운로드 폴더에 저장: ${name} (Defect ${rows.length}개 · 사진 ${pics.length}장)`}
+    const blob=xlsxBlob('최종 목록',COLS,rows,pics,[{name:'Wafer Map',lines:map?mapLines:[...mapLines,'Wafer Map 그림을 만들지 못했습니다'],pic:map}]),mt=map?' · Wafer Map 시트':' · Wafer Map 그림 못 만듦';
+    if(h){const w=await h.createWritable();await w.write(blob);await w.close();msg=`저장: ${h.name} (Defect ${rows.length}개 · 사진 ${pics.length}장${mt} · ${(blob.size/1048576).toFixed(1)} MB)`}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);msg=`다운로드 폴더에 저장: ${name} (Defect ${rows.length}개 · 사진 ${pics.length}장${mt})`}
   }catch(e){msg=`저장 실패: ${(e&&e.message)||e}`}
   finally{busy(null);P.el('FinSt').textContent=msg||'';applyPanel(P,true)}
   return msg}
@@ -3242,7 +3262,8 @@ async function c5SaveZip(){const L=pickList();if(!L.length)return alert('최종 
 const xmlEsc=v=>String(v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f￾￿]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const xlCol=n=>{let s='';n++;while(n){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=(n-1-m)/26}return s};
 /** cols = [[제목, 폭 px, 사진 칸 표시]], rows = 값 배열(null = 빈 칸), pics = [{row(1부터), col(0부터), data(JPEG · PNG), w, h, ext('jpeg' 기본 | 'png')}]. */
-function xlsxBlob(sheet,cols,rows,pics){const NS='http://schemas.openxmlformats.org/spreadsheetml/2006/main',RN='http://schemas.openxmlformats.org/officeDocument/2006/relationships',X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+/** more = 뒤에 붙일 시트 [{name, lines:[글 줄], pic:{data,w,h,ext} | null, maxW}] — 글 줄 아래에 그림 1장(2026-11-30 Defect Map 'Wafer Map' 시트). 비면 종전 파일 그대로. */
+function xlsxBlob(sheet,cols,rows,pics,more){more=more||[];const NS='http://schemas.openxmlformats.org/spreadsheetml/2006/main',RN='http://schemas.openxmlformats.org/officeDocument/2006/relationships',X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
   const imgRow=new Set(pics.map(p=>p.row)),last=xlCol(cols.length-1)+(rows.length+1),E=9525;
   const cell=(v,r,c,st)=>{const ref=xlCol(c)+r;if(v==null||v==='')return `<c r="${ref}" s="${st}"/>`;
     return typeof v==='number'&&Number.isFinite(v)?`<c r="${ref}" s="${st}"><v>${v}</v></c>`:`<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`};
@@ -3259,11 +3280,13 @@ function xlsxBlob(sheet,cols,rows,pics){const NS='http://schemas.openxmlformats.
   const files=[
     ['[Content_Types].xml',X+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="png" ContentType="image/png"/>`
       +`<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`
-      +`<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>`],
+      +`<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>`
+      +more.map((m,j)=>`<Override PartName="/xl/worksheets/sheet${j+2}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`
+        +(m.pic?`<Override PartName="/xl/drawings/drawing${j+2}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>`:'')).join('')+`</Types>`],
     ['_rels/.rels',X+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RN}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
-    ['xl/workbook.xml',X+`<workbook xmlns="${NS}" xmlns:r="${RN}"><sheets><sheet name="${xmlEsc(sheet)}" sheetId="1" r:id="rId1"/></sheets>`
+    ['xl/workbook.xml',X+`<workbook xmlns="${NS}" xmlns:r="${RN}"><sheets><sheet name="${xmlEsc(sheet)}" sheetId="1" r:id="rId1"/>${more.map((m,j)=>`<sheet name="${xmlEsc(m.name)}" sheetId="${j+2}" r:id="rId${j+3}"/>`).join('')}</sheets>`
       +`<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${xmlEsc(sheet)}'!$A$1:$${xlCol(cols.length-1)}$${rows.length+1}</definedName></definedNames></workbook>`],
-    ['xl/_rels/workbook.xml.rels',X+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RN}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${RN}/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/_rels/workbook.xml.rels',X+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RN}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${RN}/styles" Target="styles.xml"/>${more.map((m,j)=>`<Relationship Id="rId${j+3}" Type="${RN}/worksheet" Target="worksheets/sheet${j+2}.xml"/>`).join('')}</Relationships>`],
     ['xl/styles.xml',X+`<styleSheet xmlns="${NS}"><fonts count="2"><font><sz val="10"/><name val="맑은 고딕"/></font><font><b/><sz val="10"/><name val="맑은 고딕"/></font></fonts>`
       +`<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9E1F2"/><bgColor indexed="64"/></patternFill></fill></fills>`
       +`<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>`
@@ -3274,6 +3297,19 @@ function xlsxBlob(sheet,cols,rows,pics){const NS='http://schemas.openxmlformats.
     ['xl/drawings/drawing1.xml',X+`<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="${RN}">${anc}</xdr:wsDr>`],
     ['xl/drawings/_rels/drawing1.xml.rels',X+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${pics.map((p,k)=>`<Relationship Id="rId${k+1}" Type="${RN}/image" Target="../media/image${k+1}.${p.ext||'jpeg'}"/>`).join('')}</Relationships>`],
     ...pics.map((p,k)=>[`xl/media/image${k+1}.${p.ext||'jpeg'}`,p.data])];
+  let mi=pics.length;
+  more.forEach((m,j)=>{const n=j+2,L=m.lines||[],p=m.pic;
+    files.push([`xl/worksheets/sheet${n}.xml`,X+`<worksheet xmlns="${NS}" xmlns:r="${RN}"><sheetFormatPr defaultRowHeight="15"/><cols><col min="1" max="1" width="120" customWidth="1"/></cols>`
+      +`<sheetData>${L.map((t,i)=>`<row r="${i+1}">${cell(t,i+1,0,0)}</row>`).join('')}</sheetData>${p?'<drawing r:id="rId1"/>':''}</worksheet>`]);
+    if(!p)return;mi++;const f=Math.min(1,(m.maxW||900)/p.w),cx=Math.round(p.w*f*E),cy=Math.round(p.h*f*E),im=`image${mi}.${p.ext||'png'}`;
+    files.push([`xl/worksheets/_rels/sheet${n}.xml.rels`,X+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RN}/drawing" Target="../drawings/drawing${n}.xml"/></Relationships>`],
+      [`xl/drawings/drawing${n}.xml`,X+`<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="${RN}">`
+        +`<xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>${5*E}</xdr:colOff><xdr:row>${L.length}</xdr:row><xdr:rowOff>${5*E}</xdr:rowOff></xdr:from><xdr:ext cx="${cx}" cy="${cy}"/>`
+        +`<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="${xmlEsc(m.name)}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>`
+        +`<xdr:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>`
+        +`<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>`],
+      [`xl/drawings/_rels/drawing${n}.xml.rels`,X+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RN}/image" Target="../media/${im}"/></Relationships>`],
+      [`xl/media/${im}`,p.data])});
   return zipStore(files,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}
 /** zip(저장 방식 = 압축 없음 — JPEG 는 이미 압축됨). files = [[이름, 문자열 | Uint8Array]]. */
 const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();

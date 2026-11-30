@@ -291,6 +291,25 @@ class ExcelOriginalImages(unittest.TestCase):
         self.assertNotIn("createWritable", self.t[self.t.index("async function origBytes("):i])   # 원본은 읽기만
         self.assertNotIn("removeEntry", f)
 
+    def test_defect_map_xlsx_map_sheet(self):
+        """2026-11-30(소유자): Defect Map 최종 목록 엑셀 = 둘째 시트 'Wafer Map' 에 저장 때 화면의 지도 그림(체크 없이 늘). 5-3 엑셀은 그대로."""
+        i = self.t.index("async function baseSaveXlsx(")
+        f = self.t[i:self.t.index("async function baseSaveZip(", i)]
+        self.assertIn("const map=await panelMapPng(P)", f)
+        self.assertIn("xlsxBlob('최종 목록',COLS,rows,pics,[{name:'Wafer Map',", f)
+        self.assertNotIn("XLO.map", f)                                              # 체크 칸 없음(기본)
+        self.assertEqual(self.t.count("panelMapPng("), 2)                           # 정의 + Defect Map 저장 한 곳
+        g = self.t[self.t.index("async function panelMapPng("):i]
+        self.assertIn("paintMap(cv,{pts:panelPts(P)})", g)                          # 화면과 같은 점 · 깜빡이는 표시 없음
+        self.assertIn("P.el('Lg')", g)                                              # 범례도 그림 아래에
+        self.assertIn("cv.remove()", g)
+        c5 = self.t[self.t.index("async function c5SaveXlsx("):]
+        self.assertIn("const blob=xlsxBlob('최종 목록',COLS,rows,pics);", c5[:c5.index("\n}")+2] if "\n}" in c5 else c5)
+        x = self.t[self.t.index("function xlsxBlob("):self.t.index("const CRC_T=")]
+        self.assertIn("more=more||[];", x)                                          # 시트를 더 안 주면 종전 파일 그대로
+        self.assertIn('<sheet name="${xmlEsc(m.name)}" sheetId="${j+2}" r:id="rId${j+3}"/>', x)
+        self.assertIn("`xl/worksheets/sheet${n}.xml`", x)
+
 
 if __name__ == "__main__":
     unittest.main()

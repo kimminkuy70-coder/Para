@@ -15,6 +15,8 @@
   11-27: 설치 zip **시험판 표시**(`version_v14` 아닌 브랜치 = zip 이름 · 설정 > 정보 '디자인 시험판 · 월일', `build_install.py --label` · `app/build_label.txt`, 릴리스 안 만듦) ·
   Defect 로딩창 · 같은 창 칸 = **프로그램 화면 전체**(para-skin.css `.busy` · `.ovw` inset:0).
   후속(같은 날): **서체 = Pretendard 내장**(`frontend/public/fonts`, OFL, 인터넷 아님 — 결과 HTML 은 파일 없이 글꼴 순서만) · **Defect Map 에도 최종 목록 엑셀 · CSV · zip + 흑백 GL 측정**(`panelFinHtml` · `baseSave*` · `baseGlRun`, 대규모 5-3 과 같은 형식).
+  11-30(소유자 세션): **Defect Map 최종 목록 엑셀 = 둘째 시트 'Wafer Map'**(저장 버튼을 누른 때의 화면 지도 = 같은 `paintMap` · 같은 점 `panelPts`, 깜빡이는 표시 빼고 1100 × 1100 + 범례 PNG, **체크 없이 늘** — `panelMapPng` · `xlsxBlob(…, more)`, 5-3 엑셀은 그대로) ·
+  UI 시험의 엑셀 사진 수 = 시트 그림 목록(`drawingN.xml.rels`)의 image 수 — openpyxl `ws._images` 는 **Pillow 가 없으면 읽을 때 그림을 버려 늘 0**(종전 1144줄 실패 원인, 프로그램은 정상).
 
 - **Wafer Map 수정하기 = 맵 편집기(#91, 2026-11-27, `design_rebuild`)**: 화면이 TXT RowData 를 직접 그리고 고친다(종전 TXT↔Excel 6단계 마법사 화면 삭제 — 엔진 `txt_to_excel` · `excel_to_txt` · IPC `wm_start`/`wm_convert`/`wm_image` 는 남김, 화면은 안 씀).
   화면 `frontend/src/WaferMap.tsx` = 폴더 → 맵 목록([새로 시작하기] = 폴더 화면) → 편집 → 비교([처음 화면으로] = 목록 · [저장 폴더 열기]). 그리기 = 소유자가 고른 **후보 A + C**: Die 1개 = 픽셀 1개 비트맵을 배율로 늘려 그림(`MapModel.pix`, 번짐 없음),
