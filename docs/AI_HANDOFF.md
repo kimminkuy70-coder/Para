@@ -1,11 +1,11 @@
 # AI 공통 인수인계
 
 
-## 최신 재개 — v14.5.0 릴리스 = 디자인 개편 시험판(11-30)을 `version_v14` 로 (2026-11-30 KST, 소유자 세션)
+## 최신 재개 — v14.4.4 릴리스 = 디자인 개편 시험판(11-30)을 `version_v14` 로 (2026-11-30 KST, 소유자 세션)
 
 - 소유자 "다른 사용자도 이제 이용 가능하게 AOI_Manager_v14.4.3_디자인시험판_1130 로 v14 브랜치에 업데이트하고 릴리즈해".
-- `origin/version_v14`(`da3d9cf`)가 `design_rebuild` 의 조상이라 `version_v14` = `design_rebuild`(`a6dbdd5`) fast-forward + 판 14.5.0(`__version__`) · `docs/release_notes/v14.5.0.md`(한 줄 7개, 업데이트 알림 창 = 첫 문장만).
-  14.4.3 그대로 내면 설치된 PC 가 새 판으로 보지 않아 판을 올림(새 기능 묶음이라 14.4.x 가 아닌 14.5.0).
+- `origin/version_v14`(`da3d9cf`)가 `design_rebuild` 의 조상이라 `version_v14` = `design_rebuild`(`a6dbdd5`) fast-forward + 판 14.4.4(`__version__`) · `docs/release_notes/v14.4.4.md`(한 줄 7개, 업데이트 알림 창 = 첫 문장만).
+  14.4.3 그대로 내면 설치된 PC 가 새 판으로 보지 않아 판을 올림(제안 14.5.0 → 소유자 "14.4.4로 해").
 - 시험판 설치 PC(`app/build_label.txt`)도 이 업데이트를 받으면 app/ 를 통째로 바꿔 '디자인 시험판' 표시가 사라진다. 다음 작업 기준 브랜치 = `version_v14`.
 
 ## 최신 재개 — Defect Map 엑셀 'Wafer Map' 시트 + UI 시험 1144줄 원인 (2026-11-30 KST, `design_rebuild`, 소유자 세션)
