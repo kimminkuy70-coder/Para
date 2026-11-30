@@ -2,7 +2,9 @@
 
 ## v14 (브랜치 `version_v14` = `version_v13` 복사, 2026-11-15~) — Defect 분석 탭
 
-- **디자인 개편(진행 중, 2026-11-24~ · 작업 브랜치 `design_rebuild`)**: 기준 = 저장소 맨 위 `DESIGN.md`(14절 = 소유자가 정한 것) · 예시 = `docs/design/AOI_Manager_디자인_예시.html` ·
+- **v14.5.0(소유자 2026-11-30 "다른 사용자도 이용 가능하게")**: `design_rebuild`(11-30 시험판 `a6dbdd5` = 아래 디자인 개편 · 피드백 · Wafer Map 맵 편집기 전부)를 `version_v14` 로 그대로 옮겨(fast-forward)
+  판만 14.5.0 으로 올리고 릴리스(노트 `docs/release_notes/v14.5.0.md`). `version_v14` 에서 만든 zip 은 시험판 표시 없음(이름 · 설정 > 정보). 다음 디자인 · 기능 작업도 `version_v14` 기준.
+- **디자인 개편(2026-11-24~ · 작업 브랜치 `design_rebuild` → v14.5.0 에서 `version_v14` 로 옮김)**: 기준 = 저장소 맨 위 `DESIGN.md`(14절 = 소유자가 정한 것) · 예시 = `docs/design/AOI_Manager_디자인_예시.html` ·
   이어서 하기 · 진행 = `docs/design/이어서_하기.md`. **예시 파일과 실제 프로그램 화면이 다르면 프로그램이 우선**(예시에서는 겉모습 · 움직임만 가져온다, 차이 표 = 이어서_하기.md).
   디자인 작업은 기능 · 글 · 클래스 이름 · DOM · `data-tour` 를 바꾸지 않는다. 소유자 결정(2026-11-24): `design_rebuild` 에서 모두 고친 뒤 `version_v14` 다음 판으로 옮김(소유자가 말할 때만) ·
   결과 HTML(`report_theme`)도 새 디자인 · Defect 지도 영역 ☑ 고르기는 **넣지 않음**(요청은 필터) · **Defect 필터 = 양방향 막대(`para-skin.js`) + 숫자 칸, 대규모는 5-1 · 5-2 · 5-3 모두 같은 필터(단계를 바꿔도 유지)** ·
