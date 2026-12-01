@@ -1,6 +1,6 @@
 # 디자인 감사 — DESIGN.md 토큰 밖 값
 
-자동 생성 = `tools/design_audit.mjs` (2026-12-01 16:35 UTC · 커밋 8442b93 2026-12-01). 다시 만들기:
+자동 생성 = `tools/design_audit.mjs` (2026-12-01 18:07 UTC · 커밋 9666e1f 2026-12-01). 다시 만들기:
 
 ```bash
 PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON=python3 node tools/design_audit.mjs
@@ -45,11 +45,11 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 | 항목 | 토큰 밖 값 수 | 나온 화면 수(최대) | 요소 수 합 |
 |---|---:|---:|---:|
 | 글자색 | 2 | 2 | 3 |
-| 배경색 | 4 | 2 | 7 |
+| 배경색 | 3 | 2 | 6 |
 | 테두리색 | 3 | 10 | 12 |
-| 글자 크기 | 4 | 1 | 53 |
+| 글자 크기 | 3 | 1 | 5 |
 | 모서리 | 0 | 0 | 0 |
-| 가로 넘침 | — | 18 | 121 |
+| 가로 넘침 | — | 19 | 123 |
 
 요소 수 합 = 화면마다 세 폭 중 가장 많은 수를 더한 것.
 
@@ -67,7 +67,6 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 | `#10b9812e` | emerald-500 #10b981 (거리 0) · 팔레트 색 반투명 | 2 | 2 | `span.topbar-right > span.connection-box > span.connection.connected` ×2 |
 | `#ffffff40` | white #ffffff (거리 0) · 팔레트 색 반투명 | 2 | 2 | `div.app > nav.vendor-tabs > button.common::before`<br>`div.app > nav.vendor-tabs > button.active.common::before`<br>`div.app.edition-mini > nav.vendor-tabs > button.common::before` |
 | `#f4fbf8` | grey-50 #f7f9fb (거리 5) | 2 | 2 | `div.subtab-body > div.kla-settings > div.sbk.on` ×2 |
-| `#f3f5f8` | grey-50 #f7f9fb (거리 6) | 1 | 1 | `div.wme > div.wme-body > div.wme-canvas` |
 
 ### 테두리색 — 모든 화면 (요소 수 순)
 
@@ -81,7 +80,6 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 | 값 | 가까운 토큰 | 화면 수 | 요소 수 | 대표 선택자 |
 |---|---|---:|---:|---|
-| `12.5px` | body-s 13px | 1 | 48 | `li > button > span` ×48 |
 | `10px` | caption-s 11px | 1 | 3 | `td.hint > span > small` ×3 |
 | `13.33px` | body-s 13px | 1 | 1 | `div.step-body > label.field > textarea` |
 | `11.67px` | caption 12px | 1 | 1 | `label.cm-file > span > small` |
@@ -451,16 +449,13 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 358 · 1280 = 358 · 1920 = 358
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 배경색 | `#f3f5f8` | grey-50 #f7f9fb (거리 6) | 1 | 1 | 1 | `div.wme > div.wme-body > div.wme-canvas` |
-| 글자 크기 | `12.5px` | body-s 13px | 48 | 48 | 48 | `li > button > span` ×48 |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침:
 
 | 종류 | 선택자 | 1100 | 1280 | 1920 |
 |---|---|---|---|---|
-| 잘림(…) | `li > button > span` | 134px ×5 | 94px | 94px |
+| 잘림(…) | `li > button > span` | 144px ×5 | 104px | 104px |
 
 ### 37. KLA › KLA 자재 찾기
 
@@ -494,6 +489,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 |---|---|---|---|---|
 | 잘림 | `div.tb5-copy > button.cpb > span.cpb-roll` | 10px ×2 | 10px ×2 | 10px ×2 |
 | 밖으로 넘침 | `button.cpb > span.cpb-roll > span.cpb-w` | 10px ×2 | 10px ×2 | 10px ×2 |
+| 잘림 | `div.tb5-box > div.tb5-row > input` | — | 5px | — |
 
 ### 40. TB500 Review 조회 › Lot History 창(창 안만)
 
@@ -660,7 +656,11 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 토큰 밖 색 · 글자 크기 · 모서리 없음.
 
-가로 넘침 없음.
+가로 넘침:
+
+| 종류 | 선택자 | 1100 | 1280 | 1920 |
+|---|---|---|---|---|
+| 잘림 | `div.tb5-box > div.tb5-row > input` | — | 5px | — |
 
 ### 57. [Mini] 설정 › 저장 폴더
 
