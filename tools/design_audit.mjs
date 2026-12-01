@@ -9,12 +9,13 @@
 //   Wafer Map · Defect 캔버스(canvas 요소, Wafer Map 범례 색 칸 i.wm-sw, Defect 지도 범례 · 집합 색 칸 = Defect 칸 안 i[style*=background]), Wafer Map '바뀐 Die' 글 .wme-red, Recipe 색상 미리보기 .color-preview).
 // rgba 덧칠(hover · press · scrim 의 바탕색)은 토큰이라 세지 않는다. 투명(alpha 0)도 세지 않는다.
 import {createRequire} from 'node:module';
-import {mkdtemp, mkdir, writeFile, rm} from 'node:fs/promises';
+import {mkdtemp, mkdir, writeFile, rm, readdir} from 'node:fs/promises';
 import {readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, resolve, dirname, relative} from 'node:path';
 import {spawn, execFileSync} from 'node:child_process';
 import {createInterface} from 'node:readline';
+import {pathToFileURL} from 'node:url';
 
 const require=createRequire(import.meta.url);
 const {chromium}=require(require.resolve('playwright',{paths:[process.env.PARA_TEST_NODE_MODULES||process.cwd()]}));
@@ -93,7 +94,7 @@ function collect(A){
     if(A.scope&&!host&&!el.closest(A.scope))return;   // 창 하나만 볼 때(그 창 안만)
     if(el.checkVisibility&&!el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true,opacityProperty:true,visibilityProperty:true}))return;
     const rc=el.getBoundingClientRect();if(rc.width<=1&&rc.height<=1)return;   // 크기 없음 · 화면 읽기 전용(.sr-only 1×1)
-    CUR=inMain||el.closest('main')||(MAIN_EL&&el.contains(MAIN_EL))?MAIN:CHROME;   // main 을 감싼 body · #root 등은 화면 쪽
+    CUR=A.allMain||inMain||el.closest('main')||(MAIN_EL&&el.contains(MAIN_EL))?MAIN:CHROME;   // 결과 HTML = main 없음 → 모두 화면 쪽   // main 을 감싼 body · #root 등은 화면 쪽
     if(el.closest('[class*="comparison-"]')){excl.comparison++;return}
     nEl++;const cs=getComputedStyle(el),sel=selOf(el,host),isSvg=el instanceof SVGElement,tag=el.tagName;
     let skipColors=false;
@@ -136,14 +137,14 @@ async function settle(page,ms=450){
   await page.waitForFunction(()=>[...document.querySelectorAll('.dfx-host')].every(h=>!h.checkVisibility()||h.classList.contains('ready')),null,{timeout:30000}).catch(()=>{});
   await wait(ms);
 }
-async function audit(page,name,edition,scope=''){
+async function audit(page,name,edition,scope='',allMain=false){
   const rec={name,edition,widths:{}};
   for(const w of WIDTHS){
     await page.setViewportSize({width:w,height:HEIGHT});await settle(page,500);
     await page.mouse.move(2,HEIGHT-2);   // 마우스 올림(hover) 색이 끼지 않게
     await page.evaluate(()=>{let a=document.activeElement;while(a&&a.shadowRoot&&a.shadowRoot.activeElement)a=a.shadowRoot.activeElement;a&&a.blur&&a.blur()});
     await wait(260);
-    rec.widths[w]=await page.evaluate(collect,{palette:TK.palette,overlays:TK.overlays,sizes:Object.values(TK.sizes),radii:Object.values(TK.radii),mach:TK.mach,scope});
+    rec.widths[w]=await page.evaluate(collect,{palette:TK.palette,overlays:TK.overlays,sizes:Object.values(TK.sizes),radii:Object.values(TK.radii),mach:TK.mach,scope,allMain});
     if(shotDir){const n=String(screens.length+1).padStart(2,'0'),file=`${n}_${(edition==='mini'?'Mini_':'')+name.replace(/[^\w가-힣]+/g,'_').replace(/^_|_$/g,'')}_${w}.jpg`;
       await mkdir(shotDir,{recursive:true});const tgt=scope?page.locator(scope).first():null;
       try{if(tgt&&await tgt.count())await tgt.screenshot({path:join(shotDir,file),type:'jpeg',quality:80});
@@ -346,9 +347,11 @@ async function extras(page){
     await page.getByRole('button',{name:'기간별 추이',exact:true}).click();await page.locator('svg[aria-label="기간별 실제 WPH"]').waitFor({timeout:5000});await settle(page);
     await audit(page,B('WPH · 기간별 추이'),E);await page.getByRole('button',{name:'레시피 비교',exact:true}).click().catch(()=>{})});
   await step('recipe compare',async()=>{await clickTab(page,'레시피 비교');await page.getByRole('button',{name:/A에 넣기$/}).first().click();await page.locator('.cmp-box.a .chip').first().waitFor({timeout:5000});
-    const b=page.getByRole('button',{name:/B에 넣기$/});if(await b.count())await b.first().click();await settle(page);
+    const b=page.getByRole('button',{name:/B에 넣기$/});if(await b.count()>1)await b.nth(1).click();await settle(page);
     const go=page.getByRole('button',{name:'비교 →'});if(await go.isEnabled())await go.click();await settle(page,900);
-    await audit(page,B('레시피 비교 · 그룹 넣음'),E);await page.getByRole('button',{name:'비우기',exact:true}).first().click().catch(()=>{})});
+    await audit(page,B('레시피 비교 · 그룹 넣음'),E);
+    const sv=page.getByRole('button',{name:'HTML로 저장 (원문 포함)'});if(await sv.count()){await sv.click();await page.locator('.toast').filter({hasText:'비교 결과를 HTML로 저장했습니다'}).waitFor({timeout:15000}).catch(()=>{})}
+    await page.getByRole('button',{name:'비우기',exact:true}).first().click().catch(()=>{})});
   await step('dev mode',async()=>{await goto(page,'설정');await clickTab(page,'정보');await page.getByLabel('개발자 기능',{exact:true}).check();
     await goto(page,'CAMTEK','Batch Report 분석');await clickTab(page,'가동률 조사 및 분석');await clickTab(page,'Lot 추적');await page.locator('.devbar').waitFor({timeout:5000});
     await audit(page,B('Lot 추적 (개발자 기능 켬)'),E);
@@ -433,6 +436,15 @@ async function extras(page){
     await kla.getByLabel(/Lot 키워드/).fill('rint63');await kla.getByRole('button',{name:'검색 →',exact:true}).click();await kla.getByText(/Lot 폴더 \d+개/).waitFor({timeout:15000});
     await kla.locator('tr.kla-row').first().click();await kla.locator('tr.kla-slot').first().waitFor({timeout:5000});await settle(page);
     await audit(page,'KLA › KLA 자재 찾기 › 찾기 결과',E)});
+  // 저장 결과 HTML(조사 · 레시피 비교가 이 PC 로컬 폴더에 쓴 파일) — 파일을 열어 같은 방법으로 읽음, 지표 단추(.metricnav)마다 한 번 더
+  await step('result html',async()=>{const files=[];const walkDir=async d=>{for(const e of await readdir(d,{withFileTypes:true})){const f=join(d,e.name);if(e.isDirectory())await walkDir(f);else if(e.name.endsWith('.html'))files.push(f)}};
+    await walkDir(join(fixture,'local'));const seen=new Set();
+    for(const f of files.sort()){const base=f.split(/[\\/]/).pop();if(seen.has(base))continue;seen.add(base);   // 같은 이름(조사를 두 번)은 한 번만
+      const rp=await browser.newPage({viewport:{width:1280,height:HEIGHT}});
+      try{await rp.goto(pathToFileURL(f).href);await settle(rp);await audit(rp,'결과 HTML › '+base,E,'',true);
+        const n=await rp.locator('.metricnav .mbtn').count();
+        for(let i=1;i<n;i++){const t=(await rp.locator('.metricnav .mbtn').nth(i).innerText()).trim();await rp.locator('.metricnav .mbtn').nth(i).click();await settle(rp);await audit(rp,'결과 HTML › '+base+' › '+t,E,'',true)}
+      }catch(e){log('result '+base+': '+String(e.message).split('\n')[0])}finally{await rp.close()}}});
 }
 /** 한 판(전체 · Mini)의 모든 맨 위 탭 · 기능 탭 · 하위 탭 */
 async function walkApp(page,edition){
