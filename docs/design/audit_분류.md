@@ -128,7 +128,8 @@ audit.md 는 다시 돌릴 때마다 새로 쓰이므로 분류 · 결정은 이
 | 12-01 | **Wafer Map 수정하기 › 편집** | 글자 12.5 → 13px(`.wme-codes span` · `.wme-dlg-h p` · `.wme-label` · `.wme-mini`, A1) · 맵 바탕 `#F3F5F8` → grey-50(`.wme-canvas` + `WaferMap.tsx` 캔버스 칠, ③). 저장 PNG 그림 색은 그대로(1절 'Wafer Map 그림 색') | 편집 49 → 0. 남은 넘침 = 코드 목록 긴 이름 말줄임(…, 종전부터, 글자가 0.5px 커져 10px 더 잘림). 감사가 저장 창 · 비교 화면은 안 엶 |
 | 12-01 | **나머지**(Commonality 조사 · 설정 · 머리 막대 공통, Mini 같음) | A1: `.cm-files` · `.cm-file` 선 → grey-200 · 작은 글 grey-600 12px · textarea 13px(`commonality.css`) · `td.hint small` 10 → 11 · `.sbk` 켜짐 바탕 → emerald-50. A2(④): 연결 배지 글자 · 업데이트 창 선 `#a7f3d0` → emerald-200 · 둘러보기 칸 · `.bv .intro` 선 `#cfe7dc` → emerald-100. ㉔ 머리 막대 반투명 = 규칙 | **감사 전체 0**(글자색 · 배경색 · 테두리색 · 글자 크기 · 모서리). 남은 것 = 가로 넘침(목록 칸 안 스크롤 · 말줄임 · TB500 Conder 경로 칸 잘림 — 모두 종전 결정대로 그대로). 감사가 안 여는 화면에는 아직 팔레트 밖 색이 있음(아래 절) |
 
-## 감사가 안 여는 화면에 남은 값 (12-01 정적 검색 · 다음 차례 후보)
+## ~~감사가 안 여는 화면에 남은 값~~ (12-01 — 위 ㉕ 로 감사가 열어 고침. 아래는 그때의 정적 목록, 기록용)
+ (12-01 정적 검색 · 다음 차례 후보)
 
 `frontend/src/*.css` · `*.tsx` 를 글자로 훑어 팔레트 · 호기 색 밖 hex 를 찾은 것(감사는 화면을 열어야 세므로 이 값들은 0 에 안 잡힌다). 소유자에게 '감사 도구를 넓혀 열고 고칠지 / 가까운 토큰으로 바로 바꿀지' 물을 것.
 - 설명 창 `.bv .qhelp`(lead · formula · calc 바탕 · 선), 둘러보기 `.tour-body code` · `.tour-dots i`, 개발자 안내 `.bv .devbar.info`, Lot 창 묶음 `.bv .lw-sec` · `.bgroup.g3d` · 합계 줄 `tr.total`
@@ -137,3 +138,4 @@ audit.md 는 다시 돌릴 때마다 새로 쓰이므로 분류 · 결정은 이
 - KLA `.kla-slot td`, 설정 `.sbk-kind.main` · `.sbk-dot` 그림자, Recipe 편집기 `.editor-grid:focus`(옛 라임 `#a3e63588`) · `tr.fail-row`(`#fff7d6`) · Recipe.tsx `#fff2cc` · `#c9d0d2`, FormEditor.tsx 묶음 색 6쌍, Documents.tsx · Recipe.tsx `#111827`
 - Wafer Map 편집 `.wme-red`(`#E11D48`), 캔버스 글자 · Notch(`#1F2A37` · `#334155` · `#2563eb` · `#e11d48`, 1절 'Wafer Map 그림 색' 예외로 볼지 확인), ColorGray.tsx Crop 표시(`#ff2d2d` · `#ffd23f`), batchData.ts `#6ee7b7`(그래프 '중복' 색 — B 질문 때 남김)
 - Recipe 비교표 `.comparison-group*` 는 1절 예외(그대로)
+| 12-01 | **감사가 안 열던 창 · 단계**(㉕ — 감사 도구를 넓혀 화면 61 → 103개) | ㉖ ~ ㉙ 대로 + A1: 설명 창 정보 상자 = slate-50 · slate-100 · slate-800 · 계산 상자 = emerald-50 · emerald-100 · 식 글자 = slate-900, WPH 합계 줄 grey-50 · grey-300 · 묶음 머리 grey-200 · 고른 줄 grey-50 · 묶음 바탕 white, 막대 · 색 칸 모서리 3 · 2px → r-xs, Lot 목록 띠(중복 slate-600 · Batch Report grey-500), 튜토리얼 점 grey-200, Recipe 업데이트 결과 바뀐 개수 red-700, `small` 최소 11px(브라우저 기본 10 · 10.83px — `small{font-size:max(11px,.8333em)}`) | 새로 연 42개 화면: 글자색 5 · 배경색 13 · 테두리색 4 · 글자 크기 2 · 모서리 3 값(요소 216개) → **전체 0**. 남은 것 = 가로 넘침(목록 칸 안 스크롤 · 말줄임, 종전 결정대로) · 마우스 올림 · 초점 · 그림자 색은 감사가 안 셈 |

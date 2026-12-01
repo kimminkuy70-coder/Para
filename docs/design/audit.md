@@ -1,6 +1,6 @@
 # 디자인 감사 — DESIGN.md 토큰 밖 값
 
-자동 생성 = `tools/design_audit.mjs` (2026-12-01 18:15 UTC · 커밋 abcc21d 2026-12-01). 다시 만들기:
+자동 생성 = `tools/design_audit.mjs` (2026-12-01 19:41 UTC · 커밋 d232b94 2026-12-01). 다시 만들기:
 
 ```bash
 PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON=python3 node tools/design_audit.mjs
@@ -9,7 +9,8 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 시험 자료(`tests/desktop_browser_fixture.py`)로 진짜 로컬 서버를 띄워, 맨 위 탭 · 기능 탭 · 하위 탭(3단까지)과 Mini 창을 폭 1100 · 1280 · 1920(높이 1000)에서 열고
 화면의 모든 보이는 요소(+ `::before` · `::after` · 자리표시 글, Defect 분석은 Shadow DOM 안까지)를 읽었다. 앱 코드는 바꾸지 않았다(누르기 · 읽기만).
 자료가 있어야 보이는 화면(Batch Report 조사 결과 · Lot 창 · 찾기 2/4 ~ 4/4, TB500 조회 결과 · Lot History · Batch Report 창, Defect 분류 5-1 ~ 5-3, Defect Map Step 1 ~ 4, Wafer Map 목록 · 편집)은 시험 자료를 넣고 읽었다.
-아직 안 여는 화면: KLA 자재 찾기 결과 · Commonality 조사 단계 · Recipe 수집 · 편집 단계 · 자동 분석 설정 창 등(그 화면에만 있는 값은 이 감사에 안 나온다).
+단추를 눌러야 뜨는 창 · 단계도 연다(12-01): 업데이트 알림 창, Batch 창 · 보기(Lot 판정 기준 · 원문 · Lot 목록 종류 · Defect 과다 · 멈춘 이유 · 가동률 설명 · 기간 상세 · WPH · 레시피 비교 · 개발자 기능), 튜토리얼 말풍선, Recipe 색상 변경 · 양식 편집기 · 업데이트 단계, Commonality 조사 단계, 자동 분석 마법사, Color·Gray 매칭 단계, KLA 찾기 결과, Wafer Map 저장 창 · 비교.
+아직 안 여는 것: 마우스 올림 · 초점 상태의 색, 그림자 색, 오류가 나야 뜨는 창(그 값은 이 감사에 안 나온다).
 
 ## 기준 (DESIGN.md 머리말)
 
@@ -36,11 +37,11 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 - Wafer Map · Defect 캔버스: `canvas` 요소 전부, Wafer Map 범례 색 칸 `i.wm-sw`, Defect 칸 안의 지도 범례 · 집합 색 칸(`i[style*=background]` — 영역 · 상태 색) — 색만 뺌.
 - rgba 덧칠(hover · press · scrim) · 투명. main 밖(머리 막대 · 탭 줄 · 토스트)의 팔레트 색 반투명.
 
-제외한 수(모든 화면 × 세 폭 합): 비교표 요소 8076 · 호기 색 값 84 · canvas 33 · 지도 · 범례 색 칸 162.
+제외한 수(모든 화면 × 세 폭 합): 비교표 요소 8076 · 호기 색 값 93 · canvas 39 · 지도 · 범례 색 칸 168.
 
 ## 요약
 
-화면 61개(전체 49 · Mini 12) × 폭 3. main 밖(머리 막대 · 탭 줄 · 토스트)은 판마다 '0. 공통' 하나로 셈(화면 수 1).
+화면 103개(전체 91 · Mini 12) × 폭 3. main 밖(머리 막대 · 탭 줄 · 토스트)은 판마다 '0. 공통' 하나로 셈(화면 수 1).
 
 | 항목 | 토큰 밖 값 수 | 나온 화면 수(최대) | 요소 수 합 |
 |---|---:|---:|---:|
@@ -49,7 +50,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 | 테두리색 | 0 | 0 | 0 |
 | 글자 크기 | 0 | 0 | 0 |
 | 모서리 | 0 | 0 | 0 |
-| 가로 넘침 | — | 19 | 125 |
+| 가로 넘침 | — | 33 | 221 |
 
 요소 수 합 = 화면마다 세 폭 중 가장 많은 수를 더한 것.
 
@@ -61,7 +62,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 ### 0. 공통 — main 밖(머리 막대 · 맨 위 탭 · 기능 탭 줄 · 토스트)
 
-화면 49개를 합침(값마다 가장 많은 수).
+화면 91개를 합침(값마다 가장 많은 수).
 
 토큰 밖 색 · 글자 크기 · 모서리 없음.
 
@@ -75,7 +76,15 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 1. CAMTEK › Recipe 관리 › Recipe 값 확인
+### 1. 업데이트 알림 창(창 안만)
+
+읽은 요소: 1100 = 7 · 1280 = 7 · 1920 = 7
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 2. CAMTEK › Recipe 관리 › Recipe 값 확인
 
 읽은 요소: 1100 = 71 · 1280 = 71 · 1920 = 71
 
@@ -83,7 +92,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 2. CAMTEK › Recipe 관리 › Recipe 업데이트
+### 3. CAMTEK › Recipe 관리 › Recipe 업데이트
 
 읽은 요소: 1100 = 127 · 1280 = 127 · 1920 = 127
 
@@ -91,7 +100,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 3. CAMTEK › Recipe 관리 › 신규 Recipe 만들기
+### 4. CAMTEK › Recipe 관리 › 신규 Recipe 만들기
 
 읽은 요소: 1100 = 101 · 1280 = 101 · 1920 = 101
 
@@ -99,7 +108,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 4. CAMTEK › Recipe 관리 › Recipe 양식 편집하기
+### 5. CAMTEK › Recipe 관리 › Recipe 양식 편집하기
 
 읽은 요소: 1100 = 73 · 1280 = 73 · 1920 = 73
 
@@ -107,7 +116,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 5. CAMTEK › Recipe 관리 › 레시피 날짜별 비교하기
+### 6. CAMTEK › Recipe 관리 › 레시피 날짜별 비교하기
 
 읽은 요소: 1100 = 61 · 1280 = 61 · 1920 = 61
 
@@ -115,7 +124,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 6. CAMTEK › 자동 분석 및 취합 › 파라미터 자동 분석 및 취합
+### 7. CAMTEK › 자동 분석 및 취합 › 파라미터 자동 분석 및 취합
 
 읽은 요소: 1100 = 194 · 1280 = 194 · 1920 = 194
 
@@ -128,7 +137,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 | 잘림 | `div.open-actions > button.cpb > span.cpb-roll` | 10px | 10px | 10px |
 | 밖으로 넘침 | `button.cpb > span.cpb-roll > span.cpb-w` | 10px | 10px | 10px |
 
-### 7. CAMTEK › 자동 분석 및 취합 › Commonality 자동 분석 및 취합 (여러 호기 무인)
+### 8. CAMTEK › 자동 분석 및 취합 › Commonality 자동 분석 및 취합 (여러 호기 무인)
 
 읽은 요소: 1100 = 222 · 1280 = 222 · 1920 = 222
 
@@ -141,7 +150,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 | 잘림 | `div.open-actions > button.cpb > span.cpb-roll` | 10px ×2 | 10px ×2 | 10px ×2 |
 | 밖으로 넘침 | `button.cpb > span.cpb-roll > span.cpb-w` | 10px ×2 | 10px ×2 | 10px ×2 |
 
-### 8. CAMTEK › 자동 분석 및 취합 › Batch Report 자동 분석 › CAMTEK · Batch Report
+### 9. CAMTEK › 자동 분석 및 취합 › Batch Report 자동 분석 › CAMTEK · Batch Report
 
 읽은 요소: 1100 = 173 · 1280 = 173 · 1920 = 173
 
@@ -149,7 +158,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 9. CAMTEK › 자동 분석 및 취합 › Batch Report 자동 분석 › KLA · KLA 캐시
+### 10. CAMTEK › 자동 분석 및 취합 › Batch Report 자동 분석 › KLA · KLA 캐시
 
 읽은 요소: 1100 = 148 · 1280 = 148 · 1920 = 148
 
@@ -157,7 +166,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 10. CAMTEK › Commonality 조사
+### 11. CAMTEK › Commonality 조사
 
 읽은 요소: 1100 = 143 · 1280 = 143 · 1920 = 143
 
@@ -165,7 +174,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 11. CAMTEK › Batch Report 분석 › 조사 범위(조사 전)
+### 12. CAMTEK › Batch Report 분석 › 조사 범위(조사 전)
 
 읽은 요소: 1100 = 96 · 1280 = 96 · 1920 = 96
 
@@ -173,7 +182,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 12. CAMTEK › Batch Report 분석 › 가동률 조사 및 분석 › Lot 추적
+### 13. CAMTEK › Batch Report 분석 › 가동률 조사 및 분석 › Lot 추적
 
 읽은 요소: 1100 = 1,678 · 1280 = 1,678 · 1920 = 1,678
 
@@ -185,7 +194,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 |---|---|---|---|---|
 | 잘림(…) | `td > span.ll-errs > span.ll-err` | 45px | 45px | 45px |
 
-### 13. CAMTEK › Batch Report 분석 › 가동률 조사 및 분석 › 가동률 › 전체 호기 1대
+### 14. CAMTEK › Batch Report 분석 › 가동률 조사 및 분석 › 가동률 › 전체 호기 1대
 
 읽은 요소: 1100 = 169 · 1280 = 169 · 1920 = 169
 
@@ -193,7 +202,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 14. CAMTEK › Batch Report 분석 › 가동률 조사 및 분석 › 가동률 › AOI-01
+### 15. CAMTEK › Batch Report 분석 › 가동률 조사 및 분석 › 가동률 › AOI-01
 
 읽은 요소: 1100 = 172 · 1280 = 172 · 1920 = 172
 
@@ -201,7 +210,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 15. CAMTEK › Batch Report 분석 › 가동률 조사 및 분석 › WPH · 생산능력
+### 16. CAMTEK › Batch Report 분석 › 가동률 조사 및 분석 › WPH · 생산능력
 
 읽은 요소: 1100 = 178 · 1280 = 178 · 1920 = 178
 
@@ -209,7 +218,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 16. CAMTEK › Batch Report 분석 › 가동률 조사 및 분석 › 레시피 비교
+### 17. CAMTEK › Batch Report 분석 › 가동률 조사 및 분석 › 레시피 비교
 
 읽은 요소: 1100 = 152 · 1280 = 152 · 1920 = 152
 
@@ -217,7 +226,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 17. CAMTEK › Batch Report 분석 › Batch Report 찾기 · 취합
+### 18. CAMTEK › Batch Report 분석 › Batch Report 찾기 · 취합
 
 읽은 요소: 1100 = 97 · 1280 = 97 · 1920 = 97
 
@@ -225,7 +234,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 18. CAMTEK › Batch Report 분석 › 가동률 조사 및 분석 › 가동률 › 24시간 시간표
+### 19. CAMTEK › Batch Report 분석 › 가동률 조사 및 분석 › 가동률 › 24시간 시간표
 
 읽은 요소: 1100 = 226 · 1280 = 226 · 1920 = 226
 
@@ -233,7 +242,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 19. CAMTEK › Batch Report 분석 › Lot 창(창 안만)
+### 20. CAMTEK › Batch Report 분석 › Lot 창(창 안만)
 
 읽은 요소: 1100 = 100 · 1280 = 100 · 1920 = 100
 
@@ -241,7 +250,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 20. CAMTEK › Batch Report 분석 › Batch Report 찾기 · 취합 › 2/4 찾은 파일
+### 21. CAMTEK › Batch Report 분석 › Batch Report 찾기 · 취합 › 2/4 찾은 파일
 
 읽은 요소: 1100 = 172 · 1280 = 172 · 1920 = 172
 
@@ -249,7 +258,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 21. CAMTEK › Batch Report 분석 › Batch Report 찾기 · 취합 › 3/4 Lot 고르기
+### 22. CAMTEK › Batch Report 분석 › Batch Report 찾기 · 취합 › 3/4 Lot 고르기
 
 읽은 요소: 1100 = 350 · 1280 = 350 · 1920 = 350
 
@@ -257,7 +266,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 22. CAMTEK › Batch Report 분석 › Batch Report 찾기 · 취합 › 4/4 취합 결과
+### 23. CAMTEK › Batch Report 분석 › Batch Report 찾기 · 취합 › 4/4 취합 결과
 
 읽은 요소: 1100 = 185 · 1280 = 185 · 1920 = 185
 
@@ -265,7 +274,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 23. CAMTEK › Defect 분석 › Color·Gray 매칭
+### 24. CAMTEK › Defect 분석 › Color·Gray 매칭
 
 읽은 요소: 1100 = 95 · 1280 = 95 · 1920 = 95
 
@@ -273,7 +282,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 24. CAMTEK › Defect 분석 › Defect 분류
+### 25. CAMTEK › Defect 분석 › Defect 분류
 
 읽은 요소: 1100 = 189 · 1280 = 189 · 1920 = 189
 
@@ -286,7 +295,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 | 가로 스크롤 | `[Defect 분류] #bigList` | 730px | 550px | — |
 | 잘림(…) | `[Defect 분류] #bigList > div.bh > span.num` | 9px | 9px | 9px |
 
-### 25. CAMTEK › Defect 분석 › Defect 분류 › 5-1 목록(자료 있음)
+### 26. CAMTEK › Defect 분석 › Defect 분류 › 5-1 목록(자료 있음)
 
 읽은 요소: 1100 = 237 · 1280 = 237 · 1920 = 237
 
@@ -299,7 +308,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 | 가로 스크롤 | `[Defect 분류] #bigList` | 730px | 550px | — |
 | 잘림(…) | `[Defect 분류] #bigList > div.bh > span.num` | 9px | 9px | 9px |
 
-### 26. CAMTEK › Defect 분석 › Defect 분류 › 5-2 결과 목록
+### 27. CAMTEK › Defect 분석 › Defect 분류 › 5-2 결과 목록
 
 읽은 요소: 1100 = 280 · 1280 = 280 · 1920 = 280
 
@@ -313,7 +322,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 | 가로 스크롤 | `[Defect 분류] #b5slotBox > div.tblwrap` | 249px | 69px | — |
 | 잘림(…) | `[Defect 분류] #b5list > div.br.st-none > span` | 142px | 142px | 142px |
 
-### 27. CAMTEK › Defect 분석 › Defect 분류 › 5-3 사진 정밀 조사 · 리스트
+### 28. CAMTEK › Defect 분석 › Defect 분류 › 5-3 사진 정밀 조사 · 리스트
 
 읽은 요소: 1100 = 323 · 1280 = 323 · 1920 = 323
 
@@ -326,7 +335,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 | 가로 스크롤 | `[Defect 분류] #c5list` | 236px | 603px | 270px |
 | 잘림(…) | `[Defect 분류] #c5list > div.bh > span.num` | 15px | 15px | 15px |
 
-### 28. CAMTEK › Defect 분석 › Defect 분류 › 5-3 사진 정밀 조사 · 격자 구조
+### 29. CAMTEK › Defect 분석 › Defect 분류 › 5-3 사진 정밀 조사 · 격자 구조
 
 읽은 요소: 1100 = 238 · 1280 = 238 · 1920 = 238
 
@@ -334,7 +343,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 29. CAMTEK › Defect 분석 › Defect Map
+### 30. CAMTEK › Defect 분석 › Defect Map
 
 읽은 요소: 1100 = 82 · 1280 = 82 · 1920 = 82
 
@@ -342,7 +351,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 30. CAMTEK › Defect 분석 › Defect Map › Step 1 (Lot 1개 넣음)
+### 31. CAMTEK › Defect 분석 › Defect Map › Step 1 (Lot 1개 넣음)
 
 읽은 요소: 1100 = 100 · 1280 = 100 · 1920 = 100
 
@@ -350,7 +359,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 31. CAMTEK › Defect 분석 › Defect Map › Step 2
+### 32. CAMTEK › Defect 분석 › Defect Map › Step 2
 
 읽은 요소: 1100 = 92 · 1280 = 92 · 1920 = 92
 
@@ -358,7 +367,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 32. CAMTEK › Defect 분석 › Defect Map › Step 3 (영역 · 목록 · 최종 목록)
+### 33. CAMTEK › Defect 분석 › Defect Map › Step 3 (영역 · 목록 · 최종 목록)
 
 읽은 요소: 1100 = 347 · 1280 = 347 · 1920 = 347
 
@@ -371,7 +380,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 | 가로 스크롤 | `[Defect Map] #p3List` | 1936px | 1846px | 1546px |
 | 잘림(…) | `[Defect Map] #p3List > div.bh > span.num` | 5px | 5px | 5px |
 
-### 33. CAMTEK › Defect 분석 › Defect Map › Step 4
+### 34. CAMTEK › Defect 분석 › Defect Map › Step 4
 
 읽은 요소: 1100 = 251 · 1280 = 251 · 1920 = 251
 
@@ -384,7 +393,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 | 가로 스크롤 | `[Defect Map] #p4List` | 1936px | 1846px | 1546px |
 | 잘림(…) | `[Defect Map] #p4List > div.bh > span.num` | 5px | 5px | 5px |
 
-### 34. CAMTEK › Wafer Map 수정하기 › 폴더
+### 35. CAMTEK › Wafer Map 수정하기 › 폴더
 
 읽은 요소: 1100 = 45 · 1280 = 45 · 1920 = 45
 
@@ -392,7 +401,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 35. CAMTEK › Wafer Map 수정하기 › 맵 목록
+### 36. CAMTEK › Wafer Map 수정하기 › 맵 목록
 
 읽은 요소: 1100 = 72 · 1280 = 72 · 1920 = 72
 
@@ -400,7 +409,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 36. CAMTEK › Wafer Map 수정하기 › 편집
+### 37. CAMTEK › Wafer Map 수정하기 › 편집
 
 읽은 요소: 1100 = 358 · 1280 = 358 · 1920 = 358
 
@@ -412,7 +421,27 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 |---|---|---|---|---|
 | 잘림(…) | `li > button > span` | 144px ×5 | 104px | 104px |
 
-### 37. KLA › KLA 자재 찾기
+### 38. CAMTEK › Wafer Map 수정하기 › 저장 창(창 안만)
+
+읽은 요소: 1100 = 0 · 1280 = 0 · 1920 = 0
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 39. CAMTEK › Wafer Map 수정하기 › 비교
+
+읽은 요소: 1100 = 85 · 1280 = 85 · 1920 = 85
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침:
+
+| 종류 | 선택자 | 1100 | 1280 | 1920 |
+|---|---|---|---|---|
+| 잘림(…) | `tr > td > code` | 146px ×2 | 38px | — |
+
+### 40. KLA › KLA 자재 찾기
 
 읽은 요소: 1100 = 63 · 1280 = 63 · 1920 = 63
 
@@ -420,7 +449,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 38. TB500 Review 조회 › 조회 전
+### 41. TB500 Review 조회 › 조회 전
 
 읽은 요소: 1100 = 58 · 1280 = 58 · 1920 = 58
 
@@ -432,7 +461,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 |---|---|---|---|---|
 | 잘림 | `div.tb5-box > div.tb5-row > input` | 124px | 34px | — |
 
-### 39. TB500 Review 조회 › 조회 결과
+### 42. TB500 Review 조회 › 조회 결과
 
 읽은 요소: 1100 = 267 · 1280 = 267 · 1920 = 267
 
@@ -442,11 +471,11 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 | 종류 | 선택자 | 1100 | 1280 | 1920 |
 |---|---|---|---|---|
-| 잘림 | `div.tb5-box > div.tb5-row > input` | 5px | 16px | — |
+| 잘림 | `div.tb5-box > div.tb5-row > input` | 4px | 15px | — |
 | 잘림 | `div.tb5-copy > button.cpb > span.cpb-roll` | 10px ×2 | 10px ×2 | 10px ×2 |
 | 밖으로 넘침 | `button.cpb > span.cpb-roll > span.cpb-w` | 10px ×2 | 10px ×2 | 10px ×2 |
 
-### 40. TB500 Review 조회 › Lot History 창(창 안만)
+### 43. TB500 Review 조회 › Lot History 창(창 안만)
 
 읽은 요소: 1100 = 144 · 1280 = 144 · 1920 = 144
 
@@ -454,7 +483,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 41. TB500 Review 조회 › Batch Report 창(창 안만)
+### 44. TB500 Review 조회 › Batch Report 창(창 안만)
 
 읽은 요소: 1100 = 181 · 1280 = 181 · 1920 = 181
 
@@ -462,7 +491,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 42. 설정 › 저장 폴더
+### 45. 설정 › 저장 폴더
 
 읽은 요소: 1100 = 119 · 1280 = 119 · 1920 = 119
 
@@ -470,7 +499,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 43. 설정 › 로컬 작업 폴더
+### 46. 설정 › 로컬 작업 폴더
 
 읽은 요소: 1100 = 76 · 1280 = 76 · 1920 = 76
 
@@ -483,7 +512,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 | 잘림 | `div.open-actions > button.cpb > span.cpb-roll` | 10px | 10px | 10px |
 | 밖으로 넘침 | `button.cpb > span.cpb-roll > span.cpb-w` | 10px | 10px | 10px |
 
-### 44. 설정 › AOI 장비 호기 루트 › CAMTEK
+### 47. 설정 › AOI 장비 호기 루트 › CAMTEK
 
 읽은 요소: 1100 = 156 · 1280 = 156 · 1920 = 156
 
@@ -491,7 +520,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 45. 설정 › AOI 장비 호기 루트 › KLA
+### 48. 설정 › AOI 장비 호기 루트 › KLA
 
 읽은 요소: 1100 = 85 · 1280 = 85 · 1920 = 85
 
@@ -499,7 +528,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 46. 설정 › 정보
+### 49. 설정 › 정보
 
 읽은 요소: 1100 = 108 · 1280 = 108 · 1920 = 108
 
@@ -512,7 +541,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 | 잘림 | `div.open-actions > button.cpb > span.cpb-roll` | 10px ×2 | 10px ×2 | 10px ×2 |
 | 밖으로 넘침 | `button.cpb > span.cpb-roll > span.cpb-w` | 10px ×2 | 10px ×2 | 10px ×2 |
 
-### 47. 메모 › 특이사항
+### 50. 메모 › 특이사항
 
 읽은 요소: 1100 = 80 · 1280 = 80 · 1920 = 80
 
@@ -524,7 +553,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 |---|---|---|---|---|
 | 가로 스크롤 | `div > section.panel > div.table-scroll.document-table` | 246px | 66px | — |
 
-### 48. 메모 › 참고자료
+### 51. 메모 › 참고자료
 
 읽은 요소: 1100 = 37 · 1280 = 37 · 1920 = 37
 
@@ -532,7 +561,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 49. 메모 › 장비 IP
+### 52. 메모 › 장비 IP
 
 읽은 요소: 1100 = 62 · 1280 = 62 · 1920 = 62
 
@@ -540,15 +569,265 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 50. [Mini] CAMTEK › Batch Report 찾기 · 취합
+### 53. CAMTEK › Batch Report 분석 › Lot 판정 기준 창(창 안만)
 
-읽은 요소: 1100 = 88 · 1280 = 88 · 1920 = 88
+읽은 요소: 1100 = 65 · 1280 = 65 · 1920 = 65
 
 토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침 없음.
 
-### 51. [Mini] CAMTEK › Defect 분석 › Color·Gray 매칭
+### 54. CAMTEK › Batch Report 분석 › Lot 추적 · Batch Report 목록
+
+읽은 요소: 1100 = 2,951 · 1280 = 2,951 · 1920 = 2,951
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 55. CAMTEK › Batch Report 분석 › Batch Report 원문 창(창 안만)
+
+읽은 요소: 1100 = 55 · 1280 = 55 · 1920 = 55
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 56. CAMTEK › Batch Report 분석 › Lot 추적 · 재스캔으로 완료 목록
+
+읽은 요소: 1100 = 288 · 1280 = 288 · 1920 = 288
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 57. CAMTEK › Batch Report 분석 › Lot 추적 · Pass하지 못한 Lot 목록
+
+읽은 요소: 1100 = 558 · 1280 = 558 · 1920 = 558
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침:
+
+| 종류 | 선택자 | 1100 | 1280 | 1920 |
+|---|---|---|---|---|
+| 잘림(…) | `td > span.ll-errs > span.ll-err` | 45px | 45px | 45px |
+
+### 58. CAMTEK › Batch Report 분석 › Lot 추적 · 중복 Scan 목록
+
+읽은 요소: 1100 = 291 · 1280 = 291 · 1920 = 291
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 59. CAMTEK › Batch Report 분석 › Defect 과다 판정 창(창 안만)
+
+읽은 요소: 1100 = 200 · 1280 = 200 · 1920 = 200
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 60. CAMTEK › Batch Report 분석 › Lot 추적 · 멈춘 이유 호기별 표
+
+읽은 요소: 1100 = 1,668 · 1280 = 1,668 · 1920 = 1,668
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침:
+
+| 종류 | 선택자 | 1100 | 1280 | 1920 |
+|---|---|---|---|---|
+| 잘림(…) | `td > span.ll-errs > span.ll-err` | 45px | 45px | 45px |
+
+### 61. CAMTEK › Batch Report 분석 › 가동률 설명 창(창 안만)
+
+읽은 요소: 1100 = 19 · 1280 = 19 · 1920 = 19
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 62. CAMTEK › Batch Report 분석 › 가동률 기간 상세 창(창 안만)
+
+읽은 요소: 1100 = 74 · 1280 = 74 · 1920 = 74
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 63. CAMTEK › Batch Report 분석 › WPH · 레시피 고름
+
+읽은 요소: 1100 = 180 · 1280 = 180 · 1920 = 180
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 64. CAMTEK › Batch Report 분석 › WPH · 호기 × 레시피 표
+
+읽은 요소: 1100 = 203 · 1280 = 203 · 1920 = 203
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 65. CAMTEK › Batch Report 분석 › WPH 레시피 상세 창(창 안만)
+
+읽은 요소: 1100 = 99 · 1280 = 99 · 1920 = 99
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 66. CAMTEK › Batch Report 분석 › WPH · 기간별 추이
+
+읽은 요소: 1100 = 239 · 1280 = 239 · 1920 = 239
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 67. CAMTEK › Batch Report 분석 › 레시피 비교 · 그룹 넣음
+
+읽은 요소: 1100 = 154 · 1280 = 154 · 1920 = 154
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 68. CAMTEK › Batch Report 분석 › Lot 추적 (개발자 기능 켬)
+
+읽은 요소: 1100 = 1,694 · 1280 = 1,689 · 1920 = 1,689
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침:
+
+| 종류 | 선택자 | 1100 | 1280 | 1920 |
+|---|---|---|---|---|
+| 잘림(…) | `td > span.ll-errs > span.ll-err` | 45px | 45px | 45px |
+
+### 69. CAMTEK › Batch Report 분석 › Lot 창 (개발자 기능 켬, 창 안만)
+
+읽은 요소: 1100 = 100 · 1280 = 100 · 1920 = 100
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 70. 설정 › 튜토리얼 말풍선(말풍선만)
+
+읽은 요소: 1100 = 33 · 1280 = 33 · 1920 = 33
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 71. CAMTEK › Recipe 관리 › 색상 변경 창(창 안만)
+
+읽은 요소: 1100 = 12 · 1280 = 12 · 1920 = 12
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 72. CAMTEK › Commonality 조사 › 저장 결과 비교
+
+읽은 요소: 1100 = 226 · 1280 = 226 · 1920 = 226
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침:
+
+| 종류 | 선택자 | 1100 | 1280 | 1920 |
+|---|---|---|---|---|
+| 가로 스크롤 | `section.panel > div.step-body > div.table-scroll` | 471px | 291px | — |
+
+### 73. CAMTEK › Commonality 조사 › 계획 불러옴
+
+읽은 요소: 1100 = 267 · 1280 = 267 · 1920 = 267
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침:
+
+| 종류 | 선택자 | 1100 | 1280 | 1920 |
+|---|---|---|---|---|
+| 가로 스크롤 | `section.panel > div.step-body > div.table-scroll` | 471px | 291px | — |
+
+### 74. CAMTEK › Commonality 조사 › S/M 폴더 찾음
+
+읽은 요소: 1100 = 213 · 1280 = 213 · 1920 = 213
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침:
+
+| 종류 | 선택자 | 1100 | 1280 | 1920 |
+|---|---|---|---|---|
+| 가로 스크롤 | `section.panel > div.step-body > div.table-scroll` | 471px | 291px | — |
+
+### 75. CAMTEK › Commonality 조사 › 안전 복사
+
+읽은 요소: 1100 = 224 · 1280 = 224 · 1920 = 224
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침:
+
+| 종류 | 선택자 | 1100 | 1280 | 1920 |
+|---|---|---|---|---|
+| 가로 스크롤 | `section.panel > div.step-body > div.table-scroll` | 471px | 291px | — |
+| 잘림 | `div.open-actions > button.cpb > span.cpb-roll` | 10px | 10px | 10px |
+| 밖으로 넘침 | `button.cpb > span.cpb-roll > span.cpb-w` | 10px | 10px | 10px |
+
+### 76. CAMTEK › Commonality 조사 › 양식 편집
+
+읽은 요소: 1100 = 242 · 1280 = 242 · 1920 = 242
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침:
+
+| 종류 | 선택자 | 1100 | 1280 | 1920 |
+|---|---|---|---|---|
+| 가로 스크롤 | `section.panel > div.step-body > div.table-scroll` | 471px | 291px | — |
+
+### 77. CAMTEK › Recipe 관리 › Recipe 양식 편집하기 › 편집기
+
+읽은 요소: 1100 = 134 · 1280 = 134 · 1920 = 134
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 78. CAMTEK › Recipe 관리 › Recipe 양식 편집하기 › 확정 단계
+
+읽은 요소: 1100 = 89 · 1280 = 89 · 1920 = 89
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 79. CAMTEK › Recipe 관리 › Recipe 업데이트 › 연결 확인
+
+읽은 요소: 1100 = 111 · 1280 = 111 · 1920 = 111
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 80. CAMTEK › Recipe 관리 › Recipe 업데이트 › Job 폴더 질문 창(창 안만)
+
+읽은 요소: 1100 = 17 · 1280 = 17 · 1920 = 17
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 81. CAMTEK › Recipe 관리 › Recipe 업데이트 › 미리보기
 
 읽은 요소: 1100 = 92 · 1280 = 92 · 1920 = 92
 
@@ -556,7 +835,129 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 52. [Mini] CAMTEK › Defect 분석 › Defect 분류
+### 82. CAMTEK › Recipe 관리 › Recipe 업데이트 › 결과
+
+읽은 요소: 1100 = 125 · 1280 = 125 · 1920 = 120
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침:
+
+| 종류 | 선택자 | 1100 | 1280 | 1920 |
+|---|---|---|---|---|
+| 잘림 | `div.open-actions > button.cpb > span.cpb-roll` | 10px | 10px | 10px |
+| 밖으로 넘침 | `button.cpb > span.cpb-roll > span.cpb-w` | 10px | 10px | 10px |
+
+### 83. CAMTEK › 자동 분석 및 취합 › 파라미터 › ② 장비 연결 확인
+
+읽은 요소: 1100 = 171 · 1280 = 171 · 1920 = 171
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침:
+
+| 종류 | 선택자 | 1100 | 1280 | 1920 |
+|---|---|---|---|---|
+| 잘림 | `div.open-actions > button.cpb > span.cpb-roll` | 10px | 10px | 10px |
+| 밖으로 넘침 | `button.cpb > span.cpb-roll > span.cpb-w` | 10px | 10px | 10px |
+
+### 84. CAMTEK › 자동 분석 및 취합 › 파라미터 › ③ 대상
+
+읽은 요소: 1100 = 132 · 1280 = 132 · 1920 = 132
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침:
+
+| 종류 | 선택자 | 1100 | 1280 | 1920 |
+|---|---|---|---|---|
+| 잘림 | `div.open-actions > button.cpb > span.cpb-roll` | 10px | 10px | 10px |
+| 밖으로 넘침 | `button.cpb > span.cpb-roll > span.cpb-w` | 10px | 10px | 10px |
+
+### 85. CAMTEK › 자동 분석 및 취합 › Commonality › ② 호기
+
+읽은 요소: 1100 = 162 · 1280 = 162 · 1920 = 162
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침:
+
+| 종류 | 선택자 | 1100 | 1280 | 1920 |
+|---|---|---|---|---|
+| 잘림 | `div.open-actions > button.cpb > span.cpb-roll` | 10px ×2 | 10px ×2 | 10px ×2 |
+| 밖으로 넘침 | `button.cpb > span.cpb-roll > span.cpb-w` | 10px ×2 | 10px ×2 | 10px ×2 |
+
+### 86. CAMTEK › Defect 분석 › Color·Gray 매칭 › Wafer 고르기
+
+읽은 요소: 1100 = 115 · 1280 = 115 · 1920 = 115
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 87. CAMTEK › Defect 분석 › Color·Gray 매칭 › 저장 위치
+
+읽은 요소: 1100 = 90 · 1280 = 90 · 1920 = 90
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 88. CAMTEK › Defect 분석 › Color·Gray 매칭 › 실행 검토
+
+읽은 요소: 1100 = 97 · 1280 = 97 · 1920 = 97
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 89. CAMTEK › Defect 분석 › Color·Gray 매칭 › 처리 결과
+
+읽은 요소: 1100 = 181 · 1280 = 181 · 1920 = 181
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침:
+
+| 종류 | 선택자 | 1100 | 1280 | 1920 |
+|---|---|---|---|---|
+| 잘림 | `div.open-path > label.field > input` | 262px ×4 | 150px ×4 | — |
+| 잘림 | `div.open-actions > button.cpb > span.cpb-roll` | 10px ×5 | 10px ×5 | 10px ×5 |
+| 밖으로 넘침 | `button.cpb > span.cpb-roll > span.cpb-w` | 10px ×5 | 10px ×5 | 10px ×5 |
+
+### 90. 설정 › AOI 장비 호기 루트 › KLA (장비 · 백업 등록)
+
+읽은 요소: 1100 = 129 · 1280 = 129 · 1920 = 129
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 91. KLA › KLA 자재 찾기 › 찾기 결과
+
+읽은 요소: 1100 = 139 · 1280 = 139 · 1920 = 139
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 92. [Mini] CAMTEK › Batch Report 찾기 · 취합
+
+읽은 요소: 1100 = 88 · 1280 = 88 · 1920 = 88
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 93. [Mini] CAMTEK › Defect 분석 › Color·Gray 매칭
+
+읽은 요소: 1100 = 92 · 1280 = 92 · 1920 = 92
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 94. [Mini] CAMTEK › Defect 분석 › Defect 분류
 
 읽은 요소: 1100 = 186 · 1280 = 186 · 1920 = 186
 
@@ -569,7 +970,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 | 가로 스크롤 | `[Defect 분류] #bigList` | 730px | 550px | — |
 | 잘림(…) | `[Defect 분류] #bigList > div.bh > span.num` | 9px | 9px | 9px |
 
-### 53. [Mini] CAMTEK › Defect 분석 › Defect Map
+### 95. [Mini] CAMTEK › Defect 분석 › Defect Map
 
 읽은 요소: 1100 = 79 · 1280 = 79 · 1920 = 79
 
@@ -577,7 +978,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 54. [Mini] CAMTEK › Wafer Map 수정하기
+### 96. [Mini] CAMTEK › Wafer Map 수정하기
 
 읽은 요소: 1100 = 42 · 1280 = 42 · 1920 = 42
 
@@ -585,15 +986,15 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 55. [Mini] KLA › KLA 자재 찾기
+### 97. [Mini] KLA › KLA 자재 찾기
 
-읽은 요소: 1100 = 66 · 1280 = 66 · 1920 = 66
+읽은 요소: 1100 = 73 · 1280 = 73 · 1920 = 73
 
 토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침 없음.
 
-### 56. [Mini] TB500 Review 조회
+### 98. [Mini] TB500 Review 조회
 
 읽은 요소: 1100 = 59 · 1280 = 59 · 1920 = 59
 
@@ -603,9 +1004,9 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 | 종류 | 선택자 | 1100 | 1280 | 1920 |
 |---|---|---|---|---|
-| 잘림 | `div.tb5-box > div.tb5-row > input` | 5px | 16px | — |
+| 잘림 | `div.tb5-box > div.tb5-row > input` | 4px | 15px | — |
 
-### 57. [Mini] 설정 › 저장 폴더
+### 99. [Mini] 설정 › 저장 폴더
 
 읽은 요소: 1100 = 106 · 1280 = 106 · 1920 = 106
 
@@ -613,7 +1014,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 58. [Mini] 설정 › 로컬 작업 폴더
+### 100. [Mini] 설정 › 로컬 작업 폴더
 
 읽은 요소: 1100 = 76 · 1280 = 76 · 1920 = 76
 
@@ -626,7 +1027,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 | 잘림 | `div.open-actions > button.cpb > span.cpb-roll` | 10px | 10px | 10px |
 | 밖으로 넘침 | `button.cpb > span.cpb-roll > span.cpb-w` | 10px | 10px | 10px |
 
-### 59. [Mini] 설정 › AOI 장비 호기 루트 › CAMTEK
+### 101. [Mini] 설정 › AOI 장비 호기 루트 › CAMTEK
 
 읽은 요소: 1100 = 139 · 1280 = 139 · 1920 = 139
 
@@ -634,15 +1035,15 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 60. [Mini] 설정 › AOI 장비 호기 루트 › KLA
+### 102. [Mini] 설정 › AOI 장비 호기 루트 › KLA
 
-읽은 요소: 1100 = 85 · 1280 = 85 · 1920 = 85
+읽은 요소: 1100 = 120 · 1280 = 120 · 1920 = 120
 
 토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침 없음.
 
-### 61. [Mini] 설정 › 정보
+### 103. [Mini] 설정 › 정보
 
 읽은 요소: 1100 = 108 · 1280 = 108 · 1920 = 108
 
