@@ -68,7 +68,7 @@ export const DONE='한 번에 완료',RE='재스캔으로 완료',OPEN='Pass하�
 export const ST:Record<string,string>={[DONE]:'done',[RE]:'re',[OPEN]:'open'};
 export const C_OK='#10b981',C_ERR='#c2410c',C_WAIT='#e0a526',C_CHAIN='#f0b44c';
 /** 시간 3칸 · 작업자 중단 색 */
-export const C_PROC=C_OK,C_LOSS=C_ERR,C_IDLE='#dfe5ec',C_STOP='#7c8fb0',C_DEFECT='#9b4dca',C_CHECK='#94a3b8',C_DUP='#6ee7b7';
+export const C_PROC=C_OK,C_LOSS=C_ERR,C_IDLE='#e6ebf0',C_STOP='#7a8798',C_DEFECT='#455a64',C_CHECK='#94a3b8',C_DUP='#6ee7b7';
 export const STOPK:Record<string,string>={d:'작업자 중단 · Defect 과다',o:'작업자 중단 · 그 외'};
 /** 호기 색 — 같은 호기는 어느 그래프 · 어느 레시피에서도 같은 색(이슈 #7). 호기 이름 정렬 순서로 정하므로 레시피 · 정렬과 무관.
     저장된 결과 파일(`batchsaved.MACH_PAL`)도 같은 표 · 같은 순서를 쓴다. */

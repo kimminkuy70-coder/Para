@@ -22,8 +22,8 @@ from .report_theme import THEME_CSS, page_foot, page_top
 
 MACH_PAL = ['#1f77b4', '#2a9d8f', '#e07b39', '#7b5ea7', '#3a7d44', '#c44e7a', '#5b8fc7', '#b8860b',
             '#17859b', '#8c564b', '#4c6ef5', '#6b8e23', '#d1495b', '#31517c', '#9c6ade', '#00a676']
-C_PROC, C_LOSS, C_IDLE, C_ERR = '#10b981', '#c2410c', '#dfe5ec', '#c2410c'
-C_STOP, C_DEFECT, C_OK, C_WAIT = '#7c8fb0', '#9b4dca', '#10b981', '#e0a526'
+C_PROC, C_LOSS, C_IDLE, C_ERR = '#10b981', '#c2410c', '#e6ebf0', '#c2410c'
+C_STOP, C_DEFECT, C_OK, C_WAIT = '#7a8798', '#455a64', '#10b981', '#e0a526'
 STOPK = {'d': '작업자 중단 · Defect 과다', 'o': '작업자 중단 · 그 외'}
 DONE, RE, OPEN = lm.LOT_DONE, lm.LOT_RESCANNED, lm.LOT_OPEN
 

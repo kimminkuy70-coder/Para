@@ -134,9 +134,9 @@ function TimeTable({v,rows,openLot,showRaw}:{v:View;rows:{label:string;day:strin
   const kind=(g:number):[string,string,string]=>{const r=R[g];return r.lot==null?['점검 스캔',C_CHECK,'out']:r.o==='e'?['Error 포함',C_ERR,'open']
     :r.o==='s'?(r.sk==='d'?[STOPK.d,C_DEFECT,'sd']:[STOPK.o,C_STOP,'so']):['모두 Pass',C_OK,'done'];};
   const svg:ReactNode[]=[];const ev:{t:string;g?:number;w?:number}[]=[];const seen:Record<string,1>={};
-  for(let hh=0;hh<=24;hh+=2){const x=L+hh/24*pw;svg.push(<g key={'h'+hh}><line x1={x} x2={x} y1={top-4} y2={H-4} stroke={hh%6?'#eef1f5':'#d5dde6'}/><text x={x} y={top-9} textAnchor="middle">{pad(hh)}시</text></g>);}
+  for(let hh=0;hh<=24;hh+=2){const x=L+hh/24*pw;svg.push(<g key={'h'+hh}><line x1={x} x2={x} y1={top-4} y2={H-4} stroke={hh%6?'#eef2f4':'#cfd8e3'}/><text x={x} y={top-9} textAnchor="middle">{pad(hh)}시</text></g>);}
   rows.forEach((rw,ri)=>{const y=top+ri*RH,d0=ts(rw.day+' 00:00'),d1=d0+864e5;
-    svg.push(<g key={'r'+ri}><rect x={L} y={y+2} width={pw} height={RH-4} fill={ri%2?'#f8fafc':'#fff'} stroke="#e6ebf0"/><text x={L-8} y={y+RH/2+4} textAnchor="end" fontWeight={700}>{rw.label}</text></g>);
+    svg.push(<g key={'r'+ri}><rect x={L} y={y+2} width={pw} height={RH-4} fill={ri%2?'#f7f9fb':'#fff'} stroke="#e6ebf0"/><text x={L-8} y={y+RH/2+4} textAnchor="end" fontWeight={700}>{rw.label}</text></g>);
     if(!rw.day)return;
     (byMachine[rw.m]||[]).forEach(g=>{const r=R[g];if(!r.s||!r.e)return;const a=ts(r.s),b=ts(r.e);if(b<=d0||a>=d1)return;const k=kind(g),x0=X(Math.max(a,d0)-d0),x1=X(Math.min(b,d1)-d0);
       svg.push(<rect key={'b'+ri+'_'+g} className="ttb" x={x0.toFixed(1)} y={y+5} width={Math.max(2,x1-x0).toFixed(1)} height={RH-17} rx={2} fill={k[1]} data-raw={g}

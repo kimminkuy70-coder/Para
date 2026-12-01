@@ -103,6 +103,9 @@ function collect(A){
     // 글자로 그린 아이콘(DESIGN.md 9절 — 글자 단계 밖): 글자 · 숫자 없는 1 ~ 2글자(›, ✓, 이모지) 또는 아이콘 칸 클래스
     const icon=(!!own&&[...own].length<=2&&!/[A-Za-z0-9가-힣]/.test(own))||[...el.classList].some(c=>/icon|symbol|(^|-)ic$/.test(c));
     box(cs,sel,{text,skipColors,isSvg,icon,visualHint:/^(IMG|VIDEO|INPUT|SELECT|TEXTAREA|BUTTON|IFRAME)$/.test(tag)});
+    if(isSvg&&/^(rect|line|circle|ellipse|path|polyline|polygon)$/i.test(tag)){   // 그래프 도형: 칠 = 배경색, 선 = 테두리색
+      if(!/^(line|polyline)$/i.test(tag)&&cs.fill&&cs.fill!=='none'&&!/^url/.test(cs.fill)&&parseFloat(cs.fillOpacity)!==0)color('bg',cs.fill,sel,skipColors);   // 선에는 칠이 안 그려짐
+      if(cs.stroke&&cs.stroke!=='none'&&!/^url/.test(cs.stroke)&&parseFloat(cs.strokeWidth)>0)color('border',cs.stroke,sel,skipColors)}
     for(const pe of ['::before','::after']){const p=getComputedStyle(el,pe);if(!p.content||p.content==='none'||p.content==='normal'||p.display==='none')continue;
       const t=/^["'](.+)["']$/.exec(p.content),pt=t?t[1].trim():'';box(p,sel+pe,{text:!!pt,skipColors,isSvg:false,visualHint:false,icon:!!pt&&[...pt].length<=2&&!/[A-Za-z0-9가-힣]/.test(pt)})}
     if(el.matches('input[placeholder]:placeholder-shown,textarea[placeholder]:placeholder-shown')){const p=getComputedStyle(el,'::placeholder');color('color',p.color,sel+'::placeholder',skipColors)}
@@ -186,6 +189,14 @@ async function batchRun(page,path,edition){
     await page.locator('.toast').first().waitFor({state:'detached',timeout:12000}).catch(()=>{});
   }catch(e){log('batch: '+e.message)}
   await walkTabs(page,path,edition,new Set(),0,{});
+  // 가동률 › 24시간 시간표(분절 단추라 탭 돌기에서 안 열림 — 작업자 중단 · 유휴 색이 보이는 곳)
+  try{
+    await clickTab(page,'가동률 조사 및 분석');await clickTab(page,'가동률');
+    const up=page.locator('section.panel.tabpanel').filter({hasText:'호기는 얼마나 바빴고'}).first();
+    await up.getByRole('button',{name:'24시간 시간표',exact:true}).first().click();await settle(page);
+    await audit(page,[...path,'가동률 조사 및 분석','가동률','24시간 시간표'].join(' › '),edition);
+    await up.getByRole('button',{name:'시간 구성',exact:true}).first().click();await settle(page);
+  }catch(e){log('util 24h: '+e.message)}
   try{
     await clickTab(page,'가동률 조사 및 분석');await clickTab(page,'Lot 추적');
     const lot=page.locator('.bv tbody tr.clickable').first();
@@ -355,7 +366,7 @@ L.push('# 디자인 감사 — DESIGN.md 토큰 밖 값',
   `- 모서리: ${Object.entries(TK.radii).map(([n,s])=>`${n} ${s}${typeof s==='number'?'px':''}`).join(' · ')}. 0 = 모서리 없음(위반 아님)`,
   '','## 세는 방법','',
   '- **글자색 · 글자 크기** = 글자가 직접 들어 있는 요소(+ 글 입력 칸 · select)만. SVG 글자는 `fill` 을 글자색으로 봄.',
-  '- **배경색** = 투명(alpha 0)이 아닌 것. **테두리색** = 선 굵기 > 0 이고 선 모양이 none · hidden 이 아닌 변만.',
+  '- **배경색** = 투명(alpha 0)이 아닌 것. **테두리색** = 선 굵기 > 0 이고 선 모양이 none · hidden 이 아닌 변만. 그래프(SVG) 도형의 칠은 배경색, 선은 테두리색으로 센다.',
   '- **모서리** = 바탕 · 선 · 그림자 · 그림 · 넘침 자르기 · 입력 칸처럼 모서리가 보이는 상자만. 모서리 값이 여러 개면(`10px 10px 0 0`) 토큰 밖 값만 셈.',
   '- 반투명 색은 `#rrggbbaa` 로 적는다. 바탕이 팔레트 색이면 "팔레트 색 반투명"(덧칠 토큰은 아니지만 팔레트 색에 투명도만 준 것)이라고 표시.',
   '- **개수** = 그 폭에서 그 값을 가진 요소 수. **대표 선택자** = 많이 나온 요소 3개(태그.클래스 3단, id 를 만나면 거기서 멈춤, `[Defect 분류]` = 그 Defect 칸의 Shadow DOM 안).',
