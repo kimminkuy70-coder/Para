@@ -68,7 +68,8 @@ function collect(A){
       const cls=[...cur.classList].filter(c=>/^[A-Za-z_][\w-]*$/.test(c)).slice(0,2);parts.unshift(cur.tagName.toLowerCase()+(cls.length?'.'+cls.join('.'):''));cur=cur.parentElement}
     return (host?`[${host}] `:'')+parts.join(' > ')}
   function add(prop,v,sel,extra){const P=CUR.P,o=P[prop][v]||(P[prop][v]={n:0,sels:{},...extra});o.n++;o.sels[sel]=(o.sels[sel]||0)+1}
-  function color(prop,s,sel,skipColors){if(skipColors)return;const j=judge(s);if(!j)return;if(j==='mach'){excl.mach++;return}add(prop,j.v,sel,{tint:j.tint,rgb:j.rgb})}
+  function color(prop,s,sel,skipColors){if(skipColors)return;const j=judge(s);if(!j)return;if(j.tint&&CUR===CHROME)return;   // 어두운 머리 막대 · 탭 줄의 팔레트 색 반투명 = 허용(DESIGN.md 1절, 2026-12-01 소유자)
+    if(j==='mach'){excl.mach++;return}add(prop,j.v,sel,{tint:j.tint,rgb:j.rgb})}
   const MAIN_EL=document.querySelector('main');
   const SKIP=new Set(['SCRIPT','STYLE','LINK','META','HEAD','TITLE','TEMPLATE','NOSCRIPT','BR','WBR','OPTION','OPTGROUP','DATALIST','PARAM','SOURCE','TRACK','HTML']);
   const TEXT_INPUT='input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=hidden]):not([type=file]),textarea,select';
@@ -385,7 +386,7 @@ L.push('# 디자인 감사 — DESIGN.md 토큰 밖 값',
   '- Recipe 값 비교표: `.comparison-*` 안의 요소 전부(색 · 크기 · 모서리 · 넘침).',
   `- 호기 색: \`batchData.MACH_PAL\` 의 ${TK.mach.length}색과 같은 불투명 색(그래프 · 범례).`,
   '- Wafer Map · Defect 캔버스: `canvas` 요소 전부, Wafer Map 범례 색 칸 `i.wm-sw`, Defect 칸 안의 지도 범례 · 집합 색 칸(`i[style*=background]` — 영역 · 상태 색) — 색만 뺌.',
-  '- rgba 덧칠(hover · press · scrim) · 투명.');
+  '- rgba 덧칠(hover · press · scrim) · 투명. main 밖(머리 막대 · 탭 줄 · 토스트)의 팔레트 색 반투명.');
 const exT={comparison:0,mach:0,canvas:0,swatch:0,unparsed:0};for(const s of screens)for(const w of WIDTHS)for(const k in exT)exT[k]+=s.widths[w].excl[k];
 L.push('',`제외한 수(모든 화면 × 세 폭 합): 비교표 요소 ${exT.comparison} · 호기 색 값 ${exT.mach} · canvas ${exT.canvas} · 지도 · 범례 색 칸 ${exT.swatch}.`+
   (exT.unparsed?` 색으로 읽지 못한 값 ${exT.unparsed}개(세지 않음).`:''));

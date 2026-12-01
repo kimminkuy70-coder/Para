@@ -111,7 +111,7 @@ button.danger{background:var(--bad);border-color:var(--bad);color:#fff}
 .slot-picks{display:flex;flex-wrap:wrap;gap:8px}.slot-picks label{display:flex;align-items:center;gap:4px;font-size:12px}
 tr.fail-row td{background:#fff7d6}tr.row-now td{background:var(--accent-weak)}
 .connection-box{display:flex;align-items:center;gap:8px}
-dialog.update-banner{width:min(560px,calc(100vw - 32px));padding:20px 24px;border:1px solid #a7f3d0;border-radius:12px;color:var(--ink);font-size:13px}
+dialog.update-banner{width:min(560px,calc(100vw - 32px));padding:20px 24px;border:1px solid var(--emerald-200);border-radius:12px;color:var(--ink);font-size:13px}
 dialog.update-banner h3{margin:0 0 6px}dialog.update-banner .changelog{max-height:40vh;overflow:auto;margin:8px 0;padding:10px;background:#f6f8fa;border-radius:8px;color:var(--ink);white-space:pre-wrap;font:inherit}
 dialog.update-banner .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
 /* 자동 분석 및 취합: inline panels (not modal dialogs) and the notice list */
@@ -194,6 +194,7 @@ details.current-settings[open]>summary{margin-bottom:8px}
 .row-pick-all{display:inline-flex;align-items:center;gap:6px;font-weight:700;cursor:pointer}
 .row-pick input[type=checkbox],.row-pick input[type=radio]{width:16px;height:16px}
 .row-pick+.hint{margin-top:0}
+td.hint small{font-size:11px}
 /* 수집 방식 선택: 두 칸이 줄바꿈 없이 */
 .source-choice{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0}
 .source-choice label{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;min-width:220px;padding:10px 14px;
@@ -356,7 +357,7 @@ input.out-path{padding:9px 12px;border:1px solid var(--line);border-radius:8px}
 .bv .tag-man{font-size:11px;font-weight:800;color:var(--slate-700);background:var(--slate-50);border-radius:4px;padding:0 5px;margin-left:6px}
 .bv .tag-draft{font-size:11px;font-weight:800;color:var(--amber-800);background:var(--amber-50);border-radius:4px;padding:0 5px;margin-left:6px}
 .bv .devnote{background:var(--amber-50);border:1px solid var(--amber-500);color:var(--amber-800);border-radius:8px;padding:8px 12px;font-size:12px;margin:8px 0}
-.bv .intro{border:1px solid #cfe7dc;background:linear-gradient(180deg,var(--accent-weak),#fff);border-radius:12px;padding:16px 18px;margin-bottom:6px}
+.bv .intro{border:1px solid var(--emerald-100);background:linear-gradient(180deg,var(--accent-weak),#fff);border-radius:12px;padding:16px 18px;margin-bottom:6px}
 .bv .intro h2{margin:2px 0 10px}
 .bv .intro-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .bv .intro-grid>div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
@@ -659,7 +660,7 @@ dialog::backdrop{overscroll-behavior:contain}
 .bv .qhelp td{white-space:nowrap}
 .bv .qhelp li,.bv .qhelp p{white-space:normal}
 /* Scanresult 백업본 포함 조사(ScanBackup.tsx) — 모든 Scanresult 조사 화면 공통 */
-.sbk{display:flex;align-items:center;gap:12px;margin:12px 0;padding:10px 14px;border:1px solid var(--line);border-left:4px solid var(--lime);border-radius:10px;background:#f4fbf8}
+.sbk{display:flex;align-items:center;gap:12px;margin:12px 0;padding:10px 14px;border:1px solid var(--line);border-left:4px solid var(--lime);border-radius:10px;background:var(--emerald-50)}
 .sbk.off{border-left-color:var(--text-3);background:var(--band)}
 .sbk-dot{width:9px;height:9px;border-radius:50%;background:var(--lime);flex-shrink:0;box-shadow:0 0 0 3px #10b98126}
 .sbk.off .sbk-dot{background:var(--text-3);box-shadow:0 0 0 3px #94a3b826}
@@ -845,7 +846,7 @@ dialog::backdrop{overscroll-behavior:contain}
 .tour-actions{display:flex;gap:8px;align-items:center}.tour-actions .grow{flex:1}
 .tour-actions button{min-height:34px;padding:6px 14px}.tour-actions button.primary{min-width:0;padding:8px 18px}
 .tour-skip{border:0!important;background:transparent!important;color:var(--muted)!important;padding:6px 4px!important}
-.tour-entry{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;background:linear-gradient(180deg,var(--accent-weak),#fff);border:1px solid #cfe7dc;border-radius:12px;padding:12px 16px;margin:12px 0 4px}
+.tour-entry{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;background:linear-gradient(180deg,var(--accent-weak),#fff);border:1px solid var(--emerald-100);border-radius:12px;padding:12px 16px;margin:12px 0 4px}
 .tour-entry-ic{font-size:24px}.tour-entry b{display:block;font-size:14px}.tour-entry small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
 .tour-entry .grow{flex:1}
 @media(prefers-reduced-motion:reduce){.tour-spot,.tour-spot::after,.tour-bubble{transition:none;animation:none}}
@@ -1244,7 +1245,7 @@ main .panel,.kpis article,.bv .kpib button{animation:rise var(--dur-slow) var(--
 /* 탭 머리 제목 · 설명 없앰 → 엔진 연결 표시는 머리 막대 오른쪽 */
 .topbar-right{display:flex;align-items:center;gap:14px;min-width:0}
 .topbar .connection{background:rgba(255,255,255,.1);color:var(--on-brand-2)}
-.topbar .connection.connected{background:rgba(16,185,129,.18);color:#a7f3d0}.topbar .connection.connected::before{background:var(--accent)}
+.topbar .connection.connected{background:rgba(16,185,129,.18);color:var(--emerald-200)}.topbar .connection.connected::before{background:var(--accent)}
 .topbar .connection-box button{min-height:28px;padding:4px 10px;font-size:12px;background:rgba(255,255,255,.12);color:#fff}
 main{padding-top:24px}
 @media(max-width:760px){.topbar .connection-box{display:none}}
