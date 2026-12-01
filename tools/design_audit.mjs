@@ -153,12 +153,13 @@ async function audit(page,name,edition,scope=''){
   await page.setViewportSize({width:1280,height:HEIGHT});
   screens.push(rec);log(`${edition==='mini'?'[Mini] ':''}${name}  (${WIDTHS.map(w=>rec.widths[w].n).join(' / ')} 요소)`);
 }
-async function open(url){
+async function open(url,bannerName){
   const page=await browser.newPage({viewport:{width:1280,height:HEIGHT}});
   await page.goto(url);
   await page.getByText('로컬 엔진 연결됨',{exact:true}).waitFor({timeout:30000});
   const banner=page.locator('dialog.update-banner');
-  try{await banner.getByRole('button',{name:'나중에'}).click({timeout:8000});await banner.waitFor({state:'detached'})}catch{}
+  try{await banner.getByRole('button',{name:'나중에'}).waitFor({timeout:8000});if(bannerName)await audit(page,bannerName,'full','dialog.update-banner');
+    await banner.getByRole('button',{name:'나중에'}).click({timeout:8000});await banner.waitFor({state:'detached'})}catch{}
   return page;
 }
 const visibleButtons=(page,scope)=>page.evaluate(s=>[...document.querySelectorAll(s)].filter(b=>b.checkVisibility()).map(b=>b.innerText.trim()).filter(Boolean),scope);
@@ -303,8 +304,135 @@ async function waferMapEditor(page,path,edition){
     await list.locator('tr',{hasText:'W01'}).getByRole('button',{name:'열기'}).click();
     await page.getByLabel('Wafer Map 편집',{exact:true}).waitFor({timeout:15000});await settle(page);
     await audit(page,[...path,'편집'].join(' › '),edition);
+    await page.getByRole('button',{name:'💾 저장'}).first().click();const dlg=page.getByRole('dialog',{name:'저장'});await dlg.waitFor({timeout:5000});
+    await audit(page,[...path,'저장 창(창 안만)'].join(' › '),edition,'dialog[open]');
+    await dlg.getByLabel('다른 폴더').check();await dlg.getByLabel('저장 폴더').fill(join(fixture,'audit_maps_out'));await dlg.getByRole('button',{name:'💾 저장'}).click();
+    await page.getByLabel('수정 맵',{exact:true}).waitFor({timeout:15000});await settle(page);
+    await audit(page,[...path,'비교'].join(' › '),edition);
     await page.getByRole('button',{name:/처음 화면으로|목록으로/}).first().click({timeout:3000}).catch(()=>{});
   }catch(e){log('wafer map: '+e.message)}
+}
+/** 단추를 눌러야 뜨는 창 · 단계(12-01 넓힘, 소유자 '1번') — tools/test_desktop_ui.mjs 와 같은 순서 · 같은 시험 자료. 하나가 실패해도 다음 것은 계속. 전체 판만. */
+const DLG='dialog[open]';
+async function step(label,fn){try{await fn()}catch(e){log(label+': '+String(e.message).split('\n')[0])}}
+async function closeDlg(page){await page.locator(DLG).last().getByRole('button',{name:'닫기',exact:true}).click({timeout:3000}).catch(()=>page.keyboard.press('Escape'));await settle(page)}
+async function goto(page,top,f){await page.locator('.vendor-tabs').getByRole('button',{name:top,exact:true}).click();await settle(page);
+  if(f){await page.locator('.navigation').getByRole('button',{name:f,exact:true}).click();await settle(page)}}
+async function extras(page){
+  const E='full',B=(...a)=>['CAMTEK','Batch Report 분석',...a].join(' › ');
+  await goto(page,'CAMTEK','Batch Report 분석');await clickTab(page,'가동률 조사 및 분석');
+  await step('lot criteria',async()=>{await page.getByRole('button',{name:'Lot 판정 기준',exact:true}).click();await page.locator(DLG).getByText('Lot 코드',{exact:true}).waitFor({timeout:5000});
+    await audit(page,B('Lot 판정 기준 창(창 안만)'),E,DLG);await closeDlg(page)});
+  await step('lot lists',async()=>{await clickTab(page,'Lot 추적');const kpi=page.locator('.kpib button');
+    await kpi.nth(1).click();await settle(page);await audit(page,B('Lot 추적 · Batch Report 목록'),E);
+    await page.locator('.tabpanel tbody tr').first().click();await page.locator(DLG).waitFor({timeout:5000});await audit(page,B('Batch Report 원문 창(창 안만)'),E,DLG);await closeDlg(page);
+    for(const [i,n] of [[2,'재스캔으로 완료'],[3,'Pass하지 못한 Lot'],[4,'중복 Scan']])if(await kpi.nth(i).count()){await kpi.nth(i).click();await settle(page);await audit(page,B('Lot 추적 · '+n+' 목록'),E)}
+    await kpi.nth(0).click();await settle(page)});
+  await step('stop reasons',async()=>{await page.getByRole('button',{name:/작업자 중단 \d+건/}).click();await settle(page);
+    await page.locator('.card2').getByRole('button',{name:'Defect 과다 판정 기준 · 목록 보기'}).click();await page.locator('#defTitle').waitFor({timeout:5000});
+    await audit(page,B('Defect 과다 판정 창(창 안만)'),E,'dialog[open]:has(#defTitle)');await closeDlg(page);
+    await page.getByRole('button',{name:/^Error \d+/}).click();const rz=page.getByRole('group',{name:'멈춘 이유 필터'});
+    await rz.getByRole('button',{name:'호기별 표',exact:true}).click();await page.locator('table.rz-grid').waitFor({timeout:5000});await settle(page);
+    await audit(page,B('Lot 추적 · 멈춘 이유 호기별 표'),E);await rz.getByRole('button',{name:'목록',exact:true}).click();await settle(page)});
+  await step('util windows',async()=>{await clickTab(page,'가동률');await page.getByRole('button',{name:'가동률 설명',exact:true}).click();await page.locator('dialog.qhelp[open]').waitFor({timeout:5000});
+    await audit(page,B('가동률 설명 창(창 안만)'),E,'dialog.qhelp[open]');await closeDlg(page);
+    await page.getByRole('button',{name:'기간별',exact:true}).click();await page.locator('.prow:not(.head)').first().click();await page.locator('dialog.lotwin[open]').waitFor({timeout:5000});
+    await audit(page,B('가동률 기간 상세 창(창 안만)'),E,'dialog.lotwin[open]');await closeDlg(page)});
+  await step('wph views',async()=>{await clickTab(page,'WPH · 생산능력');await page.locator('.caprow').first().waitFor({timeout:5000});
+    const rsel=page.locator('select').filter({has:page.locator('optgroup')});await rsel.selectOption({index:1});await page.locator('.caprow.sel').waitFor({timeout:5000});await settle(page);
+    await audit(page,B('WPH · 레시피 고름'),E);await rsel.selectOption({index:0});
+    await page.getByRole('button',{name:'호기 × 레시피 표',exact:true}).click();await settle(page);await audit(page,B('WPH · 호기 × 레시피 표'),E);
+    await page.locator('tr.total').first().click();await page.locator('dialog.lotwin[open]').waitFor({timeout:5000});await audit(page,B('WPH 레시피 상세 창(창 안만)'),E,'dialog.lotwin[open]');await closeDlg(page);
+    await page.getByRole('button',{name:'기간별 추이',exact:true}).click();await page.locator('svg[aria-label="기간별 실제 WPH"]').waitFor({timeout:5000});await settle(page);
+    await audit(page,B('WPH · 기간별 추이'),E);await page.getByRole('button',{name:'레시피 비교',exact:true}).click().catch(()=>{})});
+  await step('recipe compare',async()=>{await clickTab(page,'레시피 비교');await page.getByRole('button',{name:/A에 넣기$/}).first().click();await page.locator('.cmp-box.a .chip').first().waitFor({timeout:5000});
+    const b=page.getByRole('button',{name:/B에 넣기$/});if(await b.count())await b.first().click();await settle(page);
+    const go=page.getByRole('button',{name:'비교 →'});if(await go.isEnabled())await go.click();await settle(page,900);
+    await audit(page,B('레시피 비교 · 그룹 넣음'),E);await page.getByRole('button',{name:'비우기',exact:true}).first().click().catch(()=>{})});
+  await step('dev mode',async()=>{await goto(page,'설정');await clickTab(page,'정보');await page.getByLabel('개발자 기능',{exact:true}).check();
+    await goto(page,'CAMTEK','Batch Report 분석');await clickTab(page,'가동률 조사 및 분석');await clickTab(page,'Lot 추적');await page.locator('.devbar').waitFor({timeout:5000});
+    await audit(page,B('Lot 추적 (개발자 기능 켬)'),E);
+    await page.locator('.bv tbody tr.clickable').first().click();await page.locator('dialog.lotwin[open]').waitFor({timeout:5000});
+    await audit(page,B('Lot 창 (개발자 기능 켬, 창 안만)'),E,'dialog.lotwin[open]');await closeDlg(page);
+    await goto(page,'설정');await clickTab(page,'정보');await page.getByLabel('개발자 기능',{exact:true}).uncheck()});
+  await step('tour',async()=>{await goto(page,'설정');await page.getByRole('button',{name:'초기 설정 튜토리얼',exact:true}).click();const tb=page.locator('.tour-bubble');
+    for(let i=0;i<3;i++){await tb.getByRole('button',{name:'다음 →'}).click();await wait(400)}await settle(page,700);
+    await audit(page,'설정 › 튜토리얼 말풍선(말풍선만)',E,'.tour-bubble');await page.keyboard.press('Escape');await tb.waitFor({state:'detached'}).catch(()=>{})});
+  await step('recipe color',async()=>{await goto(page,'CAMTEK','Recipe 관리');await clickTab(page,'Recipe 값 확인');
+    await page.getByRole('button',{name:'Min Defect Bright 0 색상 변경',exact:true}).click();await page.locator(DLG).waitFor({timeout:5000});
+    await audit(page,'CAMTEK › Recipe 관리 › 색상 변경 창(창 안만)',E,DLG);await page.keyboard.press('Escape');await settle(page)});
+  const C=(...a)=>['CAMTEK','Commonality 조사',...a].join(' › ');
+  await step('commonality',async()=>{await goto(page,'CAMTEK','Commonality 조사');
+    await page.locator('.cm-file input').first().check();await page.getByRole('button',{name:'선택 결과 비교 ▶',exact:true}).click();
+    await page.locator('.cm-outlier').first().waitFor({timeout:15000});await settle(page);await audit(page,C('저장 결과 비교'),E);
+    await page.getByRole('button',{name:'📂 계획 엑셀 불러오기',exact:true}).click();await page.getByText('계획 3행을 불러왔습니다',{exact:false}).waitFor({timeout:15000});await settle(page);
+    await audit(page,C('계획 불러옴'),E);
+    await page.getByLabel('2행 선택').check();await page.getByLabel('3행 선택').check();await page.getByRole('button',{name:'선택 삭제 (2)',exact:true}).click();
+    await page.getByLabel('1행 디바이스명').fill('DEVA-1');await page.getByLabel('1행 공정번호').fill('6321');await page.getByLabel('1행 S/M').fill('HPG');
+    if(!(await page.getByLabel('1행 이슈 Lot').isChecked()))await page.getByLabel('1행 이슈 Lot').check();
+    await page.getByRole('button',{name:'S/M 폴더 찾기 ▶',exact:true}).click();await page.getByText('HPG · 이슈 Lot',{exact:true}).waitFor({timeout:15000});await settle(page);
+    await audit(page,C('S/M 폴더 찾음'),E);
+    await page.getByLabel('HPG 슬롯 CX02').check();await page.getByRole('button',{name:'안전 복사 ▶',exact:true}).click();await page.getByLabel('안전 복사 위치').waitFor({timeout:30000});await settle(page);
+    await audit(page,C('안전 복사'),E);
+    await page.getByLabel(/조사 제목/).fill('PI3');await page.getByRole('button',{name:'변환계수 확인 ▶',exact:true}).click();await page.getByText('[PI3] 변형별 변환계수').waitFor({timeout:15000});
+    await page.getByRole('button',{name:'양식 편집 ▶',exact:true}).click();await page.locator('.zone-tabs [role=tab]').first().waitFor({timeout:15000});await settle(page);
+    await audit(page,C('양식 편집'),E)});
+  const R=(...a)=>['CAMTEK','Recipe 관리',...a].join(' › ');
+  await step('recipe form',async()=>{await goto(page,'CAMTEK','Recipe 관리');await clickTab(page,'Recipe 양식 편집하기');
+    await page.locator('select:not([hidden] *)').first().selectOption('PI2');
+    await page.waitForFunction(()=>[...document.querySelectorAll('button')].some(b=>b.textContent.includes('엑셀 원본 열기')&&!b.disabled),null,{timeout:15000});
+    await page.locator('.stepnav:not([hidden] *)').getByRole('button',{name:'원본 열기 ▶',exact:true}).click();await page.getByText('사용 3 / 전체 3',{exact:true}).waitFor({timeout:15000});await settle(page);
+    await audit(page,R('Recipe 양식 편집하기','편집기'),E);
+    await page.getByRole('button',{name:'확정 단계로 ▶',exact:true}).click();await page.locator('.hint:not([hidden] *)',{hasText:'기준 호기'}).first().waitFor({timeout:15000});await settle(page);
+    await audit(page,R('Recipe 양식 편집하기','확정 단계'),E)});
+  await step('recipe update',async()=>{await clickTab(page,'Recipe 업데이트');
+    await page.locator('[role=group][aria-label="레시피"]:not([hidden] *)').locator('tr',{hasText:'PI2'}).click();
+    await page.locator('[role=group][aria-label="호기"]:not([hidden] *)').getByLabel('AOI-01 선택').check();
+    await page.getByRole('button',{name:'연결 확인 ▶',exact:true}).click();await page.getByText('이 장비들로만 업데이트를 진행할까요?',{exact:false}).waitFor({timeout:30000});await settle(page);
+    await audit(page,R('Recipe 업데이트','연결 확인'),E);
+    await page.getByRole('button',{name:'이 호기들로 수집 시작 ▶',exact:true}).click();const ask=page.locator(DLG);await ask.getByText('AOI-01 · 레시피 ↔ Job 폴더').waitFor({timeout:30000});
+    await audit(page,R('Recipe 업데이트','Job 폴더 질문 창(창 안만)'),E,DLG);
+    await ask.getByRole('button',{name:'확인하고 계속',exact:true}).click();await page.getByText('결과 확인',{exact:true}).waitFor({timeout:30000});
+    const m=page.getByRole('button',{name:'매칭 확인 ▶',exact:true});await m.waitFor({timeout:5000}).catch(()=>{});if(await m.isVisible())await m.click();
+    await page.getByRole('button',{name:'취합 저장 ▶',exact:true}).waitFor({timeout:30000});await settle(page);await audit(page,R('Recipe 업데이트','미리보기'),E);
+    const keep=page.getByLabel('그래도 포함');if(await keep.count())await keep.first().check();
+    await page.getByRole('button',{name:'취합 저장 ▶',exact:true}).click();await page.locator('.update-result tbody tr').first().waitFor({timeout:30000});await settle(page);
+    await audit(page,R('Recipe 업데이트','결과'),E);await page.getByRole('button',{name:'⟲ 처음으로',exact:true}).click().catch(()=>{})});
+  await step('watch wizard',async()=>{await goto(page,'CAMTEK','자동 분석 및 취합');await clickTab(page,'파라미터 자동 분석 및 취합');
+    const pw=page.locator('section.panel',{has:page.getByRole('heading',{name:'파라미터 자동 분석 및 취합'})});
+    await pw.getByRole('button',{name:'다음 ▶',exact:true}).click();const conn=pw.locator('[role=group][aria-label="연결 확인 호기"]');
+    await conn.getByLabel('AOI-01 선택').check();await pw.getByRole('button',{name:/선택 호기 연결 확인/}).click();await conn.getByText('✓ 연결됨').first().waitFor({timeout:30000});await settle(page);
+    await audit(page,'CAMTEK › 자동 분석 및 취합 › 파라미터 › ② 장비 연결 확인',E);
+    await pw.getByRole('button',{name:'다음 ▶',exact:true}).click();await settle(page);await audit(page,'CAMTEK › 자동 분석 및 취합 › 파라미터 › ③ 대상',E);
+    await clickTab(page,'Commonality 자동 분석 및 취합 (여러 호기 무인)');
+    const cw=page.locator('section.panel',{has:page.getByRole('heading',{name:'Commonality 자동 분석 및 취합 (여러 호기 무인)'})});
+    await cw.getByRole('button',{name:'다음 ▶',exact:true}).click();await cw.locator('[role=group][aria-label="분석 및 취합 호기"]').waitFor({timeout:5000});await settle(page);
+    await audit(page,'CAMTEK › 자동 분석 및 취합 › Commonality › ② 호기',E)});
+  await step('color gray',async()=>{await goto(page,'CAMTEK','Defect 분석');await clickTab(page,'Color·Gray 매칭');
+    const cg=page.locator('section.panel',{has:page.getByRole('heading',{name:'Color · Gray 매칭'})});
+    await cg.getByLabel('Lot 또는 Wafer 폴더').fill(join(fixture,'cglot'));await cg.getByRole('button',{name:'Wafer 찾기'}).click();
+    await cg.locator('[role=group][aria-label="처리할 Wafer"]').getByText('2개 선택').waitFor({timeout:15000});await settle(page);
+    await audit(page,'CAMTEK › Defect 분석 › Color·Gray 매칭 › Wafer 고르기',E);
+    await cg.getByRole('button',{name:'다음 ▶',exact:true}).click();await settle(page);await audit(page,'CAMTEK › Defect 분석 › Color·Gray 매칭 › 저장 위치',E);
+    await cg.getByRole('button',{name:'다음 ▶',exact:true}).click();await cg.getByLabel('실행 전 검토').waitFor({timeout:5000});await settle(page);
+    await audit(page,'CAMTEK › Defect 분석 › Color·Gray 매칭 › 실행 검토',E);
+    await cg.getByRole('button',{name:'▶ 처리 시작'}).click();await cg.getByLabel('Wafer별 결과').getByRole('row').nth(2).waitFor({timeout:60000});
+    await cg.getByText('완료',{exact:true}).first().waitFor({timeout:60000});await settle(page);
+    await audit(page,'CAMTEK › Defect 분석 › Color·Gray 매칭 › 처리 결과',E)});
+  await step('kla',async()=>{const klaRoot=join(fixture,'J','2.K2');
+    for(const d of ['2025-05-21/RINT63@6324/2025-05-21-09-08_16','2025-05-21/RINT63@6324/2025-05-21-09-30_2','2025-05-22/ABC11@1111/2025-05-22-02-00_1'])await mkdir(join(klaRoot,...d.split('/')),{recursive:true});
+    const klaBackup=join(fixture,'K','KLA_backup','2.K2');await mkdir(join(klaBackup,'2025-04-01','RINT63@5555','2025-04-01-08-00_3'),{recursive:true});
+    await goto(page,'설정');await clickTab(page,'AOI 장비 호기 루트');await clickTab(page,'KLA');const klaSet=page.locator('.kla-settings');
+    await klaSet.getByLabel('장비 이름').fill('2.K2');await klaSet.getByLabel('장비 폴더').fill(klaRoot);await klaSet.getByRole('button',{name:'추가',exact:true}).click();
+    await klaSet.getByRole('cell',{name:klaRoot,exact:true}).waitFor({timeout:10000});
+    await klaSet.getByLabel('백업 폴더 장비').selectOption('2.K2');await klaSet.getByLabel('백업 폴더',{exact:true}).fill(klaBackup);await klaSet.getByRole('button',{name:'백업 폴더 등록',exact:true}).click();
+    await klaSet.getByRole('cell',{name:klaBackup,exact:true}).waitFor({timeout:10000});await settle(page);
+    await audit(page,'설정 › AOI 장비 호기 루트 › KLA (장비 · 백업 등록)',E);
+    await goto(page,'KLA','KLA 자재 찾기');const kla=page.locator('section.kla');
+    const only=kla.getByRole('checkbox',{name:'KLA 캐시에서만 찾기'});if(await only.isChecked())await only.uncheck();
+    await kla.getByLabel(/Lot 키워드/).fill('rint63');await kla.getByRole('button',{name:'검색 →',exact:true}).click();await kla.getByText(/Lot 폴더 \d+개/).waitFor({timeout:15000});
+    await kla.locator('tr.kla-row').first().click();await kla.locator('tr.kla-slot').first().waitFor({timeout:5000});await settle(page);
+    await audit(page,'KLA › KLA 자재 찾기 › 찾기 결과',E)});
 }
 /** 한 판(전체 · Mini)의 모든 맨 위 탭 · 기능 탭 · 하위 탭 */
 async function walkApp(page,edition){
@@ -325,7 +453,7 @@ async function walkApp(page,edition){
 
 try{
   await Promise.race([ready,wait(30000).then(()=>{throw new Error('server did not start')})]);
-  const page=await open(appUrl);await walkApp(page,'full');await page.close();
+  const page=await open(appUrl,'업데이트 알림 창(창 안만)');await walkApp(page,'full');await extras(page);await page.close();
   const mini=await open(appUrl+'&e=mini');await walkApp(mini,'mini');await mini.close();
 }finally{await browser.close();engine.kill()}
 
