@@ -1,6 +1,6 @@
 # 디자인 감사 — DESIGN.md 토큰 밖 값
 
-자동 생성 = `tools/design_audit.mjs` (2026-12-01 19:41 UTC · 커밋 d232b94 2026-12-01). 다시 만들기:
+자동 생성 = `tools/design_audit.mjs` (2026-12-01 21:16 UTC · 커밋 63031c9 2026-12-01). 다시 만들기:
 
 ```bash
 PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON=python3 node tools/design_audit.mjs
@@ -37,11 +37,11 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 - Wafer Map · Defect 캔버스: `canvas` 요소 전부, Wafer Map 범례 색 칸 `i.wm-sw`, Defect 칸 안의 지도 범례 · 집합 색 칸(`i[style*=background]` — 영역 · 상태 색) — 색만 뺌.
 - rgba 덧칠(hover · press · scrim) · 투명. main 밖(머리 막대 · 탭 줄 · 토스트)의 팔레트 색 반투명.
 
-제외한 수(모든 화면 × 세 폭 합): 비교표 요소 8076 · 호기 색 값 93 · canvas 39 · 지도 · 범례 색 칸 168.
+제외한 수(모든 화면 × 세 폭 합): 비교표 요소 8076 · 호기 색 값 105 · canvas 39 · 지도 · 범례 색 칸 168.
 
 ## 요약
 
-화면 103개(전체 91 · Mini 12) × 폭 3. main 밖(머리 막대 · 탭 줄 · 토스트)은 판마다 '0. 공통' 하나로 셈(화면 수 1).
+화면 112개(전체 100 · Mini 12) × 폭 3. main 밖(머리 막대 · 탭 줄 · 토스트)은 판마다 '0. 공통' 하나로 셈(화면 수 1).
 
 | 항목 | 토큰 밖 값 수 | 나온 화면 수(최대) | 요소 수 합 |
 |---|---:|---:|---:|
@@ -50,7 +50,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 | 테두리색 | 0 | 0 | 0 |
 | 글자 크기 | 0 | 0 | 0 |
 | 모서리 | 0 | 0 | 0 |
-| 가로 넘침 | — | 33 | 221 |
+| 가로 넘침 | — | 33 | 219 |
 
 요소 수 합 = 화면마다 세 폭 중 가장 많은 수를 더한 것.
 
@@ -62,7 +62,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 ### 0. 공통 — main 밖(머리 막대 · 맨 위 탭 · 기능 탭 줄 · 토스트)
 
-화면 91개를 합침(값마다 가장 많은 수).
+화면 100개를 합침(값마다 가장 많은 수).
 
 토큰 밖 색 · 글자 크기 · 모서리 없음.
 
@@ -471,9 +471,9 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 | 종류 | 선택자 | 1100 | 1280 | 1920 |
 |---|---|---|---|---|
-| 잘림 | `div.tb5-box > div.tb5-row > input` | 4px | 15px | — |
 | 잘림 | `div.tb5-copy > button.cpb > span.cpb-roll` | 10px ×2 | 10px ×2 | 10px ×2 |
 | 밖으로 넘침 | `button.cpb > span.cpb-roll > span.cpb-w` | 10px ×2 | 10px ×2 | 10px ×2 |
+| 잘림 | `div.tb5-box > div.tb5-row > input` | — | 3px | — |
 
 ### 43. TB500 Review 조회 › Lot History 창(창 안만)
 
@@ -837,7 +837,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 ### 82. CAMTEK › Recipe 관리 › Recipe 업데이트 › 결과
 
-읽은 요소: 1100 = 125 · 1280 = 125 · 1920 = 120
+읽은 요소: 1100 = 125 · 1280 = 125 · 1920 = 125
 
 토큰 밖 색 · 글자 크기 · 모서리 없음.
 
@@ -921,7 +921,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 | 종류 | 선택자 | 1100 | 1280 | 1920 |
 |---|---|---|---|---|
-| 잘림 | `div.open-path > label.field > input` | 262px ×4 | 150px ×4 | — |
+| 잘림 | `div.open-path > label.field > input` | 250px ×4 | 138px ×4 | — |
 | 잘림 | `div.open-actions > button.cpb > span.cpb-roll` | 10px ×5 | 10px ×5 | 10px ×5 |
 | 밖으로 넘침 | `button.cpb > span.cpb-roll > span.cpb-w` | 10px ×5 | 10px ×5 | 10px ×5 |
 
@@ -941,7 +941,79 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 92. [Mini] CAMTEK › Batch Report 찾기 · 취합
+### 92. 결과 HTML › 가동률_대시보드.html
+
+읽은 요소: 1100 = 181 · 1280 = 181 · 1920 = 181
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 93. 결과 HTML › 가동률_대시보드.html › WPH · 생산능력
+
+읽은 요소: 1100 = 121 · 1280 = 121 · 1920 = 121
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 94. 결과 HTML › 가동률_대시보드.html › 📘 지표 정의
+
+읽은 요소: 1100 = 109 · 1280 = 109 · 1920 = 109
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 95. 결과 HTML › BatchReport_Lot추적.html
+
+읽은 요소: 1100 = 1,004 · 1280 = 1,004 · 1920 = 1,004
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 96. 결과 HTML › BatchReport_분석.html
+
+읽은 요소: 1100 = 165 · 1280 = 165 · 1920 = 165
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 97. 결과 HTML › BatchReport_분석.html › 가동률
+
+읽은 요소: 1100 = 179 · 1280 = 179 · 1920 = 179
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 98. 결과 HTML › BatchReport_분석.html › WPH · 생산능력
+
+읽은 요소: 1100 = 119 · 1280 = 119 · 1920 = 119
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 99. 결과 HTML › BatchReport_분석.html › 📘 지표 정의
+
+읽은 요소: 1100 = 107 · 1280 = 107 · 1920 = 107
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 100. 결과 HTML › WPH_통합.html
+
+읽은 요소: 1100 = 2,012 · 1280 = 2,012 · 1920 = 2,012
+
+토큰 밖 색 · 글자 크기 · 모서리 없음.
+
+가로 넘침 없음.
+
+### 101. [Mini] CAMTEK › Batch Report 찾기 · 취합
 
 읽은 요소: 1100 = 88 · 1280 = 88 · 1920 = 88
 
@@ -949,7 +1021,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 93. [Mini] CAMTEK › Defect 분석 › Color·Gray 매칭
+### 102. [Mini] CAMTEK › Defect 분석 › Color·Gray 매칭
 
 읽은 요소: 1100 = 92 · 1280 = 92 · 1920 = 92
 
@@ -957,7 +1029,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 94. [Mini] CAMTEK › Defect 분석 › Defect 분류
+### 103. [Mini] CAMTEK › Defect 분석 › Defect 분류
 
 읽은 요소: 1100 = 186 · 1280 = 186 · 1920 = 186
 
@@ -970,7 +1042,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 | 가로 스크롤 | `[Defect 분류] #bigList` | 730px | 550px | — |
 | 잘림(…) | `[Defect 분류] #bigList > div.bh > span.num` | 9px | 9px | 9px |
 
-### 95. [Mini] CAMTEK › Defect 분석 › Defect Map
+### 104. [Mini] CAMTEK › Defect 분석 › Defect Map
 
 읽은 요소: 1100 = 79 · 1280 = 79 · 1920 = 79
 
@@ -978,7 +1050,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 96. [Mini] CAMTEK › Wafer Map 수정하기
+### 105. [Mini] CAMTEK › Wafer Map 수정하기
 
 읽은 요소: 1100 = 42 · 1280 = 42 · 1920 = 42
 
@@ -986,7 +1058,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 97. [Mini] KLA › KLA 자재 찾기
+### 106. [Mini] KLA › KLA 자재 찾기
 
 읽은 요소: 1100 = 73 · 1280 = 73 · 1920 = 73
 
@@ -994,7 +1066,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 98. [Mini] TB500 Review 조회
+### 107. [Mini] TB500 Review 조회
 
 읽은 요소: 1100 = 59 · 1280 = 59 · 1920 = 59
 
@@ -1004,9 +1076,9 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 | 종류 | 선택자 | 1100 | 1280 | 1920 |
 |---|---|---|---|---|
-| 잘림 | `div.tb5-box > div.tb5-row > input` | 4px | 15px | — |
+| 잘림 | `div.tb5-box > div.tb5-row > input` | — | 3px | — |
 
-### 99. [Mini] 설정 › 저장 폴더
+### 108. [Mini] 설정 › 저장 폴더
 
 읽은 요소: 1100 = 106 · 1280 = 106 · 1920 = 106
 
@@ -1014,7 +1086,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 100. [Mini] 설정 › 로컬 작업 폴더
+### 109. [Mini] 설정 › 로컬 작업 폴더
 
 읽은 요소: 1100 = 76 · 1280 = 76 · 1920 = 76
 
@@ -1027,7 +1099,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 | 잘림 | `div.open-actions > button.cpb > span.cpb-roll` | 10px | 10px | 10px |
 | 밖으로 넘침 | `button.cpb > span.cpb-roll > span.cpb-w` | 10px | 10px | 10px |
 
-### 101. [Mini] 설정 › AOI 장비 호기 루트 › CAMTEK
+### 110. [Mini] 설정 › AOI 장비 호기 루트 › CAMTEK
 
 읽은 요소: 1100 = 139 · 1280 = 139 · 1920 = 139
 
@@ -1035,7 +1107,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 102. [Mini] 설정 › AOI 장비 호기 루트 › KLA
+### 111. [Mini] 설정 › AOI 장비 호기 루트 › KLA
 
 읽은 요소: 1100 = 120 · 1280 = 120 · 1920 = 120
 
@@ -1043,7 +1115,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 가로 넘침 없음.
 
-### 103. [Mini] 설정 › 정보
+### 112. [Mini] 설정 › 정보
 
 읽은 요소: 1100 = 108 · 1280 = 108 · 1920 = 108
 
