@@ -1,6 +1,18 @@
 # AI 공통 인수인계
 
 
+## 최신 재개 — 디자인 감사 정리(규칙 밖 값 없애기 · 1100 이상 가로 스크롤 없애기) (2026-12-01 KST, `design_rebuild`, 소유자 세션)
+
+- 마지막 갱신 2026-12-01 · 기준 커밋 `eb0b8f2` 이후 문서 · 도구 · 판 그대로(14.4.4, `design_rebuild` 는 릴리스 안 함 — 다 끝나면 소유자가 말할 때 `version_v14` 로).
+- **이어서 할 것 = `docs/design/이어서_하기.md` 맨 위 '지금 진행 중 — 디자인 감사 정리' 절**(진행표 · 열린 질문 3개 · 한 바퀴 명령 · 새 세션 지침 글).
+- 한 것: `tools/design_audit.mjs`(60개 화면 × 폭 1100 · 1280 · 1920, Shadow DOM · SVG 칠 · 선까지, `AUDIT_SHOTS` 사진) · `tools/design_compare.mjs`(전 · 후 그림) ·
+  `docs/design/audit_분류.md`(분류 · 소유자 결정 ①~⑧ · 결과) · DESIGN.md 보완(fill · r-circle · title-l · 아이콘 · 중단 = 중립 · 예외 없음 · 13절 가로 스크롤) ·
+  Batch Report 분석 › Lot 추적(383 → 0, 폭 1100 표 머리글 줄바꿈) · 가동률(17 · 18 → 0, 그래프 계열 색 팔레트 — `batchData.ts` = `batchcharts.py` = `batchsaved.py`).
+- 시험: `test_batchsaved` · `test_batchview` · `test_lotmodel` · `tools/test_desktop_ui.mjs` 통과(화면 시험은 Recipe 쪽 710 · 718 · 762줄에서 가끔 멈춤 — 다시 돌리면 통과, 원인 확인 전).
+- 확인 안 한 것: Windows 실기(Edge 창 · Pretendard · 맑은 고딕), 감사가 안 여는 화면(이어서_하기.md 목록).
+- 참고: 다른 세션이 준비 중인 ponytail 플러그인 설정(`.claude/settings.json`, 브랜치 `claude/relaxed-cerf-ojnvhu`, 12-01 기준 push 전)은 `design_rebuild` 에 없다 — 이 브랜치 세션에서 쓰려면 같은 설정을 여기에도 넣고 새 세션을 열어야 함.
+
+
 ## 최신 재개 — v14.4.4 릴리스 = 디자인 개편 시험판(11-30)을 `version_v14` 로 (2026-11-30 KST, 소유자 세션)
 
 - 소유자 "다른 사용자도 이제 이용 가능하게 AOI_Manager_v14.4.3_디자인시험판_1130 로 v14 브랜치에 업데이트하고 릴리즈해".

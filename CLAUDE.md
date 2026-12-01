@@ -3,12 +3,12 @@
 ## v14 (브랜치 `version_v14` = `version_v13` 복사, 2026-11-15~) — Defect 분석 탭
 
 - **v14.4.4(소유자 2026-11-30 "다른 사용자도 이용 가능하게" · 판 번호 = 소유자 선택)**: `design_rebuild`(11-30 시험판 `a6dbdd5` = 아래 디자인 개편 · 피드백 · Wafer Map 맵 편집기 전부)를 `version_v14` 로 그대로 옮겨(fast-forward)
-  판만 14.4.4 로 올리고 릴리스(노트 `docs/release_notes/v14.4.4.md`). `version_v14` 에서 만든 zip 은 시험판 표시 없음(이름 · 설정 > 정보). 다음 디자인 · 기능 작업도 `version_v14` 기준.
+  판만 14.4.4 로 올리고 릴리스(노트 `docs/release_notes/v14.4.4.md`). `version_v14` 에서 만든 zip 은 시험판 표시 없음(이름 · 설정 > 정보). 다음 기능 작업은 `version_v14` 기준. **단 디자인 감사 정리(12-01~)는 `design_rebuild` 에서**(소유자 12-01 — 다 끝나면 `version_v14` 로, 옮기기는 소유자가 말할 때만) — 진행 · 다음 할 일 · 새 세션 지침 = `docs/design/이어서_하기.md` 맨 위 절.
 - **디자인 개편(2026-11-24~ · 작업 브랜치 `design_rebuild` → v14.4.4 에서 `version_v14` 로 옮김)**: 기준 = 저장소 맨 위 `DESIGN.md`(14절 = 소유자가 정한 것) · 예시 = `docs/design/AOI_Manager_디자인_예시.html` ·
   이어서 하기 · 진행 = `docs/design/이어서_하기.md`. **예시 파일과 실제 프로그램 화면이 다르면 프로그램이 우선**(예시에서는 겉모습 · 움직임만 가져온다, 차이 표 = 이어서_하기.md).
   디자인 작업은 기능 · 글 · 클래스 이름 · DOM · `data-tour` 를 바꾸지 않는다. 소유자 결정(2026-11-24): `design_rebuild` 에서 모두 고친 뒤 `version_v14` 다음 판으로 옮김(소유자가 말할 때만) ·
   결과 HTML(`report_theme`)도 새 디자인 · Defect 지도 영역 ☑ 고르기는 **넣지 않음**(요청은 필터) · **Defect 필터 = 양방향 막대(`para-skin.js`) + 숫자 칸, 대규모는 5-1 · 5-2 · 5-3 모두 같은 필터(단계를 바꿔도 유지)** ·
-  확인 = 전 · 후 스크린샷(`tools/design_screens.mjs`) + 토큰 밖 값 감사(`tools/design_audit.mjs` → `docs/design/audit.md`, 12-01) + 마지막에 설치 zip. 구현 = `styles.css` 맨 위 토큰(옛 이름 별칭) + 파일 끝 '새 디자인 부품' · '모션 부품' 층,
+  확인 = 전 · 후 스크린샷(`tools/design_screens.mjs`) + 토큰 밖 값 감사(`tools/design_audit.mjs` → `docs/design/audit.md`, `AUDIT_SHOTS` = 화면 × 폭 사진, 12-01) + 전 · 후 비교 그림(`tools/design_compare.mjs`) + 마지막에 설치 zip. 감사 분류 · 소유자 결정 · 고친 결과 = `docs/design/audit_분류.md`. 구현 = `styles.css` 맨 위 토큰(옛 이름 별칭) + 파일 끝 '새 디자인 부품' · '모션 부품' 층,
   `motion.ts`(탭 밑줄 · `select[data-wheel]` 돌림 선택 — select 는 남김) · `CopyButton.tsx` · `Activity.tsx`, `para-skin.css/js`(범위 막대 `mountRange`), `report_theme.THEME_CSS` 끝 층.
   rev6 HTML: 대규모 필터 카드 `#bigFlt` 가 5-1 · 5-2 · 5-3 의 `[data-b5flt]` 자리로 옮겨 다님(`b5go`), 5-2 · 5-3 = `bigRankOf`(bigBuild 같은 계산)로 거름 · `fltSpan`(막대 끝값).
   **피드백 1차(소유자 2026-11-25, 같은 브랜치)**: Defect 분석 = **iframe 없이 화면 안**(`frontend/src/DefectHost.ts`, Shadow DOM, 스크립트 = 빌드가 만든 `dist/defect/*.run.js` — 화면 CSP 그대로, img-src 에 blob: 만) ·
