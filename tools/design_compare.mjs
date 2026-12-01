@@ -25,11 +25,13 @@ try{
     const b=before.get(key(a)),uri=async f=>'data:image/jpeg;base64,'+(await readFile(f)).toString('base64'),bu=await uri(join(bdir,b.file)),au=await uri(join(adir,a.file));
     const title=`${a.edition==='mini'?'[Mini] ':''}${a.screen} · 창 폭 ${a.width}`;
     const html=`<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#fff;font:600 18px system-ui,'Malgun Gothic',sans-serif}
-      .w{display:flex;gap:24px;padding:12px;align-items:flex-start}.c{flex:none}.c h3{margin:0 0 8px;font-size:18px}.c img{display:block;border:1px solid #cfd8e3}
+      .w{display:flex;width:max-content;gap:24px;padding:12px;align-items:flex-start}.c{flex:none}.c h3{margin:0 0 8px;font-size:18px}.c img{display:block;border:1px solid #cfd8e3}
       .bar{width:4px;align-self:stretch;background:#c2410c}</style>
       <div class="w"><div class="c"><h3>전 — ${title}</h3><img id="b" src="${bu}"></div><div class="bar"></div><div class="c"><h3>후 — ${title}</h3><img id="a" src="${au}"></div></div>`;
     await page.setContent(html);
     await page.waitForFunction(()=>[...document.images].every(i=>i.complete&&i.naturalWidth));
+    // 창이 두 그림보다 좁으면 오른쪽(후)이 잘려 찍힌다 → 창 폭을 그림 폭에 맞춤
+    await page.setViewportSize({width:await page.evaluate(()=>Math.ceil(document.querySelector('.w').scrollWidth)),height:900});
     // 다른 픽셀 비율(채널 차이 > 24 를 다르다고 봄 — JPEG 잡음은 무시)
     const diff=await page.evaluate(()=>{const [b,a]=[document.getElementById('b'),document.getElementById('a')];
       const w=Math.max(b.naturalWidth,a.naturalWidth),h=Math.max(b.naturalHeight,a.naturalHeight);
