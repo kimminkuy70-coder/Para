@@ -9,7 +9,7 @@
 //   Wafer Map · Defect 캔버스(canvas 요소, Wafer Map 범례 색 칸 i.wm-sw, Defect 지도 범례 · 집합 색 칸 = Defect 칸 안 i[style*=background]).
 // rgba 덧칠(hover · press · scrim 의 바탕색)은 토큰이라 세지 않는다. 투명(alpha 0)도 세지 않는다.
 import {createRequire} from 'node:module';
-import {mkdtemp, mkdir, writeFile} from 'node:fs/promises';
+import {mkdtemp, mkdir, writeFile, rm} from 'node:fs/promises';
 import {readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, resolve, dirname, relative} from 'node:path';
@@ -182,6 +182,50 @@ async function batchRun(page,path,edition){
     if(await lot.count()){await lot.click();await page.locator('dialog.lotwin[open]').waitFor({timeout:5000});
       await audit(page,[...path,'Lot 창(창 안만)'].join(' › '),edition,'dialog.lotwin[open]');await page.keyboard.press('Escape');await settle(page)}
   }catch(e){log('lot window: '+e.message)}
+  // Batch Report 찾기 · 취합 2/4 ~ 4/4(조사로 만든 로컬 캐시에서 — 장비 접근 없음, tools/test_desktop_ui.mjs 와 같은 순서)
+  try{
+    await clickTab(page,'Batch Report 찾기 · 취합');
+    const only=page.getByLabel('캐시에서만 찾기',{exact:true});if(await only.count()&&!(await only.isChecked()))await only.check();
+    await page.getByLabel('Batch Report 키워드').fill('BatchReport_00');await page.getByRole('button',{name:'검색 →'}).click();
+    await page.getByRole('table',{name:'찾은 Batch Report 목록'}).waitFor({timeout:60000});await settle(page);
+    await audit(page,[...path,'Batch Report 찾기 · 취합','2/4 찾은 파일'].join(' › '),edition);
+    await page.getByRole('button',{name:'보이는 것 모두 고르기',exact:true}).click();await page.getByRole('button',{name:'고른 Batch Report 읽기 →'}).click();
+    await page.locator('.groups .group').first().waitFor({timeout:60000});await settle(page);
+    await audit(page,[...path,'Batch Report 찾기 · 취합','3/4 Lot 고르기'].join(' › '),edition);
+    await page.locator('.group .gh input[type=checkbox]').first().check();await page.getByRole('button',{name:'선택한 Batch Report 취합 →'}).click();
+    await page.locator('.stamp').filter({hasText:'최신 스캔 자동'}).waitFor({timeout:60000});await settle(page);
+    await audit(page,[...path,'Batch Report 찾기 · 취합','4/4 취합 결과'].join(' › '),edition);
+  }catch(e){log('batch find: '+e.message)}
+}
+/** TB500 Review 조회 — 조회 결과 · Lot History 창 · Batch Report 창(tools/test_desktop_ui.mjs 와 같은 가짜 Conder Scan 폴더 · 로컬 캐시) */
+async function tb500Run(page,path,edition){
+  await audit(page,[...path,'조회 전'].join(' › '),edition);
+  try{
+    const conder=join(fixture,'conder','129. 4DT-TB500-H-M1'),lot=join(conder,'976. TB500.INT1041 (CMS)');
+    for(const [d,f] of [['1. RDL4','TB500_a.jpg'],['1-1. RDL4_재리뷰','m1.txt'],['7. RDL1','TB500_RDL1 - Multi_x.jpg'],['★ 메모','x.txt']]){await mkdir(join(lot,d),{recursive:true});await writeFile(join(lot,d,f),'x')}
+    const cache=join(fixture,'local','배치분석','누적');await mkdir(cache,{recursive:true});
+    const file='TB500_RDL1-Multi_Setup1_CMS-RDL1_26-Oct-20_(09.10.00)_BatchReport.htm';
+    const wafers=Array.from({length:25},(_,i)=>({'Lot':'CMS-RDL1','Wafer ID':'W'+String(i).padStart(2,'0'),'Pass/Fail':i<3?'Scan 2D Error. Aborted.':'Pass','Recipe(s)':'TB500_RDL1-Multi'}));
+    await writeFile(join(cache,'AOI-21_audit_tb500.json'),JSON.stringify({schema:1,machine:'AOI-21',folder:join(fixture,'AOI-21','Reports'),
+      entries:{[file]:{signature:[1,1],digest:'x'.repeat(64),report:{file_name:file,metadata:[['Batch Start','20-Oct-26 09:10:00 AM'],['Job/Setup','TB500_RDL1-Multi/Setup1']],wafers}}}}));
+    const t5=page.locator('section.tb5');
+    await t5.getByLabel('Conder Scan 폴더').fill(conder);
+    await writeFile(join(fixture,'pick_folder.txt'),conder);await t5.getByRole('button',{name:'폴더 고르기',exact:true}).click();
+    await page.locator('.toast').filter({hasText:'Conder Scan 폴더를 바꿨습니다'}).waitFor({timeout:15000}).catch(()=>{});
+    await rm(join(fixture,'pick_folder.txt'),{force:true});
+    await t5.getByLabel('Lot 목록').fill('TB500.INT1041\nTB500.INT948');
+    await t5.getByRole('button',{name:/^조회 \(2\)$/}).click();
+    await t5.locator('table.tb5-table tbody tr').nth(3).waitFor({timeout:60000});await settle(page);
+    await audit(page,[...path,'조회 결과'].join(' › '),edition);
+    await t5.locator('tr',{hasText:'7. RDL1'}).getByRole('button',{name:'Lot History',exact:true}).click();
+    const h=page.locator('dialog.tb5-win[open]').first();await h.locator('li.tb5-hrow').first().waitFor({timeout:15000});
+    await h.locator('details.tb5-vgrp > summary').click().catch(()=>{});await settle(page);
+    await audit(page,[...path,'Lot History 창(창 안만)'].join(' › '),edition,'dialog.tb5-win[open]:has(.tb5-hrow)');
+    await h.getByRole('button',{name:file,exact:true}).click();
+    await page.locator('dialog.tb5-win[open] .tb5-wafers').waitFor({timeout:15000});await settle(page);
+    await audit(page,[...path,'Batch Report 창(창 안만)'].join(' › '),edition,'dialog.tb5-win[open]:has(.tb5-wafers)');
+    for(let i=0;i<2;i++)await page.locator('dialog.tb5-win[open]').last().getByRole('button',{name:'닫기',exact:true}).click().catch(()=>{});
+  }catch(e){log('tb500: '+e.message)}
 }
 const DEFECT_HOOKS={
   async 'Defect 분류'(page,path,edition){
@@ -238,7 +282,7 @@ async function walkApp(page,edition){
   for(const top of tops){
     await page.locator('.vendor-tabs').getByRole('button',{name:top,exact:true}).click();await settle(page);
     const feats=await visibleButtons(page,'.navigation button');
-    if(!feats.length){await walkTabs(page,[top],edition);continue}
+    if(!feats.length){if(top==='TB500 Review 조회'&&edition==='full')await tb500Run(page,[top],edition);else await walkTabs(page,[top],edition);continue}
     for(const f of feats){
       await page.locator('.navigation').getByRole('button',{name:f,exact:true}).click();await settle(page);
       const path=[top,f];
@@ -292,7 +336,8 @@ L.push('# 디자인 감사 — DESIGN.md 토큰 밖 값',
   '','```bash','PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON=python3 node tools/design_audit.mjs','```','',
   '시험 자료(`tests/desktop_browser_fixture.py`)로 진짜 로컬 서버를 띄워, 맨 위 탭 · 기능 탭 · 하위 탭(3단까지)과 Mini 창을 폭 1100 · 1280 · 1920(높이 1000)에서 열고',
   '화면의 모든 보이는 요소(+ `::before` · `::after` · 자리표시 글, Defect 분석은 Shadow DOM 안까지)를 읽었다. 앱 코드는 바꾸지 않았다(누르기 · 읽기만).',
-  '자료가 있어야 보이는 화면(Batch Report 조사 결과 · Lot 창, Defect 분류 5-1 ~ 5-3, Defect Map Step 1 ~ 4, Wafer Map 목록 · 편집)은 시험 자료를 넣고 읽었다.',
+  '자료가 있어야 보이는 화면(Batch Report 조사 결과 · Lot 창 · 찾기 2/4 ~ 4/4, TB500 조회 결과 · Lot History · Batch Report 창, Defect 분류 5-1 ~ 5-3, Defect Map Step 1 ~ 4, Wafer Map 목록 · 편집)은 시험 자료를 넣고 읽었다.',
+  '아직 안 여는 화면: KLA 자재 찾기 결과 · Commonality 조사 단계 · Recipe 수집 · 편집 단계 · 자동 분석 설정 창 등(그 화면에만 있는 값은 이 감사에 안 나온다).',
   '','## 기준 (DESIGN.md 머리말)','',
   `- 팔레트 ${palList.length}색: ${palList.map(([n,h])=>`${n} \`${h}\``).join(' · ')} — 채널마다 ±1 은 같은 색으로 봄`,
   `- 덧칠 토큰(위반 아님): ${Object.entries(TK.overlays).map(([n,v])=>`${n} \`${v}\``).join(' · ')} — 이 두 바탕색(38,50,56 · 31,41,55)에 투명도를 준 색은 모두 덧칠로 봄`,

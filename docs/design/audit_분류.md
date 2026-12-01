@@ -1,0 +1,91 @@
+# 디자인 감사 분류 (2026-12-01)
+
+`docs/design/audit.md`(자동 생성, 60개 화면 × 폭 1100 · 1280 · 1920)의 토큰 밖 값을 세 가지로 나눈 표다. 값 옆 `파일:줄` = 그 값을 적은 곳.
+audit.md 는 다시 돌릴 때마다 새로 쓰이므로 분류 · 결정은 이 파일에 남긴다.
+
+- **A = 진짜 누락 → 토큰으로 바꾼다.**
+  - **A1 = 모양 거의 같음**(같은 쓰임의 토큰, 색 거리 ≤ 16 · 글자 ±1px 이하 · 모서리가 같은 그림) — 확인 없이 고친다.
+  - **A2 = 토큰은 분명하지만 눈에 띄게 달라짐** — 소유자 확인 뒤(아래 '결정' 칸).
+- **B = 의도한 예외 → DESIGN.md 1절 '그대로 두는 예외'에 더한다** — 소유자 확인 뒤.
+- **C = 규칙 부족 → DESIGN.md 보완** — 소유자 결정.
+
+색 거리 = RGB 거리(0 = 같음, 10 이하는 눈으로 거의 구분 안 됨).
+
+## A1 — 모양 거의 같음, 바로 고침
+
+| 값 → 토큰 | 거리 | 쓰는 곳 | 화면 |
+|---|---:|---|---|
+| `#3f5268` → slate-700 | 11 | `.bv .ll-mach span` 글자(styles.css:738) | Lot 추적 |
+| `#6b7c90` → slate-500 | 12 | `.bv .map thead th small` · 그래프 `.sub2`(styles.css:461 · 589) | Lot 창 · WPH |
+| `#4b5d7d` → grey-700 · `#eceff6` → grey-100 | 15 · 4 | `.bv .c-s` 오류 지도 '스캔 안 함' 칸(styles.css:645) | Lot 창 |
+| `#e8f7f0` → emerald-50 · `#fdeae5` → red-50 · `#fdf3df` → amber-50 | 5 · 5 · 8 | `.bv .c-p` · `.c-e` · `.c-c` 오류 지도 칸(styles.css:464 ~ 466) | Lot 창 |
+| `#fde4dc` → red-50 | 16 | `.bv span.st.open` 'Pass하지 못한 wafer 존재' 배지(styles.css:418) — 3-3 상태표 그대로 | Lot 추적 · 찾기 · Lot 창 |
+| `#f4f7fa` → grey-50 · `#c9d6e3` → grey-300 | 4 · 6 | `.bv .mhead .gear` 단추(styles.css:303) | Batch · KLA 찾기 |
+| `#e8edf2` → grey-200 | 3 | `.bv .ll-seg` 분절 틀(styles.css:712) — 10절 '분절 = grey-200 틀' | Lot 추적 |
+| `#e7eef7` → grey-200 | 8 | `.bv .lv.dn` (styles.css:758) | WPH · Lot 창 |
+| `#c9d4e2` → grey-300 | 7 | `.bv .groups .group` 테두리(styles.css:919) | 찾기 3/4 |
+| `#dfe6ee` → grey-200 | 9 | `.bv .capgrp` 테두리(styles.css:773) | WPH |
+| `#cdd7e1` → grey-300 | 3 | `.bv .cmp-box` 점선(styles.css:801) | 레시피 비교 |
+| `#dfe5ec` → grey-200 | 10 | `.tour-dots i`(styles.css:842) — 그래프 '유휴' 색(같은 값, batchData.ts:71)은 B 질문으로 | 둘러보기 |
+| `#fff5f4` → red-50 | 14 | `.tb5 .tb5-rowneed > td` 재리뷰 필요 줄 바탕(styles.css:963) | TB500 조회 결과 |
+| `#f4fbf8` → emerald-50 | 11 | `.sbk` 켜짐 상자(styles.css:662) | 설정 › AOI 장비 호기 루트 › KLA |
+| `#5c6c82` → grey-600 · `#dce3ed` → grey-200 · `#e9edf2` → grey-200 | 9 · 13 · 4 | `.cm-file small` · `.cm-files` · `.cm-file`(commonality.css:1 ~ 3) | Commonality 조사 |
+| 글자 `10px` → 11 | — | `td.hint small` · Defect 5-3 격자 카드 표시(`.gi div::before`) | 설정 › AOI 장비 호기 루트 · Defect 5-3 격자 |
+| 글자 `10.83px` → 11 | — | `.mtabs button small` · `.pilltabs small`(styles.css:506, em 단위) | 가동률 · 찾기 |
+| 글자 `11.67px` → 12 · `13.33px` → 13 | — | `.cm-file small` · `.step-body textarea` | Commonality 조사 |
+| 글자 `12.5px` → 13 | — | `.wme-codes span` 등 Wafer Map 편집기(styles.css:1295 · 1309 · 1314 · 1335) · Lot 창 그래프 글자 | Wafer Map 편집 · Lot 창 |
+| 글자 `19px` → 20 | — | `.bv .ll-title h2.listtitle` | Lot 추적 |
+| 모서리 `3px 3px 0 0` → `r-xs r-xs 0 0` | 같은 그림 | `.tab-ink.line`(높이 3px — 4px 는 3px 로 줄어 그려짐, styles.css:1158) | 모든 탭 줄 |
+| 모서리 `2px` → `r-xs` | 같은 그림 | `.stepper .bar`(높이 4px, styles.css:1124) | 단계 표시 |
+| 모서리 `13px` → `r-full` | 같은 그림 | Defect `.b5tabs button b`(높이 26px, para-skin.css:61) | Defect 분류 |
+| 모서리 `3px` → `r-xs` | 1px | `.lgd i` · `.keys i` 범례 칸 | 가동률 · Lot 창 |
+| 모서리 `7px` → `r-s` · `9px` → `r-m` · `5px` → `r-s` | 1px | `.tb5-proc` · `.mapscroll` · `.selbar` · `.capbar` | TB500 · Lot 창 · 찾기 · WPH |
+
+## A2 — 토큰은 분명하지만 눈에 띄게 달라짐 (확인 뒤)
+
+| 값 → 제안 토큰 | 차이 | 쓰는 곳 | 근거 |
+|---|---|---|---|
+| `#b6c1cd` → text-3 `#94a3b8` | 거리 50, 진해짐 | `.bv .ll-zero` 0 값 글자(styles.css:742) — Lot 추적에 262곳 | 3-2 '흐린 글자 = text-3' |
+| `#757575`(브라우저 기본) → text-3 | 거리 87, 옅어짐 | Defect 범위 칸 자리표시 글(para-skin 에 색 없음) — 78곳 | 3-2 '자리표시 = text-3'(앱 입력 칸은 이미 text-3) |
+| `#a7f3d0` → emerald-200 | 거리 20 | 머리 막대 연결 배지 글자 · 업데이트 창 테두리(styles.css:114 · 1236) | 팔레트 |
+| `#d6e0ec` → slate-100(on-brand-2) | 거리 19 | 찾기 3/4 남색 Lot 머리의 시각 글자(styles.css:922) | 3-2 'on-brand-2' |
+| `#cfe7dc` → emerald-100 | 거리 16 | `.bv .intro` · `.tour-entry` 테두리(styles.css:359 · 846) | 팔레트 |
+| `#b8c6d4` → grey-300 | 거리 33, 옅어짐 | 오류 지도 묶음 구분선 2px · Batch Report 목록 제목 테두리(styles.css:463 · 578) | 3-2 'line-strong' |
+| 글자 `26px` → kpi 30 | +4px | `.bv .kpis strong`(styles.css:378) · `.bv .ll-count strong`(styles.css:691) | 10절 '큰 숫자 30' |
+| 글자 `24px` → kpi 30 | +6px | Defect 5-2 요약 숫자 `#b5sum .kpi b` | 10절 '큰 숫자 30' |
+| 글자 `22px` → kpi 30(또는 h2 20) | ±8 / −2px | TB500 Lot History 창 `.tb5-kpi b`(styles.css:999) | 10절 '큰 숫자 30' |
+| 글자 `22px` → h2 20 | −2px | Lot 창 제목 `#lotTitle` | 10절 '창 제목 20/700' |
+| 글자 `18px` → h2 20 | +2px | TB500 창 제목 `.tb5-whead h3` | 10절 '창 제목 20/700' |
+| 글자 `9.17px` → caption-s 11 | +2px | 오류 지도 머리 `th.gsep small` | 가장 작은 글자 11 |
+| 모서리 `16px` → r-xl 20 | +4px | Lot 창 `dialog.lotwin`(styles.css:433) | 10절 '창 = r-xl' |
+
+## B — 의도한 예외 후보 (확인 뒤 DESIGN.md 1절에 더함)
+
+| 묶음 | 값 | 쓰는 곳 | 왜 예외인가 |
+|---|---|---|---|
+| TB500 Layer · 호기 색 | `LPAL` 8색(`#6d28d9` · `#be185d` · `#0f766e` …) · `MPAL` 10색(`#2563eb` …) | `Tb500.tsx:39 ~ 41` Layer 칩 · 호기 칩 · 그래프 글자 | 종류를 색으로 가르는 자료 색(호기 색 `MACH_PAL` 과 같은 성격). 다만 TB500 호기 색은 `MACH_PAL` 과 다른 표다 |
+| TB500 공정 · 장비 배지 | AOI 보라(`#ede9fe`/`#6d28d9`/`#c4b5fd`) · 재리뷰 분홍 · Camtek 초록 · KLA 파랑 · Scan 상태 테두리(`#fdba74` · `#fca5a5` · `#5eead4` · `#fcd34d`) | `styles.css:976 ~ 986` | 배지 바탕 · 글자 · 선이 팔레트 밖 색. 예외로 둘지, 3-3 상태색 · 중립 배지로 바꿀지 |
+| Batch 그래프 계열 색 | 유휴 `#dfe5ec` · 대기 `#d69e2e` · 작업자 중단 `#7c8fb0` · 연쇄 `#f0b44c` · Defect 과다 `#9b4dca` · 중복 `#6ee7b7` | `batchData.ts:69 ~ 71`(+ 저장 결과 HTML `batchcharts.py` 와 같은 값이어야 함), Lot 창 `.story li.stop::before` | 그래프 계열을 가르는 자료 색 |
+| Defect · Wafer Map 그림 쪽 | Defect 5-2 요약 숫자 · 5-3 격자 카드 테두리(`#d4a106` · `#0fa3a3` · `#e5383b` = 지도 상태 색), 사진 칸 검정 `#000000` · 사진 위 자막 `#000000cc`/`#00000099` · '사진 없음' 글 `#ffd2d2`, Wafer Map 편집기 맵 바탕 `#f3f5f8`(캔버스 칠 `WaferMap.tsx:99` 와 짝) | rev6 HTML · para-skin · styles.css:1282 | 지도 · 사진과 같은 색이어야 함 |
+
+**B — 확인 없이 그대로 두는 것(가로 넘침)**: 넘침 '가로 스크롤'(표 · 목록 칸) · '잘림(…)'(말줄임) · TB500 Conder Scan 경로 입력 칸(긴 경로는 칸 안에서 밀림) · 복사 단추 글자 말림(`.cpb-roll` — 움직임 부품의 구조). 모두 일부러 만든 넘침이다.
+
+## C — 규칙 부족 (DESIGN.md 보완, 소유자 결정)
+
+| 항목 | 값 · 양 | 쓰는 곳 | 부족한 규칙 |
+|---|---|---|---|
+| 보조 단추 채움 | `#37474f12`(slate-800 7%) 257곳 · 54화면, 눌림 12%, Defect 범위 막대 채움 `#334d4d14`(8%) | `styles.css:1033` `button` · para-skin.css:209 | 10절은 '보조 단추 = grey-100 바탕'인데 실제는 반투명 덧칠(회색 바탕 위에서도 보이게, 11-24 구현). 토큰에 없음 |
+| 원 모양 | `border-radius:50%` 164곳 · 40화면 | 단계 점 · ? 단추 · 라디오 · Defect 단계 번호 · 연결 배지 점 | 모서리 토큰에 '원'이 없음(r-full 999px 는 알약) |
+| 18px 제목 | 머리 막대 'AOI Manager' · Defect Map 단계 제목(para-skin.css:53) · Wafer Map 편집 머리 제목 | | 10절은 '머리 막대 제목 18/700'인데 글자 9단에 18 이 없음 |
+| 아이콘 글자 크기 | `›` 18px(Lot 목록 69곳) · ✓ 18px · 로고 'A' 22px · 이모지 · 빈 화면 그림 24px | `.ll-go` · `.doc-check` · `.brand-icon` · `.tour-entry-ic` · `.empty-symbol` | 9절 '아이콘 16(빈 화면 24)'은 SVG 아이콘 기준 — 글자로 그린 아이콘의 크기 규칙 없음 |
+| 작업자 중단 배지 | `.bv span.st.so` 바탕 `#e7ecf4` · 글자 `#3f5373` | styles.css:644 | 3-3 상태표에 '작업자 중단'이 없음 |
+| 페이지 가로 밀림 | Defect 분류 › 5-3 리스트, 폭 1100 에서 204px | `#c5one`(rev6 HTML · para-skin) | 값이 아니라 배치 문제(1280 이상은 없음). 13절 '화면 폭'의 최소 폭 규칙과 함께 정할 것 |
+
+## 결정 (소유자)
+
+(질문 뒤에 적는다)
+
+## 고친 순서 · 결과
+
+| 날짜 | 영역 | 고친 것 | audit 전 → 후 |
+|---|---|---|---|
