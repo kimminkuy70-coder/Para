@@ -2,7 +2,7 @@
 
 ## v14 (브랜치 `version_v14` = `version_v13` 복사, 2026-11-15~) — Defect 분석 탭
 
-- **새 기능 브랜치(2026-12-01~, `claude/charming-wozniak-12r8ua` = `version_v14` v14.4.4 복사, Mini 에도 들어감)**: `design_rebuild`(디자인 개편)와 동시에 진행 — 합칠 때 규칙 · Mini 적용 방법 · 시험 · 진행 = `docs/feature/이어서_하기.md`.
+- **새 기능 브랜치(2026-12-01~, `kla_wafermap` = `version_v14` v14.4.4 복사, Mini 에도 들어감 — KLA 스캔 결과(.001) Wafer Map, 원본 · 리뷰 폴더 자동 구분)**: `design_rebuild`(디자인 개편)와 동시에 진행 — 합칠 때 규칙 · Mini 적용 방법 · 시험 · 진행 = `docs/feature/이어서_하기.md`.
   요약: 새 화면 = 새 파일(CSS 는 `frontend/src/<기능>.css`, 색 · 글자 · 모서리 = `styles.css` 토큰만), 기존 `styles.css` 규칙 · 클래스 이름 · DOM · `data-tour` 안 고침, `frontend/dist` 는 합친 뒤 다시 빌드, 판 · 릴리스 = 소유자가 옮기라고 할 때만.
 
 - **v14.4.4(소유자 2026-11-30 "다른 사용자도 이용 가능하게" · 판 번호 = 소유자 선택)**: `design_rebuild`(11-30 시험판 `a6dbdd5` = 아래 디자인 개편 · 피드백 · Wafer Map 맵 편집기 전부)를 `version_v14` 로 그대로 옮겨(fast-forward)
