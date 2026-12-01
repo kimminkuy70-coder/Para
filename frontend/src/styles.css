@@ -983,7 +983,7 @@ dialog::backdrop{overscroll-behavior:contain}
 .tb5-equip.kla{background:var(--slate-50);color:var(--slate-700);border:1px solid var(--slate-100)}.tb5-equip.camtek{background:var(--emerald-50);color:var(--emerald-800);border:1px solid var(--emerald-200)}.tb5-equip.unknown{background:var(--grey-100);color:var(--grey-600);border:1px solid var(--line)}
 .tb5 .tb5-hits{min-width:300px}
 .tb5 .tb5-hit{display:flex;flex-direction:column;gap:2px;font-size:12px;line-height:1.5;padding:6px 10px;margin:6px 0;background:var(--bg-surface);border:1px solid var(--line-strong);border-radius:var(--r-s)}
-.tb5 .tb5-htop{display:flex;align-items:baseline;gap:8px}.tb5 .tb5-hl{white-space:nowrap}   /* 한 스캔 = 칸 하나: 호기 + Job(스캔한 레시피) 한 줄 / 시각 · 결과(소유자 12-01) */
+.tb5 .tb5-htop{display:flex;align-items:baseline;gap:8px}.tb5 .tb5-htop>b,.tb5 .tb5-hjob i{flex:none;white-space:nowrap}   /* 호기 이름은 끊지 않고 Job 만 줄바꿈 */.tb5 .tb5-hl{white-space:nowrap}   /* 한 스캔 = 칸 하나: 호기 + Job(스캔한 레시피) 한 줄 / 시각 · 결과(소유자 12-01) */
 .tb5 .tb5-hjob{min-width:0;color:var(--text-2);overflow-wrap:anywhere}.tb5 .tb5-hjob i{font-style:normal;font-size:11px;font-weight:700;color:var(--text-th);margin-right:6px}
 .tb5 .tb5-copy{margin-top:6px}
 .tb5-scan{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap;vertical-align:1px}
