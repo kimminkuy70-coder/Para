@@ -211,7 +211,7 @@ function Results({r,onHistory,onCopy}:{r:Lookup;onHistory:(i:number,layer?:strin
           <td className="tb5-hits">{(S.status==='need'||S.status==='done')&&(S.total?<>
             {S.machines>1&&<span className="tb5-st skip tb5-mini-st">여러 호기 {S.machines}대</span>}
             {S.verdicts.map(v=><VerdictLine key={v.name} v={v}/>)}
-            {S.hits.map((h,i)=><span key={i} className="tb5-hit"><span className="tb5-hhd"><b><i className="tb5-hdot" style={{background:lmc.get(h.machine)}}/>{h.machine}</b><span className="tb5-hat">{h.at||'시각 모름'}</span></span>
+            {S.hits.map((h,i)=><span key={i} className="tb5-hit"><span className="tb5-hhd"><b><i className="tb5-hdot" style={{background:lmc.get(h.machine)}}/>{h.machine}</b><span className="tb5-hat" title={h.at}>{h.at?h.at.slice(0,10):'시각 모름'}</span></span>
               {h.job&&<span className="tb5-hjob" title={h.job}>{jobWrap(h.job)}</span>}
               <span className="tb5-hft">{h.vendor==='Camtek'?<ScanBadge scan={h.scan}/>:<span className="tb5-small">KLA {h.review?'Review':'AOI'} · 슬롯 {h.slots}개</span>}</span></span>)}
             <button type="button" className="tb5-mini" onClick={()=>onHistory(ri,S.stage?.key)}>{S.total>S.hits.length?`외 ${S.total-S.hits.length}건 · `:''}Lot History</button></>
