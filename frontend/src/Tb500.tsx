@@ -36,9 +36,11 @@ const KIND:Record<string,string>={rescan:'재스캔',rereview:'재리뷰',skip:'
 const VERDICTS=['한 번에 Pass','재스캔 Pass','중복 Pass','Pass 없음'];
 const STATE_CLS:Record<string,string>={'한 번에 완료':'all','재스캔으로 완료':'part','Pass하지 못한 wafer 존재':'none'};
 const VC:Record<string,string>={'한 번에 Pass':'vok','재스캔 Pass':'vre','중복 Pass':'vdup','Pass 없음':'vno'};
-const MPAL=['#2563eb','#d97706','#059669','#db2777','#7c3aed','#0891b2','#65a30d','#dc2626','#475569','#c026d3'];
-const LPAL=['#6d28d9','#be185d','#0369a1','#b45309','#15803d','#9333ea','#0f766e','#a16207'];
-const layerColor=(k:string)=>{const i=LAYERS.indexOf(k);return i<0?'#64748b':LPAL[i%LPAL.length];};
+const MPAL=['#455a64'];   // 호기 = 한 색(slate-700), 이름으로 구분(소유자 12-01)
+// RDL = 슬레이트 · PI(PIDS · FS UBM) = 에메랄드, LAYERS 순서대로 진한 것부터(소유자 12-01)
+const LPAL=['#37474f','#0b5e46','#455a64','#047857','#546e7a','#0d9668','#607d8b','#10b981'];
+const layerColor=(k:string)=>{const i=LAYERS.indexOf(k);return i<0?'#5f6b7a':LPAL[i%LPAL.length];};
+const layerInk=(c:string)=>c==='#10b981'?'#04231a':'#fff';   // 에메랄드-500 위 흰 글자는 대비 2.5:1(DESIGN.md) → on-emerald
 function machColors(list:string[]){const m=new Map<string,string>();[...new Set(list)].sort((a,b)=>a.localeCompare(b,'ko',{numeric:true})).forEach((x,i)=>m.set(x,MPAL[i%MPAL.length]));return m;}
 const parseLots=(text:string)=>{const seen=new Set<string>(),out:string[]=[];for(const x of text.split(/[\n\r\t,;]+/).map(s=>s.trim()).filter(Boolean)){if(!seen.has(x.toLowerCase())){seen.add(x.toLowerCase());out.push(x);}}return out;};
 const short=(s:string)=>String(s||'').slice(5,16);
@@ -233,7 +235,7 @@ function HistoryView({h,layer,setLayer,onReport,onClose}:{h:History;layer:string
           p&&<li key={'g'+i} className={'tb5-gap'+(mv?' moved':'')}>↓ {dur(p.at,x.at)} 뒤{p.layer!==x.layer?` · Layer 바뀜(${p.layer} → ${x.layer})`:' · 다시 스캔'}{mv&&<b> · 호기 이동 {p.machine} → {x.machine}</b>}</li>,
           <li key={'r'+i} className="tb5-hrow"><span className="tb5-hn">{i+1}</span><span className="tb5-ht">{x.at||'시각 모름'}</span>
             <span className="tb5-mchip" style={{'--c':mc.get(x.machine)} as CSSProperties}>{x.machine}</span>
-            <span className="tb5-lchip" style={{'--c':layerColor(x.layer)} as CSSProperties}>{x.layer}</span><Equip e={x.vendor}/>
+            <span className="tb5-lchip" style={{'--c':layerColor(x.layer),'--tc':layerInk(layerColor(x.layer))} as CSSProperties}>{x.layer}</span><Equip e={x.vendor}/>
             <div className="tb5-hw">{x.what} <ScanBadge scan={x.scan}/>{x.id!==undefined?<button type="button" className="tb5-mini tb5-mono" title="Batch Report 보기" onClick={()=>onReport(x.id!)}>{x.src}</button>
               :<span className="tb5-mono">{x.src}</span>}</div></li>];})}</ol>
         {groups.length>0&&<><h4 className="tb5-hsec">③ wafer 판정 (Camtek) <small>같은 Layer 의 Batch Report 를 wafer(슬롯)마다 모아 판정(AOI Manager 와 같은 규칙). 칸 번호 = ② 의 번호. 스캔 안 한 슬롯(Skipped)은 세지 않음.</small></h4>
@@ -250,13 +252,13 @@ function HistoryView({h,layer,setLayer,onReport,onClose}:{h:History;layer:string
 
 function TimeSvg({rows,mc}:{rows:HRow[];mc:Map<string,string>}){
   const step=128,L=24,W=Math.max(640,L*2+rows.length*step),H=164;
-  return <div className="tb5-svscroll"><svg width={W} height={H} role="img" aria-label="시간순 요약">{rows.map((x,i)=>{const cx=L+i*step+step/2,lc=layerColor(x.layer),c=mc.get(x.machine)||'#64748b',p=i?rows[i-1]:null;
+  return <div className="tb5-svscroll"><svg width={W} height={H} role="img" aria-label="시간순 요약">{rows.map((x,i)=>{const cx=L+i*step+step/2,lc=layerColor(x.layer),c=mc.get(x.machine)||'#5f6b7a',p=i?rows[i-1]:null;
     return <g key={i}>
       {p&&<text x={cx-step/2} y={14} textAnchor="middle" className="sv-gap">{dur(p.at,x.at)}</text>}
       {p&&p.machine!==x.machine&&<><text x={cx-step/2} y={72} textAnchor="middle" className="sv-mv">⇄</text><text x={cx-step/2} y={86} textAnchor="middle" className="sv-mv sm">호기 이동</text></>}
       <title>{`${i+1}. ${x.at} · ${x.machine} · ${x.layer} · ${x.vendor}\n${x.what}`}</title>
-      <rect x={cx-30} y={24} width={60} height={22} rx={6} fill={lc}/><text x={cx} y={39} textAnchor="middle" className="sv-lay">{x.layer}</text>
-      <rect x={cx-34} y={50} width={68} height={58} rx={6} fill={c} opacity={.16} stroke={c}/>
+      <rect x={cx-30} y={24} width={60} height={22} rx={6} fill={lc}/><text x={cx} y={39} textAnchor="middle" className="sv-lay" fill={layerInk(lc)}>{x.layer}</text>
+      <rect x={cx-34} y={50} width={68} height={58} rx={6} fill="#eceff1" stroke={c}/>
       <text x={cx} y={68} textAnchor="middle" className="sv-m" fill={c}>{x.machine}</text><text x={cx} y={84} textAnchor="middle" className="sv-v">{x.vendor}</text>
       {x.scan&&<text x={cx} y={100} textAnchor="middle" className={'sv-pass '+scanKind(x.scan)}>{svCount(x.scan)}</text>}
       <text x={cx} y={124} textAnchor="middle" className="sv-t">{short(x.at).slice(0,5)}</text><text x={cx} y={138} textAnchor="middle" className="sv-t">{short(x.at).slice(6)}</text>
