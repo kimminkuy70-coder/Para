@@ -6,7 +6,7 @@
 //   PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON=python3 node tools/design_audit.mjs [출력.md]
 //   AUDIT_JSON=<파일> 이면 모은 값 전부(JSON)도 쓴다.
 // 제외(DESIGN.md 1절 '그대로 두는 예외'): Recipe 값 비교표(.comparison-*) 전부 · 호기 색(batchData.MACH_PAL 값) ·
-//   Wafer Map · Defect 캔버스(canvas 요소, Wafer Map 범례 색 칸 i.wm-sw, Defect 지도 범례 · 집합 색 칸 = Defect 칸 안 i[style*=background]).
+//   Wafer Map · Defect 캔버스(canvas 요소, Wafer Map 범례 색 칸 i.wm-sw, Defect 지도 범례 · 집합 색 칸 = Defect 칸 안 i[style*=background]), Wafer Map '바뀐 Die' 글 .wme-red, Recipe 색상 미리보기 .color-preview).
 // rgba 덧칠(hover · press · scrim 의 바탕색)은 토큰이라 세지 않는다. 투명(alpha 0)도 세지 않는다.
 import {createRequire} from 'node:module';
 import {mkdtemp, mkdir, writeFile, rm} from 'node:fs/promises';
@@ -98,7 +98,7 @@ function collect(A){
     nEl++;const cs=getComputedStyle(el),sel=selOf(el,host),isSvg=el instanceof SVGElement,tag=el.tagName;
     let skipColors=false;
     if(tag==='CANVAS'){excl.canvas++;return}
-    if((tag==='I'&&el.classList.contains('wm-sw'))||(host&&tag==='I'&&/background/.test(el.getAttribute('style')||''))){excl.swatch++;skipColors=true}
+    if((tag==='I'&&el.classList.contains('wm-sw'))||(host&&tag==='I'&&/background/.test(el.getAttribute('style')||''))||el.classList.contains('wme-red')||el.classList.contains('color-preview')){excl.swatch++;skipColors=true}   // + 맵 표시 글(바뀐 Die) · 사람이 고른 색 미리보기(12-01 소유자)
     const own=[...el.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();
     const text=!!own||el.matches(TEXT_INPUT);
     // 글자로 그린 아이콘(DESIGN.md 9절 — 글자 단계 밖): 글자 · 숫자 없는 1 ~ 2글자(›, ✓, 이모지) 또는 아이콘 칸 클래스
@@ -495,7 +495,8 @@ L.push('# 디자인 감사 — DESIGN.md 토큰 밖 값',
   '시험 자료(`tests/desktop_browser_fixture.py`)로 진짜 로컬 서버를 띄워, 맨 위 탭 · 기능 탭 · 하위 탭(3단까지)과 Mini 창을 폭 1100 · 1280 · 1920(높이 1000)에서 열고',
   '화면의 모든 보이는 요소(+ `::before` · `::after` · 자리표시 글, Defect 분석은 Shadow DOM 안까지)를 읽었다. 앱 코드는 바꾸지 않았다(누르기 · 읽기만).',
   '자료가 있어야 보이는 화면(Batch Report 조사 결과 · Lot 창 · 찾기 2/4 ~ 4/4, TB500 조회 결과 · Lot History · Batch Report 창, Defect 분류 5-1 ~ 5-3, Defect Map Step 1 ~ 4, Wafer Map 목록 · 편집)은 시험 자료를 넣고 읽었다.',
-  '아직 안 여는 화면: KLA 자재 찾기 결과 · Commonality 조사 단계 · Recipe 수집 · 편집 단계 · 자동 분석 설정 창 등(그 화면에만 있는 값은 이 감사에 안 나온다).',
+  '단추를 눌러야 뜨는 창 · 단계도 연다(12-01): 업데이트 알림 창, Batch 창 · 보기(Lot 판정 기준 · 원문 · Lot 목록 종류 · Defect 과다 · 멈춘 이유 · 가동률 설명 · 기간 상세 · WPH · 레시피 비교 · 개발자 기능), 튜토리얼 말풍선, Recipe 색상 변경 · 양식 편집기 · 업데이트 단계, Commonality 조사 단계, 자동 분석 마법사, Color·Gray 매칭 단계, KLA 찾기 결과, Wafer Map 저장 창 · 비교.',
+  '아직 안 여는 것: 마우스 올림 · 초점 상태의 색, 그림자 색, 오류가 나야 뜨는 창(그 값은 이 감사에 안 나온다).',
   '','## 기준 (DESIGN.md 머리말)','',
   `- 팔레트 ${palList.length}색: ${palList.map(([n,h])=>`${n} \`${h}\``).join(' · ')} — 채널마다 ±1 은 같은 색으로 봄`,
   `- 덧칠 토큰(위반 아님): ${Object.entries(TK.overlays).map(([n,v])=>`${n} \`${v}\``).join(' · ')} — 이 바탕색들에 투명도를 준 색은 모두 덧칠로 봄`,

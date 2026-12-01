@@ -7,8 +7,9 @@ type Zone={zone:string;total:number;used:number};
 type Page={rows:EditorRow[];total:number;used:number;zones:Zone[]};
 const TRANSFORMS=['RAW','LINEAR','AREA'];
 // Alg tints: every row of the same Alg in a Zone shares one colour (first-seen order).
-const ALG_TINTS=['#eef4ff','#effaf1','#fff6e6','#f6efff','#e9f8f8','#fdeef0'];
-const ALG_BARS=['#5b8def','#43a35a','#e0a03a','#9a6ad8','#3aa6a6','#d9607a'];
+// 팔레트 6쌍(소유자 2026-12-01): slate · emerald · amber · grey · red/orange · emerald 진한
+const ALG_TINTS=['#eceff1','#eafaf3','#fff4e7','#f7f9fb','#fdecea','#d6f2e6'];
+const ALG_BARS=['#546e7a','#0d9668','#e0a526','#7a8798','#e0704b','#0b5e46'];
 const ZONE_LIMIT=3000;
 
 /**

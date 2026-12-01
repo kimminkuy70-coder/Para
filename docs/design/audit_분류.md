@@ -109,6 +109,11 @@ audit.md 는 다시 돌릴 때마다 새로 쓰이므로 분류 · 결정은 이
 | ㉒ 5-3 폭 1100 페이지 밀림(204px) | **페이지 밀림만 고침**(소유자 12-01) — 목록 칸 안 가로 스크롤은 그대로 | rev6 `@media (max-width:1100px){.vgrid,.big2{1fr}}` 의 `1fr` 이 내용만큼 늘어남 → para-skin 에서 `minmax(0,1fr)` |
 | ㉓ Defect Map 집합(영역) 색 15개(`REG_PAL`, 파랑 · 빨강 · 청록 · 노랑 · 보라 …) | **원본 HTML 도 고침**(소유자 12-01, 색표 그림 보고 '이대로'): slate-800 · red-600 · emerald-500 · amber-500 · slate-500 · orange-500 · emerald-800 · amber-800 · grey-500 · grey-700 · red-700 · emerald-700 · grey-900 · slate-600 · emerald-200. 스캔 2 ~ 3개(영역 1 ~ 7)는 잘 갈리고 4개(8 ~ 15)는 비슷한 색이 있음 — 소유자 알고 고름 | 프로그램 안 rev6 HTML `REG_PAL` + '관계없는 영역' 회색 `#9aa3b2` · `#b8bfcc` · 칠 [150,160,175] → grey-400, '사진 없음' 작은 그림 검정 · `#ffd2d2` → slate-900 · red-50. ccr 원본 브랜치(`ccr-7401b37d-bwze1e`)는 원격에 없어 못 고침 |
 | ㉔ 머리 막대 반투명(연결 배지 바탕 emerald-500 18% · 회사 탭 / 공통 탭 구분선 white 25%) | **규칙에 더함**(소유자 12-01) — 어두운 머리 막대 · 탭 줄 위의 팔레트 색 반투명은 허용 | DESIGN.md 1절 · `design_audit.mjs`(main 밖의 팔레트 색 반투명은 세지 않음) |
+| ㉕ 감사가 안 여는 화면 | **감사 도구를 넓혀 열고 고침**(소유자 12-01 '1번') | `design_audit.mjs` `extras` · Wafer Map 저장 창 · 비교 · 업데이트 알림 창 — 화면 61 → 103개 |
+| ㉖ Wafer Map 맵 위 표시 색(바뀐 Die `#E11D48` · 사각형 점선 `#2563EB`) | **예외로 둠**(소유자 12-01) — 어떤 Bin Code 색 위에서도 보여야 함 | DESIGN.md 1절, 감사는 `.wme-red` 글을 셈에서 뺌 |
+| ㉗ Commonality 이탈 칸(`#fff2cc` · `#392b0b`) · 이슈 Lot 줄(`#fff7d6`) | **주의 색(amber)으로**(소유자 12-01) | `.cm-outlier` = amber-50 · amber-800, `tr.fail-row` = amber-50 |
+| ㉘ Recipe 색상 변경 창 미리보기 칸 | **자료 색이라 그대로**(소유자 12-01) — 모서리만 r-s | 감사는 `.color-preview` 바탕을 셈에서 뺌 |
+| ㉙ 양식 편집기 Alg 묶음 6색(파랑 · 초록 · 주황 · 보라 · 청록 · 분홍) | **팔레트 6쌍**(소유자 12-01): slate-50/slate-600 · emerald-50/emerald-600 · amber-50/amber-500 · grey-50/grey-500 · red-50/orange-500 · emerald-100/emerald-800 | `FormEditor.tsx` `ALG_TINTS` · `ALG_BARS` |
 
 ## 고친 순서 · 결과
 

@@ -2,4 +2,4 @@
 .cm-file{display:flex;gap:12px;padding:12px;border-bottom:1px solid var(--grey-200)}
 .cm-file small{display:block;color:var(--grey-600);margin-top:4px;font-size:12px}
 .step-body textarea{font-size:13px}   /* 브라우저 기본 13.33px → body-s */
-.cm-outlier{background:#fff2cc!important;color:#392b0b}
+.cm-outlier{background:var(--amber-50)!important;color:var(--amber-800)}
