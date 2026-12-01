@@ -226,11 +226,11 @@ async function tb500Run(page,path,edition){
     // Layer 여럿(RDL4 · PIDS3 · RDL1) · 호기 여럿(AOI-21 · AOI-22 · AOI-05) · KLA(PIDS3) · 재스캔 종류 · 작업자 중단이 화면에 나오게(12-01, 색 확인용)
     for(const [d,f] of [['1. RDL4','TB500_a.jpg'],['1-1. RDL4_재리뷰','m1.txt'],['3. PIDS3','KLA1_1_2_3_4.jpg'],['7. RDL1','TB500_RDL1 - Multi_x.jpg'],['7-1. RDL1_재스캔','TB500_RDL1 - Multi_y.jpg'],['★ 메모','x.txt']]){await mkdir(join(lot,d),{recursive:true});await writeFile(join(lot,d,f),'x')}
     const cache=join(fixture,'local','배치분석','누적');await mkdir(cache,{recursive:true});
-    const file='TB500_RDL1-Multi_Setup1_CMS-RDL1_26-Oct-20_(09.10.00)_BatchReport.htm';
+    const file='R_TB500_LIVE_RDL1_0122_Setup1_CMS-RDL1_26-Oct-20_(09.10.00)_BatchReport.htm';   // 긴 Job 이 칸 안에서 어떻게 줄바꿈되는지 보이게
     const br=async(machine,file,start,job,sm,pf)=>writeFile(join(cache,machine+'_audit_tb500.json'),JSON.stringify({schema:1,machine,folder:join(fixture,machine,'Reports'),
       entries:{[file]:{signature:[1,1],digest:'x'.repeat(64),report:{file_name:file,metadata:[['Batch Start',start],['Job/Setup',job+'/Setup1']],
         wafers:Array.from({length:25},(_,i)=>({'Lot':sm,'Wafer ID':'W'+String(i).padStart(2,'0'),'Pass/Fail':pf(i),'Recipe(s)':job}))}}}}));
-    await br('AOI-21',file,'20-Oct-26 09:10:00 AM','TB500_RDL1-Multi','CMS-RDL1',i=>i<3?'Scan 2D Error. Aborted.':'Pass');
+    await br('AOI-21',file,'20-Oct-26 09:10:00 AM','R_TB500_LIVE_RDL1_0122','CMS-RDL1',i=>i<3?'Scan 2D Error. Aborted.':'Pass');
     await br('AOI-05','TB500_RDL1-Multi_Setup1_CMS-RDL1_26-Oct-21_(14.20.00)_BatchReport.htm','21-Oct-26 02:20:00 PM','TB500_RDL1-Multi','CMS-RDL1',()=>'Pass');
     await br('AOI-22','TB500_RDL4-Multi_Setup1_CMS-RDL4_26-Oct-15_(10.05.00)_BatchReport.htm','15-Oct-26 10:05:00 AM','TB500_RDL4-Multi','CMS-RDL4',i=>i<10?'Pass':'Aborted.');
     await mkdir(join(fixture,'local','KLA캐시'),{recursive:true});

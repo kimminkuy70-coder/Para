@@ -44,6 +44,8 @@ const LPAL=['#37474f','#0b5e46','#455a64','#047857','#546e7a','#0d9668','#607d8b
 const layerColor=(k:string)=>{const i=LAYERS.indexOf(k);return i<0?'#5f6b7a':LPAL[i%LPAL.length];};
 const layerInk=(c:string)=>c==='#10b981'?'#04231a':'#fff';   // 에메랄드-500 위 흰 글자는 대비 2.5:1(DESIGN.md) → on-emerald
 function machColors(list:string[]){const m=new Map<string,string>();[...new Set(list)].sort((a,b)=>a.localeCompare(b,'ko',{numeric:true})).forEach((x,i)=>m.set(x,MPAL[i%MPAL.length]));return m;}
+// Job 은 '_' · '@' 뒤에서만 줄을 바꿈(글자 중간에서 끊기지 않게, 소유자 12-01)
+const jobWrap=(s:string)=>s.split(/(?<=[_@])/).flatMap((p,i)=>i?[<wbr key={i}/>,p]:[p]);
 const parseLots=(text:string)=>{const seen=new Set<string>(),out:string[]=[];for(const x of text.split(/[\n\r\t,;]+/).map(s=>s.trim()).filter(Boolean)){if(!seen.has(x.toLowerCase())){seen.add(x.toLowerCase());out.push(x);}}return out;};
 const short=(s:string)=>String(s||'').slice(5,16);
 const toDate=(s:string)=>{const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/);return m?new Date(+m[1],+m[2]-1,+m[3],+(m[4]||0),+(m[5]||0),+(m[6]||0)):null;};
@@ -197,6 +199,7 @@ function Results({r,onHistory,onCopy}:{r:Lookup;onHistory:(i:number,layer?:strin
         const head=<><b>{lot.folder}</b><span className="tb5-small tb5-sub">S/M {lot.sm||'없음'}</span>
           <button type="button" className="tb5-mini" onClick={()=>onHistory(ri)}>Lot History</button></>;
         if(!lot.subs.length)return <tr key={ri} className="tb5-lotstart"><td className="tb5-lot"><LotCell lot={lot.lot} sm={lot.sm}/></td><td>{head}</td><td colSpan={7} className="tb5-small">{lot.error||'하위 폴더 없음'}</td></tr>;
+        const lmc=machColors(lot.subs.flatMap(S=>S.hits.map(h=>h.machine)));   // 이 Lot 표의 호기 색(호기 이름순)
         return lot.subs.map((S,si)=><tr key={ri+':'+si} className={(si===0?'tb5-lotstart ':'')+(S.status==='need'?'tb5-rowneed':'')}>
           {si===0&&<><td rowSpan={lot.subs.length} className="tb5-lot"><LotCell lot={lot.lot} sm={lot.sm}/></td><td rowSpan={lot.subs.length} className="tb5-head">{head}</td></>}
           <td className="tb5-sname">{S.name}{KIND[S.kind]&&S.stage&&<> <span className={'tb5-kind k-'+S.kind}>{KIND[S.kind]}</span></>}</td>
@@ -208,8 +211,9 @@ function Results({r,onHistory,onCopy}:{r:Lookup;onHistory:(i:number,layer?:strin
           <td className="tb5-hits">{(S.status==='need'||S.status==='done')&&(S.total?<>
             {S.machines>1&&<span className="tb5-st skip tb5-mini-st">여러 호기 {S.machines}대</span>}
             {S.verdicts.map(v=><VerdictLine key={v.name} v={v}/>)}
-            {S.hits.map((h,i)=><span key={i} className="tb5-hit"><span className="tb5-htop"><b>{h.machine}</b>{h.job&&<span className="tb5-hjob" title={h.job}><i>Job</i>{h.job}</span>}</span>
-              <span className="tb5-hl">{h.at||'시각 모름'} {h.vendor==='Camtek'?<ScanBadge scan={h.scan}/>:<span className="tb5-small">KLA {h.review?'Review':'AOI'} · 슬롯 {h.slots}개</span>}</span></span>)}
+            {S.hits.map((h,i)=><span key={i} className="tb5-hit"><span className="tb5-hhd"><b><i className="tb5-hdot" style={{background:lmc.get(h.machine)}}/>{h.machine}</b><span className="tb5-hat">{h.at||'시각 모름'}</span></span>
+              {h.job&&<span className="tb5-hjob" title={h.job}>{jobWrap(h.job)}</span>}
+              <span className="tb5-hft">{h.vendor==='Camtek'?<ScanBadge scan={h.scan}/>:<span className="tb5-small">KLA {h.review?'Review':'AOI'} · 슬롯 {h.slots}개</span>}</span></span>)}
             <button type="button" className="tb5-mini" onClick={()=>onHistory(ri,S.stage?.key)}>{S.total>S.hits.length?`외 ${S.total-S.hits.length}건 · `:''}Lot History</button></>
             :<span className="tb5-small">캐시에 없음</span>)}</td>
           <td className="tb5-acts">{!S.star&&<><button type="button" className="tb5-mini" title={S.path} onClick={()=>onCopy(S.path)}>경로 복사</button>{' '}
