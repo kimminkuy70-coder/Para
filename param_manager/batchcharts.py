@@ -28,7 +28,7 @@ CHART_CSS = """
 .bvapp .chart svg{display:block}
 .bvapp .chart svg text{font:11px 'Pretendard','Malgun Gothic','맑은 고딕',sans-serif;fill:#52647d}
 .bvapp .chart svg tspan.sub2{font-size:10.5px;fill:#6b7c90}
-.bvapp .chart .hit{fill:transparent;cursor:pointer}.bvapp .chart .hit:hover{fill:#31517c12}
+.bvapp .chart .hit{fill:transparent;cursor:pointer}.bvapp .chart .hit:hover{fill:#37474f12}
 .bvapp .chart .selbox{fill:#0d966810;stroke:#0d9668;stroke-width:2}
 .bvapp .chart .pt{cursor:pointer}.bvapp .chart .pt:hover{stroke:#1f2937}
 .bvapp .chart .ttb{cursor:pointer}.bvapp .chart .ttb:hover{stroke:#1f2937;stroke-width:1.5}.bvapp .chart .ttw{cursor:pointer}
@@ -172,11 +172,11 @@ function scatter(pts,base,width,act){
   var s='<div class="chart"><div class="chartscroll"><svg width="'+W+'" height="'+H+'" role="img" aria-label="Lot별 실제 WPH">';
   for(var g=0;g<=dv;g++){var v=ymax*g/dv,y=Y(v);s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="#e6ebf0"/><text x="'+(pl-6)+'" y="'+(y+4)+'" text-anchor="end">'+num(v)+'</text>';}
   var d=new Date(x0);d=new Date(d.getFullYear(),d.getMonth()+1,1);
-  while(d.getTime()<=x1){var xx=X(d.getTime());s+='<line x1="'+xx+'" x2="'+xx+'" y1="'+pt+'" y2="'+(pt+ph)+'" stroke="#f0f3f6"/><text x="'+xx+'" y="'+(H-10)+'" text-anchor="middle">'+String(d.getFullYear()).slice(2)+'-'+pad(d.getMonth()+1)+'</text>';d=new Date(d.getFullYear(),d.getMonth()+1,1);}
+  while(d.getTime()<=x1){var xx=X(d.getTime());s+='<line x1="'+xx+'" x2="'+xx+'" y1="'+pt+'" y2="'+(pt+ph)+'" stroke="#eef2f4"/><text x="'+xx+'" y="'+(H-10)+'" text-anchor="middle">'+String(d.getFullYear()).slice(2)+'-'+pad(d.getMonth()+1)+'</text>';d=new Date(d.getFullYear(),d.getMonth()+1,1);}
   s+='<text x="'+(pl+4)+'" y="'+(pt+10)+'" style="font-size:10px" font-weight="700">WPH</text>';
-  if(base)s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(base)+'" y2="'+Y(base)+'" stroke="#31517c" stroke-width="2" stroke-dasharray="6 4"/>';
+  if(base)s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(base)+'" y2="'+Y(base)+'" stroke="#37474f" stroke-width="2" stroke-dasharray="6 4"/>';
   pts.forEach(function(p){s+='<circle class="pt" cx="'+X(p.t).toFixed(1)+'" cy="'+Y(p.y).toFixed(1)+'" r="5" fill="'+p.c+'" fill-opacity=".85" stroke="#fff" stroke-width="1.5" data-tip="'+esc(p.tip)+'"'+(act?' data-act="'+act+'" data-v="'+p.id+'"':'')+'/>';});
-  if(base)s+='<text x="'+(W-pr-4)+'" y="'+(Y(base)-6)+'" text-anchor="end" fill="#31517c" font-weight="700" paint-order="stroke" stroke="#fff" stroke-width="5">정상 스캔 WPH '+num(base,1)+'</text>';
+  if(base)s+='<text x="'+(W-pr-4)+'" y="'+(Y(base)-6)+'" text-anchor="end" fill="#37474f" font-weight="700" paint-order="stroke" stroke="#fff" stroke-width="5">정상 스캔 WPH '+num(base,1)+'</text>';
   return s+'</svg></div></div>';}
 /* 다시 그리기 — 검색칸 포커스 · 커서 위치 유지, 창 크기 · 탭 전환 때 폭 다시 맞춤 */
 var apps=[];
@@ -395,7 +395,7 @@ if(wphEl){var W={recipe:'',mach:'',tab:'cmp',unit:'w',jobs:[],q:'',met:'wa',pick
       body+=row(r,cs.length+'대',cs.reduce(function(acc,c){return B.addAgg(acc,c.a);},B.emptyAgg()),cs.reduce(function(s,c){return s+(B.cap(c.a)||0);},0),true)+cs.map(function(c){return row(r,c.m,c.a,B.cap(c.a),false);}).join('');});
     return '<div class="chartcard"><div class="tscroll tbox" style="max-height:560px"><table><thead><tr><th>레시피 (상위 › 하위)</th><th>호기</th><th class="num">1장 처리 시간</th><th class="num">Avg. Scan Time</th><th class="num">정상 WPH</th><th class="num">실제 WPH</th><th class="num">처리량 감소</th><th class="num">하루 생산능력</th><th class="num">Batch Report</th></tr></thead><tbody>'+
       (body||'<tr><td colspan="9">조사 범위에 WPH 자료가 없습니다.</td></tr>')+'</tbody></table></div><p class="hint">행을 누르면 레시피 상세 창</p></div>';}
-  var PK=[['wa','실제 WPH','#10b981'],['wn','정상 WPH','#31517c'],['cap','하루 생산능력','#2a9d8f'],['ps','Pass 장수','#7b5ea7']];
+  var PK=[['wa','실제 WPH','#10b981'],['wn','정상 WPH','#37474f'],['cap','하루 생산능력','#e0a526'],['ps','Pass 장수','#7a8798']];
   function periods(rows,r0,w){var o={},unit=W.unit;days.forEach(function(d){(o[B.bucket(d,unit)]=o[B.bucket(d,unit)]||{days:[],us:[]}).days.push(d);});
     rows.forEach(function(u){var k=B.bucket(u.d,unit);(o[k]=o[k]||{days:[u.d],us:[]}).us.push(u);});
     var list=Object.keys(o).sort().map(function(k){var x=o[k],a=B.sumU(x.us);return {k:k,days:x.days,a:a,wn:B.wphNormal(a),wa:B.wphActual(a),cap:x.us.some(function(u){return u.n;})?capSum(x.us):null,machines:B.uniq(x.us.filter(function(u){return u.n;}).map(function(u){return u.m;})).length};});
@@ -452,7 +452,7 @@ function recipeWindow(r,m,from,to){var P={tab:'split',bin:null};
     if(P.tab==='split'){var steps=[];if(wn!=null&&wp!=null)steps.push(['기타 차이 (25매가 아닌 Lot · 느렸던 스캔 · 다시 스캔)',wn-wp,C.IDLE]);
       if(wp!=null&&Dd>0){steps.push(['Error',wp*A.e/Dd,C.ERR]);steps.push([B.STOPK.d,wp*A.sd/Dd,C.DEFECT]);steps.push([B.STOPK.o,wp*A.so/Dd,C.STOP]);}
       var top=Math.max(wn||0,wp||0,1),at=wn!=null?wn:wp!=null?wp:0;
-      h+='<h3>정상 WPH에서 실제 WPH까지</h3><div class="wfall">'+(wn!=null?'<div class="wf"><span class="lab">정상 WPH</span><span class="track"><span style="left:0;width:'+(wn/top*100)+'%;background:#31517c"></span></span><b>'+f1(wn)+'</b></div>':'')+
+      h+='<h3>정상 WPH에서 실제 WPH까지</h3><div class="wfall">'+(wn!=null?'<div class="wf"><span class="lab">정상 WPH</span><span class="track"><span style="left:0;width:'+(wn/top*100)+'%;background:#37474f"></span></span><b>'+f1(wn)+'</b></div>':'')+
         steps.map(function(s){var a=at,b=at-s[1];at=b;var lo=Math.min(a,b),wd=Math.abs(s[1]);return '<div class="wf" data-tip="'+esc(s[0]+'\n'+(s[1]>=0?'−':'+')+num(Math.abs(s[1]),2)+' WPH')+'"><span class="lab">'+esc(s[0])+'</span><span class="track"><span style="left:'+(lo/top*100)+'%;width:'+Math.max(.4,wd/top*100)+'%;background:'+s[2]+'"></span></span><b>'+(s[1]>=0?'−':'+')+Math.abs(s[1]).toFixed(1)+'</b></div>';}).join('')+
         '<div class="wf"><span class="lab">실제 WPH</span><span class="track"><span style="left:0;width:'+((wa||0)/top*100)+'%;background:'+C.OK+'"></span></span><b>'+f1(wa)+'</b></div></div>';
       function rate(x,n){return n?num(x/n*100,1)+'% ('+num(x)+' / '+num(n)+')':'—';}
@@ -464,14 +464,14 @@ function recipeWindow(r,m,from,to){var P={tab:'split',bin:null};
     else if(P.tab==='unit'){var umx=Math.max.apply(null,[1].concat(perM.map(function(x){return B.unitSec(x.a)||0;})));
       h+='<h3>1장 처리 시간 = Avg. Scan Time + 로봇 이동 · 로딩 · 얼라인</h3>'+(perM.length?perM.map(function(x){var u=B.unitSec(x.a),s=B.avgScan(x.a);
         return '<div class="caprow" data-tip="'+esc(x.m+'\n1장 처리 시간 '+(u==null?'—':num(u,1)+'초')+'\nAvg. Scan Time '+(s==null?'—':num(s,1)+'초')+'\n로봇 이동 등 '+(u!=null&&s!=null?num(u-s,1)+'초':'—')+'\n정상 25매 Batch Report '+num(x.a.w25/25)+'장')+'"><span class="cl">'+esc(x.m)+'</span><span class="capbar">'+
-          (u!=null&&s!=null?'<span style="width:'+(s/umx*100)+'%;background:#31517c">Avg. Scan '+num(s)+'초</span><span style="width:'+((u-s)/umx*100)+'%;background:#9db7d9"></span>':u!=null?'<span style="width:'+(u/umx*100)+'%;background:#9db7d9"></span>':'')+'</span><span class="capv"><b>'+(u==null?'—':num(u))+'</b>초</span></div>';}).join(''):'<p class="hint">자료가 없습니다.</p>')+
-        '<div class="keys"><span><i style="background:#31517c"></i>Avg. Scan Time(순수 스캔, 원문)</span><span><i style="background:#9db7d9"></i>로봇 이동 · 로딩 · 얼라인</span><span>정상 25매 Batch Report 기준</span></div>';
+          (u!=null&&s!=null?'<span style="width:'+(s/umx*100)+'%;background:#37474f">Avg. Scan '+num(s)+'초</span><span style="width:'+((u-s)/umx*100)+'%;background:#cfd8dc"></span>':u!=null?'<span style="width:'+(u/umx*100)+'%;background:#cfd8dc"></span>':'')+'</span><span class="capv"><b>'+(u==null?'—':num(u))+'</b>초</span></div>';}).join(''):'<p class="hint">자료가 없습니다.</p>')+
+        '<div class="keys"><span><i style="background:#37474f"></i>Avg. Scan Time(순수 스캔, 원문)</span><span><i style="background:#cfd8dc"></i>로봇 이동 · 로딩 · 얼라인</span><span>정상 25매 Batch Report 기준</span></div>';
       var cl=D.N.filter(function(x){return x.r===r&&okM(x.m)&&inR(x.d);}).map(function(x){return {x:x,w:25*3600/x.s,bin:''};}),bins=[];
       if(cl.length){var vs=cl.map(function(c){return c.w;}),lo=Math.min.apply(null,vs),hi=Math.max.apply(null,vs),span=Math.max(hi-lo,1),st=[0.5,1,2,2.5,5,10,20].filter(function(s){return span/s<=14;})[0]||20,s0=Math.floor(lo/st)*st,nb=Math.floor((hi-s0)/st)+1;
         for(var i=0;i<nb;i++)bins.push({id:String(i),lo:s0+i*st,hi:s0+(i+1)*st,n:0});cl.forEach(function(c){var i=Math.min(nb-1,Math.floor((c.w-s0)/st));bins[i].n++;c.bin=String(i);});}
       var cb=P.bin!=null&&bins[+P.bin]?P.bin:null,list=cl.filter(function(c){return cb==null||c.bin===cb;}).sort(function(a,b){return D.R[a.x.g].s<D.R[b.x.g].s?1:-1;});
       h+='<h3>정상 25매 Batch Report의 WPH 분포 <small>막대를 누르면 그 구간만 목록에</small></h3>'+(cl.length?B.colChart({items:bins.map(function(b){return {id:b.id,short:num(b.lo,1),v:{n:b.n},tip:'WPH '+num(b.lo,1)+' ~ '+num(b.hi,1)+'\n정상 25매 Batch Report '+b.n+'개\n누르면 이 구간만 목록에'};}),
-          keys:[['n','Batch Report','#31517c']],h:190,minw:18,maxw:70,sel:cb,label:'정상 WPH 분포',width:w,act:'bin'})+
+          keys:[['n','Batch Report','#37474f']],h:190,minw:18,maxw:70,sel:cb,label:'정상 WPH 분포',width:w,act:'bin'})+
         '<div class="tbox" style="max-height:300px"><table><thead><tr><th>시작</th><th>호기</th><th>Lot</th><th class="num">Batch Time</th><th class="num">Avg. Scan Time</th><th class="num">WPH</th></tr></thead><tbody>'+
         list.map(function(c){var rr=D.R[c.x.g];return '<tr><td>'+esc(rr.s)+'</td><td>'+esc(rr.m)+'</td><td>'+lotBtn(c.x.lot)+'</td><td class="num">'+B.dur(c.x.s/60)+'</td><td class="num">'+(c.x.a==null?'—':num(c.x.a)+'초')+'</td><td class="num"><b>'+num(c.w,1)+'</b></td></tr>';}).join('')+'</tbody></table></div>'
         :'<p class="hint">정상 25매 Batch Report가 없습니다.</p>');}

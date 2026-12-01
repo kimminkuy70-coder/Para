@@ -106,7 +106,7 @@ function Compare({cells,recipes,sel,col,onOpen}:{cells:Cell[];recipes:string[];s
       <span><span className="lv up">상위 레시피</span> Job</span><span><span className="lv dn">하위</span> Recipe(s)</span></div></div>;
 }
 
-const PK=[['wa','실제 WPH','#10b981'],['wn','정상 WPH','#31517c'],['cap','하루 생산능력','#2a9d8f'],['ps','Pass 장수','#7b5ea7']] as const;
+const PK=[['wa','실제 WPH','#10b981'],['wn','정상 WPH','#37474f'],['cap','하루 생산능력','#e0a526'],['ps','Pass 장수','#7a8798']] as const;
 type PKey=typeof PK[number][0];
 /** 기간별 추이(이슈 #9) — 일 · 주 · 월마다 정상 · 실제 WPH, 하루 생산능력, 실제 Pass 장수(하루 평균).
     rows = 위에서 고른 레시피 · 호기 · 조사 범위로 이미 거른 U 행(숫자 4개와 같은 자료). 식은 숫자 4개와 같다(기간마다 다시 더할 뿐).
@@ -196,7 +196,7 @@ function RecipeWindow({v,r,m,ids,range,openLot,showRaw,onClose}:{v:View;r:string
       <button key={t} role="tab" type="button" className={tab===t?'active':''} aria-selected={tab===t} onClick={()=>setTab(t)}>{l}</button>)}</div>
     <div className="lw-body">
       {tab==='split'&&<><h3>정상 WPH에서 실제 WPH까지 <Q id="wph.split" calc={wp==null?[]:[`처리 WPH = ${num(A.ps)}장 × 3,600 ÷ ${hrs(A.p)}시간 = ${f1(wp)}`,...steps.map(s=>`${s[0]}: ${num(s[1],2)} WPH`),`실제 WPH = ${f1(wa)}`]}/></h3>
-        <div className="wfall">{wn!=null&&<div className="wf"><span className="lab">정상 WPH<Q id="wph.normal"/></span><span className="track"><span style={{left:0,width:(wn/top*100)+'%',background:'#31517c'}}/></span><b>{f1(wn)}</b></div>}
+        <div className="wfall">{wn!=null&&<div className="wf"><span className="lab">정상 WPH<Q id="wph.normal"/></span><span className="track"><span style={{left:0,width:(wn/top*100)+'%',background:'#37474f'}}/></span><b>{f1(wn)}</b></div>}
           {(()=>{let at=wn??wp??0;return steps.map(([l,d,c,h])=>{const a=at,b=at-d;at=b;const lo=Math.min(a,b),w=Math.abs(d);
             return <div key={l} className="wf" data-tip={`${l}\n${d>=0?'−':'+'}${num(Math.abs(d),2)} WPH`}><span className="lab">{l}{h&&<Q id={h}/>}</span><span className="track"><span style={{left:(lo/top*100)+'%',width:Math.max(.4,w/top*100)+'%',background:c}}/></span><b>{d>=0?'−':'+'}{Math.abs(d).toFixed(1)}</b></div>;});})()}
           <div className="wf"><span className="lab">실제 WPH<Q id="wph.actual"/></span><span className="track"><span style={{left:0,width:((wa||0)/top*100)+'%',background:C_OK}}/></span><b>{f1(wa)}</b></div></div>
@@ -215,13 +215,13 @@ function RecipeWindow({v,r,m,ids,range,openLot,showRaw,onClose}:{v:View;r:string
           :<p className="hint">Error로 잃은 시간이 없습니다.</p>}</>}
       {tab==='unit'&&<><h3>1장 처리 시간 = Avg. Scan Time + 로봇 이동 · 로딩 · 얼라인 <Q id="wph.unit"/><Q id="wph.avgscan"/></h3>
         {perM.length?<div className="caprows">{perM.map(x=>{const u=unitSec(x.a),s=avgScan(x.a);return <div key={x.m} className="caprow" data-tip={`${x.m}\n1장 처리 시간 ${u==null?'—':num(u,1)+'초'}\nAvg. Scan Time ${s==null?'—':num(s,1)+'초'}\n로봇 이동 등 ${u!=null&&s!=null?num(u-s,1)+'초':'—'}\n정상 25매 Batch Report ${num(x.a.w25/25)}장`}>
-          <span className="cl">{x.m}</span><span className="capbar">{u!=null&&s!=null?<><span style={{width:(s/umx*100)+'%',background:'#31517c'}}>Avg. Scan {num(s)}초</span><span style={{width:((u-s)/umx*100)+'%',background:'#9db7d9'}}/></>
-            :u!=null?<span style={{width:(u/umx*100)+'%',background:'#9db7d9'}}/>:null}</span><span className="capv"><b>{u==null?'—':num(u)}</b>초</span></div>;})}</div>
+          <span className="cl">{x.m}</span><span className="capbar">{u!=null&&s!=null?<><span style={{width:(s/umx*100)+'%',background:'#37474f'}}>Avg. Scan {num(s)}초</span><span style={{width:((u-s)/umx*100)+'%',background:'#cfd8dc'}}/></>
+            :u!=null?<span style={{width:(u/umx*100)+'%',background:'#cfd8dc'}}/>:null}</span><span className="capv"><b>{u==null?'—':num(u)}</b>초</span></div>;})}</div>
           :<p className="hint">자료가 없습니다.</p>}
-        <div className="keys"><span><i style={{background:'#31517c'}}>　</i> Avg. Scan Time(순수 스캔, 원문)</span><span><i style={{background:'#9db7d9'}}>　</i> 로봇 이동 · 로딩 · 얼라인</span><span>정상 25매 Batch Report 기준</span></div>
+        <div className="keys"><span><i style={{background:'#37474f'}}>　</i> Avg. Scan Time(순수 스캔, 원문)</span><span><i style={{background:'#cfd8dc'}}>　</i> 로봇 이동 · 로딩 · 얼라인</span><span>정상 25매 Batch Report 기준</span></div>
         <h3>정상 25매 Batch Report의 WPH 분포 <small>막대를 누르면 그 구간만 목록에 · 행을 누르면 원문</small></h3>
         {cl.length?<><ColChart items={bins.map(b=>({id:b.id,short:num(b.lo,1),v:{n:b.n},tip:`WPH ${num(b.lo,1)} ~ ${num(b.hi,1)}\n정상 25매 Batch Report ${b.n}개\n누르면 이 구간만 목록에`}))}
-            keys={[{k:'n',label:'Batch Report',c:'#31517c'}]} h={190} minw={18} maxw={70} sel={cur} label="정상 WPH 분포" onClick={id=>setBin(b=>b===id?null:id)}/>
+            keys={[{k:'n',label:'Batch Report',c:'#37474f'}]} h={190} minw={18} maxw={70} sel={cur} label="정상 WPH 분포" onClick={id=>setBin(b=>b===id?null:id)}/>
           <div className="table-scroll" style={{maxHeight:300}}><table className="t-compact"><thead><tr><th>시작</th><th>호기</th><th>Lot</th><th className="num">Batch Time</th><th className="num">Avg. Scan Time</th><th className="num">WPH</th></tr></thead>
             <tbody>{list.map(c=>{const rr=v.R[c.x.g];return <tr key={c.x.g} className="clickable" onClick={()=>showRaw(c.x.g)}><td>{rr.s}</td><td>{rr.m}</td>
               <td><button type="button" className="linklike" onClick={e=>{e.stopPropagation();openLot(c.x.lot);}}>{v.lots[c.x.lot].label}</button></td><td className="num">{dur(c.x.s/60)}</td>

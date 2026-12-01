@@ -401,7 +401,7 @@ export function Batch({active}:{active:boolean}){
             :<button className="primary" data-tour="batch:start" disabled={!config||!machines.length||restoring} onClick={start}>조사 시작 →</button>}
             <button type="button" className="help-btn lg" aria-label="Lot 판정 기준" title="어떤 기준으로 Lot을 조사하는지 보기" onClick={()=>critRef.current?.showModal()}>?</button></div></div>
         <p className="scope-status" role="status" aria-live="polite">{status}</p>
-        {changed&&!running&&<p className="hint" style={{color:'#8a5a00'}}>조사 범위를 바꿨습니다 — [조사 시작]을 눌러야 아래 결과에 반영됩니다. 지금 결과는 {applied?.machines.length}대 · {applied?.start||'처음'} ~ {applied?.end||'끝'} 기준입니다.</p>}
+        {changed&&!running&&<p className="hint" style={{color:'var(--amber-800)'}}>조사 범위를 바꿨습니다 — [조사 시작]을 눌러야 아래 결과에 반영됩니다. 지금 결과는 {applied?.machines.length}대 · {applied?.start||'처음'} ~ {applied?.end||'끝'} 기준입니다.</p>}
         {running&&<div className="progress3" role="progressbar" aria-label="조사 중" aria-valuenow={pct}><span style={{width:(pct??35)+'%'}}/></div>}
         <p className="hint">조사 범위는 어떻게 읽나요? <Q id="scope.logic"/> · 자동 분석: <b>{config?.auto?.enabled?'켜짐':'꺼짐'}</b>{config?.auto?.last_run?` · 마지막 실행 ${config.auto.last_run} (${config.auto.last_result||'—'})`:''} — <button type="button" className="linklike" onClick={openBatchAutoSettings}>[자동 분석 및 취합 › Batch Report 자동 분석]</button>에서 바꿀 수 있습니다. <button type="button" disabled={!config||running||restoring} onClick={()=>void runNow()} title="자동 분석이 꺼져 있어도 지난 조사 조건으로 바로 한 번 실행">▶ 즉시 실행</button></p>
 

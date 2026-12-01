@@ -66,7 +66,7 @@ export const V=['한 번에 Pass','재스캔 Pass','중복 Pass','Pass 없음'];
 export const VC:Record<string,string>={'한 번에 Pass':'v1','재스캔 Pass':'v2','중복 Pass':'v3','Pass 없음':'v4'};
 export const DONE='한 번에 완료',RE='재스캔으로 완료',OPEN='Pass하지 못한 wafer 존재',STATES=[DONE,RE,OPEN];
 export const ST:Record<string,string>={[DONE]:'done',[RE]:'re',[OPEN]:'open'};
-export const C_OK='#10b981',C_ERR='#c2410c',C_WAIT='#e0a526',C_CHAIN='#f0b44c';
+export const C_OK='#10b981',C_ERR='#c2410c',C_WAIT='#e0a526',C_CHAIN='#e0a526';
 /** 시간 3칸 · 작업자 중단 색 */
 export const C_PROC=C_OK,C_LOSS=C_ERR,C_IDLE='#e6ebf0',C_STOP='#7a8798',C_DEFECT='#455a64',C_CHECK='#94a3b8',C_DUP='#6ee7b7';
 export const STOPK:Record<string,string>={d:'작업자 중단 · Defect 과다',o:'작업자 중단 · 그 외'};

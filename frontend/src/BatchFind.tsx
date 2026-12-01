@@ -245,7 +245,7 @@ export function FindTab(p:Props){
       <div className="stepnav" style={{marginTop:16}}><button className="btn" onClick={()=>p.setStep(2)}>◀ 다시 고르기</button><span className="stepcount">4 / 4</span>
         <button className="btn primary" disabled={p.busy} onClick={async()=>{const path=await p.exportAgg(Object.keys(sel).map(Number),choice,stampText);if(path)setXlsx(path);}}>Excel로 저장</button></div></>}
     <dialog className="edit-dialog mid" ref={dupRef} aria-labelledby="dupTitle" onClose={()=>setMust([])}>
-      <h3 id="dupTitle">같은 wafer가 여러 Batch Report에 있습니다 <span className="st" style={{background:'#f3eefc',color:'#5b3f8f'}}>개발자 기능</span></h3>
+      <h3 id="dupTitle">같은 wafer가 여러 Batch Report에 있습니다 <span className="st" style={{background:'var(--amber-50)',color:'var(--amber-800)'}}>개발자 기능</span></h3>
       <p className="sub">개발자 기능 — 같은 wafer가 고른 Batch Report 2장 이상에 있습니다. 추천 = 가장 나중 Pass(없으면 가장 나중 스캔).</p>
       <div style={{maxHeight:'56vh',overflow:'auto'}}>{must.length>0&&<><p className="hint" style={{margin:'0 0 8px'}}><b>Pass가 2번 이상인 wafer {must.length}장</b>은 어느 스캔을 쓸지 고를 수 있습니다(기본 = 추천).{auto.length?` Error 뒤 Pass 1번인 ${auto.length}장은 그 Pass로 자동입니다.`:''}</p>
         {must.map(block)}{auto.length>0&&<details className="more"><summary>Error 뒤 Pass 1번 — 자동 {auto.length}장 보기</summary>{auto.map(block)}</details>}</>}</div>

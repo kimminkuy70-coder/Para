@@ -62,26 +62,26 @@ function Timeline({v,li,detail}:{v:View;li:number;detail:LotDetail}){
   const runs:{bi:number;a:number;b:number}[]=[];
   F.forEach(x=>{const r=runs[runs.length-1];if(r&&r.bi===x.bi)r.b=x.n;else runs.push({bi:x.bi,a:x.n,b:x.n});});
   runs.forEach((r,ri)=>{const b=l.bunches[r.bi],x0=L+(r.a-1)*SP+5,x1=L+r.b*SP-5;
-    out.push(<g key={'b'+ri}><rect x={x0} y={4} width={x1-x0} height={H-8} rx={12} fill={is3D(b.k)?'#f4f1fb':r.bi%2?'#f3f6fa':'#f4fbf7'} stroke={is3D(b.k)?'#d9d0f0':'#e1e7ee'}/>
-      <text x={x0+12} y={24} fontWeight={700} fill={is3D(b.k)?'#5b3fa0':'#31517c'} style={{fontSize:12.5}}>{bunchLabel(b)}</text><text x={x0+12} y={41}>{spanLabel(b)}</text></g>);});
+    out.push(<g key={'b'+ri}><rect x={x0} y={4} width={x1-x0} height={H-8} rx={12} fill={is3D(b.k)?'#eceff1':r.bi%2?'#f7f9fb':'#eafaf3'} stroke={is3D(b.k)?'#cfd8dc':'#e6ebf0'}/>
+      <text x={x0+12} y={24} fontWeight={700} fill={is3D(b.k)?'#455a64':'#37474f'} style={{fontSize:13}}>{bunchLabel(b)}</text><text x={x0+12} y={41}>{spanLabel(b)}</text></g>);});
   F.forEach((x,i)=>{if(!i)return;const pr=F[i-1],xa=cx(pr.n)+28,xb=cx(x.n)-28,y=top+bh/2,mv=R[pr.g].m!==R[x.g].m,nb=pr.bi!==x.bi,mid=(xa+xb)/2;
-    out.push(<g key={'a'+i}><line x1={xa} x2={xb} y1={y} y2={y} stroke={mv?'#31517c':'#8193a8'} strokeWidth={2} strokeDasharray={nb?'5 4':undefined} markerEnd="url(#arr)"/>
+    out.push(<g key={'a'+i}><line x1={xa} x2={xb} y1={y} y2={y} stroke={mv?'#37474f':'#7a8798'} strokeWidth={2} strokeDasharray={nb?'5 4':undefined} markerEnd="url(#arr)"/>
       <text x={mid} y={y-9} textAnchor="middle" fontWeight={700}>{dur(mins(R[pr.g].e,R[x.g].s))} 뒤</text>
-      {mv?<text x={mid} y={y+18} textAnchor="middle" fill="#31517c" fontWeight={700}>호기 이동</text>
-        :nb?<text x={mid} y={y+18} textAnchor="middle" fill={l.bunches[pr.bi].k!==l.bunches[x.bi].k?'#5b3fa0':'#8a5a00'} fontWeight={l.bunches[pr.bi].k!==l.bunches[x.bi].k?700:undefined}>
+      {mv?<text x={mid} y={y+18} textAnchor="middle" fill="#37474f" fontWeight={700}>호기 이동</text>
+        :nb?<text x={mid} y={y+18} textAnchor="middle" fill={l.bunches[pr.bi].k!==l.bunches[x.bi].k?'#455a64':'#79471c'} fontWeight={l.bunches[pr.bi].k!==l.bunches[x.bi].k?700:undefined}>
           {l.bunches[pr.bi].k!==l.bunches[x.bi].k?kindWord(l.bunches[x.bi].k):(l.bunches[pr.bi].job||'')!==(l.bunches[x.bi].job||'')?'레시피 바뀜':l.bunches[pr.bi].step!==l.bunches[x.bi].step?'공정 바뀜':'다시 검사'}</text>:null}</g>);});
   F.forEach(x=>{const r=R[x.g],st=detail.stats[x.g]||{ph:[],cph:[]},c=cx(x.n),bw=44,h=bh*Math.max(r.n,1)/maxRows;let y=top+bh;
     const tip=`#${x.n}  ${r.f}\n${r.s} ~ ${r.e.slice(11)} · ${r.m}\nS/M ${r.sm} · ${r.r||stepLabel(r)}\nPass ${r.ok} · Error ${r.err}${r.chain?' · 연쇄 '+r.chain:''}${r.st?' · 작업자 중단 '+r.st:''}  (${r.n}행)`+
       (r.err?'\nError: '+phList(st.ph):'')+(r.chain?'\n연쇄: '+phList(st.cph):'')+(r.st?`\n${STOPK[r.sk||'o']} · 멈출 때 Faults ${r.ff??'—'}`:'')+(r.sp?`\n스캔 안 한 슬롯 ${r.sp}`:'')+'\n누르면 원문';
     const parts:[number,string][]=[[r.ok,C_OK],[r.chain,C_CHAIN],[r.err,C_ERR],[r.st,r.sk==='d'?C_DEFECT:C_STOP]];
     out.push(<g key={'n'+x.n} className="node" data-raw={x.g} data-tip={tip}><rect x={c-SP/2+12} y={top-20} width={SP-24} height={bh+76} fill="transparent"/>
-      <text x={c} y={top-6} textAnchor="middle" fontWeight={800} fill="#1f2937" style={{fontSize:12}}>#{x.n}{has3d&&<tspan fill={is3D(r.k)?'#5b3fa0':'#31517c'}> · {r.k||'2D'}</tspan>} · {r.s.slice(5)}</text>
-      <rect className="nb" x={c-bw/2} y={y-h} width={bw} height={h} rx={4} fill="#eef1f5"/>
+      <text x={c} y={top-6} textAnchor="middle" fontWeight={800} fill="#1f2937" style={{fontSize:12}}>#{x.n}{has3d&&<tspan fill={is3D(r.k)?'#455a64':'#37474f'}> · {r.k||'2D'}</tspan>} · {r.s.slice(5)}</text>
+      <rect className="nb" x={c-bw/2} y={y-h} width={bw} height={h} rx={4} fill="#eef2f4"/>
       {parts.map(([n,col],k)=>{if(!n)return null;const hh=h*n/Math.max(r.n,1);y-=hh;return <rect key={k} x={c-bw/2} y={y.toFixed(1)} width={bw} height={hh.toFixed(1)} fill={col}/>;})}
       <text x={c} y={top+bh+18} textAnchor="middle" fontWeight={700}>{r.m}</text>
-      <text x={c} y={top+bh+35} textAnchor="middle" fill={r.err+r.chain?'#a33820':r.st?'#4b5d7d':'#0b5e46'}>Pass {r.ok} / {r.n}</text></g>);});
+      <text x={c} y={top+bh+35} textAnchor="middle" fill={r.err+r.chain?'#a33820':r.st?'#425872':'#0b5e46'}>Pass {r.ok} / {r.n}</text></g>);});
   return <div className="chartscroll"><svg width={W} height={H} role="img" aria-label="시간순 Batch Report 요약">
-    <defs><marker id="arr" viewBox="0 0 10 10" refX={9} refY={5} markerWidth={7} markerHeight={7} orient="auto"><path d="M0 0L10 5L0 10z" fill="#8193a8"/></marker></defs>{out}</svg></div>;
+    <defs><marker id="arr" viewBox="0 0 10 10" refX={9} refY={5} markerWidth={7} markerHeight={7} orient="auto"><path d="M0 0L10 5L0 10z" fill="#7a8798"/></marker></defs>{out}</svg></div>;
 }
 
 function History(p:Props&{pickOf:(bi:number,w:Wafer,preview:boolean)=>number|null}){

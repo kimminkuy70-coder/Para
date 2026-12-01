@@ -90,12 +90,12 @@ export function Scatter({pts,base,onClick}:{pts:Pt[];base?:number|null;onClick:(
   const ymax=niceMax(Math.max(...pts.map(p=>p.y),base||0)*1.06),dv=ymax%4===0?4:5;
   const X=(t:number)=>pl+(t-x0)/(x1-x0)*pw,Y=(v:number)=>pt+ph-v/ymax*ph;
   const months:ReactNode[]=[];let d=new Date(x0);d=new Date(d.getFullYear(),d.getMonth()+1,1);
-  while(d.getTime()<=x1){const xx=X(d.getTime());months.push(<g key={xx}><line x1={xx} x2={xx} y1={pt} y2={pt+ph} stroke="#f0f3f6"/><text x={xx} y={H-10} textAnchor="middle">{String(d.getFullYear()).slice(2)+'-'+String(d.getMonth()+1).padStart(2,'0')}</text></g>);d=new Date(d.getFullYear(),d.getMonth()+1,1);}
+  while(d.getTime()<=x1){const xx=X(d.getTime());months.push(<g key={xx}><line x1={xx} x2={xx} y1={pt} y2={pt+ph} stroke="#eef2f4"/><text x={xx} y={H-10} textAnchor="middle">{String(d.getFullYear()).slice(2)+'-'+String(d.getMonth()+1).padStart(2,'0')}</text></g>);d=new Date(d.getFullYear(),d.getMonth()+1,1);}
   return <div className="chart" ref={ref}><div className="chartscroll"><svg width={W} height={H} role="img" aria-label="Lot별 실제 WPH">
     {Array.from({length:dv+1},(_,g)=>{const v=ymax*g/dv,y=Y(v);return <g key={g}><line x1={pl} x2={W-pr} y1={y} y2={y} stroke="#e6ebf0"/><text x={pl-6} y={y+4} textAnchor="end">{num(v)}</text></g>;})}
     {months}<text x={pl+4} y={pt+10} style={{fontSize:10}} fontWeight={700}>WPH</text>
-    {base?<line x1={pl} x2={W-pr} y1={Y(base)} y2={Y(base)} stroke="#31517c" strokeWidth={2} strokeDasharray="6 4"/>:null}
+    {base?<line x1={pl} x2={W-pr} y1={Y(base)} y2={Y(base)} stroke="#37474f" strokeWidth={2} strokeDasharray="6 4"/>:null}
     {pts.map((p,i)=><circle key={i} className="pt" cx={X(p.t).toFixed(1)} cy={Y(p.y).toFixed(1)} r={5} fill={p.c} fillOpacity={.85} stroke="#fff" strokeWidth={1.5} data-tip={p.tip} onClick={()=>onClick(p.id)}/>)}
-    {base?<text x={W-pr-4} y={Y(base)-6} textAnchor="end" fill="#31517c" fontWeight={700} paintOrder="stroke" stroke="#fff" strokeWidth={5}>정상 스캔 WPH {num(base,1)}</text>:null}
+    {base?<text x={W-pr-4} y={Y(base)-6} textAnchor="end" fill="#37474f" fontWeight={700} paintOrder="stroke" stroke="#fff" strokeWidth={5}>정상 스캔 WPH {num(base,1)}</text>:null}
   </svg></div></div>;
 }
