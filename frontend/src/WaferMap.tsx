@@ -96,7 +96,7 @@ function MapCanvas({model,version,view,onView,mode,tool='brush',sel,selVersion=0
     const dpr=window.devicePixelRatio||1,W=size.w,H=size.h;if(!W||!H)return;
     if(c.width!==Math.round(W*dpr)||c.height!==Math.round(H*dpr)){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);}
     const g=c.getContext('2d')!;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
-    g.fillStyle='#F3F5F8';g.fillRect(0,0,W,H);
+    g.fillStyle='#f7f9fb';g.fillRect(0,0,W,H);   // grey-50 = .wme-canvas 바탕
     const {s,x,y}=v,mw=model.cc*s,mh=model.rc*s;
     g.imageSmoothingEnabled=false;g.drawImage(bmp.current,x,y,mw,mh);
     if(sel&&selBmp.current)g.drawImage(selBmp.current,x,y,mw,mh);
