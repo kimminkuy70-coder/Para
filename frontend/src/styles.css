@@ -1024,7 +1024,8 @@ dialog::backdrop{overscroll-behavior:contain}
 .tb5-win .tb5-vtab td.vno{background:var(--red-50);color:var(--red-700);font-weight:800}.tb5-win .tb5-vtab td.vre{color:var(--amber-800);font-weight:800}
 .tb5-win .tb5-vtab td.vdup{color:var(--slate-700);font-weight:800}.tb5-win .tb5-vtab td.vok{color:var(--accent-text);font-weight:800}
 .tb5-win .tb5-meta{margin-bottom:8px}.tb5-win .tb5-meta th{text-align:left;width:220px}.tb5-win .tb5-meta td{text-align:left}
-@media(max-width:1279px){.tb5 .tb5-table{min-width:0}.tb5 .tb5-table thead th{white-space:normal;line-height:1.3}.tb5 .tb5-hits{min-width:0}.tb5 .tb5-hit{white-space:normal}}   /* 창 폭 1100 이상 가로 스크롤 없앰(⑧) */
+@media(max-width:1599px){.tb5 .tb5-table{min-width:0}.tb5 .tb5-table thead th{white-space:normal;line-height:1.3}.tb5 .tb5-table td.tb5-head{min-width:130px}.tb5 .tb5-table td.tb5-sname{min-width:120px}.tb5 .tb5-table .tb5-mini{white-space:nowrap}.tb5 .tb5-hits{min-width:0}.tb5 .tb5-table .tb5-hit,.tb5 .tb5-table .tb5-vsum{white-space:normal}}   /* 창 폭 1100 이상 가로 스크롤 없앰(⑧) — 글 칸은 최소 폭 유지, 호기 · 스캔 시각 칸이 줄바꿈 */
+@media(max-width:1279px){.tb5 .tb5-acts{white-space:normal}}   /* 폭 1100: 경로 단추 두 개를 위아래로 */
 @media(max-width:1000px){.tb5 .tb5-setup{grid-template-columns:1fr}.tb5-win .tb5-kpi{grid-template-columns:1fr 1fr}}
 
 /* ===================================================================================================
