@@ -355,7 +355,7 @@ CMP_BODY = """
 
 CMP_JS = r"""
 (function(){
-var D=JSON.parse(document.getElementById('cmp').textContent),R=D.reports,GA=D.groups.a,GB=D.groups.b,CA='#455a64',CB='#0d9668',UP='#b7791f',DN='#c2410c';
+var D=JSON.parse(document.getElementById('cmp').textContent),R=D.reports,GA=D.groups.a,GB=D.groups.b,CA='#455a64',CB='#0d9668',UP='#e0a526',DN='#c2410c';
 function $(s){return document.querySelector(s)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function n1(x,p){if(x==null||isNaN(x))return '—';p=p==null?1:p;return Number(x).toLocaleString('ko-KR',{minimumFractionDigits:p,maximumFractionDigits:p})}
@@ -396,7 +396,7 @@ $('#sec-speed').innerHTML='<div class="chartcard"><h3>정상 WPH <small style="f
 function detBars(){var W=980,L=260,R=290,rowH=62,ls=D.layers,H=16+ls.length*rowH,bw=W-L-R,o='';
   ls.forEach(function(l,i){var y=8+i*rowH,x=L;o+='<text x="'+(L-12)+'" y="'+(y+18)+'" text-anchor="end" style="font-weight:800;fill:#1f2937">'+esc(l.key.length>34?l.key.slice(0,33)+'…':l.key)+'</text><text x="'+(L-12)+'" y="'+(y+34)+'" text-anchor="end">'+l.n+'장</text>';
     [[l.up,UP,'B가 더 많이 잡은 wafer'],[l.eq,'#cfd8e3','같은 개수'],[l.dn,DN,'B가 덜 잡은 wafer']].forEach(function(p){if(!p[0])return;var w=bw*p[0]/l.n;
-      o+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="30" fill="'+p[1]+'" data-tip="'+esc(l.key+'\n'+p[2]+' '+p[0]+'장 / '+l.n+'장')+'"/>'+(w>30?'<text x="'+(x+w/2)+'" y="'+(y+20)+'" text-anchor="middle" style="fill:'+(p[1]==='#cfd8e3'?'#1f2937':'#fff')+';font-weight:800">'+p[0]+'</text>':'');x+=w});
+      o+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="30" fill="'+p[1]+'" data-tip="'+esc(l.key+'\n'+p[2]+' '+p[0]+'장 / '+l.n+'장')+'"/>'+(w>30?'<text x="'+(x+w/2)+'" y="'+(y+20)+'" text-anchor="middle" style="fill:'+(p[1]==='#cfd8e3'||p[1]===UP?'#1f2937':'#fff')+';font-weight:800">'+p[0]+'</text>':'');x+=w});
     o+='<text x="'+(L+bw+14)+'" y="'+(y+14)+'" style="font-weight:700;fill:#1f2937">Bad Dice 합 A '+n0(l.sa)+' → B '+n0(l.sb)+'</text><text x="'+(L+bw+14)+'" y="'+(y+32)+'" style="font-weight:800;fill:'+(l.verdict==='차이 없음'?'#0b5e46':l.verdict==='B가 덜 잡음'?'#a33820':'#79471c')+'">'+esc(l.verdict)+(l.p!=null?' · p='+pt(l.p):'')+'</text>'});
   return svg(W,H,o)}
 $('#sec-det').innerHTML=D.layers.length?'<div class="note amber"><span class="t">어떻게 비교했나</span>똑같은 wafer 한 장을 <b>A로도 B로도 스캔한 경우</b>('+D.options.pair_hours+'시간 안 · Scanned Dice 같음 · 둘 다 Pass)만 골랐습니다. 같은 wafer 라 결함은 같으므로, 두 레시피가 <b>Bad Dice 를 몇 개로 판정했는지</b>가 검출 차이입니다. 줄 = B 레시피.</div>'+

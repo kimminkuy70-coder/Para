@@ -819,7 +819,7 @@ dialog::backdrop{overscroll-behavior:contain}
 .bv .cmp-detrow .lab{font-weight:800;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bv .cmp-detrow .lab small{display:block;font-weight:400;color:var(--muted)}
 .bv .cmp-stack{display:flex;height:30px;border-radius:6px;overflow:hidden;background:var(--line)}
 .bv .cmp-stack span{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:12px;min-width:2px;flex-basis:0}
-.bv .cmp-stack .up{background:#b7791f}.bv .cmp-stack .eq{background:var(--line-strong);color:var(--text-1)}.bv .cmp-stack .dn{background:var(--red-600)}
+.bv .cmp-stack .up{background:var(--amber-500);color:var(--grey-900)}   /* 흰 숫자는 amber-500 위에서 흐림(소유자 12-01 후보 3) */.bv .cmp-stack .eq{background:var(--line-strong);color:var(--text-1)}.bv .cmp-stack .dn{background:var(--red-600)}
 .bv .cmp-detrow .val{font-size:12px;color:var(--muted);line-height:1.7}
 .bv .kpib button.k-good strong{color:var(--accent-text)}
 @media(max-width:1000px){.bv .cmp-grid{grid-template-columns:1fr}.bv .cmp-detrow{grid-template-columns:1fr}}
