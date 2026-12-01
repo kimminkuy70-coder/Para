@@ -88,7 +88,7 @@ CHART_CSS = """
 
 CORE_JS = r"""
 var BV=(function(){
-var C={PROC:'#10b981',LOSS:'#c2410c',IDLE:'#dfe5ec',ERR:'#c2410c',OK:'#10b981',WAIT:'#d69e2e',STOP:'#7c8fb0',DEFECT:'#9b4dca',CHECK:'#94a3b8'};
+var C={PROC:'#10b981',LOSS:'#c2410c',IDLE:'#dfe5ec',ERR:'#c2410c',OK:'#10b981',WAIT:'#e0a526',STOP:'#7c8fb0',DEFECT:'#9b4dca',CHECK:'#94a3b8'};
 var STOPK={d:'작업자 중단 · Defect 과다',o:'작업자 중단 · 그 외'};
 var DONE='한 번에 완료',RE='재스캔으로 완료',OPEN='Pass하지 못한 wafer 존재',ST={};ST[DONE]='done';ST[RE]='re';ST[OPEN]='open';
 function num(v,d){return v==null||isNaN(v)?'—':Number(v).toLocaleString('ko-KR',{maximumFractionDigits:d||0});}

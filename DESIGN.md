@@ -3,7 +3,7 @@ name: AOI Manager
 slug: aoi-manager
 category: manufacturing-tool
 decided: "2026-11-24"    # 소유자가 14절 9개를 정함 — 작업 브랜치 design_rebuild, 다 고친 뒤 version_v14 다음 판으로
-last_updated: "2026-11-24"
+last_updated: "2026-12-01"   # 감사(docs/design/audit_분류.md) 뒤 소유자 결정 반영
 lang: ko
 based_on: "토스 TDS design.md(getdesign.kr)의 구조 · 원칙을 빌리고, 색 · 톤은 AOI Manager v14 화면 그대로"
 colors:
@@ -66,6 +66,8 @@ colors:
   hover:        "rgba(38,50,56,.05)"   # 투명 단추 · 줄에 얹는 덧칠
   press:        "rgba(38,50,56,.10)"   # 누르는 동안 얹는 덧칠
   scrim:        "rgba(31,41,55,.42)"   # 창 뒤 가림막
+  fill:         "rgba(55,71,79,.07)"   # 보조 단추 · 범위 막대 바탕 — 흰 · 회색 바탕 어디서나 보이는 slate-800 덧칠(2026-12-01 소유자: 지금 화면 그대로 토큰으로)
+  fill-hover:   "rgba(55,71,79,.12)"   # 보조 단추에 마우스를 올렸을 때
   st-done:      "{colors.emerald-500}" # 한 번에 완료
   st-rescan:    "{colors.amber-500}"   # 재스캔으로 완료
   st-open:      "{colors.orange-500}"  # Pass하지 못한 wafer 존재
@@ -82,6 +84,7 @@ typography:
   caption:   { size: 12px, weight: "400 | 700", line: 1.45 }              # 설명 · 라벨 · 배지
   caption-s: { size: 11px, weight: 700, line: 1.4, tracking: 0.14em }     # eyebrow(대문자) · 작은 표시
   kpi:       { size: 30px, weight: 700, line: 1.2, tracking: -0.02em, numeric: tabular-nums }
+  title-l:   { size: 18px, weight: 700, line: 1.4 }                       # 머리 막대 제목 · Defect 단계 제목 · 편집 화면 머리(2026-12-01 소유자 — 10절과 맞춤)
 spacing: [4, 8, 12, 16, 20, 24, 32, 40, 48]   # px, 4 의 배수만
 rounded:
   r-xs:   4px    # 표 안 작은 표시
@@ -92,6 +95,7 @@ rounded:
   r-l:    14px   # 카드 · 큰 숫자 카드 · 토스트 · 표 틀
   r-xl:   20px   # 창(dialog) · 큰 새 창
   r-full: 999px  # 칩 · 배지 알약 · 스위치 · 연결 배지
+  r-circle: 50%  # 동그라미(단계 점 · ? 단추 · 라디오 · 번호 원) — 2026-12-01 소유자
 elevation:
   card:  none                                                                  # 카드는 1px 선만
   sh-1:  "0 1px 2px rgba(38,50,56,.07), 0 1px 1px rgba(38,50,56,.04)"            # 분절 선택 칸 · 스위치 손잡이
@@ -162,6 +166,8 @@ AOI Manager 화면을 고칠 때 사람과 AI가 따르는 디자인 기준이�
 **그대로 두는 예외**
 - Recipe 값 비교표(`.comparison-*` 어두운 회색 — 실제 장비 화면처럼 보여야 함).
 - 데이터 그래프의 호기 색(`batchData.MACH_PAL` = `batchsaved.MACH_PAL`, 시험이 고정) · Wafer Map 그림 색 · Defect 지도 캔버스 색(iframe `:root` 값).
+- **예외 아님(소유자 2026-12-01 "예외는 없어, 프로그램 전체 테마에 잘 녹아들어야 해")**: TB500 Layer · 호기 칩 색 · 공정 · 장비 배지, Batch Report 그래프 계열 색(유휴 · 대기 · 중단 · 연쇄 · Defect 과다 · 중복),
+  Defect 요약 숫자 · 카드 테두리 · 사진 칸 바탕, Wafer Map 편집기 맵 바탕 — 모두 팔레트 · 역할 토큰으로 맞춘다(저장 결과 HTML `batchcharts.py` 도 같은 값).
 - (예외 아님) 결과 HTML(`report_theme.THEME_CSS`)도 이번에 같이 새 디자인으로 바꾼다(소유자 14절 9번) — "앱 화면과 같은 모양" 원칙. 계산 · 그래프 스크립트는 그대로.
   앱이 없는 PC 용 `TB500_Review.html`(다른 브랜치)은 이번 범위가 아니다.
 
@@ -211,7 +217,7 @@ AOI Manager 는 Camtek · KLA AOI 장비의 파라미터 · Batch Report · Defe
 | 완료 · 정상 · 연결됨 | emerald-50 | emerald-800 | `st-done` emerald-500 |
 | 주의 · 재스캔으로 완료 | amber-50 | amber-800 | `st-rescan` amber-500 |
 | 오류 · Pass 하지 못함 | red-50 | red-700 | `st-open` orange-500 |
-| 정보 · 중립 | slate-50 (상자) · grey-100 (배지) | slate-800 / slate-700 | slate-700 |
+| 정보 · 중립 · 작업자 중단 | slate-50 (상자) · grey-100 (배지) | slate-800 / slate-700 | slate-700 |
 
 호기 색(`MACH_PAL`)은 이 표와 별개다 — 바꾸지 않는다.
 
@@ -242,10 +248,11 @@ AOI Manager 는 Camtek · KLA AOI 장비의 파라미터 · Batch Report · Defe
 - **서체 = Pretendard**(소유자 2026-11-25, SIL OFL 1.1) — `frontend/public/fonts/PretendardVariable.woff2`(가변 1개, 2 MB) + `Pretendard-LICENSE.txt`, `styles.css` 맨 위 `@font-face`.
   **인터넷에서 받지 않는다**(프로그램 안 파일, CSP font = 'self'). 못 읽으면 맑은 고딕. Defect 칸(Shadow DOM)은 문서의 @font-face 를 그대로 쓰고, Wafer Map 그림은 `document.fonts.load` 뒤에 그린다.
   결과 HTML(따로 여는 파일)은 글꼴 파일을 넣지 않아 그 PC 에 Pretendard 가 설치돼 있을 때만 Pretendard, 아니면 맑은 고딕(파일마다 2 MB 를 넣지 않으려고).
-- 크기는 머리말 `typography` 9단만 쓴다: 28 · 20 · 16 · 15 · 14 · 13 · 12 · 11 · 큰 숫자 30. **반 픽셀(12.5 · 11.5 · 10.5 · 13.5)과 10px 은 쓰지 않는다.**
+- 크기는 머리말 `typography` 10단만 쓴다: 28 · 20 · 18(`title-l`, 2026-12-01) · 16 · 15 · 14 · 13 · 12 · 11 · 큰 숫자 30. 글자로 그린 아이콘은 이 단계 밖(9절). **반 픽셀(12.5 · 11.5 · 10.5 · 13.5)과 10px 은 쓰지 않는다.**
   옮길 때: 13.5 → 14, 12.5 → 13, 11.5 → 12, 10.5 · 10 → 11.
 - 최소 11px. 11px 은 굵게(700) 쓰고, 대문자 라벨(eyebrow)은 자간 +0.14em.
 - 제목은 `text-wrap: balance`, 설명 문단은 최대 72자 폭. 표 · 단추 · 탭 글자는 줄바꿈하지 않는다(`nowrap`, 넘치면 그 칸 안에서 가로 스크롤).
+  단 창 폭 1100 이상에서는 가로 스크롤을 최대한 없앤다(13절, 2026-12-01) — 어느 열을 줄바꿈할지는 화면마다 소유자 확인.
 - 숫자: 표 · 큰 숫자 · 진행 수 · 시각 = `tabular-nums`. 경로 · 원문 코드 = `font-mono`.
 
 ## 5. 간격
@@ -268,6 +275,7 @@ AOI Manager 는 Camtek · KLA AOI 장비의 파라미터 · Batch Report · Defe
 | `btn-l` | 12 | 큰 단추(44) |
 | `r-l` | 14 | 카드 · 큰 숫자 카드 · 표 틀 · 토스트 · 돌림 선택 틀 · 진행 패널 |
 | `r-xl` | 20 | 창(dialog) · 큰 새 창(Lot 창 · TB500 Lot History) |
+| `r-circle` | 50% | 동그라미(단계 점 · ? 단추 · 라디오 · 번호 원) — 2026-12-01 |
 | `r-full` | 999 | 칩 · 연결 배지 · 스위치 · 진행 막대 |
 
 ## 7. 깊이 (그림자)
@@ -360,6 +368,7 @@ AOI Manager 는 Camtek · KLA AOI 장비의 파라미터 · Batch Report · Defe
 - 기본 선은 1px `line`. 2px 장식 선, **왼쪽 색 띠**(토스트 · 알림 · Lot 묶음 머리 · 목록 카드의 `border-left`)는 쓰지 않는다 — 바탕색 + 동그라미 아이콘으로 바꾼다.
 - 선택 · 초점은 1.5px(`border` 1px + `box-shadow` 0.5px): 입력 칸 초점 = `focus`, 고른 호기 칸 · 큰 숫자 카드 = `accent`.
 - 그라데이션 쓰지 않는다.
+- 글자로 그린 아이콘(`›` · `✓` · 로고 글자 · 이모지 · 빈 화면 그림)은 글자 단계(4절) 밖이다 — 지금 크기 그대로 둔다(2026-12-01 소유자, 감사에서도 글자 크기를 세지 않음).
 - 아이콘: 24 격자 · 선 1.8 · 둥근 끝 · `currentColor`, 화면에서는 16px(빈 화면 24px). 단추 글자 앞에 붙인다. 화면 글 속 이모지(⚙ 🔎 📥 🛠)는 지금 글을 고치지 않는 원칙(1절)에 따라 **이번 작업에서는 그대로 두고**, 새 단추부터 SVG 아이콘을 쓴다.
 
 ## 10. 부품 (지금 클래스 → 새 모양)
@@ -375,7 +384,7 @@ AOI Manager 는 Camtek · KLA AOI 장비의 파라미터 · Batch Report · Defe
 | 카드 | `.panel` `.current-settings` `.edit-dialog.inline` `.tb5-box` | 흰 + 1px `line` + `r-l`, 그림자 없음, 제목 16/700 + 설명 13 |
 | 큰 숫자 | `.kpis article` `.bv .kpib button` | 카드와 같은 틀, 라벨 12/700, 숫자 30/700 고정폭 + 단위 13, 고른 것 = 1.5px `accent` |
 | 주 단추 | `button.primary` | `accent` 바탕 + `on-accent` 글자, 큰 44 · `btn-l`, 눌림 = `accent-press` |
-| 보조 단추 | `button`(기본) | `grey-100` 바탕 + `brand` 글자, 선 없음, 36 · `r-m`. **회색 바탕 위에서는** 흰 바탕 + 1px `line-strong`(바깥선 단추) |
+| 보조 단추 | `button`(기본) | `fill` 덧칠 바탕(흰 칸 위 ≈ grey-100, 회색 바탕 위에서도 보임) + `brand` 글자, 선 없음, 36 · `r-m`, 올리면 `fill-hover`(2026-12-01 — 종전 '`grey-100` 바탕 · 회색 바탕 위 흰 바탕 + 1px 선'을 실제 화면에 맞춤) |
 | 투명 단추 · 글자 링크 | `.linklike` `.x` | 바탕 없음 + `brand` 글자, 올리면 `hover` 덧칠 / 링크는 밑줄 3px 띄움 |
 | 위험 단추 | `button.danger` | `red-600` + 흰 글자 |
 | 처리 중 단추 | (새로) `busy` 상태 | 글자 자리에 3점 로더, 폭 그대로 |
@@ -440,6 +449,9 @@ AOI Manager 는 Camtek · KLA AOI 장비의 파라미터 · Batch Report · Defe
 | > 1100 | 기본: 큰 숫자 5칸, 그래프 · 요약 2단 |
 | ≤ 1100 | 큰 숫자 3칸, 2단 → 1단, 작업 단계 카드 세로로 |
 | ≤ 760 | 바깥 여백 16, 머리 막대 오른쪽 글 숨김, 큰 숫자 2칸(첫 칸 한 줄 전체), 탭은 줄 안에서 가로 스크롤, 단계 표시 글자 숨김 |
+
+**가로 스크롤(소유자 2026-12-01)**: 창 폭 **1100 이상에서는 가로 스크롤을 최대한 만들지 않는다** — 페이지 전체는 물론 표 · 목록 칸도 글 줄바꿈 · 열 폭 · 단 수를 줄여 칸 안에 맞춘다.
+창이 그보다 좁아질 때만 어쩔 수 없이 가로 스크롤(표 칸 안에서 먼저, 그래도 안 되면 페이지)을 쓴다. 확인 = `tools/design_audit.mjs`(폭 1100 · 1280 · 1920)의 '가로 넘침'.
 
 ## 14. 정한 것 (소유자 2026-11-24)
 

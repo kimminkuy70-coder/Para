@@ -21,6 +21,8 @@ const {chromium}=require(require.resolve('playwright',{paths:[process.env.PARA_T
 const root=resolve(new URL('..',import.meta.url).pathname);
 const outMd=resolve(process.argv[2]||join(root,'docs','design','audit.md'));
 const outJson=process.env.AUDIT_JSON?resolve(process.env.AUDIT_JSON):null;
+const shotDir=process.env.AUDIT_SHOTS?resolve(process.env.AUDIT_SHOTS):null;   // 화면 × 폭 스크린샷(전 · 후 비교용, 저장소 밖에)
+const shotList=[];
 const WIDTHS=[1100,1280,1920],HEIGHT=1000;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const log=s=>process.stdout.write(s+'\n');
@@ -32,21 +34,21 @@ function readTokens(){
   for(const line of fm.split('\n')){const top=/^([a-z][\w-]*):/.exec(line);if(top){key=top[1];blocks[key]=[line];continue}if(key)blocks[key].push(line)}
   const palette={},overlays={},sizes={},radii={};
   for(const l of blocks.colors||[]){let m=/^\s+([\w-]+):\s*"(#[0-9a-fA-F]{6})"/.exec(l);if(m)palette[m[1]]=m[2].toLowerCase();
-    m=/^\s+(hover|press|scrim):\s*"(rgba\([^)]*\))"/.exec(l);if(m)overlays[m[1]]=m[2]}
+    m=/^\s+([\w-]+):\s*"(rgba\([^)]*\))"/.exec(l);if(m)overlays[m[1]]=m[2]}
   for(const l of blocks.typography||[]){const m=/^\s+([\w-]+):\s*\{.*size:\s*(\d+(?:\.\d+)?)px/.exec(l);if(m)sizes[m[1]]=+m[2]}
-  for(const l of blocks.rounded||[]){const m=/^\s+([\w-]+):\s*(\d+(?:\.\d+)?)px/.exec(l);if(m)radii[m[1]]=+m[2]}
+  for(const l of blocks.rounded||[]){const m=/^\s+([\w-]+):\s*(\d+(?:\.\d+)?)(px|%)/.exec(l);if(m)radii[m[1]]=m[3]==='%'?m[2]+'%':+m[2]}
   const mach=(/MACH_PAL=\[([^\]]*)\]/.exec(readFileSync(join(root,'frontend','src','batchData.ts'),'utf8'))||['',''])[1].match(/#[0-9a-fA-F]{6}/g)||[];
   return {palette,overlays,sizes,radii,mach:mach.map(x=>x.toLowerCase())};
 }
 const TK=readTokens();
-if(Object.keys(TK.palette).length<20||Object.keys(TK.sizes).length!==9||Object.keys(TK.radii).length<6)throw new Error('DESIGN.md 토큰을 읽지 못함: '+JSON.stringify(TK));
+if(Object.keys(TK.palette).length<20||Object.keys(TK.sizes).length<9||Object.keys(TK.radii).length<6)throw new Error('DESIGN.md 토큰을 읽지 못함: '+JSON.stringify(TK));
 
 // ── 화면 안에서 값 모으기(브라우저에서 실행) ───────────────────────────────────
 function collect(A){
   const hexOf=c=>'#'+c.slice(0,3).map(x=>x.toString(16).padStart(2,'0')).join('');
   const pal=Object.entries(A.palette).map(([n,h])=>[n,[1,3,5].map(i=>parseInt(h.slice(i,i+2),16))]);
   const ovl=Object.values(A.overlays).map(s=>s.match(/[\d.]+/g).slice(0,3).map(Number));
-  const mach=new Set(A.mach),sizes=new Set(A.sizes.map(Number)),radii=new Set(A.radii.map(Number));
+  const mach=new Set(A.mach),sizes=new Set(A.sizes.map(Number)),radii=new Set(A.radii.filter(r=>typeof r==='number')),radiiPct=new Set(A.radii.filter(r=>typeof r==='string'));
   const near=(c,list)=>list.some(p=>Math.abs(p[0]-c[0])<=1&&Math.abs(p[1]-c[1])<=1&&Math.abs(p[2]-c[2])<=1),palRgb=pal.map(p=>p[1]);
   const cv=document.createElement('canvas');cv.width=cv.height=1;const cx=cv.getContext('2d',{willReadFrequently:true});const memo=new Map();
   /** 계산된 색 글 → [r,g,b,a] (rgb() · rgba() 는 바로, 그 밖(oklab · color() 등)은 1×1 canvas 에 칠해 읽음). 색이 아니면 null. */
@@ -71,8 +73,8 @@ function collect(A){
   const SKIP=new Set(['SCRIPT','STYLE','LINK','META','HEAD','TITLE','TEMPLATE','NOSCRIPT','BR','WBR','OPTION','OPTGROUP','DATALIST','PARAM','SOURCE','TRACK','HTML']);
   const TEXT_INPUT='input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=hidden]):not([type=file]),textarea,select';
   /** 한 상자(요소 또는 ::before · ::after) 의 값 */
-  function box(cs,sel,{text,skipColors,isSvg,visualHint}){
-    if(text){const fs=parseFloat(cs.fontSize);if(fs>0){const r=Math.round(fs*100)/100;if(!sizes.has(r))add('font',r+'px',sel)}
+  function box(cs,sel,{text,skipColors,isSvg,visualHint,icon}){
+    if(text){const fs=parseFloat(cs.fontSize);if(fs>0&&!icon){const r=Math.round(fs*100)/100;if(!sizes.has(r))add('font',r+'px',sel)}
       color('color',isSvg&&cs.fill&&cs.fill!=='none'?cs.fill:cs.color,sel,skipColors)}
     color('bg',cs.backgroundColor,sel,skipColors);
     let seen=new Set(),border=false;
@@ -83,7 +85,7 @@ function collect(A){
     if(!(bgVis||border||cs.boxShadow!=='none'||cs.overflowX!=='visible'||visualHint))return;
     const bad=new Set();
     for(const k of ['borderTopLeftRadius','borderTopRightRadius','borderBottomRightRadius','borderBottomLeftRadius']){const v=cs[k];if(!v||/^0(px)?( 0(px)?)?$/.test(v))continue;
-      const ps=v.split(' ');if(ps.every(p=>/px$/.test(p)&&radii.has(Math.round(parseFloat(p)*100)/100)))continue;bad.add(v)}
+      const ps=v.split(' ');if(ps.every(p=>/px$/.test(p)?radii.has(Math.round(parseFloat(p)*100)/100):radiiPct.has(p)))continue;bad.add(v)}
     for(const v of bad)add('radius',v,sel)}
   function visit(el,host,inMain){
     if(SKIP.has(el.tagName))return;
@@ -96,10 +98,13 @@ function collect(A){
     let skipColors=false;
     if(tag==='CANVAS'){excl.canvas++;return}
     if((tag==='I'&&el.classList.contains('wm-sw'))||(host&&tag==='I'&&/background/.test(el.getAttribute('style')||''))){excl.swatch++;skipColors=true}
-    const text=[...el.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())||el.matches(TEXT_INPUT);
-    box(cs,sel,{text,skipColors,isSvg,visualHint:/^(IMG|VIDEO|INPUT|SELECT|TEXTAREA|BUTTON|IFRAME)$/.test(tag)});
+    const own=[...el.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();
+    const text=!!own||el.matches(TEXT_INPUT);
+    // 글자로 그린 아이콘(DESIGN.md 9절 — 글자 단계 밖): 글자 · 숫자 없는 1 ~ 2글자(›, ✓, 이모지) 또는 아이콘 칸 클래스
+    const icon=(!!own&&[...own].length<=2&&!/[A-Za-z0-9가-힣]/.test(own))||[...el.classList].some(c=>/icon|symbol|(^|-)ic$/.test(c));
+    box(cs,sel,{text,skipColors,isSvg,icon,visualHint:/^(IMG|VIDEO|INPUT|SELECT|TEXTAREA|BUTTON|IFRAME)$/.test(tag)});
     for(const pe of ['::before','::after']){const p=getComputedStyle(el,pe);if(!p.content||p.content==='none'||p.content==='normal'||p.display==='none')continue;
-      const t=/^["'](.+)["']$/.exec(p.content);box(p,sel+pe,{text:!!(t&&t[1].trim()),skipColors,isSvg:false,visualHint:false})}
+      const t=/^["'](.+)["']$/.exec(p.content),pt=t?t[1].trim():'';box(p,sel+pe,{text:!!pt,skipColors,isSvg:false,visualHint:false,icon:!!pt&&[...pt].length<=2&&!/[A-Za-z0-9가-힣]/.test(pt)})}
     if(el.matches('input[placeholder]:placeholder-shown,textarea[placeholder]:placeholder-shown')){const p=getComputedStyle(el,'::placeholder');color('color',p.color,sel+'::placeholder',skipColors)}
     // 가로 넘침
     if(!isSvg&&el.clientWidth>0&&el.scrollWidth>el.clientWidth+1){const ox=cs.overflowX;
@@ -135,6 +140,11 @@ async function audit(page,name,edition,scope=''){
     await page.evaluate(()=>{let a=document.activeElement;while(a&&a.shadowRoot&&a.shadowRoot.activeElement)a=a.shadowRoot.activeElement;a&&a.blur&&a.blur()});
     await wait(260);
     rec.widths[w]=await page.evaluate(collect,{palette:TK.palette,overlays:TK.overlays,sizes:Object.values(TK.sizes),radii:Object.values(TK.radii),mach:TK.mach,scope});
+    if(shotDir){const n=String(screens.length+1).padStart(2,'0'),file=`${n}_${(edition==='mini'?'Mini_':'')+name.replace(/[^\w가-힣]+/g,'_').replace(/^_|_$/g,'')}_${w}.jpg`;
+      await mkdir(shotDir,{recursive:true});const tgt=scope?page.locator(scope).first():null;
+      try{if(tgt&&await tgt.count())await tgt.screenshot({path:join(shotDir,file),type:'jpeg',quality:80});
+        else{const h=await page.evaluate(()=>document.documentElement.scrollHeight);await page.screenshot({path:join(shotDir,file),type:'jpeg',quality:80,fullPage:true,...(h>3200?{clip:{x:0,y:0,width:w,height:3200}}:{})})}
+        shotList.push({screen:name,edition,width:w,file})}catch(e){log('shot: '+e.message)}}
   }
   await page.setViewportSize({width:1280,height:HEIGHT});
   screens.push(rec);log(`${edition==='mini'?'[Mini] ':''}${name}  (${WIDTHS.map(w=>rec.widths[w].n).join(' / ')} 요소)`);
@@ -305,8 +315,8 @@ const palList=Object.entries(TK.palette).map(([n,h])=>[n,h,[1,3,5].map(i=>parseI
 function nearest(prop,v,o){
   if(prop==='color'||prop==='bg'||prop==='border'){const c=o.rgb;let best=null;for(const [n,h,p] of palList){const d=Math.hypot(p[0]-c[0],p[1]-c[1],p[2]-c[2]);if(!best||d<best[1])best=[n,d,h]}
     return `${best[0]} ${best[2]} (거리 ${best[1].toFixed(0)})${o.tint?' · 팔레트 색 반투명':''}`}
-  if(/%/.test(v))return v==='50%'?'r-full 999px(원 · 알약)':'—';const x=parseFloat(v);if(!Number.isFinite(x))return '—';
-  const list=prop==='font'?Object.entries(TK.sizes):Object.entries(TK.radii);
+  if(/%/.test(v))return 'r-circle 50%(원) 또는 px 토큰';const x=parseFloat(v);if(!Number.isFinite(x))return '—';
+  const list=(prop==='font'?Object.entries(TK.sizes):Object.entries(TK.radii)).filter(([,s])=>typeof s==='number');
   const b=list.reduce((a,[n,s])=>!a||Math.abs(s-x)<Math.abs(a[1]-x)?[n,s]:a,null);return `${b[0]} ${b[1]}px`;
 }
 const esc=s=>String(s).replace(/\|/g,'\\|').replace(/</g,'&lt;');
@@ -340,13 +350,13 @@ L.push('# 디자인 감사 — DESIGN.md 토큰 밖 값',
   '아직 안 여는 화면: KLA 자재 찾기 결과 · Commonality 조사 단계 · Recipe 수집 · 편집 단계 · 자동 분석 설정 창 등(그 화면에만 있는 값은 이 감사에 안 나온다).',
   '','## 기준 (DESIGN.md 머리말)','',
   `- 팔레트 ${palList.length}색: ${palList.map(([n,h])=>`${n} \`${h}\``).join(' · ')} — 채널마다 ±1 은 같은 색으로 봄`,
-  `- 덧칠 토큰(위반 아님): ${Object.entries(TK.overlays).map(([n,v])=>`${n} \`${v}\``).join(' · ')} — 이 두 바탕색(38,50,56 · 31,41,55)에 투명도를 준 색은 모두 덧칠로 봄`,
-  `- 글자 9단: ${Object.entries(TK.sizes).map(([n,s])=>`${n} ${s}`).join(' · ')} (px)`,
-  `- 모서리: ${Object.entries(TK.radii).map(([n,s])=>`${n} ${s}`).join(' · ')} (px). 0 = 모서리 없음(위반 아님)`,
+  `- 덧칠 토큰(위반 아님): ${Object.entries(TK.overlays).map(([n,v])=>`${n} \`${v}\``).join(' · ')} — 이 바탕색들에 투명도를 준 색은 모두 덧칠로 봄`,
+  `- 글자 ${Object.keys(TK.sizes).length}단: ${Object.entries(TK.sizes).map(([n,s])=>`${n} ${s}`).join(' · ')} (px) — 글자로 그린 아이콘(글자 · 숫자 없는 1 ~ 2글자, 아이콘 칸 클래스)은 세지 않음(DESIGN.md 9절)`,
+  `- 모서리: ${Object.entries(TK.radii).map(([n,s])=>`${n} ${s}${typeof s==='number'?'px':''}`).join(' · ')}. 0 = 모서리 없음(위반 아님)`,
   '','## 세는 방법','',
   '- **글자색 · 글자 크기** = 글자가 직접 들어 있는 요소(+ 글 입력 칸 · select)만. SVG 글자는 `fill` 을 글자색으로 봄.',
   '- **배경색** = 투명(alpha 0)이 아닌 것. **테두리색** = 선 굵기 > 0 이고 선 모양이 none · hidden 이 아닌 변만.',
-  '- **모서리** = 바탕 · 선 · 그림자 · 그림 · 넘침 자르기 · 입력 칸처럼 모서리가 보이는 상자만. 모서리 값이 여러 개면(`10px 10px 0 0`) 토큰 밖 값만 셈. `50%` 는 토큰 밖으로 셈(원 · 알약 = r-full 999px 로 바꿀 수 있음).',
+  '- **모서리** = 바탕 · 선 · 그림자 · 그림 · 넘침 자르기 · 입력 칸처럼 모서리가 보이는 상자만. 모서리 값이 여러 개면(`10px 10px 0 0`) 토큰 밖 값만 셈.',
   '- 반투명 색은 `#rrggbbaa` 로 적는다. 바탕이 팔레트 색이면 "팔레트 색 반투명"(덧칠 토큰은 아니지만 팔레트 색에 투명도만 준 것)이라고 표시.',
   '- **개수** = 그 폭에서 그 값을 가진 요소 수. **대표 선택자** = 많이 나온 요소 3개(태그.클래스 3단, id 를 만나면 거기서 멈춤, `[Defect 분류]` = 그 Defect 칸의 Shadow DOM 안).',
   '- **가로 넘침** = `scrollWidth > clientWidth + 1`. 종류: 가로 스크롤(overflow auto · scroll — 일부러 만든 스크롤 칸일 수 있음) · 잘림(hidden, `…` 표시 여부) · 밖으로 넘침(visible — 옆으로 삐져나옴) · 페이지 가로 밀림(창 전체에 가로 스크롤).',
@@ -401,4 +411,5 @@ all.forEach((s,i)=>{
 await mkdir(dirname(outMd),{recursive:true});
 await writeFile(outMd,L.join('\n')+'\n');
 if(outJson)await writeFile(outJson,JSON.stringify({tokens:TK,widths:WIDTHS,screens},null,1));
+if(shotDir)await writeFile(join(shotDir,'shots.json'),JSON.stringify(shotList,null,1));
 log(`→ ${relative(process.cwd(),outMd)} (화면 ${screens.length}개)`);
