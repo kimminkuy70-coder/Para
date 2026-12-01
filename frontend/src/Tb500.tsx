@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useRef,useState,type CSSProperties} from 'react';
+import {Fragment,useEffect,useMemo,useRef,useState,type CSSProperties} from 'react';
 import {desktop,errorText,pickFolder} from './desktop';
 import {notify} from './ui';
 import {openPath} from './OpenPath';
@@ -71,7 +71,8 @@ function Equip({e}:{e:string}){
   return e==='Unknown'?<span className="tb5-equip unknown">모름</span>:<span className={'tb5-equip '+(e==='KLA'?'kla':'camtek')}>{e}</span>;
 }
 function VerdictLine({v}:{v:{state:string;counts:Record<string,number>;wafers:number}}){
-  return <span className="tb5-vsum"><span className={'tb5-scan '+STATE_CLS[v.state]}>{v.state}</span> wafer {v.wafers} · {VERDICTS.filter(x=>v.counts[x]).map(x=>x+' '+v.counts[x]).join(' · ')}</span>;
+  // 'wafer 25' · '재스캔 Pass 3' 처럼 항목마다 한 덩어리(가운데서 줄이 안 바뀌게, 소유자 12-01)
+  return <span className="tb5-vsum"><span className={'tb5-scan '+STATE_CLS[v.state]}>{v.state}</span> <span className="tb5-nw">wafer {v.wafers}</span>{VERDICTS.filter(x=>v.counts[x]).map(x=><Fragment key={x}> · <span className="tb5-nw">{x} {v.counts[x]}</span></Fragment>)}</span>;
 }
 
 export function Tb500(){
