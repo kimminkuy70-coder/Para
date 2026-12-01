@@ -142,8 +142,8 @@ class Tb500(unittest.TestCase):
         self.assertEqual((row["1. RDL4_재스캔 (#24,25)"]["kind"], row["1. RDL4_재스캔 (#24,25)"]["equipment"]), ("rescan", "Unknown"))
         p3 = row["2. PIDS3"]
         self.assertEqual((p3["status"], p3["equipment"], p3["machines"]), ("done", "Camtek", 1))
-        self.assertEqual([(h["machine"], h["at"], h["scan"]["outcome"], h["scan"]["n"]["P"]) for h in p3["hits"]],
-                         [("AOI-22", "2026-10-15 08:00:00", "정상", 25)])
+        self.assertEqual([(h["machine"], h["at"], h["scan"]["outcome"], h["scan"]["n"]["P"], h["job"]) for h in p3["hits"]],
+                         [("AOI-22", "2026-10-15 08:00:00", "정상", 25, "TB500_PI4-Multi")])   # job = 스캔한 레시피
         self.assertEqual([v["state"] for v in p3["verdicts"]], ["한 번에 완료"])
         self.assertEqual([h["machine"] for h in row["3. RDL3 (#23X)"]["hits"]], ["AOI-21"])
         self.assertEqual((row["4. PIDS5_Skip (RDL3 재리뷰 결과 나오면 맵만 수정해 주세요)"]["status"],

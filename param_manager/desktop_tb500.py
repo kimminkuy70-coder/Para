@@ -442,7 +442,7 @@ def verdict_groups(scans):
 
 def _hit_public(d, layer):
     return dict(vendor="Camtek", id=d["id"], machine=d["machine"], at=d["at"], sm=d["sm"], file=d["file"], scan=d["scan"],
-                layer=layer)
+                layer=layer, job=d["job"])        # job = 스캔한 레시피(Batch Report 의 Job, 소유자 12-01)
 
 
 # ---------------------------------------------------------------------------

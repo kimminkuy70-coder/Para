@@ -3,6 +3,7 @@ import {desktop,errorText,pickFolder} from './desktop';
 import {notify} from './ui';
 import {openPath} from './OpenPath';
 import {MACH_PAL} from './batchData';
+import {CopyButton} from './CopyButton';
 
 /* TB500 Review 조회 (v14.4.2, 소유자 2026-11-23) — 맨 위 탭(KLA 와 설정 사이, AOI Manager Mini 에도).
    리뷰 전용 HTML(TB500_Review.html, 브랜치 version_TB500_review — 앱이 없는 PC 용으로 유지)의 조회를 앱 안으로 옮겼다.
@@ -12,7 +13,7 @@ import {MACH_PAL} from './batchData';
 
 type Stage={key:string;aoi:string;aoi_name:string;rev:string;rev_name:string};
 type Scan={total:number;n:{P:number;E:number;A:number;S:number};outcome:string};
-type Hit={vendor:'Camtek'|'KLA';machine:string;at:string;layer:string;id?:number;sm?:string;file?:string;scan?:Scan;lot?:string;slots?:number;path?:string;review?:boolean};
+type Hit={vendor:'Camtek'|'KLA';machine:string;at:string;layer:string;id?:number;sm?:string;file?:string;scan?:Scan;lot?:string;slots?:number;path?:string;review?:boolean;job?:string};
 type VerdictSum={name:string;state:string;wafers:number;counts:Record<string,number>};
 type Sub={name:string;kind:string;star:boolean;path:string;stage:Stage|null;status:string;txt:{count:number;partial:boolean}|null;
   equipment:string;hits:Hit[];total:number;machines:number;verdicts:VerdictSum[]};
@@ -57,6 +58,11 @@ const hoursSince=(s:string)=>{const d=toDate(s);return d?(Date.now()-d.getTime()
 function ScanBadge({scan}:{scan?:Scan}){
   if(!scan)return null;
   return <><span className={'tb5-scan '+scanKind(scan)}>{scan.outcome}</span> <span className="tb5-small">{scanCount(scan)}</span></>;
+}
+// 첫 열 Lot 이름 복사 = `TB500.INT1179 "KAM"`(Lot · Conder 폴더 이름 괄호 안 S/M, 소유자 12-01). S/M 이 없으면 Lot 만.
+const lotCopy=(lot:string,sm:string)=>sm?`${lot} "${sm}"`:lot;
+function LotCell({lot,sm}:{lot:string;sm:string}){
+  return <>{lot}<div className="tb5-copy"><CopyButton text={lotCopy(lot,sm)} label={'Lot 이름 복사: '+lotCopy(lot,sm)}/></div></>;
 }
 function Equip({e}:{e:string}){
   if(!e)return null;
@@ -187,12 +193,12 @@ function Results({r,onHistory,onCopy}:{r:Lookup;onHistory:(i:number,layer?:strin
     <div className="table-scroll tb5-scroll"><table className="tb5-table"><thead><tr><th>입력 Lot</th><th>Conder Scan Lot 폴더 · S/M</th><th>하위 폴더 (실제 이름)</th><th>Layer</th>
       <th>공정번호 (AOI · Review)</th><th>재리뷰</th><th>장비</th><th>호기 · 스캔 시각</th><th>경로</th></tr></thead>
       <tbody>{r.results.map((lot,ri)=>{
-        if(lot.missing)return <tr key={ri} className="tb5-lotstart"><td>{lot.lot}</td><td colSpan={8} className="tb5-missing">Conder Scan 에서 Lot 폴더를 찾지 못했습니다</td></tr>;
+        if(lot.missing)return <tr key={ri} className="tb5-lotstart"><td className="tb5-lot"><LotCell lot={lot.lot} sm=""/></td><td colSpan={8} className="tb5-missing">Conder Scan 에서 Lot 폴더를 찾지 못했습니다</td></tr>;
         const head=<><b>{lot.folder}</b><span className="tb5-small tb5-sub">S/M {lot.sm||'없음'}</span>
           <button type="button" className="tb5-mini" onClick={()=>onHistory(ri)}>Lot History</button></>;
-        if(!lot.subs.length)return <tr key={ri} className="tb5-lotstart"><td>{lot.lot}</td><td>{head}</td><td colSpan={7} className="tb5-small">{lot.error||'하위 폴더 없음'}</td></tr>;
+        if(!lot.subs.length)return <tr key={ri} className="tb5-lotstart"><td className="tb5-lot"><LotCell lot={lot.lot} sm={lot.sm}/></td><td>{head}</td><td colSpan={7} className="tb5-small">{lot.error||'하위 폴더 없음'}</td></tr>;
         return lot.subs.map((S,si)=><tr key={ri+':'+si} className={(si===0?'tb5-lotstart ':'')+(S.status==='need'?'tb5-rowneed':'')}>
-          {si===0&&<><td rowSpan={lot.subs.length} className="tb5-lot">{lot.lot}</td><td rowSpan={lot.subs.length} className="tb5-head">{head}</td></>}
+          {si===0&&<><td rowSpan={lot.subs.length} className="tb5-lot"><LotCell lot={lot.lot} sm={lot.sm}/></td><td rowSpan={lot.subs.length} className="tb5-head">{head}</td></>}
           <td className="tb5-sname">{S.name}{KIND[S.kind]&&S.stage&&<> <span className={'tb5-kind k-'+S.kind}>{KIND[S.kind]}</span></>}</td>
           <td className="tb5-layer">{S.stage?.key||''}</td>
           <td>{S.stage&&<><span className="tb5-proc aoi">{S.stage.aoi} {S.stage.aoi_name}</span> <span className="tb5-proc review">{S.stage.rev} {S.stage.rev_name}</span></>}</td>
@@ -202,7 +208,9 @@ function Results({r,onHistory,onCopy}:{r:Lookup;onHistory:(i:number,layer?:strin
           <td className="tb5-hits">{(S.status==='need'||S.status==='done')&&(S.total?<>
             {S.machines>1&&<span className="tb5-st skip tb5-mini-st">여러 호기 {S.machines}대</span>}
             {S.verdicts.map(v=><VerdictLine key={v.name} v={v}/>)}
-            {S.hits.map((h,i)=><span key={i} className="tb5-hit"><b>{h.machine}</b> · {h.at||'시각 모름'} {h.vendor==='Camtek'?<ScanBadge scan={h.scan}/>:<span className="tb5-small">KLA {h.review?'Review':'AOI'} · 슬롯 {h.slots}개</span>}</span>)}
+            {S.hits.map((h,i)=><span key={i} className="tb5-hit"><span className="tb5-hl"><b>{h.machine}</b> · {h.at||'시각 모름'}</span>
+              {h.job&&<span className="tb5-hjob" title={h.job}><i>Job</i>{h.job}</span>}
+              <span className="tb5-hl">{h.vendor==='Camtek'?<ScanBadge scan={h.scan}/>:<span className="tb5-small">KLA {h.review?'Review':'AOI'} · 슬롯 {h.slots}개</span>}</span></span>)}
             <button type="button" className="tb5-mini" onClick={()=>onHistory(ri,S.stage?.key)}>{S.total>S.hits.length?`외 ${S.total-S.hits.length}건 · `:''}Lot History</button></>
             :<span className="tb5-small">캐시에 없음</span>)}</td>
           <td className="tb5-acts">{!S.star&&<><button type="button" className="tb5-mini" title={S.path} onClick={()=>onCopy(S.path)}>경로 복사</button>{' '}
