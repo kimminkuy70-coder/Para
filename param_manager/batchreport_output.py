@@ -84,7 +84,7 @@ body{font-family:"Pretendard","Malgun Gothic","맑은 고딕",-apple-system,"Seg
 .head h1 .draft{margin-left:8px;font-size:11px;font-weight:800;color:#fff;background:var(--amber);padding:2px 9px;border-radius:4px;vertical-align:middle}
 .head .meta{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12.3px;color:var(--soft)}
 .head .meta b{color:var(--ink)}
-.head .job{font-family:Consolas,monospace;font-size:11.5px;background:#f1f3f6;color:var(--navy);padding:1px 7px;border-radius:4px}
+.head .job{font-family:Consolas,monospace;font-size:12px;background:#f1f3f6;color:var(--navy);padding:1px 7px;border-radius:4px}
 h2{font-size:17px;font-weight:800;color:var(--navy);margin:34px 0 4px;padding-left:12px;border-left:5px solid var(--navy)}
 h2 .mtag{font-size:12px;font-weight:700;color:var(--faint);margin-left:6px}
 .sub{color:var(--soft);font-size:13px;margin:0 0 14px 14px}
@@ -93,7 +93,7 @@ h2 .mtag{font-size:12px;font-weight:700;color:var(--faint);margin-left:6px}
 .kpi.t{border-top-color:var(--teal)}.kpi.a{border-top-color:var(--amber)}.kpi.r{border-top-color:var(--rust)}
 .kpi .n{font-size:24px;font-weight:800;color:var(--navy);line-height:1.1}
 .kpi.t .n{color:var(--teal)}.kpi.a .n{color:var(--amber)}.kpi.r .n{color:var(--rust)}
-.kpi .l{font-size:11.5px;color:var(--soft);margin-top:6px;line-height:1.4}
+.kpi .l{font-size:12px;color:var(--soft);margin-top:6px;line-height:1.4}
 .chartbox{border:1px solid var(--line);border-radius:8px;padding:16px 16px 12px;margin:12px 0;overflow-x:auto}
 .chartbox .cap{font-size:12px;color:var(--faint);margin-bottom:10px}
 .note{border:1px solid var(--line);border-left:3px solid var(--teal);background:var(--teal-bg);padding:11px 15px;border-radius:0 4px 4px 0;margin:12px 0;font-size:13px}
@@ -101,7 +101,7 @@ h2 .mtag{font-size:12px;font-weight:700;color:var(--faint);margin-left:6px}
 .note.rust{border-left-color:var(--rust);background:var(--rust-bg)}
 .note.navy{border-left-color:var(--navy);background:var(--navy-bg)}
 .note.slate{border-left-color:var(--slate);background:var(--slate-bg)}
-.note .t{font-weight:800;font-size:11.5px;display:block;margin-bottom:3px;color:var(--teal)}
+.note .t{font-weight:800;font-size:12px;display:block;margin-bottom:3px;color:var(--teal)}
 .note.amber .t{color:var(--amber)}.note.rust .t{color:var(--rust)}.note.navy .t{color:var(--navy)}.note.slate .t{color:var(--slate)}
 table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13px}
 th,td{border:1px solid var(--line);padding:8px 11px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
@@ -114,12 +114,12 @@ table.sortable th[data-dir=desc]::after{content:" ▼";font-size:9px}
 svg{display:block;max-width:100%;height:auto;font-family:inherit}
 svg text{font-size:12px;fill:var(--soft)}
 svg .val{font-size:11px;font-weight:700;fill:var(--ink)}
-.lgd{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:11.5px;color:var(--soft)}
+.lgd{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:12px;color:var(--soft)}
 .lgd .i{display:flex;align-items:center;gap:5px}
 .lgd .sw{width:14px;height:12px;border-radius:2px;display:inline-block}
-details{margin:8px 0}summary{cursor:pointer;font-size:12.5px;color:var(--soft);font-weight:700}
+details{margin:8px 0}summary{cursor:pointer;font-size:13px;color:var(--soft);font-weight:700}
 .metricnav{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 10px;padding:12px;background:var(--slate-bg);border:1px solid var(--line);border-radius:8px;position:sticky;top:0;z-index:2}
-.mbtn{padding:7px 13px;border:1px solid var(--line);background:#fff;color:var(--soft);border-radius:7px;cursor:pointer;font:inherit;font-size:12.5px;font-weight:700}
+.mbtn{padding:7px 13px;border:1px solid var(--line);background:#fff;color:var(--soft);border-radius:7px;cursor:pointer;font:inherit;font-size:13px;font-weight:700}
 .mbtn:hover{border-color:var(--navy);color:var(--navy)}
 .mbtn.on{background:var(--navy);color:#fff;border-color:var(--navy)}
 .mbtn.help{background:#fff;color:var(--teal);border-color:var(--teal)}
@@ -131,8 +131,8 @@ details{margin:8px 0}summary{cursor:pointer;font-size:12.5px;color:var(--soft);f
 .info{font-size:12px;color:var(--soft);margin:4px 0}
 aside{background:var(--slate-bg);border:1px solid var(--line);border-radius:8px;padding:14px 18px;margin:16px 0}
 aside h2{border:none;padding:0;margin:0 0 6px;font-size:14px}
-aside ul{margin:4px 0 0 18px}aside li{margin:3px 0;font-size:12.5px;color:var(--soft)}
-.foot{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-size:11.5px;color:var(--faint)}
+aside ul{margin:4px 0 0 18px}aside li{margin:3px 0;font-size:13px;color:var(--soft)}
+.foot{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--faint)}
 /* --- 부드러운 전환 · 둥근 모서리 · 드릴다운 모달 --- */
 .doc{border-radius:18px;overflow:hidden}
 .kpi{border-radius:14px;transition:transform .18s ease,box-shadow .18s ease}
@@ -165,7 +165,7 @@ td .lotlink:hover{background:var(--navy-bg)}
 .modal .mbody .job{font-family:Consolas,monospace;font-size:12px;background:var(--navy-bg);color:var(--navy);padding:3px 8px;border-radius:6px;display:inline-block;margin-bottom:10px;word-break:break-all}
 .rep{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:9px 0;transition:box-shadow .15s ease}
 .rep:hover{box-shadow:0 4px 14px rgba(16,32,58,.08)}
-.rep .rt{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:12.5px;color:var(--soft)}
+.rep .rt{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:13px;color:var(--soft)}
 .rep .rt b{color:var(--ink)}
 .rep .open{margin-left:auto;background:var(--lime,#a3e635);color:#12244a;border:none;border-radius:8px;padding:6px 12px;font:inherit;font-weight:800;font-size:12px;cursor:pointer;text-decoration:none}
 .rep .issues{margin-top:7px;font-size:12px;color:var(--rust)}
@@ -599,7 +599,7 @@ def build_html(result, collection, dashboard=False):
                  'function esc(s){var d=document.createElement("div");d.textContent=(s==null?"":String(s));return d.innerHTML;}'
                  'function openLot(i){var L=window.__LOTS[i];if(!L)return;'
                  'var h="<div class=\\"job\\">"+esc(L.job)+" · Lot "+esc(L.lot)+"</div>";'
-                 'h+="<p style=\\"font-size:12.5px;color:#54606e;margin:0 0 8px\\">스캔 시도(리포트) "+L.reports.length+"건 — 원문 열기는 실제 폴더 경로가 있을 때 그 .htm 을 엽니다.</p>";'
+                 'h+="<p style=\\"font-size:13px;color:#54606e;margin:0 0 8px\\">스캔 시도(리포트) "+L.reports.length+"건 — 원문 열기는 실제 폴더 경로가 있을 때 그 .htm 을 엽니다.</p>";'
                  'L.reports.forEach(function(r){'
                  'var url=r.path?("file:///"+(r.path+"/"+r.file).replace(/\\\\/g,"/")):"";'
                  'var open=url?("<a class=\\"open\\" href=\\""+encodeURI(url)+"\\" target=\\"_blank\\" rel=\\"noopener\\">📄 원문 열기</a>")'

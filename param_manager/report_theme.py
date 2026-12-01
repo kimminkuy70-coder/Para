@@ -240,7 +240,7 @@ margin:0;background:var(--bg);color:var(--ink);font-family:'Pretendard','Malgun 
 .app-rpt input[type=search]:focus,.app-rpt select:focus{background:#fff;border-color:#0d9668;box-shadow:0 0 0 .5px #0d9668;outline:none}
 .app-rpt :focus-visible{outline:2px solid #0d9668;outline-offset:2px}
 .app-rpt .ovl .box,.app-rpt .modal .box,.app-rpt dialog{border-radius:20px;box-shadow:var(--sh3);border:0}
-.app-rpt small{font-size:max(11px,.8333em)}   /* 글자 단계 최소 = 11px(앱과 같음) */
+.app-rpt small{font-size:max(11px,.8333em)}.app-rpt input::placeholder{color:#94a3b8}   /* 글자 단계 최소 = 11px(앱과 같음) */
 """
 
 
