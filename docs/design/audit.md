@@ -1,6 +1,6 @@
 # 디자인 감사 — DESIGN.md 토큰 밖 값
 
-자동 생성 = `tools/design_audit.mjs` (2026-12-01 18:07 UTC · 커밋 9666e1f 2026-12-01). 다시 만들기:
+자동 생성 = `tools/design_audit.mjs` (2026-12-01 18:15 UTC · 커밋 abcc21d 2026-12-01). 다시 만들기:
 
 ```bash
 PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON=python3 node tools/design_audit.mjs
@@ -34,7 +34,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 - Recipe 값 비교표: `.comparison-*` 안의 요소 전부(색 · 크기 · 모서리 · 넘침).
 - 호기 색: `batchData.MACH_PAL` 의 16색과 같은 불투명 색(그래프 · 범례).
 - Wafer Map · Defect 캔버스: `canvas` 요소 전부, Wafer Map 범례 색 칸 `i.wm-sw`, Defect 칸 안의 지도 범례 · 집합 색 칸(`i[style*=background]` — 영역 · 상태 색) — 색만 뺌.
-- rgba 덧칠(hover · press · scrim) · 투명.
+- rgba 덧칠(hover · press · scrim) · 투명. main 밖(머리 막대 · 탭 줄 · 토스트)의 팔레트 색 반투명.
 
 제외한 수(모든 화면 × 세 폭 합): 비교표 요소 8076 · 호기 색 값 84 · canvas 33 · 지도 · 범례 색 칸 162.
 
@@ -44,45 +44,14 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 | 항목 | 토큰 밖 값 수 | 나온 화면 수(최대) | 요소 수 합 |
 |---|---:|---:|---:|
-| 글자색 | 2 | 2 | 3 |
-| 배경색 | 3 | 2 | 6 |
-| 테두리색 | 3 | 10 | 12 |
-| 글자 크기 | 3 | 1 | 5 |
+| 글자색 | 0 | 0 | 0 |
+| 배경색 | 0 | 0 | 0 |
+| 테두리색 | 0 | 0 | 0 |
+| 글자 크기 | 0 | 0 | 0 |
 | 모서리 | 0 | 0 | 0 |
-| 가로 넘침 | — | 19 | 123 |
+| 가로 넘침 | — | 19 | 125 |
 
 요소 수 합 = 화면마다 세 폭 중 가장 많은 수를 더한 것.
-
-### 글자색 — 모든 화면 (요소 수 순)
-
-| 값 | 가까운 토큰 | 화면 수 | 요소 수 | 대표 선택자 |
-|---|---|---:|---:|---|
-| `#a7f3d0` | emerald-200 #a7e0cb (거리 20) | 2 | 2 | `span.topbar-right > span.connection-box > span.connection.connected` ×2 |
-| `#5c6c82` | grey-600 #5f6b7a (거리 9) | 1 | 1 | `label.cm-file > span > small` |
-
-### 배경색 — 모든 화면 (요소 수 순)
-
-| 값 | 가까운 토큰 | 화면 수 | 요소 수 | 대표 선택자 |
-|---|---|---:|---:|---|
-| `#10b9812e` | emerald-500 #10b981 (거리 0) · 팔레트 색 반투명 | 2 | 2 | `span.topbar-right > span.connection-box > span.connection.connected` ×2 |
-| `#ffffff40` | white #ffffff (거리 0) · 팔레트 색 반투명 | 2 | 2 | `div.app > nav.vendor-tabs > button.common::before`<br>`div.app > nav.vendor-tabs > button.active.common::before`<br>`div.app.edition-mini > nav.vendor-tabs > button.common::before` |
-| `#f4fbf8` | grey-50 #f7f9fb (거리 5) | 2 | 2 | `div.subtab-body > div.kla-settings > div.sbk.on` ×2 |
-
-### 테두리색 — 모든 화면 (요소 수 순)
-
-| 값 | 가까운 토큰 | 화면 수 | 요소 수 | 대표 선택자 |
-|---|---|---:|---:|---|
-| `#cfe7dc` | slate-100 #cfd8dc (거리 15) | 10 | 10 | `div > section.panel > div.tour-entry` ×10 |
-| `#dce3ed` | grey-200 #e6ebf0 (거리 13) | 1 | 1 | `section.panel > div.step-body > div.cm-files` |
-| `#e9edf2` | slate-50 #eceff1 (거리 4) | 1 | 1 | `div.step-body > div.cm-files > label.cm-file` |
-
-### 글자 크기 — 모든 화면 (요소 수 순)
-
-| 값 | 가까운 토큰 | 화면 수 | 요소 수 | 대표 선택자 |
-|---|---|---:|---:|---|
-| `10px` | caption-s 11px | 1 | 3 | `td.hint > span > small` ×3 |
-| `13.33px` | body-s 13px | 1 | 1 | `div.step-body > label.field > textarea` |
-| `11.67px` | caption 12px | 1 | 1 | `label.cm-file > span > small` |
 
 ### 페이지 가로 밀림(창 전체에 가로 스크롤이 생긴 화면)
 
@@ -94,11 +63,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 화면 49개를 합침(값마다 가장 많은 수).
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 글자색 | `#a7f3d0` | emerald-200 #a7e0cb (거리 20) | 1 | 1 | 1 | `span.topbar-right > span.connection-box > span.connection.connected` |
-| 배경색 | `#10b9812e` | emerald-500 #10b981 (거리 0) · 팔레트 색 반투명 | 1 | 1 | 1 | `span.topbar-right > span.connection-box > span.connection.connected` |
-| 배경색 | `#ffffff40` | white #ffffff (거리 0) · 팔레트 색 반투명 | 1 | 1 | 1 | `div.app > nav.vendor-tabs > button.common::before`<br>`div.app > nav.vendor-tabs > button.active.common::before` |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침 없음.
 
@@ -106,11 +71,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 화면 12개를 합침(값마다 가장 많은 수).
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 글자색 | `#a7f3d0` | emerald-200 #a7e0cb (거리 20) | 1 | 1 | 1 | `span.topbar-right > span.connection-box > span.connection.connected` |
-| 배경색 | `#10b9812e` | emerald-500 #10b981 (거리 0) · 팔레트 색 반투명 | 1 | 1 | 1 | `span.topbar-right > span.connection-box > span.connection.connected` |
-| 배경색 | `#ffffff40` | white #ffffff (거리 0) · 팔레트 색 반투명 | 1 | 1 | 1 | `div.app.edition-mini > nav.vendor-tabs > button.common::before`<br>`div.app.edition-mini > nav.vendor-tabs > button.active.common::before` |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침 없음.
 
@@ -200,13 +161,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 143 · 1280 = 143 · 1920 = 143
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 글자색 | `#5c6c82` | grey-600 #5f6b7a (거리 9) | 1 | 1 | 1 | `label.cm-file > span > small` |
-| 테두리색 | `#dce3ed` | grey-200 #e6ebf0 (거리 13) | 1 | 1 | 1 | `section.panel > div.step-body > div.cm-files` |
-| 테두리색 | `#e9edf2` | slate-50 #eceff1 (거리 4) | 1 | 1 | 1 | `div.step-body > div.cm-files > label.cm-file` |
-| 글자 크기 | `13.33px` | body-s 13px | 1 | 1 | 1 | `div.step-body > label.field > textarea` |
-| 글자 크기 | `11.67px` | caption 12px | 1 | 1 | 1 | `label.cm-file > span > small` |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침 없음.
 
@@ -487,9 +442,9 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 | 종류 | 선택자 | 1100 | 1280 | 1920 |
 |---|---|---|---|---|
+| 잘림 | `div.tb5-box > div.tb5-row > input` | 5px | 16px | — |
 | 잘림 | `div.tb5-copy > button.cpb > span.cpb-roll` | 10px ×2 | 10px ×2 | 10px ×2 |
 | 밖으로 넘침 | `button.cpb > span.cpb-roll > span.cpb-w` | 10px ×2 | 10px ×2 | 10px ×2 |
-| 잘림 | `div.tb5-box > div.tb5-row > input` | — | 5px | — |
 
 ### 40. TB500 Review 조회 › Lot History 창(창 안만)
 
@@ -511,9 +466,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 119 · 1280 = 119 · 1920 = 119
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 테두리색 | `#cfe7dc` | slate-100 #cfd8dc (거리 15) | 1 | 1 | 1 | `div > section.panel > div.tour-entry` |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침 없음.
 
@@ -521,9 +474,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 76 · 1280 = 76 · 1920 = 76
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 테두리색 | `#cfe7dc` | slate-100 #cfd8dc (거리 15) | 1 | 1 | 1 | `div > section.panel > div.tour-entry` |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침:
 
@@ -536,10 +487,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 156 · 1280 = 156 · 1920 = 156
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 테두리색 | `#cfe7dc` | slate-100 #cfd8dc (거리 15) | 1 | 1 | 1 | `div > section.panel > div.tour-entry` |
-| 글자 크기 | `10px` | caption-s 11px | 3 | 3 | 3 | `td.hint > span > small` ×3 |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침 없음.
 
@@ -547,10 +495,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 85 · 1280 = 85 · 1920 = 85
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 배경색 | `#f4fbf8` | grey-50 #f7f9fb (거리 5) | 1 | 1 | 1 | `div.subtab-body > div.kla-settings > div.sbk.on` |
-| 테두리색 | `#cfe7dc` | slate-100 #cfd8dc (거리 15) | 1 | 1 | 1 | `div > section.panel > div.tour-entry` |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침 없음.
 
@@ -558,9 +503,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 108 · 1280 = 108 · 1920 = 108
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 테두리색 | `#cfe7dc` | slate-100 #cfd8dc (거리 15) | 1 | 1 | 1 | `div > section.panel > div.tour-entry` |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침:
 
@@ -660,15 +603,13 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 | 종류 | 선택자 | 1100 | 1280 | 1920 |
 |---|---|---|---|---|
-| 잘림 | `div.tb5-box > div.tb5-row > input` | — | 5px | — |
+| 잘림 | `div.tb5-box > div.tb5-row > input` | 5px | 16px | — |
 
 ### 57. [Mini] 설정 › 저장 폴더
 
 읽은 요소: 1100 = 106 · 1280 = 106 · 1920 = 106
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 테두리색 | `#cfe7dc` | slate-100 #cfd8dc (거리 15) | 1 | 1 | 1 | `div > section.panel > div.tour-entry` |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침 없음.
 
@@ -676,9 +617,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 76 · 1280 = 76 · 1920 = 76
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 테두리색 | `#cfe7dc` | slate-100 #cfd8dc (거리 15) | 1 | 1 | 1 | `div > section.panel > div.tour-entry` |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침:
 
@@ -691,9 +630,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 139 · 1280 = 139 · 1920 = 139
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 테두리색 | `#cfe7dc` | slate-100 #cfd8dc (거리 15) | 1 | 1 | 1 | `div > section.panel > div.tour-entry` |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침 없음.
 
@@ -701,10 +638,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 85 · 1280 = 85 · 1920 = 85
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 배경색 | `#f4fbf8` | grey-50 #f7f9fb (거리 5) | 1 | 1 | 1 | `div.subtab-body > div.kla-settings > div.sbk.on` |
-| 테두리색 | `#cfe7dc` | slate-100 #cfd8dc (거리 15) | 1 | 1 | 1 | `div > section.panel > div.tour-entry` |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침 없음.
 
@@ -712,9 +646,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 108 · 1280 = 108 · 1920 = 108
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 테두리색 | `#cfe7dc` | slate-100 #cfd8dc (거리 15) | 1 | 1 | 1 | `div > section.panel > div.tour-entry` |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침:
 

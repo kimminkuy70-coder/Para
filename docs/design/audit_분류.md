@@ -108,6 +108,7 @@ audit.md 는 다시 돌릴 때마다 새로 쓰이므로 분류 · 결정은 이
 | ㉑ Defect 사진 칸 바탕 · 자막(검정 · 검정 60 ~ 80%) | **slate-900 계열**(소유자 12-01) — 바탕 `#263238`, 자막 slate-900 80% · 60% | `para-skin.css` `.rvimgs figure` · `.g5 .gi` · figcaption · 격자 카드 표시 |
 | ㉒ 5-3 폭 1100 페이지 밀림(204px) | **페이지 밀림만 고침**(소유자 12-01) — 목록 칸 안 가로 스크롤은 그대로 | rev6 `@media (max-width:1100px){.vgrid,.big2{1fr}}` 의 `1fr` 이 내용만큼 늘어남 → para-skin 에서 `minmax(0,1fr)` |
 | ㉓ Defect Map 집합(영역) 색 15개(`REG_PAL`, 파랑 · 빨강 · 청록 · 노랑 · 보라 …) | **원본 HTML 도 고침**(소유자 12-01, 색표 그림 보고 '이대로'): slate-800 · red-600 · emerald-500 · amber-500 · slate-500 · orange-500 · emerald-800 · amber-800 · grey-500 · grey-700 · red-700 · emerald-700 · grey-900 · slate-600 · emerald-200. 스캔 2 ~ 3개(영역 1 ~ 7)는 잘 갈리고 4개(8 ~ 15)는 비슷한 색이 있음 — 소유자 알고 고름 | 프로그램 안 rev6 HTML `REG_PAL` + '관계없는 영역' 회색 `#9aa3b2` · `#b8bfcc` · 칠 [150,160,175] → grey-400, '사진 없음' 작은 그림 검정 · `#ffd2d2` → slate-900 · red-50. ccr 원본 브랜치(`ccr-7401b37d-bwze1e`)는 원격에 없어 못 고침 |
+| ㉔ 머리 막대 반투명(연결 배지 바탕 emerald-500 18% · 회사 탭 / 공통 탭 구분선 white 25%) | **규칙에 더함**(소유자 12-01) — 어두운 머리 막대 · 탭 줄 위의 팔레트 색 반투명은 허용 | DESIGN.md 1절 · `design_audit.mjs`(main 밖의 팔레트 색 반투명은 세지 않음) |
 
 ## 고친 순서 · 결과
 
@@ -120,3 +121,14 @@ audit.md 는 다시 돌릴 때마다 새로 쓰이므로 분류 · 결정은 이
 | 12-01 | **TB500 Review 조회**(조회 결과 · Lot History 창 · Batch Report 창, Mini 같음) | ⑯ ~ ⑲ 대로. 표 가로 스크롤: 창 폭 1600 미만에서 표 최소 폭(1180) 풀고 머리글 · 호기 · 스캔 시각 줄바꿈, 글 칸 최소 폭(Lot 폴더 130 · 하위 폴더 120 — 종전 180 은 `min-width:0` 에 눌려 안 먹던 값) · Lot History 단추 줄바꿈 막음, 1280 미만에서 경로 단추 위아래. 커밋 `58ccbaa` + 이 커밋 | 조회 결과 40 → 0 · Lot History 창 16 → 0 · Batch Report 창 2 → 0, 가로 스크롤 1100 331px · 1280 151px → 0. 소유자(12-01): 호기 색 구분 필요 · KLA 사진 없음 → 호기 = `MACH_PAL`(⑰), 감사 자료에 KLA · 호기 4대 · Layer 3개 · 재스캔 · 작업자 중단을 더해 다시 찍음(같은 자료로 전 61 → 후 0). 남은 넘침 = Conder Scan 경로 입력 칸 잘림(B, 그대로) |
 | 12-01 | **Defect 분류 5-1 ~ 5-3 + Defect Map Step 1 ~ 4**(Mini 같음) | ⑳ ~ ㉓ 대로. `para-skin.css` 끝 '디자인 감사 정리' 층: 상태 색 `:root{--keep;--new;--gone}` · 자리표시 text-3 · 돋보기 칠 없음 · 사진 칸 slate-900 계열 · 격자 카드 표시 11px · r-xs · 5-2 큰 숫자 30 · 단계 번호 r-full · 범위 막대 fill · fill-hover · '사진 없음' 글 red-50 · 집합 색 칸 r-xs · 창 폭 1100 `.vgrid` · `.big2` = minmax(0,1fr). rev6 HTML: 집합 색 `REG_PAL` · 관계없는 영역 grey-400 · '사진 없음' 그림 | Defect 분류 1100 열: 17 · 17 · 25 · 21 · 25 → 0, Defect Map Step 1 · 3 · 4: 2 · 21 · 21 → 0 (Mini 같음). 5-3 폭 1100 페이지 가로 밀림 204px → 0(목록 칸 안 스크롤만 남음). 남은 넘침 = 목록 칸 안 가로 스크롤(5-1 · 5-2 · 5-3 · Step 3 · 4 목록, 소유자 '그대로') |
 | 12-01 | **Wafer Map 수정하기 › 편집** | 글자 12.5 → 13px(`.wme-codes span` · `.wme-dlg-h p` · `.wme-label` · `.wme-mini`, A1) · 맵 바탕 `#F3F5F8` → grey-50(`.wme-canvas` + `WaferMap.tsx` 캔버스 칠, ③). 저장 PNG 그림 색은 그대로(1절 'Wafer Map 그림 색') | 편집 49 → 0. 남은 넘침 = 코드 목록 긴 이름 말줄임(…, 종전부터, 글자가 0.5px 커져 10px 더 잘림). 감사가 저장 창 · 비교 화면은 안 엶 |
+| 12-01 | **나머지**(Commonality 조사 · 설정 · 머리 막대 공통, Mini 같음) | A1: `.cm-files` · `.cm-file` 선 → grey-200 · 작은 글 grey-600 12px · textarea 13px(`commonality.css`) · `td.hint small` 10 → 11 · `.sbk` 켜짐 바탕 → emerald-50. A2(④): 연결 배지 글자 · 업데이트 창 선 `#a7f3d0` → emerald-200 · 둘러보기 칸 · `.bv .intro` 선 `#cfe7dc` → emerald-100. ㉔ 머리 막대 반투명 = 규칙 | **감사 전체 0**(글자색 · 배경색 · 테두리색 · 글자 크기 · 모서리). 남은 것 = 가로 넘침(목록 칸 안 스크롤 · 말줄임 · TB500 Conder 경로 칸 잘림 — 모두 종전 결정대로 그대로). 감사가 안 여는 화면에는 아직 팔레트 밖 색이 있음(아래 절) |
+
+## 감사가 안 여는 화면에 남은 값 (12-01 정적 검색 · 다음 차례 후보)
+
+`frontend/src/*.css` · `*.tsx` 를 글자로 훑어 팔레트 · 호기 색 밖 hex 를 찾은 것(감사는 화면을 열어야 세므로 이 값들은 0 에 안 잡힌다). 소유자에게 '감사 도구를 넓혀 열고 고칠지 / 가까운 토큰으로 바로 바꿀지' 물을 것.
+- 설명 창 `.bv .qhelp`(lead · formula · calc 바탕 · 선), 둘러보기 `.tour-body code` · `.tour-dots i`, 개발자 안내 `.bv .devbar.info`, Lot 창 묶음 `.bv .lw-sec` · `.bgroup.g3d` · 합계 줄 `tr.total`
+- 업데이트 창 `.changelog` 바탕 · 결과 `td.hot`, 경고 · 안내 상자 `.warn-box` · `.guide-box`, `kbd`, `.progress-bar` · `.progress3`, `.log-box` 글자(두 곳), `.current-settings` 바탕
+- Batch: `tr.clickable:hover` · `span.st.out` · `.c-n` · `tr.outside` · `.caprow.sel` · `.capgrp.has` · `tr.grouphead.job` · `.cmp-stack .up` · `.lotlist` 띠 색(`--ll`) · `.ll-seg` 점 · `.ll-tg` · `.mbox.demo .ms` · `.cache-drop` 점선, 초점 그림자 `#10b98126`, 창 가림막 `#1f293766`(scrim 42% 와 다름)
+- KLA `.kla-slot td`, 설정 `.sbk-kind.main` · `.sbk-dot` 그림자, Recipe 편집기 `.editor-grid:focus`(옛 라임 `#a3e63588`) · `tr.fail-row`(`#fff7d6`) · Recipe.tsx `#fff2cc` · `#c9d0d2`, FormEditor.tsx 묶음 색 6쌍, Documents.tsx · Recipe.tsx `#111827`
+- Wafer Map 편집 `.wme-red`(`#E11D48`), 캔버스 글자 · Notch(`#1F2A37` · `#334155` · `#2563eb` · `#e11d48`, 1절 'Wafer Map 그림 색' 예외로 볼지 확인), ColorGray.tsx Crop 표시(`#ff2d2d` · `#ffd23f`), batchData.ts `#6ee7b7`(그래프 '중복' 색 — B 질문 때 남김)
+- Recipe 비교표 `.comparison-group*` 는 1절 예외(그대로)
