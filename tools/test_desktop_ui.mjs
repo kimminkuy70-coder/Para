@@ -1225,7 +1225,7 @@ z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state
   assert.match(t5rows[0],/^TB500\.INT1041 ?복사 ?복사됨 976\. TB500\.INT1041 \(CMS\) S\/M CMS Lot History ★ 메모$/);   // ★ 폴더 = 이름만(경로 버튼도 없음), 맨 위(이름 순)
   assert.match(t5rows[1],/^1-1\. RDL4_재리뷰 재리뷰 RDL4 6305 AOI 6412 2D\/RE 재리뷰 결과 맵\(\.txt\) 1개 경로 복사/);
   assert.match(t5rows[2],/^1\. RDL4 RDL4 .* 재리뷰 완료 Camtek 캐시에 없음 경로 복사/);
-  assert.match(t5rows[3],/^7\. RDL1 RDL1 6316 AOI7 6326 2D\/R7 재리뷰 필요 Camtek Pass하지 못한 wafer 존재 wafer 25 · 한 번에 Pass 22 · Pass 없음 3 AOI-21 · 2026-10-20 09:10:00 Job ?TB500_RDL1-Multi Error Pass 22 · Error 3 Lot History/);   // 스캔한 레시피(Job) 줄
+  assert.match(t5rows[3],/^7\. RDL1 RDL1 6316 AOI7 6326 2D\/R7 재리뷰 필요 Camtek Pass하지 못한 wafer 존재 wafer 25 · 한 번에 Pass 22 · Pass 없음 3 AOI-21 ?Job ?TB500_RDL1-Multi 2026-10-20 09:10:00 Error Pass 22 · Error 3 Lot History/);   // 호기 + 스캔한 레시피(Job) 한 줄
   assert.match(t5rows[4],/^TB500\.INT948 ?복사 ?복사됨 Conder Scan 에서 Lot 폴더를 찾지 못했습니다$/);
   assert.equal(await t5.getByRole('button',{name:'Lot 이름 복사: TB500.INT1041 "CMS"',exact:true}).count(),1);   // 첫 열 Lot 복사 = Lot "S/M"
   assert.equal(await t5.getByRole('button',{name:'Lot 이름 복사: TB500.INT948',exact:true}).count(),1);         // 못 찾은 Lot = Lot 만
