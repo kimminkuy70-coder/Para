@@ -104,6 +104,9 @@ audit.md 는 다시 돌릴 때마다 새로 쓰이므로 분류 · 결정은 이
 | ⑰ TB500 호기 10색(`MPAL`) | ~~한 색(slate-700)~~ → **호기는 색으로 구분해야 함**(소유자 12-01 사진 보고): Batch 와 같은 호기 색표 `MACH_PAL`(DESIGN.md 1절 '호기 색' 예외). 한 Lot 안 호기 이름순으로 색을 줌(Batch 화면과 같은 호기 = 같은 색은 아님) | `Tb500.tsx` `MPAL = MACH_PAL` · 요약 칸 = 호기 색 16% 바탕 + 테두리 · 글자, `.tb5-mchip` 글자 = 호기 색 |
 | ⑱ TB500 공정번호 배지(AOI 보라 · Review 분홍) | 추천안 — 둘 다 중립: AOI = slate-50 · slate-100 · slate-700, Review = 흰 바탕 · grey-300 · grey-700 | `.tb5-proc` |
 | ⑲ TB500 나머지 | 추천안 — 장비 배지 Camtek = 에메랄드 · KLA = 슬레이트, 스캔 상태 = 3-3 표(일부 Pass · 재스캔 = 주황, 작업자 중단 = 중립), '재스캔' 종류 배지 = 중립, wafer 판정 글자 = Batch 와 같게(재스캔 Pass amber-800 · 중복 Pass slate-700), Lot History 큰 숫자 22 → 30 · 창 제목 18 → 20, 조회 결과 표 = 창 폭 1280 미만에서 최소 폭 풀고 머리글 · '호기 · 스캔 시각' 줄바꿈 | `styles.css` `.tb5*` |
+| ⑳ Defect 상태 색(5-2 숫자 · 5-3 카드 띠 · 지도 점 · 범례, 종전 `#0fa3a3` · `#d4a106` · `#e5383b`) | **지도 포함 모두 팔레트로**(소유자 12-01) — 둘 다 = emerald-500 · 한쪽만 = amber-500 · 사진 없음 = red-600, DESIGN.md 1절 'Defect 지도 캔버스 색' 예외 삭제 | `para-skin.css` `:root{--keep;--new;--gone}`(rev6 HTML 은 그대로, 캔버스도 이 변수를 읽음) |
+| ㉑ Defect 사진 칸 바탕 · 자막(검정 · 검정 60 ~ 80%) | **slate-900 계열**(소유자 12-01) — 바탕 `#263238`, 자막 slate-900 80% · 60% | `para-skin.css` `.rvimgs figure` · `.g5 .gi` · figcaption · 격자 카드 표시 |
+| ㉒ 5-3 폭 1100 페이지 밀림(204px) | **페이지 밀림만 고침**(소유자 12-01) — 목록 칸 안 가로 스크롤은 그대로 | rev6 `@media (max-width:1100px){.vgrid,.big2{1fr}}` 의 `1fr` 이 내용만큼 늘어남 → para-skin 에서 `minmax(0,1fr)` |
 
 ## 고친 순서 · 결과
 

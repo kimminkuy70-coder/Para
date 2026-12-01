@@ -165,7 +165,8 @@ AOI Manager 화면을 고칠 때 사람과 AI가 따르는 디자인 기준이�
 
 **그대로 두는 예외**
 - Recipe 값 비교표(`.comparison-*` 어두운 회색 — 실제 장비 화면처럼 보여야 함).
-- 데이터 그래프의 호기 색(`batchData.MACH_PAL` = `batchsaved.MACH_PAL`, 시험이 고정 — TB500 Lot History 의 호기 색도 이 표, 2026-12-01 소유자) · Wafer Map 그림 색 · Defect 지도 캔버스 색(iframe `:root` 값).
+- 데이터 그래프의 호기 색(`batchData.MACH_PAL` = `batchsaved.MACH_PAL`, 시험이 고정 — TB500 Lot History 의 호기 색도 이 표, 2026-12-01 소유자) · Wafer Map 그림 색.
+  (Defect 지도 점 · 범례 색은 예외에서 뺌 — 소유자 2026-12-01: 상태 색 = 3-3 표, 둘 다 `emerald-500` · 한쪽만 `amber-500` · 사진 없음 `red-600`, `para-skin.css` `:root` 의 `--keep` · `--new` · `--gone`.)
 - **예외 아님(소유자 2026-12-01 "예외는 없어, 프로그램 전체 테마에 잘 녹아들어야 해")**: TB500 Layer · 호기 칩 색 · 공정 · 장비 배지, Batch Report 그래프 계열 색(유휴 · 대기 · 중단 · 연쇄 · Defect 과다 · 중복),
   Defect 요약 숫자 · 카드 테두리 · 사진 칸 바탕, Wafer Map 편집기 맵 바탕 — 모두 팔레트 · 역할 토큰으로 맞춘다(저장 결과 HTML `batchcharts.py` 도 같은 값).
 - (예외 아님) 결과 HTML(`report_theme.THEME_CSS`)도 이번에 같이 새 디자인으로 바꾼다(소유자 14절 9번) — "앱 화면과 같은 모양" 원칙. 계산 · 그래프 스크립트는 그대로.
