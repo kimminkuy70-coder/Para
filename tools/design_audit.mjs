@@ -223,12 +223,19 @@ async function tb500Run(page,path,edition){
   await audit(page,[...path,'조회 전'].join(' › '),edition);
   try{
     const conder=join(fixture,'conder','129. 4DT-TB500-H-M1'),lot=join(conder,'976. TB500.INT1041 (CMS)');
-    for(const [d,f] of [['1. RDL4','TB500_a.jpg'],['1-1. RDL4_재리뷰','m1.txt'],['7. RDL1','TB500_RDL1 - Multi_x.jpg'],['★ 메모','x.txt']]){await mkdir(join(lot,d),{recursive:true});await writeFile(join(lot,d,f),'x')}
+    // Layer 여럿(RDL4 · PIDS3 · RDL1) · 호기 여럿(AOI-21 · AOI-22 · AOI-05) · KLA(PIDS3) · 재스캔 종류 · 작업자 중단이 화면에 나오게(12-01, 색 확인용)
+    for(const [d,f] of [['1. RDL4','TB500_a.jpg'],['1-1. RDL4_재리뷰','m1.txt'],['3. PIDS3','KLA1_1_2_3_4.jpg'],['7. RDL1','TB500_RDL1 - Multi_x.jpg'],['7-1. RDL1_재스캔','TB500_RDL1 - Multi_y.jpg'],['★ 메모','x.txt']]){await mkdir(join(lot,d),{recursive:true});await writeFile(join(lot,d,f),'x')}
     const cache=join(fixture,'local','배치분석','누적');await mkdir(cache,{recursive:true});
     const file='TB500_RDL1-Multi_Setup1_CMS-RDL1_26-Oct-20_(09.10.00)_BatchReport.htm';
-    const wafers=Array.from({length:25},(_,i)=>({'Lot':'CMS-RDL1','Wafer ID':'W'+String(i).padStart(2,'0'),'Pass/Fail':i<3?'Scan 2D Error. Aborted.':'Pass','Recipe(s)':'TB500_RDL1-Multi'}));
-    await writeFile(join(cache,'AOI-21_audit_tb500.json'),JSON.stringify({schema:1,machine:'AOI-21',folder:join(fixture,'AOI-21','Reports'),
-      entries:{[file]:{signature:[1,1],digest:'x'.repeat(64),report:{file_name:file,metadata:[['Batch Start','20-Oct-26 09:10:00 AM'],['Job/Setup','TB500_RDL1-Multi/Setup1']],wafers}}}}));
+    const br=async(machine,file,start,job,sm,pf)=>writeFile(join(cache,machine+'_audit_tb500.json'),JSON.stringify({schema:1,machine,folder:join(fixture,machine,'Reports'),
+      entries:{[file]:{signature:[1,1],digest:'x'.repeat(64),report:{file_name:file,metadata:[['Batch Start',start],['Job/Setup',job+'/Setup1']],
+        wafers:Array.from({length:25},(_,i)=>({'Lot':sm,'Wafer ID':'W'+String(i).padStart(2,'0'),'Pass/Fail':pf(i),'Recipe(s)':job}))}}}}));
+    await br('AOI-21',file,'20-Oct-26 09:10:00 AM','TB500_RDL1-Multi','CMS-RDL1',i=>i<3?'Scan 2D Error. Aborted.':'Pass');
+    await br('AOI-05','TB500_RDL1-Multi_Setup1_CMS-RDL1_26-Oct-21_(14.20.00)_BatchReport.htm','21-Oct-26 02:20:00 PM','TB500_RDL1-Multi','CMS-RDL1',()=>'Pass');
+    await br('AOI-22','TB500_RDL4-Multi_Setup1_CMS-RDL4_26-Oct-15_(10.05.00)_BatchReport.htm','15-Oct-26 10:05:00 AM','TB500_RDL4-Multi','CMS-RDL4',i=>i<10?'Pass':'Aborted.');
+    await mkdir(join(fixture,'local','KLA캐시'),{recursive:true});
+    await writeFile(join(fixture,'local','KLA캐시','KLA색인.json'),JSON.stringify({updated_at:'2026-10-18 08:00:00',sources:[{machine:'KLA-03',path:join(fixture,'KLA-03'),backup:false,
+      dates:{'2026-10-17':{mtime:0,read_at:'2026-10-18 08:00:00',lots:{'TB500.INT1041@6311':['2026-10-17-08-30_01','2026-10-17-08-30_02']}}}}]}));
     const t5=page.locator('section.tb5');
     await t5.getByLabel('Conder Scan 폴더').fill(conder);
     await writeFile(join(fixture,'pick_folder.txt'),conder);await t5.getByRole('button',{name:'폴더 고르기',exact:true}).click();

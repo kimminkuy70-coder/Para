@@ -2,6 +2,7 @@ import {useEffect,useMemo,useRef,useState,type CSSProperties} from 'react';
 import {desktop,errorText,pickFolder} from './desktop';
 import {notify} from './ui';
 import {openPath} from './OpenPath';
+import {MACH_PAL} from './batchData';
 
 /* TB500 Review 조회 (v14.4.2, 소유자 2026-11-23) — 맨 위 탭(KLA 와 설정 사이, AOI Manager Mini 에도).
    리뷰 전용 HTML(TB500_Review.html, 브랜치 version_TB500_review — 앱이 없는 PC 용으로 유지)의 조회를 앱 안으로 옮겼다.
@@ -36,7 +37,7 @@ const KIND:Record<string,string>={rescan:'재스캔',rereview:'재리뷰',skip:'
 const VERDICTS=['한 번에 Pass','재스캔 Pass','중복 Pass','Pass 없음'];
 const STATE_CLS:Record<string,string>={'한 번에 완료':'all','재스캔으로 완료':'part','Pass하지 못한 wafer 존재':'none'};
 const VC:Record<string,string>={'한 번에 Pass':'vok','재스캔 Pass':'vre','중복 Pass':'vdup','Pass 없음':'vno'};
-const MPAL=['#455a64'];   // 호기 = 한 색(slate-700), 이름으로 구분(소유자 12-01)
+const MPAL=MACH_PAL;   // 호기 색 = Batch Report 와 같은 호기 색표(DESIGN.md 1절 예외, 소유자 12-01)
 // RDL = 슬레이트 · PI(PIDS · FS UBM) = 에메랄드, LAYERS 순서대로 진한 것부터(소유자 12-01)
 const LPAL=['#37474f','#0b5e46','#455a64','#047857','#546e7a','#0d9668','#607d8b','#10b981'];
 const layerColor=(k:string)=>{const i=LAYERS.indexOf(k);return i<0?'#5f6b7a':LPAL[i%LPAL.length];};
@@ -258,7 +259,7 @@ function TimeSvg({rows,mc}:{rows:HRow[];mc:Map<string,string>}){
       {p&&p.machine!==x.machine&&<><text x={cx-step/2} y={72} textAnchor="middle" className="sv-mv">⇄</text><text x={cx-step/2} y={86} textAnchor="middle" className="sv-mv sm">호기 이동</text></>}
       <title>{`${i+1}. ${x.at} · ${x.machine} · ${x.layer} · ${x.vendor}\n${x.what}`}</title>
       <rect x={cx-30} y={24} width={60} height={22} rx={6} fill={lc}/><text x={cx} y={39} textAnchor="middle" className="sv-lay" fill={layerInk(lc)}>{x.layer}</text>
-      <rect x={cx-34} y={50} width={68} height={58} rx={6} fill="#eceff1" stroke={c}/>
+      <rect x={cx-34} y={50} width={68} height={58} rx={6} fill={c} opacity={.16} stroke={c}/>
       <text x={cx} y={68} textAnchor="middle" className="sv-m" fill={c}>{x.machine}</text><text x={cx} y={84} textAnchor="middle" className="sv-v">{x.vendor}</text>
       {x.scan&&<text x={cx} y={100} textAnchor="middle" className={'sv-pass '+scanKind(x.scan)}>{svCount(x.scan)}</text>}
       <text x={cx} y={124} textAnchor="middle" className="sv-t">{short(x.at).slice(0,5)}</text><text x={cx} y={138} textAnchor="middle" className="sv-t">{short(x.at).slice(6)}</text>

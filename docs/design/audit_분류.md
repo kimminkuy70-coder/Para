@@ -101,7 +101,7 @@ audit.md 는 다시 돌릴 때마다 새로 쓰이므로 분류 · 결정은 이
 | ⑭ WPH 1장 처리 시간 '로봇 이동 · 로딩 · 얼라인' 막대 `#9db7d9` | 추천안 — slate-100 | 앱 + `batchcharts.py` |
 | ⑮ 개발자 기능 보라(바탕 `#f3eefc` · 선 `#d9c9f2` · 글자 `#3d2766` ~ `#5b3f8f`) | 추천안 — 주의 색(amber-50 · amber-500 · amber-800) | 켜짐 막대 · ? 설명 첫 상자 · 안내 상자 · 찾기 '개발자 기능' 배지 |
 | ⑯ TB500 Layer 8색(`LPAL`) | 추천안 — RDL = 슬레이트, PI(PIDS · FS UBM) = 에메랄드, LAYERS 순서대로 진한 것부터(slate-800 · 700 · 600 · 500 / emerald-800 · 700 · 600 · 500). emerald-500 위 글자는 on-emerald | `Tb500.tsx` `LPAL` · `layerInk` |
-| ⑰ TB500 호기 10색(`MPAL`) | 추천안 — 한 색(slate-700 칩 · 글자, 요약 칸 바탕 slate-50), 이름으로 구분 | `Tb500.tsx` `MPAL` · `.tb5-mchip` |
+| ⑰ TB500 호기 10색(`MPAL`) | ~~한 색(slate-700)~~ → **호기는 색으로 구분해야 함**(소유자 12-01 사진 보고): Batch 와 같은 호기 색표 `MACH_PAL`(DESIGN.md 1절 '호기 색' 예외). 한 Lot 안 호기 이름순으로 색을 줌(Batch 화면과 같은 호기 = 같은 색은 아님) | `Tb500.tsx` `MPAL = MACH_PAL` · 요약 칸 = 호기 색 16% 바탕 + 테두리 · 글자, `.tb5-mchip` 글자 = 호기 색 |
 | ⑱ TB500 공정번호 배지(AOI 보라 · Review 분홍) | 추천안 — 둘 다 중립: AOI = slate-50 · slate-100 · slate-700, Review = 흰 바탕 · grey-300 · grey-700 | `.tb5-proc` |
 | ⑲ TB500 나머지 | 추천안 — 장비 배지 Camtek = 에메랄드 · KLA = 슬레이트, 스캔 상태 = 3-3 표(일부 Pass · 재스캔 = 주황, 작업자 중단 = 중립), '재스캔' 종류 배지 = 중립, wafer 판정 글자 = Batch 와 같게(재스캔 Pass amber-800 · 중복 Pass slate-700), Lot History 큰 숫자 22 → 30 · 창 제목 18 → 20, 조회 결과 표 = 창 폭 1280 미만에서 최소 폭 풀고 머리글 · '호기 · 스캔 시각' 줄바꿈 | `styles.css` `.tb5*` |
 
