@@ -1,0 +1,359 @@
+// 디자인 감사(DESIGN.md 토큰 밖 값 찾기) — 앱 코드는 바꾸지 않고 누르기 · 읽기만 한다.
+// tools/design_screens.mjs 와 같은 방식(tests/desktop_browser_fixture.py 가짜 자료 + 진짜 로컬 서버)으로 앱을 띄우고,
+// 맨 위 탭 · 기능 탭 · 하위 탭(+ Mini 창)을 차례로 열어 폭 1100 · 1280 · 1920 에서 화면의 모든 요소(Defect 분석은 Shadow DOM 안까지)의
+// 글자색 · 배경색 · 테두리색(hex) · font-size · border-radius · 가로로 넘치는 요소(scrollWidth > clientWidth)를 모은다.
+// DESIGN.md 머리말의 팔레트 · 글자 9단 · 모서리 토큰에 없는 값만 화면 × 폭별로 docs/design/audit.md 에 적는다.
+//   PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON=python3 node tools/design_audit.mjs [출력.md]
+//   AUDIT_JSON=<파일> 이면 모은 값 전부(JSON)도 쓴다.
+// 제외(DESIGN.md 1절 '그대로 두는 예외'): Recipe 값 비교표(.comparison-*) 전부 · 호기 색(batchData.MACH_PAL 값) ·
+//   Wafer Map · Defect 캔버스(canvas 요소, Wafer Map 범례 색 칸 i.wm-sw, Defect 지도 범례 · 집합 색 칸 = Defect 칸 안 i[style*=background]).
+// rgba 덧칠(hover · press · scrim 의 바탕색)은 토큰이라 세지 않는다. 투명(alpha 0)도 세지 않는다.
+import {createRequire} from 'node:module';
+import {mkdtemp, mkdir, writeFile} from 'node:fs/promises';
+import {readFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join, resolve, dirname, relative} from 'node:path';
+import {spawn, execFileSync} from 'node:child_process';
+import {createInterface} from 'node:readline';
+
+const require=createRequire(import.meta.url);
+const {chromium}=require(require.resolve('playwright',{paths:[process.env.PARA_TEST_NODE_MODULES||process.cwd()]}));
+const root=resolve(new URL('..',import.meta.url).pathname);
+const outMd=resolve(process.argv[2]||join(root,'docs','design','audit.md'));
+const outJson=process.env.AUDIT_JSON?resolve(process.env.AUDIT_JSON):null;
+const WIDTHS=[1100,1280,1920],HEIGHT=1000;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const log=s=>process.stdout.write(s+'\n');
+
+// ── 기준 = DESIGN.md 머리말(바뀌면 이 도구도 따라감) ───────────────────────────────
+function readTokens(){
+  const fm=readFileSync(join(root,'DESIGN.md'),'utf8').split(/^---$/m)[1]||'';
+  const blocks={};let key='';
+  for(const line of fm.split('\n')){const top=/^([a-z][\w-]*):/.exec(line);if(top){key=top[1];blocks[key]=[line];continue}if(key)blocks[key].push(line)}
+  const palette={},overlays={},sizes={},radii={};
+  for(const l of blocks.colors||[]){let m=/^\s+([\w-]+):\s*"(#[0-9a-fA-F]{6})"/.exec(l);if(m)palette[m[1]]=m[2].toLowerCase();
+    m=/^\s+(hover|press|scrim):\s*"(rgba\([^)]*\))"/.exec(l);if(m)overlays[m[1]]=m[2]}
+  for(const l of blocks.typography||[]){const m=/^\s+([\w-]+):\s*\{.*size:\s*(\d+(?:\.\d+)?)px/.exec(l);if(m)sizes[m[1]]=+m[2]}
+  for(const l of blocks.rounded||[]){const m=/^\s+([\w-]+):\s*(\d+(?:\.\d+)?)px/.exec(l);if(m)radii[m[1]]=+m[2]}
+  const mach=(/MACH_PAL=\[([^\]]*)\]/.exec(readFileSync(join(root,'frontend','src','batchData.ts'),'utf8'))||['',''])[1].match(/#[0-9a-fA-F]{6}/g)||[];
+  return {palette,overlays,sizes,radii,mach:mach.map(x=>x.toLowerCase())};
+}
+const TK=readTokens();
+if(Object.keys(TK.palette).length<20||Object.keys(TK.sizes).length!==9||Object.keys(TK.radii).length<6)throw new Error('DESIGN.md 토큰을 읽지 못함: '+JSON.stringify(TK));
+
+// ── 화면 안에서 값 모으기(브라우저에서 실행) ───────────────────────────────────
+function collect(A){
+  const hexOf=c=>'#'+c.slice(0,3).map(x=>x.toString(16).padStart(2,'0')).join('');
+  const pal=Object.entries(A.palette).map(([n,h])=>[n,[1,3,5].map(i=>parseInt(h.slice(i,i+2),16))]);
+  const ovl=Object.values(A.overlays).map(s=>s.match(/[\d.]+/g).slice(0,3).map(Number));
+  const mach=new Set(A.mach),sizes=new Set(A.sizes.map(Number)),radii=new Set(A.radii.map(Number));
+  const near=(c,list)=>list.some(p=>Math.abs(p[0]-c[0])<=1&&Math.abs(p[1]-c[1])<=1&&Math.abs(p[2]-c[2])<=1),palRgb=pal.map(p=>p[1]);
+  const cv=document.createElement('canvas');cv.width=cv.height=1;const cx=cv.getContext('2d',{willReadFrequently:true});const memo=new Map();
+  /** 계산된 색 글 → [r,g,b,a] (rgb() · rgba() 는 바로, 그 밖(oklab · color() 등)은 1×1 canvas 에 칠해 읽음). 색이 아니면 null. */
+  function rgba(s){if(memo.has(s))return memo.get(s);let r=null;
+    const m=/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+)(%?))?\s*\)$/.exec(s);
+    if(m)r=[+m[1],+m[2],+m[3]].map(Math.round).concat(m[4]==null?1:m[5]?+m[4]/100:+m[4]);
+    else if(s&&s!=='none'&&s!=='transparent'&&!/^url|gradient/.test(s)){cx.fillStyle='rgba(1, 2, 3, 0.5)';cx.fillStyle=s;
+      if(cx.fillStyle!=='rgba(1, 2, 3, 0.5)'){cx.clearRect(0,0,1,1);cx.fillRect(0,0,1,1);const d=cx.getImageData(0,0,1,1).data;r=[d[0],d[1],d[2],d[3]/255]}}
+    memo.set(s,r);return r}
+  /** null = 셀 것 없음(투명 · 덧칠 토큰 · 팔레트) / 'mach' = 호기 색(제외) / {v, tint, rgb} = 토큰 밖 */
+  function judge(s){const c=rgba(s);if(!c){if(s&&s!=='none'&&s!=='transparent'&&!/^url|gradient/.test(s))excl.unparsed++;return null}if(c[3]<=0.004)return null;
+    if(c[3]<0.995){if(near(c,ovl))return null;const a=Math.round(c[3]*255).toString(16).padStart(2,'0');return {v:hexOf(c)+a,tint:near(c,palRgb),rgb:c.slice(0,3)}}
+    const h=hexOf(c);if(mach.has(h))return 'mach';if(near(c,palRgb))return null;return {v:h,tint:false,rgb:c.slice(0,3)}}
+  const mk=()=>({P:{color:{},bg:{},border:{},font:{},radius:{}},over:[]}),MAIN=mk(),CHROME=mk(),excl={comparison:0,mach:0,canvas:0,swatch:0,unparsed:0};let nEl=0,CUR=MAIN;
+  function selOf(el,host){const parts=[];let cur=el;
+    for(let i=0;i<3&&cur&&cur.nodeType===1;i++){if(cur.id&&/^[A-Za-z][\w-]*$/.test(cur.id)){parts.unshift('#'+cur.id);break}
+      const cls=[...cur.classList].filter(c=>/^[A-Za-z_][\w-]*$/.test(c)).slice(0,2);parts.unshift(cur.tagName.toLowerCase()+(cls.length?'.'+cls.join('.'):''));cur=cur.parentElement}
+    return (host?`[${host}] `:'')+parts.join(' > ')}
+  function add(prop,v,sel,extra){const P=CUR.P,o=P[prop][v]||(P[prop][v]={n:0,sels:{},...extra});o.n++;o.sels[sel]=(o.sels[sel]||0)+1}
+  function color(prop,s,sel,skipColors){if(skipColors)return;const j=judge(s);if(!j)return;if(j==='mach'){excl.mach++;return}add(prop,j.v,sel,{tint:j.tint,rgb:j.rgb})}
+  const MAIN_EL=document.querySelector('main');
+  const SKIP=new Set(['SCRIPT','STYLE','LINK','META','HEAD','TITLE','TEMPLATE','NOSCRIPT','BR','WBR','OPTION','OPTGROUP','DATALIST','PARAM','SOURCE','TRACK','HTML']);
+  const TEXT_INPUT='input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=hidden]):not([type=file]),textarea,select';
+  /** 한 상자(요소 또는 ::before · ::after) 의 값 */
+  function box(cs,sel,{text,skipColors,isSvg,visualHint}){
+    if(text){const fs=parseFloat(cs.fontSize);if(fs>0){const r=Math.round(fs*100)/100;if(!sizes.has(r))add('font',r+'px',sel)}
+      color('color',isSvg&&cs.fill&&cs.fill!=='none'?cs.fill:cs.color,sel,skipColors)}
+    color('bg',cs.backgroundColor,sel,skipColors);
+    let seen=new Set(),border=false;
+    for(const s of ['Top','Right','Bottom','Left']){if(cs['border'+s+'Style']==='none'||cs['border'+s+'Style']==='hidden'||!(parseFloat(cs['border'+s+'Width'])>0))continue;border=true;
+      const v=cs['border'+s+'Color'];if(!seen.has(v)){seen.add(v);color('border',v,sel,skipColors)}}
+    // 모서리: 보이는 상자(바탕 · 선 · 그림자 · 그림 · 넘침 자르기)일 때만, 0 은 '모서리 없음'
+    const bgVis=(rgba(cs.backgroundColor)||[0,0,0,0])[3]>0.004||cs.backgroundImage!=='none';
+    if(!(bgVis||border||cs.boxShadow!=='none'||cs.overflowX!=='visible'||visualHint))return;
+    const bad=new Set();
+    for(const k of ['borderTopLeftRadius','borderTopRightRadius','borderBottomRightRadius','borderBottomLeftRadius']){const v=cs[k];if(!v||/^0(px)?( 0(px)?)?$/.test(v))continue;
+      const ps=v.split(' ');if(ps.every(p=>/px$/.test(p)&&radii.has(Math.round(parseFloat(p)*100)/100)))continue;bad.add(v)}
+    for(const v of bad)add('radius',v,sel)}
+  function visit(el,host,inMain){
+    if(SKIP.has(el.tagName))return;
+    if(A.scope&&!host&&!el.closest(A.scope))return;   // 창 하나만 볼 때(그 창 안만)
+    if(el.checkVisibility&&!el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true,opacityProperty:true,visibilityProperty:true}))return;
+    const rc=el.getBoundingClientRect();if(rc.width<=1&&rc.height<=1)return;   // 크기 없음 · 화면 읽기 전용(.sr-only 1×1)
+    CUR=inMain||el.closest('main')||(MAIN_EL&&el.contains(MAIN_EL))?MAIN:CHROME;   // main 을 감싼 body · #root 등은 화면 쪽
+    if(el.closest('[class*="comparison-"]')){excl.comparison++;return}
+    nEl++;const cs=getComputedStyle(el),sel=selOf(el,host),isSvg=el instanceof SVGElement,tag=el.tagName;
+    let skipColors=false;
+    if(tag==='CANVAS'){excl.canvas++;return}
+    if((tag==='I'&&el.classList.contains('wm-sw'))||(host&&tag==='I'&&/background/.test(el.getAttribute('style')||''))){excl.swatch++;skipColors=true}
+    const text=[...el.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())||el.matches(TEXT_INPUT);
+    box(cs,sel,{text,skipColors,isSvg,visualHint:/^(IMG|VIDEO|INPUT|SELECT|TEXTAREA|BUTTON|IFRAME)$/.test(tag)});
+    for(const pe of ['::before','::after']){const p=getComputedStyle(el,pe);if(!p.content||p.content==='none'||p.content==='normal'||p.display==='none')continue;
+      const t=/^["'](.+)["']$/.exec(p.content);box(p,sel+pe,{text:!!(t&&t[1].trim()),skipColors,isSvg:false,visualHint:false})}
+    if(el.matches('input[placeholder]:placeholder-shown,textarea[placeholder]:placeholder-shown')){const p=getComputedStyle(el,'::placeholder');color('color',p.color,sel+'::placeholder',skipColors)}
+    // 가로 넘침
+    if(!isSvg&&el.clientWidth>0&&el.scrollWidth>el.clientWidth+1){const ox=cs.overflowX;
+      CUR.over.push({sel,px:el.scrollWidth-el.clientWidth,kind:ox==='auto'||ox==='scroll'?'가로 스크롤':ox==='hidden'||ox==='clip'?(cs.textOverflow==='ellipsis'?'잘림(…)':'잘림'):'밖으로 넘침'})}
+  }
+  function walk(rootNode,host,inMain){for(const el of rootNode.querySelectorAll('*')){visit(el,host,inMain);if(el.shadowRoot)walk(el.shadowRoot,el.dataset&&el.dataset.title||el.tagName.toLowerCase(),inMain||!!el.closest('main'))}}
+  walk(document,'',false);
+  const se=document.scrollingElement||document.documentElement,pageOver=se.scrollWidth>window.innerWidth+1?se.scrollWidth-window.innerWidth:0;
+  if(pageOver)MAIN.over.unshift({sel:'(페이지 전체 — 창에 가로 스크롤)',px:pageOver,kind:'페이지 가로 밀림'});
+  return {n:nEl,P:MAIN.P,over:MAIN.over,chrome:CHROME,excl};
+}
+
+// ── 앱 띄우기 · 화면 돌기 ────────────────────────────────────────────────────
+const fixture=await mkdtemp(join(tmpdir(),'para-audit-'));
+const python=process.env.CODEX_PRIMARY_RUNTIME_PYTHON||'python';
+execFileSync(python,[join(root,'tests/desktop_browser_fixture.py'),'init',fixture]);
+const engine=spawn(python,[join(root,'tests/desktop_browser_fixture.py'),'web',fixture],{cwd:root,stdio:['pipe','pipe','pipe']});
+let appUrl;const ready=new Promise(res=>createInterface({input:engine.stdout}).on('line',l=>{try{const m=JSON.parse(l);if(m.url){appUrl=m.url;res()}}catch{}}));
+const browser=await chromium.launch({headless:true});
+const screens=[];   // [{name, edition, widths:{1100:{…},…}}]
+
+async function settle(page,ms=450){
+  await page.waitForFunction(()=>!document.body.innerText.includes('불러오는 중'),null,{timeout:8000}).catch(()=>{});
+  // 보이는 Defect 칸은 겉모습(para-skin)을 넣을 때까지(.ready)
+  await page.waitForFunction(()=>[...document.querySelectorAll('.dfx-host')].every(h=>!h.checkVisibility()||h.classList.contains('ready')),null,{timeout:30000}).catch(()=>{});
+  await wait(ms);
+}
+async function audit(page,name,edition,scope=''){
+  const rec={name,edition,widths:{}};
+  for(const w of WIDTHS){
+    await page.setViewportSize({width:w,height:HEIGHT});await settle(page,500);
+    await page.mouse.move(2,HEIGHT-2);   // 마우스 올림(hover) 색이 끼지 않게
+    await page.evaluate(()=>{let a=document.activeElement;while(a&&a.shadowRoot&&a.shadowRoot.activeElement)a=a.shadowRoot.activeElement;a&&a.blur&&a.blur()});
+    await wait(260);
+    rec.widths[w]=await page.evaluate(collect,{palette:TK.palette,overlays:TK.overlays,sizes:Object.values(TK.sizes),radii:Object.values(TK.radii),mach:TK.mach,scope});
+  }
+  await page.setViewportSize({width:1280,height:HEIGHT});
+  screens.push(rec);log(`${edition==='mini'?'[Mini] ':''}${name}  (${WIDTHS.map(w=>rec.widths[w].n).join(' / ')} 요소)`);
+}
+async function open(url){
+  const page=await browser.newPage({viewport:{width:1280,height:HEIGHT}});
+  await page.goto(url);
+  await page.getByText('로컬 엔진 연결됨',{exact:true}).waitFor({timeout:30000});
+  const banner=page.locator('dialog.update-banner');
+  try{await banner.getByRole('button',{name:'나중에'}).click({timeout:8000});await banner.waitFor({state:'detached'})}catch{}
+  return page;
+}
+const visibleButtons=(page,scope)=>page.evaluate(s=>[...document.querySelectorAll(s)].filter(b=>b.checkVisibility()).map(b=>b.innerText.trim()).filter(Boolean),scope);
+/** main 안의 보이는 탭을 탭 줄(tablist)마다 묶어 DOM 순서로(light DOM 만 — Defect 칸 안은 그 화면이 따로 다룸). 바깥 줄이 먼저 나온다. */
+const visibleTabGroups=page=>page.evaluate(()=>{const g=new Map();
+  for(const t of document.querySelectorAll('main [role=tab]')){if(!t.checkVisibility()||t.closest('.dfx-host'))continue;const name=t.innerText.trim();if(!name)continue;
+    const k=t.closest('[role=tablist]')||t.parentElement;if(!g.has(k))g.set(k,[]);g.get(k).push(name)}
+  return [...g.values()]});
+/** 보이는 탭 누르기 — 이름 = 탭 글 전체 또는 첫 줄(설명 줄이 붙은 탭) */
+async function clickTab(page,name){
+  const ok=await page.evaluate(n=>{const t=[...document.querySelectorAll('main [role=tab]')].find(t=>t.checkVisibility()&&!t.closest('.dfx-host')&&(t.innerText.trim()===n||t.innerText.trim().split('\n')[0].trim()===n));if(t){t.click();return true}return false},name);
+  if(ok)await settle(page);return ok;
+}
+const tabLabel=t=>t.split('\n')[0].trim();
+/** 탭이 있으면 탭마다(새로 나타난 탭은 한 단계 더 — 3단까지), 없으면 지금 화면 하나 */
+async function walkTabs(page,path,edition,known=new Set(),depth=0,hooks={}){
+  const tabs=depth<3?((await visibleTabGroups(page)).map(g=>g.filter(t=>!known.has(t))).find(g=>g.length)||[]):[];
+  if(!tabs.length){await audit(page,path.join(' › '),edition);if(hooks[path.at(-1)])await hooks[path.at(-1)](page,path,edition);return}
+  const next=new Set([...known,...tabs]);
+  for(const t of tabs){if(!(await clickTab(page,t)))continue;await walkTabs(page,[...path,tabLabel(t)],edition,next,depth+1,hooks)}
+}
+
+// 자료가 있어야 보이는 화면(조사 결과 · Defect 목록 · 맵 편집기)
+async function batchRun(page,path,edition){
+  await audit(page,[...path,'조사 범위(조사 전)'].join(' › '),edition);
+  try{
+    await page.getByRole('button',{name:'조사 시작 →'}).click();
+    await page.locator('.toast').filter({hasText:'조사를 완료했습니다.'}).waitFor({timeout:120000});
+    await page.locator('.toast').first().waitFor({state:'detached',timeout:12000}).catch(()=>{});
+  }catch(e){log('batch: '+e.message)}
+  await walkTabs(page,path,edition,new Set(),0,{});
+  try{
+    await clickTab(page,'가동률 조사 및 분석');await clickTab(page,'Lot 추적');
+    const lot=page.locator('.bv tbody tr.clickable').first();
+    if(await lot.count()){await lot.click();await page.locator('dialog.lotwin[open]').waitFor({timeout:5000});
+      await audit(page,[...path,'Lot 창(창 안만)'].join(' › '),edition,'dialog.lotwin[open]');await page.keyboard.press('Escape');await settle(page)}
+  }catch(e){log('lot window: '+e.message)}
+}
+const DEFECT_HOOKS={
+  async 'Defect 분류'(page,path,edition){
+    const wz=page.locator('.dfx-host[data-title="Defect 분류"]');
+    try{
+      await writeFile(join(fixture,'pick_folder.txt'),join(fixture,'defect','RCP'));
+      await wz.locator('#bigAdd').click();await wz.locator('#bigMsg',{hasText:/Slot 1개/}).waitFor({timeout:30000});
+      await audit(page,[...path,'5-1 목록(자료 있음)'].join(' › '),edition);
+      await wz.locator('#toB2').click();await wz.locator('#b5p2:not([hidden])').waitFor();await wz.locator('#b5pairSt .msg').first().waitFor({timeout:30000});
+      await audit(page,[...path,'5-2 결과 목록'].join(' › '),edition);
+      await wz.locator('#toB3').click();await wz.locator('#b5p3:not([hidden])').waitFor();
+      await audit(page,[...path,'5-3 사진 정밀 조사 · 리스트'].join(' › '),edition);
+      await wz.locator('[data-v5="grid"]').click();await settle(page);
+      await audit(page,[...path,'5-3 사진 정밀 조사 · 격자 구조'].join(' › '),edition);
+      await wz.locator('[data-v5="one"]').click();
+    }catch(e){log('defect big: '+e.message)}
+  },
+  async 'Defect Map'(page,path,edition){
+    const dg=page.locator('.dfx-host[data-title="Defect Map"]');
+    try{
+      await writeFile(join(fixture,'pick_folder.txt'),join(fixture,'defect','RCP','SETUP1','LOT_A'));
+      await dg.locator('#addBtn').click();
+      await page.waitForFunction(()=>{const h=document.querySelector('.dfx-host[data-title="Defect Map"]');return !!(h&&h.__dfx&&h.__dfx.win.__cw&&h.__dfx.win.__cw.state.scans.length)},null,{timeout:30000});
+      await audit(page,[...path,'Step 1 (Lot 1개 넣음)'].join(' › '),edition);
+      await dg.locator('#to2').click();await settle(page);await audit(page,[...path,'Step 2'].join(' › '),edition);
+      await dg.locator('#runBtn').click();
+      await page.waitForFunction(()=>{const h=document.querySelector('.dfx-host[data-title="Defect Map"]');return !!(h&&h.__dfx&&h.__dfx.win.__cw.state.cmp)},null,{timeout:30000});
+      await dg.locator('nav button[data-step="3"]').click();await dg.locator('#setPick input').first().check();await dg.locator('#vennBtn').click();
+      await dg.locator('#p3List .br').first().waitFor({timeout:30000});await settle(page);
+      await audit(page,[...path,'Step 3 (영역 · 목록 · 최종 목록)'].join(' › '),edition);
+      await dg.locator('nav button[data-step="4"]').click();await settle(page);
+      await audit(page,[...path,'Step 4'].join(' › '),edition);
+    }catch(e){log('defect map: '+e.message)}
+  },
+};
+async function waferMapEditor(page,path,edition){
+  await audit(page,[...path,'폴더'].join(' › '),edition);
+  try{
+    const maps=join(fixture,'audit_maps');await mkdir(maps,{recursive:true});
+    const n=24,rows=[];for(let r=0;r<n;r++){const row=[];for(let c=0;c<n;c++){const dx=c-(n-1)/2,dy=r-(n-1)/2;row.push(dx*dx+dy*dy>(n/2)*(n/2)?'___':((r*3+c)%11===0?'003':'000'))}rows.push('RowData:'+row.join(' '))}
+    await writeFile(join(maps,'W01.txt'),['WAFER:W01','DEVICE:DEV-A','LOT:LOT01',`ROWCT:${n}`,`COLCT:${n}`,...rows].join('\r\n')+'\r\n');
+    await page.locator('main input[aria-label="폴더 경로"]').first().fill(maps);await page.getByRole('button',{name:'맵 찾기',exact:true}).click();
+    const list=page.getByRole('table',{name:'맵 목록'});await list.waitFor({timeout:15000});await settle(page);
+    await audit(page,[...path,'맵 목록'].join(' › '),edition);
+    await list.locator('tr',{hasText:'W01'}).getByRole('button',{name:'열기'}).click();
+    await page.getByLabel('Wafer Map 편집',{exact:true}).waitFor({timeout:15000});await settle(page);
+    await audit(page,[...path,'편집'].join(' › '),edition);
+    await page.getByRole('button',{name:/처음 화면으로|목록으로/}).first().click({timeout:3000}).catch(()=>{});
+  }catch(e){log('wafer map: '+e.message)}
+}
+/** 한 판(전체 · Mini)의 모든 맨 위 탭 · 기능 탭 · 하위 탭 */
+async function walkApp(page,edition){
+  const tops=await visibleButtons(page,'.vendor-tabs button');
+  for(const top of tops){
+    await page.locator('.vendor-tabs').getByRole('button',{name:top,exact:true}).click();await settle(page);
+    const feats=await visibleButtons(page,'.navigation button');
+    if(!feats.length){await walkTabs(page,[top],edition);continue}
+    for(const f of feats){
+      await page.locator('.navigation').getByRole('button',{name:f,exact:true}).click();await settle(page);
+      const path=[top,f];
+      if(f==='Batch Report 분석')await batchRun(page,path,edition);
+      else if(f==='Wafer Map 수정하기'&&edition==='full')await waferMapEditor(page,path,edition);
+      else await walkTabs(page,path,edition,new Set(),0,edition==='full'?DEFECT_HOOKS:{});
+    }
+  }
+}
+
+try{
+  await Promise.race([ready,wait(30000).then(()=>{throw new Error('server did not start')})]);
+  const page=await open(appUrl);await walkApp(page,'full');await page.close();
+  const mini=await open(appUrl+'&e=mini');await walkApp(mini,'mini');await mini.close();
+}finally{await browser.close();engine.kill()}
+
+// ── 정리 → audit.md ─────────────────────────────────────────────────────────
+const PROPS=[['color','글자색'],['bg','배경색'],['border','테두리색'],['font','글자 크기'],['radius','모서리']];
+const palList=Object.entries(TK.palette).map(([n,h])=>[n,h,[1,3,5].map(i=>parseInt(h.slice(i,i+2),16))]);
+function nearest(prop,v,o){
+  if(prop==='color'||prop==='bg'||prop==='border'){const c=o.rgb;let best=null;for(const [n,h,p] of palList){const d=Math.hypot(p[0]-c[0],p[1]-c[1],p[2]-c[2]);if(!best||d<best[1])best=[n,d,h]}
+    return `${best[0]} ${best[2]} (거리 ${best[1].toFixed(0)})${o.tint?' · 팔레트 색 반투명':''}`}
+  if(/%/.test(v))return v==='50%'?'r-full 999px(원 · 알약)':'—';const x=parseFloat(v);if(!Number.isFinite(x))return '—';
+  const list=prop==='font'?Object.entries(TK.sizes):Object.entries(TK.radii);
+  const b=list.reduce((a,[n,s])=>!a||Math.abs(s-x)<Math.abs(a[1]-x)?[n,s]:a,null);return `${b[0]} ${b[1]}px`;
+}
+const esc=s=>String(s).replace(/\|/g,'\\|').replace(/</g,'&lt;');
+const topSels=(sels,k=3)=>Object.entries(sels).sort((a,b)=>b[1]-a[1]).slice(0,k).map(([s,n])=>'`'+s.replace(/`/g,"'")+'`'+(n>1?` ×${n}`:'')).join('<br>');
+const screenTitle=s=>(s.edition==='mini'?'[Mini] ':'')+s.name;
+
+// main 밖(머리 막대 · 맨 위 탭 · 기능 탭 줄 · 토스트)은 화면마다 거의 같아 판(전체 · Mini)마다 '공통' 하나로 합친다(값마다 화면 중 가장 많은 수).
+function chromeOf(edition){const list=screens.filter(s=>s.edition===edition);if(!list.length)return null;
+  const rec={name:'공통 — main 밖(머리 막대 · 맨 위 탭 · 기능 탭 줄 · 토스트)',edition,chrome:true,widths:{}};
+  for(const w of WIDTHS){const P={color:{},bg:{},border:{},font:{},radius:{}},ov=new Map();
+    for(const s of list){const c=s.widths[w].chrome;
+      for(const [p] of PROPS)for(const [v,o] of Object.entries(c.P[p])){const e=P[p][v]||(P[p][v]={n:0,sels:{},tint:o.tint,rgb:o.rgb});e.n=Math.max(e.n,o.n);for(const [sl,k] of Object.entries(o.sels))e.sels[sl]=Math.max(e.sels[sl]||0,k)}
+      for(const o of c.over){const k=o.kind+'\t'+o.sel,e=ov.get(k);if(!e||e.px<o.px)ov.set(k,o)}}
+    rec.widths[w]={n:list.length,P,over:[...ov.values()],excl:{}}}
+  return rec}
+const chromeScreens=['full','mini'].map(chromeOf).filter(Boolean);
+const all=[...chromeScreens,...screens];
+// 전체 요약: (항목, 값) → 화면 수 · 요소 수(화면마다 세 폭 중 가장 많은 수의 합)
+const glob=new Map();
+for(const s of all){const per=new Map();
+  for(const w of WIDTHS)for(const [p] of PROPS)for(const [v,o] of Object.entries(s.widths[w].P[p])){const k=p+'\t'+v,e=per.get(k)||{n:0,o,sels:{}};e.n=Math.max(e.n,o.n);for(const [sl,c] of Object.entries(o.sels))e.sels[sl]=Math.max(e.sels[sl]||0,c);per.set(k,e)}
+  for(const [k,e] of per){const g=glob.get(k)||{screens:0,n:0,o:e.o,sels:{}};g.screens++;g.n+=e.n;for(const [sl,c] of Object.entries(e.sels))g.sels[sl]=(g.sels[sl]||0)+c;glob.set(k,g)}}
+const L=[];
+let commit='';try{commit=execFileSync('git',['-C',root,'log','-1','--format=%h %ad','--date=short']).toString().trim()}catch{}
+L.push('# 디자인 감사 — DESIGN.md 토큰 밖 값',
+  '',`자동 생성 = \`tools/design_audit.mjs\` (${new Date().toISOString().slice(0,16).replace('T',' ')} UTC · 커밋 ${commit || '?'}). 다시 만들기:`,
+  '','```bash','PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON=python3 node tools/design_audit.mjs','```','',
+  '시험 자료(`tests/desktop_browser_fixture.py`)로 진짜 로컬 서버를 띄워, 맨 위 탭 · 기능 탭 · 하위 탭(3단까지)과 Mini 창을 폭 1100 · 1280 · 1920(높이 1000)에서 열고',
+  '화면의 모든 보이는 요소(+ `::before` · `::after` · 자리표시 글, Defect 분석은 Shadow DOM 안까지)를 읽었다. 앱 코드는 바꾸지 않았다(누르기 · 읽기만).',
+  '자료가 있어야 보이는 화면(Batch Report 조사 결과 · Lot 창, Defect 분류 5-1 ~ 5-3, Defect Map Step 1 ~ 4, Wafer Map 목록 · 편집)은 시험 자료를 넣고 읽었다.',
+  '','## 기준 (DESIGN.md 머리말)','',
+  `- 팔레트 ${palList.length}색: ${palList.map(([n,h])=>`${n} \`${h}\``).join(' · ')} — 채널마다 ±1 은 같은 색으로 봄`,
+  `- 덧칠 토큰(위반 아님): ${Object.entries(TK.overlays).map(([n,v])=>`${n} \`${v}\``).join(' · ')} — 이 두 바탕색(38,50,56 · 31,41,55)에 투명도를 준 색은 모두 덧칠로 봄`,
+  `- 글자 9단: ${Object.entries(TK.sizes).map(([n,s])=>`${n} ${s}`).join(' · ')} (px)`,
+  `- 모서리: ${Object.entries(TK.radii).map(([n,s])=>`${n} ${s}`).join(' · ')} (px). 0 = 모서리 없음(위반 아님)`,
+  '','## 세는 방법','',
+  '- **글자색 · 글자 크기** = 글자가 직접 들어 있는 요소(+ 글 입력 칸 · select)만. SVG 글자는 `fill` 을 글자색으로 봄.',
+  '- **배경색** = 투명(alpha 0)이 아닌 것. **테두리색** = 선 굵기 > 0 이고 선 모양이 none · hidden 이 아닌 변만.',
+  '- **모서리** = 바탕 · 선 · 그림자 · 그림 · 넘침 자르기 · 입력 칸처럼 모서리가 보이는 상자만. 모서리 값이 여러 개면(`10px 10px 0 0`) 토큰 밖 값만 셈. `50%` 는 토큰 밖으로 셈(원 · 알약 = r-full 999px 로 바꿀 수 있음).',
+  '- 반투명 색은 `#rrggbbaa` 로 적는다. 바탕이 팔레트 색이면 "팔레트 색 반투명"(덧칠 토큰은 아니지만 팔레트 색에 투명도만 준 것)이라고 표시.',
+  '- **개수** = 그 폭에서 그 값을 가진 요소 수. **대표 선택자** = 많이 나온 요소 3개(태그.클래스 3단, id 를 만나면 거기서 멈춤, `[Defect 분류]` = 그 Defect 칸의 Shadow DOM 안).',
+  '- **가로 넘침** = `scrollWidth > clientWidth + 1`. 종류: 가로 스크롤(overflow auto · scroll — 일부러 만든 스크롤 칸일 수 있음) · 잘림(hidden, `…` 표시 여부) · 밖으로 넘침(visible — 옆으로 삐져나옴) · 페이지 가로 밀림(창 전체에 가로 스크롤).',
+  '- 마우스는 화면 왼쪽 아래 구석에 두고, 초점(focus)은 뺀 뒤 읽었다(쉬는 상태의 색). 크기가 1 × 1 px 이하인 요소(화면 읽기 전용 `.sr-only` 등)는 세지 않았다.',
+  '- `main` 밖(머리 막대 · 맨 위 탭 · 기능 탭 줄 · 토스트)은 화면마다 거의 같아서 판(전체 · Mini)마다 **0. 공통** 하나로 모았다(값마다 화면 중 가장 많은 수). 화면별 표는 `main` 안만.',
+  '','## 제외 (DESIGN.md 1절 \'그대로 두는 예외\')','',
+  '- Recipe 값 비교표: `.comparison-*` 안의 요소 전부(색 · 크기 · 모서리 · 넘침).',
+  `- 호기 색: \`batchData.MACH_PAL\` 의 ${TK.mach.length}색과 같은 불투명 색(그래프 · 범례).`,
+  '- Wafer Map · Defect 캔버스: `canvas` 요소 전부, Wafer Map 범례 색 칸 `i.wm-sw`, Defect 칸 안의 지도 범례 · 집합 색 칸(`i[style*=background]` — 영역 · 상태 색) — 색만 뺌.',
+  '- rgba 덧칠(hover · press · scrim) · 투명.');
+const exT={comparison:0,mach:0,canvas:0,swatch:0,unparsed:0};for(const s of screens)for(const w of WIDTHS)for(const k in exT)exT[k]+=s.widths[w].excl[k];
+L.push('',`제외한 수(모든 화면 × 세 폭 합): 비교표 요소 ${exT.comparison} · 호기 색 값 ${exT.mach} · canvas ${exT.canvas} · 지도 · 범례 색 칸 ${exT.swatch}.`+
+  (exT.unparsed?` 색으로 읽지 못한 값 ${exT.unparsed}개(세지 않음).`:''));
+
+// 요약 표
+L.push('','## 요약','',`화면 ${screens.length}개(전체 ${screens.filter(s=>s.edition==='full').length} · Mini ${screens.filter(s=>s.edition==='mini').length}) × 폭 3. main 밖(머리 막대 · 탭 줄 · 토스트)은 판마다 '0. 공통' 하나로 셈(화면 수 1).`,'',
+  '| 항목 | 토큰 밖 값 수 | 나온 화면 수(최대) | 요소 수 합 |','|---|---:|---:|---:|');
+for(const [p,label] of PROPS){const es=[...glob].filter(([k])=>k.startsWith(p+'\t'));L.push(`| ${label} | ${es.length} | ${Math.max(0,...es.map(([,g])=>g.screens))} | ${es.reduce((a,[,g])=>a+g.n,0).toLocaleString()} |`)}
+const ovSum=all.map(s=>({s,c:WIDTHS.map(w=>s.widths[w].over)})).filter(x=>x.c.some(o=>o.length));
+L.push(`| 가로 넘침 | — | ${ovSum.length} | ${ovSum.reduce((a,x)=>a+x.c.reduce((b,o)=>b+o.length,0),0).toLocaleString()} |`);
+L.push('','요소 수 합 = 화면마다 세 폭 중 가장 많은 수를 더한 것.');
+for(const [p,label] of PROPS){
+  const es=[...glob].filter(([k])=>k.startsWith(p+'\t')).sort((a,b)=>b[1].n-a[1].n);if(!es.length)continue;
+  L.push('',`### ${label} — 모든 화면 (요소 수 순)`,'','| 값 | 가까운 토큰 | 화면 수 | 요소 수 | 대표 선택자 |','|---|---|---:|---:|---|');
+  for(const [k,g] of es){const v=k.split('\t')[1];L.push(`| \`${v}\` | ${esc(nearest(p,v,g.o))} | ${g.screens} | ${g.n} | ${topSels(g.sels)} |`)}
+}
+// 페이지 가로 밀림 요약
+const pageOv=[];for(const s of all)for(const w of WIDTHS){const o=s.widths[w].over.find(x=>x.kind==='페이지 가로 밀림');if(o)pageOv.push([screenTitle(s),w,o.px])}
+L.push('','### 페이지 가로 밀림(창 전체에 가로 스크롤이 생긴 화면)','');
+if(pageOv.length){L.push('| 화면 | 폭 | 넘친 px |','|---|---:|---:|');for(const [n,w,px] of pageOv)L.push(`| ${esc(n)} | ${w} | ${px} |`)}else L.push('없음.');
+
+// 화면별
+L.push('','## 화면별','');
+all.forEach((s,i)=>{
+  L.push(`### ${s.chrome?'0':i+1-chromeScreens.length}. ${esc(screenTitle(s))}`,'',s.chrome?`화면 ${s.widths[WIDTHS[0]].n}개를 합침(값마다 가장 많은 수).`:`읽은 요소: ${WIDTHS.map(w=>`${w} = ${s.widths[w].n.toLocaleString()}`).join(' · ')}`,'');
+  const rows=[];
+  for(const [p,label] of PROPS){const vals=new Map();
+    for(const w of WIDTHS)for(const [v,o] of Object.entries(s.widths[w].P[p])){const e=vals.get(v)||{o,c:{},sels:{}};e.c[w]=o.n;for(const [sl,c] of Object.entries(o.sels))e.sels[sl]=Math.max(e.sels[sl]||0,c);vals.set(v,e)}
+    for(const [v,e] of [...vals].sort((a,b)=>Math.max(...Object.values(b[1].c))-Math.max(...Object.values(a[1].c))))
+      rows.push(`| ${label} | \`${v}\` | ${esc(nearest(p,v,e.o))} | ${WIDTHS.map(w=>e.c[w]||0).join(' | ')} | ${topSels(e.sels)} |`)}
+  if(rows.length)L.push('| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |','|---|---|---|---:|---:|---:|---|',...rows);else L.push('토큰 밖 색 · 글자 크기 · 모서리 없음.');
+  const ov=[];for(const w of WIDTHS)for(const o of s.widths[w].over)ov.push([w,o]);
+  if(ov.length){
+    // 같은 선택자 · 종류는 폭마다 한 줄로 묶음
+    const g=new Map();for(const [w,o] of ov){const k=o.kind+'\t'+o.sel,e=g.get(k)||{kind:o.kind,sel:o.sel,px:{},n:{}};e.px[w]=Math.max(e.px[w]||0,o.px);e.n[w]=(e.n[w]||0)+1;g.set(k,e)}
+    L.push('','가로 넘침:','','| 종류 | 선택자 | 1100 | 1280 | 1920 |','|---|---|---|---|---|');
+    for(const e of [...g.values()].sort((a,b)=>(a.kind==='페이지 가로 밀림'?-1:0)-(b.kind==='페이지 가로 밀림'?-1:0)||Math.max(...Object.values(b.px))-Math.max(...Object.values(a.px))))
+      L.push(`| ${e.kind} | \`${e.sel.replace(/`/g,"'")}\` | ${WIDTHS.map(w=>e.px[w]?`${e.px[w]}px${e.n[w]>1?` ×${e.n[w]}`:''}`:'—').join(' | ')} |`);
+  }else L.push('','가로 넘침 없음.');
+  L.push('');
+});
+await mkdir(dirname(outMd),{recursive:true});
+await writeFile(outMd,L.join('\n')+'\n');
+if(outJson)await writeFile(outJson,JSON.stringify({tokens:TK,widths:WIDTHS,screens},null,1));
+log(`→ ${relative(process.cwd(),outMd)} (화면 ${screens.length}개)`);
