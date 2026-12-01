@@ -326,21 +326,21 @@ def build_html(result, view):
 CMP_CSS = """
 .app-rpt .ab{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;white-space:nowrap}
 .app-rpt .ab i{width:9px;height:9px;border-radius:50%;display:inline-block}
-.app-rpt .ab.a{background:#e5ecf6;color:#31517c}.app-rpt .ab.a i{background:#31517c}
+.app-rpt .ab.a{background:#eceff1;color:#455a64}.app-rpt .ab.a i{background:#455a64}
 .app-rpt .ab.b{background:#d6f2e6;color:#0b5e46}.app-rpt .ab.b i{background:#0d9668}
 .app-rpt .defs2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 16px}
 .app-rpt .defs2>div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;box-shadow:var(--sh1)}
-.app-rpt .defs2>div.a{border-left:4px solid #31517c}.app-rpt .defs2>div.b{border-left:4px solid #0d9668}
+.app-rpt .defs2>div.a{border-left:4px solid #455a64}.app-rpt .defs2>div.b{border-left:4px solid #0d9668}
 .app-rpt .defs2 ul{margin:6px 0 0;padding-left:18px;font-size:12px;color:var(--soft)}
 .app-rpt .num{text-align:right;font-variant-numeric:tabular-nums}
-.app-rpt .d-up{color:#8a5a00;font-weight:800}.app-rpt .d-dn{color:#a33820;font-weight:800}.app-rpt .d-eq{color:#94a3b8}
+.app-rpt .d-up{color:#79471c;font-weight:800}.app-rpt .d-dn{color:#a33820;font-weight:800}.app-rpt .d-eq{color:#94a3b8}
 .app-rpt .st{display:inline-block;font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px;white-space:nowrap}
-.app-rpt .st.done{background:#d6f2e6;color:#0b5e46}.app-rpt .st.re{background:#fdf0d5;color:#8a5a00}.app-rpt .st.open{background:#fde4dc;color:#a33820}.app-rpt .st.out{background:#f1f3f6;color:#8a97a8}
+.app-rpt .st.done{background:#d6f2e6;color:#0b5e46}.app-rpt .st.re{background:#fff4e7;color:#79471c}.app-rpt .st.open{background:#fdecea;color:#a33820}.app-rpt .st.out{background:#eef2f4;color:#7a8798}
 .app-rpt tr.clickable{cursor:pointer}
-.app-rpt .linklike{background:none;border:0;padding:0;color:#31517c;text-decoration:underline;cursor:pointer;font:inherit;font-weight:700;font-size:12px}
+.app-rpt .linklike{background:none;border:0;padding:0;color:#455a64;text-decoration:underline;cursor:pointer;font:inherit;font-weight:700;font-size:12px}
 .app-rpt .chartcard{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fff;margin:0 0 16px}
 .app-rpt .chartcard h3{margin:0 0 8px;font-size:15px}
-.app-rpt svg text{font:11.5px 'Pretendard','Malgun Gothic','맑은 고딕',sans-serif;fill:#52647d}
+.app-rpt svg text{font:12px 'Pretendard','Malgun Gothic','맑은 고딕',sans-serif;fill:#5f6b7a}
 .app-rpt .bv-tip{position:fixed;z-index:2147483000;pointer-events:none;background:#1f2937;color:#fff;font-size:12px;line-height:1.6;padding:8px 11px;border-radius:8px;white-space:pre;box-shadow:var(--sh2)}
 @media(max-width:760px){.app-rpt .defs2{grid-template-columns:1fr}}
 """
@@ -355,7 +355,7 @@ CMP_BODY = """
 
 CMP_JS = r"""
 (function(){
-var D=JSON.parse(document.getElementById('cmp').textContent),R=D.reports,GA=D.groups.a,GB=D.groups.b,CA='#31517c',CB='#0d9668',UP='#b7791f',DN='#c2410c';
+var D=JSON.parse(document.getElementById('cmp').textContent),R=D.reports,GA=D.groups.a,GB=D.groups.b,CA='#455a64',CB='#0d9668',UP='#b7791f',DN='#c2410c';
 function $(s){return document.querySelector(s)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function n1(x,p){if(x==null||isNaN(x))return '—';p=p==null?1:p;return Number(x).toLocaleString('ko-KR',{minimumFractionDigits:p,maximumFractionDigits:p})}
@@ -395,9 +395,9 @@ $('#sec-speed').innerHTML='<div class="chartcard"><h3>정상 WPH <small style="f
 /* 검출력 */
 function detBars(){var W=980,L=260,R=290,rowH=62,ls=D.layers,H=16+ls.length*rowH,bw=W-L-R,o='';
   ls.forEach(function(l,i){var y=8+i*rowH,x=L;o+='<text x="'+(L-12)+'" y="'+(y+18)+'" text-anchor="end" style="font-weight:800;fill:#1f2937">'+esc(l.key.length>34?l.key.slice(0,33)+'…':l.key)+'</text><text x="'+(L-12)+'" y="'+(y+34)+'" text-anchor="end">'+l.n+'장</text>';
-    [[l.up,UP,'B가 더 많이 잡은 wafer'],[l.eq,'#cbd5e1','같은 개수'],[l.dn,DN,'B가 덜 잡은 wafer']].forEach(function(p){if(!p[0])return;var w=bw*p[0]/l.n;
-      o+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="30" fill="'+p[1]+'" data-tip="'+esc(l.key+'\n'+p[2]+' '+p[0]+'장 / '+l.n+'장')+'"/>'+(w>30?'<text x="'+(x+w/2)+'" y="'+(y+20)+'" text-anchor="middle" style="fill:'+(p[1]==='#cbd5e1'?'#1f2937':'#fff')+';font-weight:800">'+p[0]+'</text>':'');x+=w});
-    o+='<text x="'+(L+bw+14)+'" y="'+(y+14)+'" style="font-weight:700;fill:#1f2937">Bad Dice 합 A '+n0(l.sa)+' → B '+n0(l.sb)+'</text><text x="'+(L+bw+14)+'" y="'+(y+32)+'" style="font-weight:800;fill:'+(l.verdict==='차이 없음'?'#0b5e46':l.verdict==='B가 덜 잡음'?'#a33820':'#8a5a00')+'">'+esc(l.verdict)+(l.p!=null?' · p='+pt(l.p):'')+'</text>'});
+    [[l.up,UP,'B가 더 많이 잡은 wafer'],[l.eq,'#cfd8e3','같은 개수'],[l.dn,DN,'B가 덜 잡은 wafer']].forEach(function(p){if(!p[0])return;var w=bw*p[0]/l.n;
+      o+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="30" fill="'+p[1]+'" data-tip="'+esc(l.key+'\n'+p[2]+' '+p[0]+'장 / '+l.n+'장')+'"/>'+(w>30?'<text x="'+(x+w/2)+'" y="'+(y+20)+'" text-anchor="middle" style="fill:'+(p[1]==='#cfd8e3'?'#1f2937':'#fff')+';font-weight:800">'+p[0]+'</text>':'');x+=w});
+    o+='<text x="'+(L+bw+14)+'" y="'+(y+14)+'" style="font-weight:700;fill:#1f2937">Bad Dice 합 A '+n0(l.sa)+' → B '+n0(l.sb)+'</text><text x="'+(L+bw+14)+'" y="'+(y+32)+'" style="font-weight:800;fill:'+(l.verdict==='차이 없음'?'#0b5e46':l.verdict==='B가 덜 잡음'?'#a33820':'#79471c')+'">'+esc(l.verdict)+(l.p!=null?' · p='+pt(l.p):'')+'</text>'});
   return svg(W,H,o)}
 $('#sec-det').innerHTML=D.layers.length?'<div class="note amber"><span class="t">어떻게 비교했나</span>똑같은 wafer 한 장을 <b>A로도 B로도 스캔한 경우</b>('+D.options.pair_hours+'시간 안 · Scanned Dice 같음 · 둘 다 Pass)만 골랐습니다. 같은 wafer 라 결함은 같으므로, 두 레시피가 <b>Bad Dice 를 몇 개로 판정했는지</b>가 검출 차이입니다. 줄 = B 레시피.</div>'+
   '<div class="chartcard"><h3>같은 wafer 에서 누가 Bad Dice 를 더 많이 잡았나</h3>'+detBars()+'<p class="sub"><span class="st re">B가 더 많이 잡음</span> 더 잘 찾았거나 가성이 늘었음 · <span class="st open">B가 덜 잡음</span> 놓쳤거나 A의 가성이 많았음 · <span class="st done">차이 없음</span> 판정이 같음 — 어느 쪽인지는 리뷰(실결함/가성)로만 가릴 수 있습니다. p = 우연히 이렇게 갈릴 확률(0.05 미만이면 레시피 차이).</p></div>'+

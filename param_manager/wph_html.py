@@ -281,9 +281,9 @@ def _esc(x):
 from .report_theme import THEME_CSS, page_foot, page_top
 
 _CSS = """
-:root{--bg:#f4f6f9;--card:#fff;--ink:#1f2a37;--muted:#6b7280;--line:#e3e8ef;
---head:#17365d;--band:#f0f4fa;--green:#2e7d32;--greenbg:#e2f0d9;--bad:#b91c1c;
---badbg:#fee2e2;--warn:#b45309;--warnbg:#fef3c7;--bar:#2f6fdb}
+:root{--bg:#f7f9fb;--card:#fff;--ink:#1f2937;--muted:#5f6b7a;--line:#e6ebf0;
+--head:#37474f;--band:#eef2f4;--green:#047857;--greenbg:#eafaf3;--bad:#a33820;
+--badbg:#fdecea;--warn:#79471c;--warnbg:#fff4e7;--bar:#455a64}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);
 font:14px/1.5 "Pretendard","Malgun Gothic","Segoe UI",system-ui,sans-serif}
