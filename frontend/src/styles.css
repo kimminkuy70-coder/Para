@@ -203,7 +203,7 @@ small{font-size:max(11px,.8333em)}   /* 글자 단계 최소 = caption-s 11 — 
 /* Recipe 업데이트 결과: 이번에 바뀐 레시피·칸 */
 .update-result tr.row-changed{background:var(--amber-50)}
 .update-result td.num{text-align:right;font-variant-numeric:tabular-nums}
-.update-result td.hot{color:#9a3412;font-weight:700}
+.update-result td.hot{color:var(--red-700);font-weight:700}
 .badge{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:4px;background:var(--accent);color:var(--on-accent);font-size:11px;font-weight:700}
 .source-choice input[type=radio]{width:16px;height:16px;margin:0;flex:none}
 /* 자동 분석 및 취합: ON/OFF 스위치 · 현황표 · 최근 알림 고정 */
