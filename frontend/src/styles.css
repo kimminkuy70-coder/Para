@@ -961,7 +961,8 @@ dialog::backdrop{overscroll-behavior:contain}
 .tb5 .tb5-table{min-width:1180px}
 .tb5 .tb5-table th,.tb5 .tb5-table td{padding:8px 9px;vertical-align:middle;min-width:0}
 .tb5 .tb5-table tbody tr:nth-child(even){background:transparent}
-.tb5 .tb5-lotstart>td{border-top:2px solid var(--text-3)}
+.tb5 .tb5-table tbody td{border-bottom-color:var(--grey-400)}   /* Layer(줄) 경계를 또렷하게(소유자 12-01) */
+.tb5 .tb5-lotstart>td{border-top:2px solid var(--slate-700)}   /* Lot 경계는 그보다 더 진하게 */
 .tb5 .tb5-rowneed>td:not(.tb5-lot):not(.tb5-head){background:var(--red-50)}
 .tb5 .tb5-lot{white-space:nowrap;font-weight:700;background:#fff}
 .tb5 .tb5-head{background:#fff;min-width:180px}.tb5 .tb5-head b{display:block}
