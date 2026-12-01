@@ -1,6 +1,6 @@
 # 디자인 감사 — DESIGN.md 토큰 밖 값
 
-자동 생성 = `tools/design_audit.mjs` (2026-12-01 09:23 UTC · 커밋 24cb26d 2026-12-01). 다시 만들기:
+자동 생성 = `tools/design_audit.mjs` (2026-12-01 16:35 UTC · 커밋 8442b93 2026-12-01). 다시 만들기:
 
 ```bash
 PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON=python3 node tools/design_audit.mjs
@@ -36,7 +36,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 - Wafer Map · Defect 캔버스: `canvas` 요소 전부, Wafer Map 범례 색 칸 `i.wm-sw`, Defect 칸 안의 지도 범례 · 집합 색 칸(`i[style*=background]` — 영역 · 상태 색) — 색만 뺌.
 - rgba 덧칠(hover · press · scrim) · 투명.
 
-제외한 수(모든 화면 × 세 폭 합): 비교표 요소 8076 · 호기 색 값 6 · canvas 33 · 지도 · 범례 색 칸 162.
+제외한 수(모든 화면 × 세 폭 합): 비교표 요소 8076 · 호기 색 값 84 · canvas 33 · 지도 · 범례 색 칸 162.
 
 ## 요약
 
@@ -44,12 +44,12 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 | 항목 | 토큰 밖 값 수 | 나온 화면 수(최대) | 요소 수 합 |
 |---|---:|---:|---:|
-| 글자색 | 14 | 9 | 103 |
-| 배경색 | 21 | 8 | 97 |
-| 테두리색 | 15 | 10 | 41 |
-| 글자 크기 | 8 | 2 | 68 |
-| 모서리 | 7 | 14 | 82 |
-| 가로 넘침 | — | 19 | 124 |
+| 글자색 | 2 | 2 | 3 |
+| 배경색 | 4 | 2 | 7 |
+| 테두리색 | 3 | 10 | 12 |
+| 글자 크기 | 4 | 1 | 53 |
+| 모서리 | 0 | 0 | 0 |
+| 가로 넘침 | — | 18 | 121 |
 
 요소 수 합 = 화면마다 세 폭 중 가장 많은 수를 더한 것.
 
@@ -57,97 +57,38 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 | 값 | 가까운 토큰 | 화면 수 | 요소 수 | 대표 선택자 |
 |---|---|---:|---:|---|
-| `#757575` | grey-600 #5f6b7a (거리 25) | 9 | 78 | `[Defect 분류] #bigFltIn > label.rng > input::placeholder` ×48<br>`[Defect Map] div.fb.frng > label.rng > input::placeholder` ×16<br>`[Defect Map] div.row > label > input::placeholder` ×4 |
-| `#d6e0ec` | grey-300 #cfd8e3 (거리 14) | 1 | 4 | `div.group > div.gh > span.meta` ×4 |
-| `#6d28d9` | grey-500 #7a8798 (거리 116) | 1 | 3 | `tr > td > span.tb5-proc.aoi` ×2<br>`tr.tb5-rowneed > td > span.tb5-proc.aoi` |
-| `#be185d` | red-700 #a33820 (거리 74) | 1 | 3 | `tr > td > span.tb5-proc.review` ×2<br>`tr.tb5-rowneed > td > span.tb5-proc.review` |
-| `#15803d` | emerald-700 #047857 (거리 32) | 2 | 3 | `tr > td > span.tb5-equip.camtek`<br>`tr.tb5-rowneed > td > span.tb5-equip.camtek`<br>`ol.tb5-hlist > li.tb5-hrow > span.tb5-equip.camtek` |
 | `#a7f3d0` | emerald-200 #a7e0cb (거리 20) | 2 | 2 | `span.topbar-right > span.connection-box > span.connection.connected` ×2 |
-| `#4b5d7d` | grey-700 #425872 (거리 15) | 1 | 2 | `div.keys > span > i.c-s`<br>`tbody > tr > td.c-s.gsep` |
-| `#d4a106` | amber-500 #e0a526 (거리 34) | 1 | 2 | `[Defect 분류] #b5sum > div.kpi.new > b` ×2 |
 | `#5c6c82` | grey-600 #5f6b7a (거리 9) | 1 | 1 | `label.cm-file > span > small` |
-| `#0fa3a3` | emerald-500 #10b981 (거리 41) | 1 | 1 | `[Defect 분류] #b5sum > div.kpi.keep > b` |
-| `#e5383b` | orange-500 #e0704b (거리 58) | 1 | 1 | `[Defect 분류] #b5sum > div.kpi.gone > b` |
-| `#ffd2d2` | red-50 #fdecea (거리 35) | 1 | 1 | `[Defect Map] #p4Color > div.ph` |
-| `#2563eb` | slate-500 #607d8b (거리 116) | 1 | 1 | `svg > g > text.sv-m` |
-| `#1d4db7` | grey-700 #425872 (거리 79) | 1 | 1 | `ol.tb5-hlist > li.tb5-hrow > span.tb5-mchip` |
 
 ### 배경색 — 모든 화면 (요소 수 순)
 
 | 값 | 가까운 토큰 | 화면 수 | 요소 수 | 대표 선택자 |
 |---|---|---:|---:|---|
-| `#334d4d14` | slate-800 #37474f (거리 7) | 8 | 32 | `[Defect 분류] label.rng > span.prs.off > i.prs-fill` ×20<br>`[Defect Map] label.rng > span.prs.off > i.prs-fill` ×7<br>`[Defect 분류] label.rng > span.prs > i.prs-fill` ×4 |
-| `#000000` | on-emerald #04231a (거리 44) | 8 | 15 | `[Defect 분류] label.lsq > svg.ico > path` ×6<br>`[Defect Map] label.lsq > svg.ico > path` ×2<br>`[Defect 분류] #c5Color` |
-| `#fff5f4` | grey-50 #f7f9fb (거리 11) | 1 | 7 | `tbody > tr.tb5-rowneed > td` ×3<br>`tbody > tr.tb5-rowneed > td.tb5-sname`<br>`tbody > tr.tb5-rowneed > td.tb5-layer` |
-| `#00000099` | on-emerald #04231a (거리 44) | 3 | 6 | `[Defect 분류] div.g5.st-ok > div.gi > div::before` ×2<br>`[Defect Map] #p3Color > figcaption`<br>`[Defect Map] #p3Gray > figcaption` |
-| `#e8f7f0` | emerald-50 #eafaf3 (거리 5) | 2 | 5 | `tbody > tr > td.c-p` ×2<br>`div.keys > span > i.c-p`<br>`div.keys > span > i.c-p.c-pick` |
-| `#ede9fe` | grey-100 #eef2f4 (거리 13) | 1 | 3 | `tr > td > span.tb5-proc.aoi` ×2<br>`tr.tb5-rowneed > td > span.tb5-proc.aoi` |
-| `#fce7f3` | red-50 #fdecea (거리 10) | 1 | 3 | `tr > td > span.tb5-proc.review` ×2<br>`tr.tb5-rowneed > td > span.tb5-proc.review` |
-| `#dcfce7` | emerald-100 #d6f2e6 (거리 12) | 2 | 3 | `tr > td > span.tb5-equip.camtek`<br>`tr.tb5-rowneed > td > span.tb5-equip.camtek`<br>`ol.tb5-hlist > li.tb5-hrow > span.tb5-equip.camtek` |
-| `#ffedd5` | amber-50 #fff4e7 (거리 19) | 3 | 3 | `td.tb5-hits > span.tb5-hit > span.tb5-scan.part`<br>`li.tb5-hrow > div.tb5-hw > span.tb5-scan.part`<br>`div.tb5-wbody > p > span.tb5-scan.part` |
 | `#10b9812e` | emerald-500 #10b981 (거리 0) · 팔레트 색 반투명 | 2 | 2 | `span.topbar-right > span.connection-box > span.connection.connected` ×2 |
 | `#ffffff40` | white #ffffff (거리 0) · 팔레트 색 반투명 | 2 | 2 | `div.app > nav.vendor-tabs > button.common::before`<br>`div.app > nav.vendor-tabs > button.active.common::before`<br>`div.app.edition-mini > nav.vendor-tabs > button.common::before` |
-| `#e7eef7` | grey-200 #e6ebf0 (거리 8) | 1 | 2 | `div.caprow.sub > button.linklike.cl > span.lv.dn`<br>`div.keys > span > span.lv.dn` |
-| `#fdeae5` | red-50 #fdecea (거리 5) | 2 | 2 | `div.keys > span > i.c-e`<br>`tbody > tr > td.c-e` |
-| `#eceff6` | grey-100 #eef2f4 (거리 4) | 1 | 2 | `div.keys > span > i.c-s`<br>`tbody > tr > td.c-s.gsep` |
-| `#000000cc` | on-emerald #04231a (거리 44) | 1 | 2 | `[Defect 분류] #c5Color > figcaption`<br>`[Defect 분류] #c5Gray > figcaption` |
-| `#0f766e` | emerald-700 #047857 (거리 26) | 1 | 2 | `svg > g > rect`<br>`ol.tb5-hlist > li.tb5-hrow > span.tb5-lchip` |
 | `#f4fbf8` | grey-50 #f7f9fb (거리 5) | 2 | 2 | `div.subtab-body > div.kla-settings > div.sbk.on` ×2 |
-| `#f4fbf7` | grey-50 #f7f9fb (거리 5) | 1 | 1 | `svg > g > rect` |
-| `#fdf3df` | amber-50 #fff4e7 (거리 8) | 1 | 1 | `div.keys > span > i.c-c` |
 | `#f3f5f8` | grey-50 #f7f9fb (거리 6) | 1 | 1 | `div.wme > div.wme-body > div.wme-canvas` |
-| `#2563eb` | slate-500 #607d8b (거리 116) | 1 | 1 | `svg > g > rect` |
 
 ### 테두리색 — 모든 화면 (요소 수 순)
 
 | 값 | 가까운 토큰 | 화면 수 | 요소 수 | 대표 선택자 |
 |---|---|---:|---:|---|
 | `#cfe7dc` | slate-100 #cfd8dc (거리 15) | 10 | 10 | `div > section.panel > div.tour-entry` ×10 |
-| `#c9d4e2` | grey-300 #cfd8e3 (거리 7) | 1 | 4 | `section.panel > div.groups > div.group` ×4 |
-| `#b8c6d4` | slate-100 #cfd8dc (거리 30) | 1 | 3 | `thead > tr > th.gsep` ×2<br>`tbody > tr > td.c-s.gsep` |
-| `#c4b5fd` | grey-300 #cfd8e3 (거리 45) | 1 | 3 | `tr > td > span.tb5-proc.aoi` ×2<br>`tr.tb5-rowneed > td > span.tb5-proc.aoi` |
-| `#f9a8d4` | slate-100 #cfd8dc (거리 64) | 1 | 3 | `tr > td > span.tb5-proc.review` ×2<br>`tr.tb5-rowneed > td > span.tb5-proc.review` |
-| `#86efac` | emerald-200 #a7e0cb (거리 48) | 2 | 3 | `tr > td > span.tb5-equip.camtek`<br>`tr.tb5-rowneed > td > span.tb5-equip.camtek`<br>`ol.tb5-hlist > li.tb5-hrow > span.tb5-equip.camtek` |
-| `#fdba74` | amber-500 #e0a526 (거리 86) | 3 | 3 | `td.tb5-hits > span.tb5-hit > span.tb5-scan.part`<br>`li.tb5-hrow > div.tb5-hw > span.tb5-scan.part`<br>`div.tb5-wbody > p > span.tb5-scan.part` |
-| `#dfe6ee` | grey-200 #e6ebf0 (거리 9) | 1 | 2 | `div.chartcard > div.caprows > div.capgrp`<br>`div.caprows > div.capgrp > div.capjob` |
-| `#cdd7e1` | grey-300 #cfd8e3 (거리 3) | 1 | 2 | `div.cmp-grid > div.cmp-groups > div.cmp-box.a`<br>`div.cmp-grid > div.cmp-groups > div.cmp-box.b` |
-| `#fca5a5` | slate-100 #cfd8dc (거리 87) | 2 | 2 | `td.tb5-hits > span.tb5-vsum > span.tb5-scan.none`<br>`summary > span.tb5-vsum > span.tb5-scan.none` |
-| `#2563eb` | slate-500 #607d8b (거리 116) | 1 | 2 | `svg > g > rect`<br>`ol.tb5-hlist > li.tb5-hrow > span.tb5-mchip` |
 | `#dce3ed` | grey-200 #e6ebf0 (거리 13) | 1 | 1 | `section.panel > div.step-body > div.cm-files` |
 | `#e9edf2` | slate-50 #eceff1 (거리 4) | 1 | 1 | `div.step-body > div.cm-files > label.cm-file` |
-| `#e1e7ee` | grey-200 #e6ebf0 (거리 7) | 1 | 1 | `svg > g > rect` |
-| `#0fa3a3` | emerald-500 #10b981 (거리 41) | 1 | 1 | `[Defect 분류] #c5grid > div.g5.st-ok` |
 
 ### 글자 크기 — 모든 화면 (요소 수 순)
 
 | 값 | 가까운 토큰 | 화면 수 | 요소 수 | 대표 선택자 |
 |---|---|---:|---:|---|
-| `12.5px` | body-s 13px | 2 | 49 | `li > button > span` ×48<br>`svg > g > text` |
-| `10px` | caption-s 11px | 2 | 5 | `td.hint > span > small` ×3<br>`[Defect 분류] div.g5.st-ok > div.gi > div::before` ×2 |
-| `22px` | h2 20px | 2 | 4 | `div.tb5-kpi > div > b` ×3<br>`#lotTitle` |
-| `24px` | display 28px | 1 | 4 | `[Defect 분류] #b5sum > div.kpi.new > b` ×2<br>`[Defect 분류] #b5sum > div.kpi.keep > b`<br>`[Defect 분류] #b5sum > div.kpi.gone > b` |
-| `9.17px` | caption-s 11px | 1 | 2 | `tr > th.gsep > small` ×2 |
-| `10.83px` | caption-s 11px | 1 | 2 | `div.pilltabs.jf-rtabs > button.active > small`<br>`div.pilltabs.jf-rtabs > button > small` |
+| `12.5px` | body-s 13px | 1 | 48 | `li > button > span` ×48 |
+| `10px` | caption-s 11px | 1 | 3 | `td.hint > span > small` ×3 |
 | `13.33px` | body-s 13px | 1 | 1 | `div.step-body > label.field > textarea` |
 | `11.67px` | caption 12px | 1 | 1 | `label.cm-file > span > small` |
 
-### 모서리 — 모든 화면 (요소 수 순)
-
-| 값 | 가까운 토큰 | 화면 수 | 요소 수 | 대표 선택자 |
-|---|---|---:|---:|---|
-| `2px` | r-xs 4px | 14 | 49 | `ol.stepper > li.st.todo > span.bar` ×29<br>`ol.stepper > li.st.now > span.bar` ×14<br>`ol.stepper > li.st.done > span.bar` ×6 |
-| `13px` | btn-l 12px | 6 | 18 | `[Defect 분류] div.b5tabs > button > b` ×18 |
-| `7px` | r-s 6px | 3 | 8 | `tr > td > span.tb5-proc.aoi` ×2<br>`tr > td > span.tb5-proc.review` ×2<br>`div > section.lw-sec > div.mapscroll` |
-| `3px` | r-xs 4px | 2 | 3 | `[Defect 분류] div.g5.st-ok > div.gi > div::before` ×2<br>`[Defect Map] tr > td > i.chip` |
-| `9px` | r-m 10px | 2 | 2 | `div > section.panel > div.selbar` ×2 |
-| `5px` | r-xs 4px | 1 | 1 | `div.capgrp > div.caprow.sub > span.capbar` |
-| `16px` | r-l 14px | 1 | 1 | `div.kept-screen > div.bv > dialog.lotwin` |
-
 ### 페이지 가로 밀림(창 전체에 가로 스크롤이 생긴 화면)
 
-| 화면 | 폭 | 넘친 px |
-|---|---:|---:|
-| CAMTEK › Defect 분석 › Defect 분류 › 5-3 사진 정밀 조사 · 리스트 | 1100 | 204 |
+없음.
 
 ## 화면별
 
@@ -187,9 +128,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 127 · 1280 = 127 · 1920 = 127
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 모서리 | `2px` | r-xs 4px | 5 | 5 | 5 | `ol.stepper > li.st.todo > span.bar` ×4<br>`ol.stepper > li.st.now > span.bar` |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침 없음.
 
@@ -197,9 +136,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 101 · 1280 = 101 · 1920 = 101
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 모서리 | `2px` | r-xs 4px | 3 | 3 | 3 | `ol.stepper > li.st.todo > span.bar` ×2<br>`ol.stepper > li.st.now > span.bar` |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침 없음.
 
@@ -207,9 +144,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 73 · 1280 = 73 · 1920 = 73
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 모서리 | `2px` | r-xs 4px | 2 | 2 | 2 | `ol.stepper > li.st.now > span.bar`<br>`ol.stepper > li.st.todo > span.bar` |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침 없음.
 
@@ -217,9 +152,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 61 · 1280 = 61 · 1920 = 61
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 모서리 | `2px` | r-xs 4px | 1 | 1 | 1 | `ol.stepper > li.st.now > span.bar` |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침 없음.
 
@@ -227,9 +160,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 194 · 1280 = 194 · 1920 = 194
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 모서리 | `2px` | r-xs 4px | 3 | 3 | 3 | `ol.stepper > li.st.todo > span.bar` ×2<br>`ol.stepper > li.st.now > span.bar` |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침:
 
@@ -242,9 +173,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 222 · 1280 = 222 · 1920 = 222
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 모서리 | `2px` | r-xs 4px | 4 | 4 | 4 | `ol.stepper > li.st.todo > span.bar` ×3<br>`ol.stepper > li.st.now > span.bar` |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침:
 
@@ -280,7 +209,6 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 | 테두리색 | `#e9edf2` | slate-50 #eceff1 (거리 4) | 1 | 1 | 1 | `div.step-body > div.cm-files > label.cm-file` |
 | 글자 크기 | `13.33px` | body-s 13px | 1 | 1 | 1 | `div.step-body > label.field > textarea` |
 | 글자 크기 | `11.67px` | caption 12px | 1 | 1 | 1 | `label.cm-file > span > small` |
-| 모서리 | `2px` | r-xs 4px | 6 | 6 | 6 | `ol.stepper > li.st.todo > span.bar` ×4<br>`ol.stepper > li.st.now > span.bar` ×2 |
 
 가로 넘침 없음.
 
@@ -324,11 +252,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 178 · 1280 = 178 · 1920 = 178
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 배경색 | `#e7eef7` | grey-200 #e6ebf0 (거리 8) | 2 | 2 | 2 | `div.caprow.sub > button.linklike.cl > span.lv.dn`<br>`div.keys > span > span.lv.dn` |
-| 테두리색 | `#dfe6ee` | grey-200 #e6ebf0 (거리 9) | 2 | 2 | 2 | `div.chartcard > div.caprows > div.capgrp`<br>`div.caprows > div.capgrp > div.capjob` |
-| 모서리 | `5px` | r-xs 4px | 1 | 1 | 1 | `div.capgrp > div.caprow.sub > span.capbar` |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침 없음.
 
@@ -336,9 +260,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 152 · 1280 = 152 · 1920 = 152
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 테두리색 | `#cdd7e1` | grey-300 #cfd8e3 (거리 3) | 2 | 2 | 2 | `div.cmp-grid > div.cmp-groups > div.cmp-box.a`<br>`div.cmp-grid > div.cmp-groups > div.cmp-box.b` |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침 없음.
 
@@ -346,9 +268,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 97 · 1280 = 97 · 1920 = 97
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 모서리 | `2px` | r-xs 4px | 3 | 3 | 3 | `ol.stepper > li.st.todo > span.bar` ×2<br>`ol.stepper > li.st.now > span.bar` |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침 없음.
 
@@ -364,21 +284,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 100 · 1280 = 100 · 1920 = 100
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 글자색 | `#4b5d7d` | grey-700 #425872 (거리 15) | 2 | 2 | 2 | `div.keys > span > i.c-s`<br>`tbody > tr > td.c-s.gsep` |
-| 배경색 | `#e8f7f0` | emerald-50 #eafaf3 (거리 5) | 3 | 3 | 3 | `div.keys > span > i.c-p`<br>`div.keys > span > i.c-p.c-pick`<br>`div.keys > span > i.c-p.c-drop` |
-| 배경색 | `#eceff6` | grey-100 #eef2f4 (거리 4) | 2 | 2 | 2 | `div.keys > span > i.c-s`<br>`tbody > tr > td.c-s.gsep` |
-| 배경색 | `#f4fbf7` | grey-50 #f7f9fb (거리 5) | 1 | 1 | 1 | `svg > g > rect` |
-| 배경색 | `#fdeae5` | red-50 #fdecea (거리 5) | 1 | 1 | 1 | `div.keys > span > i.c-e` |
-| 배경색 | `#fdf3df` | amber-50 #fff4e7 (거리 8) | 1 | 1 | 1 | `div.keys > span > i.c-c` |
-| 테두리색 | `#b8c6d4` | slate-100 #cfd8dc (거리 30) | 3 | 3 | 3 | `thead > tr > th.gsep` ×2<br>`tbody > tr > td.c-s.gsep` |
-| 테두리색 | `#e1e7ee` | grey-200 #e6ebf0 (거리 7) | 1 | 1 | 1 | `svg > g > rect` |
-| 글자 크기 | `9.17px` | caption-s 11px | 2 | 2 | 2 | `tr > th.gsep > small` ×2 |
-| 글자 크기 | `22px` | h2 20px | 1 | 1 | 1 | `#lotTitle` |
-| 글자 크기 | `12.5px` | body-s 13px | 1 | 1 | 1 | `svg > g > text` |
-| 모서리 | `16px` | r-l 14px | 1 | 1 | 1 | `div.kept-screen > div.bv > dialog.lotwin` |
-| 모서리 | `7px` | r-s 6px | 1 | 1 | 1 | `div > section.lw-sec > div.mapscroll` |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침 없음.
 
@@ -386,10 +292,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 172 · 1280 = 172 · 1920 = 172
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 모서리 | `2px` | r-xs 4px | 3 | 3 | 3 | `ol.stepper > li.st.done > span.bar`<br>`ol.stepper > li.st.now > span.bar`<br>`ol.stepper > li.st.todo > span.bar` |
-| 모서리 | `9px` | r-m 10px | 1 | 1 | 1 | `div > section.panel > div.selbar` |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침 없음.
 
@@ -397,13 +300,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 350 · 1280 = 350 · 1920 = 350
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 글자색 | `#d6e0ec` | grey-300 #cfd8e3 (거리 14) | 4 | 4 | 4 | `div.group > div.gh > span.meta` ×4 |
-| 테두리색 | `#c9d4e2` | grey-300 #cfd8e3 (거리 7) | 4 | 4 | 4 | `section.panel > div.groups > div.group` ×4 |
-| 글자 크기 | `10.83px` | caption-s 11px | 2 | 2 | 2 | `div.pilltabs.jf-rtabs > button.active > small`<br>`div.pilltabs.jf-rtabs > button > small` |
-| 모서리 | `2px` | r-xs 4px | 3 | 3 | 3 | `ol.stepper > li.st.done > span.bar` ×2<br>`ol.stepper > li.st.now > span.bar` |
-| 모서리 | `9px` | r-m 10px | 1 | 1 | 1 | `div > section.panel > div.selbar` |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침 없음.
 
@@ -411,12 +308,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 185 · 1280 = 185 · 1920 = 185
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 배경색 | `#e8f7f0` | emerald-50 #eafaf3 (거리 5) | 2 | 2 | 2 | `tbody > tr > td.c-p` ×2 |
-| 배경색 | `#fdeae5` | red-50 #fdecea (거리 5) | 1 | 1 | 1 | `tbody > tr > td.c-e` |
-| 모서리 | `2px` | r-xs 4px | 3 | 3 | 3 | `ol.stepper > li.st.done > span.bar` ×3 |
-| 모서리 | `7px` | r-s 6px | 1 | 1 | 1 | `div > section.panel > div.mapscroll` |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침 없음.
 
@@ -424,9 +316,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 95 · 1280 = 95 · 1920 = 95
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 모서리 | `2px` | r-xs 4px | 5 | 5 | 5 | `ol.stepper > li.st.todo > span.bar` ×4<br>`ol.stepper > li.st.now > span.bar` |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침 없음.
 
@@ -434,12 +324,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 189 · 1280 = 189 · 1920 = 189
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 글자색 | `#757575` | grey-600 #5f6b7a (거리 25) | 9 | 9 | 9 | `[Defect 분류] #bigFltIn > label.rng > input::placeholder` ×8<br>`[Defect 분류] #bigLs > label.lsq > input::placeholder` |
-| 배경색 | `#334d4d14` | slate-800 #37474f (거리 7) | 4 | 4 | 4 | `[Defect 분류] label.rng > span.prs.off > i.prs-fill` ×4 |
-| 배경색 | `#000000` | on-emerald #04231a (거리 44) | 1 | 1 | 1 | `[Defect 분류] label.lsq > svg.ico > path` |
-| 모서리 | `13px` | btn-l 12px | 3 | 3 | 3 | `[Defect 분류] div.b5tabs > button > b` ×3 |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침:
 
@@ -452,12 +337,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 237 · 1280 = 237 · 1920 = 237
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 글자색 | `#757575` | grey-600 #5f6b7a (거리 25) | 9 | 9 | 9 | `[Defect 분류] #bigFltIn > label.rng > input::placeholder` ×8<br>`[Defect 분류] #bigLs > label.lsq > input::placeholder` |
-| 배경색 | `#334d4d14` | slate-800 #37474f (거리 7) | 4 | 4 | 4 | `[Defect 분류] label.rng > span.prs.off > i.prs-fill` ×3<br>`[Defect 분류] label.rng > span.prs > i.prs-fill` |
-| 배경색 | `#000000` | on-emerald #04231a (거리 44) | 1 | 1 | 1 | `[Defect 분류] label.lsq > svg.ico > path` |
-| 모서리 | `13px` | btn-l 12px | 3 | 3 | 3 | `[Defect 분류] div.b5tabs > button > b` ×3 |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침:
 
@@ -470,16 +350,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 280 · 1280 = 280 · 1920 = 280
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 글자색 | `#757575` | grey-600 #5f6b7a (거리 25) | 9 | 9 | 9 | `[Defect 분류] #bigFltIn > label.rng > input::placeholder` ×8<br>`[Defect 분류] #b5Ls > label.lsq > input::placeholder` |
-| 글자색 | `#d4a106` | amber-500 #e0a526 (거리 34) | 2 | 2 | 2 | `[Defect 분류] #b5sum > div.kpi.new > b` ×2 |
-| 글자색 | `#0fa3a3` | emerald-500 #10b981 (거리 41) | 1 | 1 | 1 | `[Defect 분류] #b5sum > div.kpi.keep > b` |
-| 글자색 | `#e5383b` | orange-500 #e0704b (거리 58) | 1 | 1 | 1 | `[Defect 분류] #b5sum > div.kpi.gone > b` |
-| 배경색 | `#334d4d14` | slate-800 #37474f (거리 7) | 4 | 4 | 4 | `[Defect 분류] label.rng > span.prs.off > i.prs-fill` ×3<br>`[Defect 분류] label.rng > span.prs > i.prs-fill` |
-| 배경색 | `#000000` | on-emerald #04231a (거리 44) | 1 | 1 | 1 | `[Defect 분류] label.lsq > svg.ico > path` |
-| 글자 크기 | `24px` | display 28px | 4 | 4 | 4 | `[Defect 분류] #b5sum > div.kpi.new > b` ×2<br>`[Defect 분류] #b5sum > div.kpi.keep > b`<br>`[Defect 분류] #b5sum > div.kpi.gone > b` |
-| 모서리 | `13px` | btn-l 12px | 3 | 3 | 3 | `[Defect 분류] div.b5tabs > button > b` ×3 |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침:
 
@@ -493,47 +364,20 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 323 · 1280 = 323 · 1920 = 323
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 글자색 | `#757575` | grey-600 #5f6b7a (거리 25) | 9 | 9 | 9 | `[Defect 분류] #bigFltIn > label.rng > input::placeholder` ×8<br>`[Defect 분류] #c5Ls > label.lsq > input::placeholder` |
-| 배경색 | `#334d4d14` | slate-800 #37474f (거리 7) | 4 | 4 | 4 | `[Defect 분류] label.rng > span.prs.off > i.prs-fill` ×3<br>`[Defect 분류] label.rng > span.prs > i.prs-fill` |
-| 배경색 | `#000000` | on-emerald #04231a (거리 44) | 3 | 3 | 3 | `[Defect 분류] label.lsq > svg.ico > path`<br>`[Defect 분류] #c5Color`<br>`[Defect 분류] #c5Gray` |
-| 배경색 | `#000000cc` | on-emerald #04231a (거리 44) | 2 | 2 | 2 | `[Defect 분류] #c5Color > figcaption`<br>`[Defect 분류] #c5Gray > figcaption` |
-| 모서리 | `13px` | btn-l 12px | 3 | 3 | 3 | `[Defect 분류] div.b5tabs > button > b` ×3 |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침:
 
 | 종류 | 선택자 | 1100 | 1280 | 1920 |
 |---|---|---|---|---|
-| 페이지 가로 밀림 | `(페이지 전체 — 창에 가로 스크롤)` | 204px | — | — |
-| 가로 스크롤 | `[Defect 분류] #c5list` | — | 603px | 270px |
-| 밖으로 넘침 | `div > div.kept-screen > div.dfx-host.ready` | 236px | — | — |
-| 밖으로 넘침 | `[Defect 분류] div.dfx-body.para` | 236px | — | — |
-| 밖으로 넘침 | `[Defect 분류] div.dfx-body.para > div.wrap` | 236px | — | — |
-| 밖으로 넘침 | `[Defect 분류] div.dfx-body.para > div.wrap > main` | 236px | — | — |
-| 밖으로 넘침 | `[Defect 분류] #step5` | 236px | — | — |
-| 밖으로 넘침 | `[Defect 분류] #b5p3` | 236px | — | — |
-| 밖으로 넘침 | `[Defect 분류] #c5one` | 236px | — | — |
-| 밖으로 넘침 | `html > body` | 204px | — | — |
-| 밖으로 넘침 | `#root` | 204px | — | — |
-| 밖으로 넘침 | `#root > div.app` | 204px | — | — |
-| 밖으로 넘침 | `#main` | 204px | — | — |
+| 가로 스크롤 | `[Defect 분류] #c5list` | 236px | 603px | 270px |
 | 잘림(…) | `[Defect 분류] #c5list > div.bh > span.num` | 15px | 15px | 15px |
 
 ### 28. CAMTEK › Defect 분석 › Defect 분류 › 5-3 사진 정밀 조사 · 격자 구조
 
 읽은 요소: 1100 = 238 · 1280 = 238 · 1920 = 238
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 글자색 | `#757575` | grey-600 #5f6b7a (거리 25) | 9 | 9 | 9 | `[Defect 분류] #bigFltIn > label.rng > input::placeholder` ×8<br>`[Defect 분류] #c5Ls > label.lsq > input::placeholder` |
-| 배경색 | `#334d4d14` | slate-800 #37474f (거리 7) | 4 | 4 | 4 | `[Defect 분류] label.rng > span.prs.off > i.prs-fill` ×3<br>`[Defect 분류] label.rng > span.prs > i.prs-fill` |
-| 배경색 | `#000000` | on-emerald #04231a (거리 44) | 2 | 2 | 2 | `[Defect 분류] label.lsq > svg.ico > path`<br>`[Defect 분류] #c5grid > div.g5.st-ok > div.gi` |
-| 배경색 | `#00000099` | on-emerald #04231a (거리 44) | 2 | 2 | 2 | `[Defect 분류] div.g5.st-ok > div.gi > div::before` ×2 |
-| 테두리색 | `#0fa3a3` | emerald-500 #10b981 (거리 41) | 1 | 1 | 1 | `[Defect 분류] #c5grid > div.g5.st-ok` |
-| 글자 크기 | `10px` | caption-s 11px | 2 | 2 | 2 | `[Defect 분류] div.g5.st-ok > div.gi > div::before` ×2 |
-| 모서리 | `13px` | btn-l 12px | 3 | 3 | 3 | `[Defect 분류] div.b5tabs > button > b` ×3 |
-| 모서리 | `3px` | r-xs 4px | 2 | 2 | 2 | `[Defect 분류] div.g5.st-ok > div.gi > div::before` ×2 |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침 없음.
 
@@ -549,9 +393,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 100 · 1280 = 100 · 1920 = 100
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 글자색 | `#757575` | grey-600 #5f6b7a (거리 25) | 2 | 2 | 2 | `[Defect Map] tr > td > input::placeholder` ×2 |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침 없음.
 
@@ -567,13 +409,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 347 · 1280 = 347 · 1920 = 347
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 글자색 | `#757575` | grey-600 #5f6b7a (거리 25) | 11 | 11 | 11 | `[Defect Map] div.fb.frng > label.rng > input::placeholder` ×8<br>`[Defect Map] div.row > label > input::placeholder` ×2<br>`[Defect Map] #p3Ls > label.lsq > input::placeholder` |
-| 배경색 | `#334d4d14` | slate-800 #37474f (거리 7) | 4 | 4 | 4 | `[Defect Map] label.rng > span.prs.off > i.prs-fill` ×3<br>`[Defect Map] label.rng > span.prs > i.prs-fill` |
-| 배경색 | `#000000` | on-emerald #04231a (거리 44) | 3 | 3 | 3 | `[Defect Map] label.lsq > svg.ico > path`<br>`[Defect Map] #p3Color`<br>`[Defect Map] #p3Gray` |
-| 배경색 | `#00000099` | on-emerald #04231a (거리 44) | 2 | 2 | 2 | `[Defect Map] #p3Color > figcaption`<br>`[Defect Map] #p3Gray > figcaption` |
-| 모서리 | `3px` | r-xs 4px | 1 | 1 | 1 | `[Defect Map] tr > td > i.chip` |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침:
 
@@ -586,13 +422,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 251 · 1280 = 251 · 1920 = 251
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 글자색 | `#757575` | grey-600 #5f6b7a (거리 25) | 11 | 11 | 11 | `[Defect Map] div.fb.frng > label.rng > input::placeholder` ×8<br>`[Defect Map] div.row > label > input::placeholder` ×2<br>`[Defect Map] #p4Ls > label.lsq > input::placeholder` |
-| 글자색 | `#ffd2d2` | red-50 #fdecea (거리 35) | 1 | 1 | 1 | `[Defect Map] #p4Color > div.ph` |
-| 배경색 | `#334d4d14` | slate-800 #37474f (거리 7) | 4 | 4 | 4 | `[Defect Map] label.rng > span.prs.off > i.prs-fill` ×4 |
-| 배경색 | `#000000` | on-emerald #04231a (거리 44) | 3 | 3 | 3 | `[Defect Map] label.lsq > svg.ico > path`<br>`[Defect Map] #p4Color`<br>`[Defect Map] #p4Gray` |
-| 배경색 | `#00000099` | on-emerald #04231a (거리 44) | 2 | 2 | 2 | `[Defect Map] #p4Color > figcaption`<br>`[Defect Map] #p4Gray > figcaption` |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침:
 
@@ -654,50 +484,22 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 ### 39. TB500 Review 조회 › 조회 결과
 
-읽은 요소: 1100 = 153 · 1280 = 153 · 1920 = 153
+읽은 요소: 1100 = 267 · 1280 = 267 · 1920 = 267
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 글자색 | `#6d28d9` | grey-500 #7a8798 (거리 116) | 3 | 3 | 3 | `tr > td > span.tb5-proc.aoi` ×2<br>`tr.tb5-rowneed > td > span.tb5-proc.aoi` |
-| 글자색 | `#be185d` | red-700 #a33820 (거리 74) | 3 | 3 | 3 | `tr > td > span.tb5-proc.review` ×2<br>`tr.tb5-rowneed > td > span.tb5-proc.review` |
-| 글자색 | `#15803d` | emerald-700 #047857 (거리 32) | 2 | 2 | 2 | `tr > td > span.tb5-equip.camtek`<br>`tr.tb5-rowneed > td > span.tb5-equip.camtek` |
-| 배경색 | `#fff5f4` | grey-50 #f7f9fb (거리 11) | 7 | 7 | 7 | `tbody > tr.tb5-rowneed > td` ×3<br>`tbody > tr.tb5-rowneed > td.tb5-sname`<br>`tbody > tr.tb5-rowneed > td.tb5-layer` |
-| 배경색 | `#ede9fe` | grey-100 #eef2f4 (거리 13) | 3 | 3 | 3 | `tr > td > span.tb5-proc.aoi` ×2<br>`tr.tb5-rowneed > td > span.tb5-proc.aoi` |
-| 배경색 | `#fce7f3` | red-50 #fdecea (거리 10) | 3 | 3 | 3 | `tr > td > span.tb5-proc.review` ×2<br>`tr.tb5-rowneed > td > span.tb5-proc.review` |
-| 배경색 | `#dcfce7` | emerald-100 #d6f2e6 (거리 12) | 2 | 2 | 2 | `tr > td > span.tb5-equip.camtek`<br>`tr.tb5-rowneed > td > span.tb5-equip.camtek` |
-| 배경색 | `#ffedd5` | amber-50 #fff4e7 (거리 19) | 1 | 1 | 1 | `td.tb5-hits > span.tb5-hit > span.tb5-scan.part` |
-| 테두리색 | `#c4b5fd` | grey-300 #cfd8e3 (거리 45) | 3 | 3 | 3 | `tr > td > span.tb5-proc.aoi` ×2<br>`tr.tb5-rowneed > td > span.tb5-proc.aoi` |
-| 테두리색 | `#f9a8d4` | slate-100 #cfd8dc (거리 64) | 3 | 3 | 3 | `tr > td > span.tb5-proc.review` ×2<br>`tr.tb5-rowneed > td > span.tb5-proc.review` |
-| 테두리색 | `#86efac` | emerald-200 #a7e0cb (거리 48) | 2 | 2 | 2 | `tr > td > span.tb5-equip.camtek`<br>`tr.tb5-rowneed > td > span.tb5-equip.camtek` |
-| 테두리색 | `#fca5a5` | slate-100 #cfd8dc (거리 87) | 1 | 1 | 1 | `td.tb5-hits > span.tb5-vsum > span.tb5-scan.none` |
-| 테두리색 | `#fdba74` | amber-500 #e0a526 (거리 86) | 1 | 1 | 1 | `td.tb5-hits > span.tb5-hit > span.tb5-scan.part` |
-| 모서리 | `7px` | r-s 6px | 6 | 6 | 6 | `tr > td > span.tb5-proc.aoi` ×2<br>`tr > td > span.tb5-proc.review` ×2<br>`tr.tb5-rowneed > td > span.tb5-proc.aoi` |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침:
 
 | 종류 | 선택자 | 1100 | 1280 | 1920 |
 |---|---|---|---|---|
-| 가로 스크롤 | `section.panel.tb5 > div.tb5-result > div.table-scroll.tb5-scroll` | 331px | 151px | — |
-| 잘림 | `div.tb5-box > div.tb5-row > input` | — | 8px | — |
+| 잘림 | `div.tb5-copy > button.cpb > span.cpb-roll` | 10px ×2 | 10px ×2 | 10px ×2 |
+| 밖으로 넘침 | `button.cpb > span.cpb-roll > span.cpb-w` | 10px ×2 | 10px ×2 | 10px ×2 |
 
 ### 40. TB500 Review 조회 › Lot History 창(창 안만)
 
-읽은 요소: 1100 = 192 · 1280 = 192 · 1920 = 192
+읽은 요소: 1100 = 144 · 1280 = 144 · 1920 = 144
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 글자색 | `#2563eb` | slate-500 #607d8b (거리 116) | 1 | 1 | 1 | `svg > g > text.sv-m` |
-| 글자색 | `#1d4db7` | grey-700 #425872 (거리 79) | 1 | 1 | 1 | `ol.tb5-hlist > li.tb5-hrow > span.tb5-mchip` |
-| 글자색 | `#15803d` | emerald-700 #047857 (거리 32) | 1 | 1 | 1 | `ol.tb5-hlist > li.tb5-hrow > span.tb5-equip.camtek` |
-| 배경색 | `#0f766e` | emerald-700 #047857 (거리 26) | 2 | 2 | 2 | `svg > g > rect`<br>`ol.tb5-hlist > li.tb5-hrow > span.tb5-lchip` |
-| 배경색 | `#2563eb` | slate-500 #607d8b (거리 116) | 1 | 1 | 1 | `svg > g > rect` |
-| 배경색 | `#dcfce7` | emerald-100 #d6f2e6 (거리 12) | 1 | 1 | 1 | `ol.tb5-hlist > li.tb5-hrow > span.tb5-equip.camtek` |
-| 배경색 | `#ffedd5` | amber-50 #fff4e7 (거리 19) | 1 | 1 | 1 | `li.tb5-hrow > div.tb5-hw > span.tb5-scan.part` |
-| 테두리색 | `#2563eb` | slate-500 #607d8b (거리 116) | 2 | 2 | 2 | `svg > g > rect`<br>`ol.tb5-hlist > li.tb5-hrow > span.tb5-mchip` |
-| 테두리색 | `#86efac` | emerald-200 #a7e0cb (거리 48) | 1 | 1 | 1 | `ol.tb5-hlist > li.tb5-hrow > span.tb5-equip.camtek` |
-| 테두리색 | `#fdba74` | amber-500 #e0a526 (거리 86) | 1 | 1 | 1 | `li.tb5-hrow > div.tb5-hw > span.tb5-scan.part` |
-| 테두리색 | `#fca5a5` | slate-100 #cfd8dc (거리 87) | 1 | 1 | 1 | `summary > span.tb5-vsum > span.tb5-scan.none` |
-| 글자 크기 | `22px` | h2 20px | 3 | 3 | 3 | `div.tb5-kpi > div > b` ×3 |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침 없음.
 
@@ -705,10 +507,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 181 · 1280 = 181 · 1920 = 181
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 배경색 | `#ffedd5` | amber-50 #fff4e7 (거리 19) | 1 | 1 | 1 | `div.tb5-wbody > p > span.tb5-scan.part` |
-| 테두리색 | `#fdba74` | amber-500 #e0a526 (거리 86) | 1 | 1 | 1 | `div.tb5-wbody > p > span.tb5-scan.part` |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침 없음.
 
@@ -806,9 +605,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 88 · 1280 = 88 · 1920 = 88
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 모서리 | `2px` | r-xs 4px | 3 | 3 | 3 | `ol.stepper > li.st.todo > span.bar` ×2<br>`ol.stepper > li.st.now > span.bar` |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침 없음.
 
@@ -816,9 +613,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 92 · 1280 = 92 · 1920 = 92
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 모서리 | `2px` | r-xs 4px | 5 | 5 | 5 | `ol.stepper > li.st.todo > span.bar` ×4<br>`ol.stepper > li.st.now > span.bar` |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침 없음.
 
@@ -826,12 +621,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 읽은 요소: 1100 = 186 · 1280 = 186 · 1920 = 186
 
-| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
-|---|---|---|---:|---:|---:|---|
-| 글자색 | `#757575` | grey-600 #5f6b7a (거리 25) | 9 | 9 | 9 | `[Defect 분류] #bigFltIn > label.rng > input::placeholder` ×8<br>`[Defect 분류] #bigLs > label.lsq > input::placeholder` |
-| 배경색 | `#334d4d14` | slate-800 #37474f (거리 7) | 4 | 4 | 4 | `[Defect 분류] label.rng > span.prs.off > i.prs-fill` ×4 |
-| 배경색 | `#000000` | on-emerald #04231a (거리 44) | 1 | 1 | 1 | `[Defect 분류] label.lsq > svg.ico > path` |
-| 모서리 | `13px` | btn-l 12px | 3 | 3 | 3 | `[Defect 분류] div.b5tabs > button > b` ×3 |
+토큰 밖 색 · 글자 크기 · 모서리 없음.
 
 가로 넘침:
 
@@ -858,7 +648,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 ### 55. [Mini] KLA › KLA 자재 찾기
 
-읽은 요소: 1100 = 63 · 1280 = 63 · 1920 = 63
+읽은 요소: 1100 = 66 · 1280 = 66 · 1920 = 66
 
 토큰 밖 색 · 글자 크기 · 모서리 없음.
 
@@ -870,11 +660,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 토큰 밖 색 · 글자 크기 · 모서리 없음.
 
-가로 넘침:
-
-| 종류 | 선택자 | 1100 | 1280 | 1920 |
-|---|---|---|---|---|
-| 잘림 | `div.tb5-box > div.tb5-row > input` | — | 8px | — |
+가로 넘침 없음.
 
 ### 57. [Mini] 설정 › 저장 폴더
 

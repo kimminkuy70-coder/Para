@@ -1013,7 +1013,7 @@ function attachTip(cv,geo){
       <div class="imgs"><img alt="Color"><canvas width="200" height="150"></canvas></div>`;
     colorUrl(q.d).then(u=>{if(tipFor!==q)return;const im=tip.querySelector('img');if(u)im.src=u;else im.alt='Color 없음'});
     grayCrop(q.d,300).then(r=>{if(tipFor!==q)return;const cv=tip.querySelector('canvas');if(r.canvas){cv.replaceWith(r.canvas);r.canvas.style.cssText='width:200px;height:150px;object-fit:contain'}
-      else{const g=cv.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,200,150);g.fillStyle='#ffd2d2';g.font='13px sans-serif';g.fillText(r.reason,8,78)}})});
+      else{const g=cv.getContext('2d');g.fillStyle='#263238';g.fillRect(0,0,200,150);g.fillStyle='#fdecea';g.font='13px sans-serif';g.fillText(r.reason,8,78)}})});
   cv.addEventListener('mouseleave',()=>{$('#tip').style.display='none';tipFor=null});
 }
 
@@ -1287,7 +1287,7 @@ function applyPanel(P,keep){
   const glr=panelGlRange(P);if(glr)f.on=true;   // 흑백 GL 범위(5-3 과 같음 — 안 잰 Defect 는 빠짐)
   const fp=it=>{const [a,w]=umK(it.d.scan);return fltPass(f,it.d.Contrast,it.d.area*a,it.d.BlobBreadth*w,it.d.BlobLength)&&pst.has(panelPh(it).st)&&!off1.has(panelCls(it.d,1))&&!off2.has(panelCls(it.d,2))&&(!glr||(it.d.glv!=null&&it.d.glv>=glr[0]&&it.d.glv<=glr[1]))};
   if(f.on||T.length){const out=[];items=[];for(const it of P.raw)((!f.on||fp(it)&&(!f.rcp||rcpName(it.d)===f.rcp)&&(!f.zn||zoneLbl(it.d.zone,it.d.scan)===f.zn))&&(!T.length||qAll(T,panelText(it)))?items:out).push(it);
-    bg=bg.concat(out.map(it=>({X:it.X,Y:it.Y,c:'#9aa3b2',r:2.4,ring:true,q:it})))}
+    bg=bg.concat(out.map(it=>({X:it.X,Y:it.Y,c:'#94a3b8',r:2.4,ring:true,q:it})))}
   if(f.sort&&f.sort[0]==='r'){const sg=f.sort==='r-d'?-1:1;items=items.map((it,i)=>[rcpName(it.d),i,it]).sort((a,b)=>sg*a[0].localeCompare(b[0],'ko',{numeric:true})||a[1]-b[1]).map(x=>x[2])}
   else if(f.sort){const [sk,sd]=f.sort.split('-'),sg=sd==='d'?-1:1,bad=sd==='d'?-Infinity:Infinity,val=it=>{const d=it.d,v=sk==='c'?d.Contrast:sk==='a'?d.area*umK(d.scan)[0]:sk==='w'?d.BlobBreadth*umK(d.scan)[1]:d.BlobLength;return v===v&&v!=null?v:bad};
     items=items.map((it,i)=>[val(it),i,it]).sort((a,b)=>sg*(a[0]-b[0])||a[1]-b[1]).map(x=>x[2])}
@@ -1305,7 +1305,7 @@ function panelStep(P,dir){for(let k=P.sel+dir;k>=0&&k<P.items.length;k+=dir)if(p
 function paintPanelList(P){P.V.sel=P.sel;vtPaint(P.V)}
 /** 지도에 그릴 점: '전체' 체크 = 배경 점(bg) + 목록 점, 아니면 목록 점만. 목록 점이 위에 그려진다. */
 function panelPts(P){const off=[],on=[];for(const it of P.items)(pOn(P,it)?on:off).push(it);   // v14.1.8: ☐ = 회색 원(☑ 가 위에)
-  return (P.el('All').checked?P.bg:[]).concat(off.map(it=>({X:it.X,Y:it.Y,c:'#9aa3b2',r:2.4,ring:true,q:it})),on.map(it=>({X:it.X,Y:it.Y,c:it.c,r:3.6,q:it})))}
+  return (P.el('All').checked?P.bg:[]).concat(off.map(it=>({X:it.X,Y:it.Y,c:'#94a3b8',r:2.4,ring:true,q:it})),on.map(it=>({X:it.X,Y:it.Y,c:it.c,r:3.6,q:it})))}
 function paintPanel(P){if(!S.cmp)return;const hl=P.items[P.sel],opt={pts:panelPts(P),hl,on:blinkOn};
   P.geo=paintMap(P.el('Map'),opt);
   if(P.pop&&!P.pop.w.closed){P.popGeo=paintMap(P.pop.cv,opt);
@@ -1423,7 +1423,7 @@ function buildVenn(ss,P,o,prev){
   for(const c of cl){c.item={d:c.mem[0],X:c.X,Y:c.Y,members:c.mem,mask:c.mask}}
   return {scans:ss,cl,counts,sel,regs:new Set(),shown:!!(prev&&prev.shown)};
 }
-const REG_PAL=['#2f6fed','#e5383b','#0fa3a3','#d4a106','#8e44ad','#e67e22','#2e9e4f','#c2185b','#5d6d7e','#00838f','#7cb342','#8d6e63','#3949ab','#f06292','#00a37a'];
+const REG_PAL=['#37474f','#c2410c','#10b981','#e0a526','#607d8b','#e0704b','#0b5e46','#79471c','#7a8798','#425872','#a33820','#047857','#1f2937','#546e7a','#a7e0cb'];   // 집합(영역) 색 = 프로그램 팔레트(소유자 2026-12-01)
 const regColor=m=>REG_PAL[(m-1)%REG_PAL.length];
 const selMask=()=>[...S.venn.sel].reduce((a,k)=>a|1<<k,0);
 const related=m=>(m&selMask())!==0;
@@ -1444,7 +1444,7 @@ function drawVennOn(cv){const V=S.venn;if(!V||!cv)return null;const r=cv.getBoun
   const pad=30*dpr,k=Math.min((W-2*pad)/(bx1-bx0),(H-2*pad)/(by1-by0)),ox=W/2-(bx0+bx1)/2*k,oy=H/2+(by0+by1)/2*k;
   const E=sh.map(([cx,cy,rx,ry,rot])=>({cx:ox+cx*k,cy:oy-cy*k,rx:rx*k,ry:ry*k,r:-rot})),geo={E,dpr};
   // 영역 칠하기: 픽셀마다 어느 타원 안인지(mask) → 색. 고른 영역이 있으면 그 영역은 진하게, 관련 영역은 옅게.
-  const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),rgba=new Map(),sm=selMask(),gray=[150,160,175];
+  const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),rgba=new Map(),sm=selMask(),gray=[148,163,184];
   for(let m=1;m<1<<N;m++){const rel=(m&sm)!==0,on=V.regs.size?V.regs.has(m):rel;rgba.set(m,rel?[...hex(regColor(m)),on?220:80]:[...gray,28])}
   const img=x.createImageData(W,H),D=img.data,acc=new Map(),step=3;
   for(let py=0;py<H;py++)for(let px=0;px<W;px++){let m=0;for(let i=0;i<N;i++)if(inEll(E[i],px,py))m|=1<<i;if(!m)continue;const c=rgba.get(m),o=(py*W+px)*4;D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=c[3];
@@ -1472,7 +1472,7 @@ $('#setPick').addEventListener('change',e=>{const k=e.target.dataset.set;if(k==n
 $('#vennBtn').onclick=()=>{if(!S.venn)return;if(!S.venn.sel.size){$('#vennNote').textContent='집합을 1개 이상 고르십시오.';return}S.venn.shown=true;refresh3()};
 function renderRegTbl(){const V=S.venn,N=V.scans.length,ms=[...V.counts.keys()].sort((a,b)=>bits(b)-bits(a)||a-b);
   $('#regTbl').innerHTML=`<table><thead><tr><th>영역</th>${V.scans.map(s=>`<th>${esc(stepName(s))}</th>`).join('')}<th class="num">Defect</th></tr></thead><tbody>`+
-    ms.map(m=>{const rel=related(m);return `<tr data-reg="${m}" class="${V.regs.has(m)?'on':''}"${rel?'':' style="opacity:.55"'}><td><i class="chip" style="background:${rel?regColor(m):'#b8bfcc'}"></i>${esc(regLabel(m))}</td>`+
+    ms.map(m=>{const rel=related(m);return `<tr data-reg="${m}" class="${V.regs.has(m)?'on':''}"${rel?'':' style="opacity:.55"'}><td><i class="chip" style="background:${rel?regColor(m):'#94a3b8'}"></i>${esc(regLabel(m))}</td>`+
       V.scans.map((_,k)=>`<td>${m>>k&1?'●':'○'}</td>`).join('')+`<td class="num">${V.counts.get(m)}</td></tr>`}).join('')+'</tbody></table>'}
 const bits=m=>{let n=0;for(;m;m&=m-1)n++;return n};
 /** Para #56: 영역 클릭 = 더하기, 이미 고른 영역 클릭 = 빼기(Ctrl 없이), 빈 곳(m=0) = 고른 집합 전체로 돌아가기. */
@@ -1487,12 +1487,12 @@ function refresh3(){const V=S.venn;if(!V||!V.shown)return;$('#vennArea').hidden=
   else $('#vennNote').textContent=`고른 집합: ${[...V.sel].sort().map(k=>stepName(V.scans[k])).join(', ')} · 관련 영역 ${[...V.counts.keys()].filter(related).length}개 · 같은 Defect = 허용오차 ${S.o.tol} µm 안(Step 2)`;
   drawVenn();renderRegTbl();
   const want=m=>V.regs.size?V.regs.has(m):related(m),items=[],bg=[];
-  for(const c of V.cl){const it=c.item;it.c=related(c.mask)?regColor(c.mask):'#9aa3b2';it.label=regLabel(c.mask);it.tag=V.scans.map((s,k)=>c.mask>>k&1?stepName(s):null).filter(Boolean).join('·');
+  for(const c of V.cl){const it=c.item;it.c=related(c.mask)?regColor(c.mask):'#94a3b8';it.label=regLabel(c.mask);it.tag=V.scans.map((s,k)=>c.mask>>k&1?stepName(s):null).filter(Boolean).join('·');
     if(want(c.mask))items.push(it);else bg.push({X:c.X,Y:c.Y,s:c.mem[0]&&c.mem[0].scan,c:it.c,r:related(c.mask)?2.6:2.2,q:it})}
   const what=V.regs.size?[...V.regs].map(regLabel).join(' + '):'고른 집합 전체('+([...V.sel].sort().map(k=>stepName(V.scans[k])).join(' ∪ ')||'-')+')';
   P3.title=what;
   $('#p3Lg').innerHTML=(V.regs.size?[...V.regs]:[...V.counts.keys()].filter(related)).map(m=>`<span><i style="background:${regColor(m)}"></i>${esc(regLabel(m))}</span>`).join('')+
-    '<span><i style="background:#9aa3b2"></i>고른 집합과 관계없는 영역</span><span class="muted">깜빡이는 점 = 보고 있는 Defect · 점 클릭 = 그 Defect(다른 영역이면 그 영역으로)</span>';
+    '<span><i style="background:#94a3b8"></i>고른 집합과 관계없는 영역</span><span class="muted">깜빡이는 점 = 보고 있는 Defect · 점 클릭 = 그 Defect(다른 영역이면 그 영역으로)</span>';
   setPanel(P3,items,bg,`${what} · Defect ${items.length}개`,true);mapStatus()}
 const P3=makePanel('p3',$('#p3map'),$('#p3low'),{step:3,allLabel:'다른 영역 Defect 도 표시',empty:'이 영역에 Defect 가 없습니다',
   side:{mount:mountVennSide},
@@ -1512,7 +1512,7 @@ function refresh4(){const c=S.cmp;if(!c)return;const a=stepName(c.A),b=stepName(
   $('#esBt').textContent=`B = ${b} (전체 ${c.keep.length+c.added.length}) · 빨간 원 = 없어진 자리`;
   setPanel(P4,items,bg,`${a} → ${b} Escape Defect (${stLabel('gone',c)}) ${items.length}개`,true);modelState();paintEsc()}
 /** 간략 그림: A = A 의 Defect(회색) + 없어진 것(빨강 점), B = B 의 Defect(회색) + 없어진 자리(빨간 원). 점을 누르면 그 Defect 로 간다. */
-function paintEsc(){const c=S.cmp,pp=P4.pop&&!P4.pop.w.closed?P4.pop:null;if(!c||(!$('#step4').classList.contains('on')&&!pp))return;const g='#9aa3b2',hl=P4.items[P4.sel];
+function paintEsc(){const c=S.cmp,pp=P4.pop&&!P4.pop.w.closed?P4.pop:null;if(!c||(!$('#step4').classList.contains('on')&&!pp))return;const g='#94a3b8',hl=P4.items[P4.sel];
   const A=[...c.keep.map(k=>({X:k.a.X,Y:k.a.Y,s:k.a.scan,c:g,r:1.8})),...P4.items.map(it=>({X:it.X,Y:it.Y,c:'--gone',r:3,q:it}))];
   const B=[...c.keep.map(k=>k.b||k.a).map(b=>({X:b.X,Y:b.Y,s:b.scan,c:g,r:1.8})),...c.added.map(d=>({X:d.X,Y:d.Y,s:d.scan,c:g,r:1.8})),...P4.items.map(it=>({X:it.X,Y:it.Y,c:'--gone',r:3.4,ring:true,q:it}))];
   if($('#step4').classList.contains('on'))S.esGeo=[paintMap($('#esA'),{pts:A,hl,on:true}),paintMap($('#esB'),{pts:B,hl,on:true})];

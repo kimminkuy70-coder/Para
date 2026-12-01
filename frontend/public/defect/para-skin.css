@@ -262,5 +262,7 @@ body.pskin .lsq .ico path{fill:none}   /* 돋보기 선 그림에 칠 없음(보
 body.pskin .rvimgs figure,body.pskin .g5 .gi{background:#263238}
 body.pskin .rvimgs figcaption{background:rgba(38,50,56,.6)}body.pskin #c5one .rvimgs figcaption{background:rgba(38,50,56,.8)}
 body.pskin .g5 .gi>div::before{font-size:11px;background:rgba(38,50,56,.6);border-radius:4px}
+body.pskin .ph{color:#fdecea}   /* '사진 없음' 글 = red-50(종전 #ffd2d2) */
+body.pskin .chip{border-radius:4px}   /* Defect Map 집합 색 칸 = r-xs */
 /* 창 폭 1100: 5-3 목록이 페이지 전체를 가로로 밀지 않게(목록 칸 안에서만 스크롤) */
 @media (max-width:1100px){body.pskin .vgrid,body.pskin .big2{grid-template-columns:minmax(0,1fr)}}
