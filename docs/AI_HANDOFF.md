@@ -15,7 +15,7 @@
   도구 `tools/middle_dot.py`(Python 문자열, tokenize) + `tools/middle_dot.cjs`(TS/TSX/JS/HTML, TypeScript AST) — 기본 = 검사, `--fix` = 고침(이름 판단 = 붙어 쓴 `Color·Gray` 또는 띄어 쓴 `Color · Gray 매칭`, 띄어 쓴 `Color · Gray Crop` 은 나열). 시험 `tests/test_no_middle_dot.py`(늘 도는 시험).
   규칙 = DESIGN.md '금지 글자' 다음 문단 + CLAUDE.md v14 절 맨 위. 3D 표시 `step_label` = `'2D, 3D 스캔'` 꼴(화면 `stepLabel` 같음).
   고치다 생긴 실수와 처리: 도구가 `batchsaved.py` 의 `split(' · ')`(레시피 구분)를 바꿨던 것 되돌림, 시험 `test_recipecompare.py` 의 레시피 키(`{JOB} · x20`)를 바꿨던 것 되돌림
-  (도구가 이제 `{JOB} ·` 꼴도 남김), JSX 글 앞 공백을 못 봐서 `{a} , {b}` 가 된 79줄(TypeScript `getStart` 가 앞 공백을 건너뜀, 이제 JsxText 는 `n.pos`, 시험 `test_fix_jsx_text`), 시험판 표시 `tools/build_install.py` `label_text` = `'디자인 시험판, 11-27'`(설정 > 정보에 보이는 글).
+  (도구가 이제 `{JOB} ·` 꼴도 남김), JSX 글 앞 공백을 못 봐서 `{a} , {b}` 가 된 79줄(TypeScript `getStart` 가 앞 공백을 건너뜀, 이제 JsxText 는 `n.pos`, 시험 `test_fix_jsx_text`), 줄 맨 앞 글머리표로 쓴 중간점이 쉼표가 된 4곳(`batchreport_output.py` M02 용어 설명과 바닥 글, `wafermap.py` Header_Edit 안내 2줄, 글머리표를 지움, 도구는 글머리표를 따로 보지 않음: 새 글에 중간점을 안 쓰므로), 시험판 표시 `tools/build_install.py` `label_text` = `'디자인 시험판, 11-27'`(설정 > 정보에 보이는 글).
 - 확인 안 한 것: Windows 실기, 레시피 비교 결과(시험 자료에 레시피 1개라 감사가 못 엶), 마우스 올림과 초점 상태 색(감사가 세지 않음).
 
 
