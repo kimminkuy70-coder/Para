@@ -620,5 +620,5 @@ if(CONTRAST){
     const g=new Map();for(const v of vs){const k=v.sel+'\t'+v.fg+'\t'+v.bg;const e=g.get(k)||{...v,n:0};e.n++;g.set(k,e)}
     for(const e of g.values())C.push(`| ${esc(e.text||'—')} | \`${e.fg}\` | \`${e.bg}\` | ${e.ratio} | ${e.exp} | ${String(e.px||'').replace(/^.*\((\d+(?:\.\d+)?px)\).*$/,'$1')}${/bold|[6-9]00/.test(String(e.w))?' 굵게':''} | \`${e.sel.replace(/`/g,"'")}\`${e.n>1?` ×${e.n}`:''} |`);C.push('')}
   await mkdir(dirname(outContrast),{recursive:true});await writeFile(outContrast,C.join('\n')+'\n');
-  log(`→ ${relative(process.cwd(),outContrast)} (대비 부족 ${allV.length}개 · 색 짝 ${pairs.size}개)`);
+  log(`→ ${relative(process.cwd(),outContrast)} (대비 부족 ${allV.length}개, 색 짝 ${pairs.size}개)`);
 }
