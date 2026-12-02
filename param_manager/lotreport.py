@@ -141,7 +141,7 @@ LOT_CSS = """
 .filters input[type=search]{flex:1;min-width:180px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;font:inherit}
 .filters select{padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit}
 .filters label{font-size:13px;color:var(--soft);display:flex;align-items:center;gap:4px}
-.count{font-size:12px;color:var(--faint);margin-left:auto}
+.count{font-size:12px;color:var(--soft);margin-left:auto}
 .tscroll{overflow-x:auto}.tscroll>table{min-width:860px}
 .lots tbody tr{cursor:pointer}.lots tbody tr:hover td{background:var(--navy-bg)}
 .pill{display:inline-block;font-size:11px;font-weight:800;padding:1px 8px;border-radius:999px;white-space:nowrap}

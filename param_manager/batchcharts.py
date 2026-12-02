@@ -34,8 +34,8 @@ CHART_CSS = """
 .bvapp .chart .ttb{cursor:pointer}.bvapp .chart .ttb:hover{stroke:#1f2937;stroke-width:1.5}.bvapp .chart .ttw{cursor:pointer}
 .bvapp .chartcard{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fff;margin:0 0 16px;min-width:0}
 .bvapp .ch{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-bottom:8px}
-.bvapp .ch h3{margin:0;font-size:14px;color:var(--navy)}.bvapp .ch h3 small{font-weight:400;color:var(--faint);font-size:12px;margin-left:4px}
-.bvapp .grow{flex:1}.bvapp .hint{color:var(--faint);font-size:12px;margin:4px 0}
+.bvapp .ch h3{margin:0;font-size:14px;color:var(--navy)}.bvapp .ch h3 small{font-weight:400;color:var(--soft);font-size:12px;margin-left:4px}
+.bvapp .grow{flex:1}.bvapp .hint{color:var(--soft);font-size:12px;margin:4px 0}
 .bvapp .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
 .bvapp .seg button{border:0;background:#fff;color:var(--soft);font:inherit;font-size:13px;font-weight:700;padding:6px 13px;cursor:pointer}
 .bvapp .seg button+button{border-left:1px solid var(--line)}.bvapp .seg button.on{background:var(--navy);color:#fff}
@@ -65,7 +65,7 @@ CHART_CSS = """
 .bvapp .caprow .cl.linklike{background:none;border:0;padding:0;text-align:left;cursor:pointer;font:inherit;font-weight:800;color:var(--navy)}
 .bvapp p.capsel{font-size:13px;color:var(--navy);background:#eef2f4;border-radius:6px;padding:6px 10px}.bvapp p.capsel.none{color:var(--rust)}
 .bvapp tr.clickable{cursor:pointer}.bvapp tr.clickable:hover td{background:#f7f9fb}.bvapp tr.sel td{background:#eafaf3!important}
-.bvapp td.subr{white-space:nowrap}.bvapp tr.grouphead.job small{font-weight:400;color:var(--faint);margin-left:8px}
+.bvapp td.subr{white-space:nowrap}.bvapp tr.grouphead.job small{font-weight:400;color:var(--soft);margin-left:8px}
 .bvapp .tbox{max-height:420px;overflow:auto}
 .bvapp .linklike{background:none;border:0;padding:0;color:var(--navy);text-decoration:underline;cursor:pointer;font:inherit}
 .bvapp .st{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:1px 6px;background:#eef2f4;color:var(--soft)}
@@ -81,7 +81,7 @@ CHART_CSS = """
 .bvapp .lwmeta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--soft);margin:0 0 10px}
 .bvapp .lwmeta .job{font-family:Consolas,monospace;font-size:12px;color:var(--navy)}
 .modal.bvwide{max-width:1120px}
-#bvovl .mbody h3{font-size:14px;color:var(--navy);margin:16px 0 8px}#bvovl .mbody h3 small{font-weight:400;color:var(--faint);font-size:12px;margin-left:4px}
+#bvovl .mbody h3{font-size:14px;color:var(--navy);margin:16px 0 8px}#bvovl .mbody h3 small{font-weight:400;color:var(--soft);font-size:12px;margin-left:4px}
 @media(max-width:720px){.bvapp .two{grid-template-columns:1fr}.bvapp .wfall .wf{grid-template-columns:1fr}}
 @media print{.bvapp .seg,.bvapp .lgd,.bvapp .mtabs,.bvapp .ttnav{display:none}}
 """

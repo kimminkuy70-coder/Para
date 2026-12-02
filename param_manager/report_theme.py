@@ -62,7 +62,7 @@ margin:0;background:var(--bg);color:var(--ink);font-family:'Pretendard','Malgun 
 .app-rpt section.metric,.app-rpt .panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:23px;box-shadow:var(--sh1);min-width:0;animation:none}
 .app-rpt h2{font-size:18px;font-weight:700;letter-spacing:-.5px;color:var(--ink);margin:30px 0 4px;padding:0;border:0}
 .app-rpt section.metric>h2:first-child,.app-rpt section.metric>div:first-child>h2:first-child,.app-rpt .panel>h2:first-child{margin-top:0}
-.app-rpt h2 .mtag{font-size:12px;font-weight:700;color:var(--faint);margin-left:6px;letter-spacing:0}
+.app-rpt h2 .mtag{font-size:12px;font-weight:700;color:var(--soft);margin-left:6px;letter-spacing:0}
 .app-rpt .sub{color:var(--soft);font-size:13px;margin:2px 0 12px;line-height:1.6}
 .app-rpt .info{font-size:12px;color:var(--soft)}
 /* 지표 카드(앱의 kpib) */

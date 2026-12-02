@@ -211,7 +211,7 @@ small{font-size:max(11px,.8333em)}   /* 글자 단계 최소 = caption-s 11 — 
 .onoff.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .onoff.off{background:var(--red-600);color:#fff;border-color:var(--red-600)}
 .onoff:hover:not(:disabled){filter:brightness(1.07)}
-.st-on{color:var(--accent)}.st-off{color:var(--red-600)}
+.st-on{color:var(--emerald-700)}.st-off{color:var(--red-600)}
 .watch-status th{width:170px;text-align:left;white-space:nowrap}
 .watch-status .open-path{margin:4px 0}
 .notice-panel .notice-list{max-height:200px;overflow:auto}
@@ -369,7 +369,7 @@ input.out-path{padding:9px 12px;border:1px solid var(--line);border-radius:8px}
 .bv .kpib button strong{font-size:28px;letter-spacing:-1px;line-height:1.25;font-variant-numeric:tabular-nums;color:var(--navy)}
 .bv .kpib button strong small{font-size:12px;font-weight:700;color:var(--muted);margin-left:5px;letter-spacing:0}
 .bv .kpib button .s2{font-size:12px;color:var(--muted)}
-.bv .kpib button .go2{font-size:11px;color:var(--accent-press);font-weight:700;margin-top:2px}
+.bv .kpib button .go2{font-size:11px;color:var(--emerald-700);font-weight:700;margin-top:2px}
 .bv .kpib button.on{border-color:var(--lime);box-shadow:0 0 0 3px #10b98126;background:var(--accent-weak)}
 .bv .kpib button.k-re strong{color:var(--amber-800)}
 .bv .kpib button.k-open strong{color:var(--red-700)}
@@ -459,7 +459,7 @@ input.out-path{padding:9px 12px;border:1px solid var(--line);border-radius:8px}
 .bv .map th,.bv .map td{padding:3px 8px!important;min-width:0!important;max-width:none!important;white-space:nowrap;border-bottom:1px solid var(--line);border-right:1px solid var(--line);line-height:1.5;vertical-align:middle}
 .bv .map thead th{position:sticky;top:0;text-align:center;font-size:11px;line-height:1.3}
 .bv .map thead tr:nth-child(2) th{top:24px}
-.bv .map thead th small{display:block;font-size:11px;font-weight:400;color:var(--slate-500)}
+.bv .map thead th small{display:block;font-size:11px;font-weight:400;color:var(--slate-600)}
 .bv .map td.n{text-align:right}
 .bv .map th.gsep,.bv .map td.gsep{border-left:2px solid var(--line-strong)}
 .bv .c-p{background:var(--emerald-50)!important;color:var(--accent-text)}
@@ -716,7 +716,7 @@ dialog::backdrop{overscroll-behavior:contain}
 .bv .ll-seg .ll-opt::before{content:'';width:7px;height:7px;border-radius:50%;background:#9aa9ba}
 .bv .ll-seg .ll-opt.done::before{background:var(--ok)}.bv .ll-seg .ll-opt.re::before{background:var(--amber-500)}.bv .ll-seg .ll-opt.open::before{background:var(--orange-500)}
 .bv .ll-seg .ll-opt.all::before{display:none}
-.bv .ll-seg .ll-opt b{font-size:11px;font-weight:800;color:var(--faint);font-variant-numeric:tabular-nums}
+.bv .ll-seg .ll-opt b{font-size:11px;font-weight:800;color:var(--text-2);font-variant-numeric:tabular-nums}
 .bv .ll-seg .ll-opt:hover:not(.on){background:var(--bg-sunken);color:var(--navy)}
 .bv .ll-seg .ll-opt.on{background:#fff;color:var(--navy);box-shadow:0 1px 2px rgba(30,40,80,.12),0 0 0 1px rgba(30,40,80,.05)}
 .bv .ll-seg .ll-opt.on b{color:var(--navy)}

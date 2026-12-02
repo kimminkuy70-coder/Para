@@ -147,7 +147,7 @@ async function settle(page,ms=450){
 async function contrastOf(page,scope){
   if(!(await page.evaluate(()=>!!window.axe)))await page.evaluate(axeSrc);
   return page.evaluate(async scope=>{
-    const EX=[['.comparison-viewport'],['canvas'],['.sr-only']],ctx=scope?{include:[[scope]],exclude:EX}:{exclude:EX};
+    const EX=[['.comparison-viewport'],['canvas'],['.sr-only'],['tr.muted']],ctx=scope?{include:[[scope]],exclude:EX}:{exclude:EX};
     const r=await window.axe.run(ctx,{runOnly:{type:'rule',values:['color-contrast']},elementRef:true,resultTypes:['violations','incomplete']});
     const sel=el=>{const parts=[];let cur=el;for(let i=0;i<3&&cur&&cur.nodeType===1;i++){if(cur.id&&/^[A-Za-z][\w-]*$/.test(cur.id)){parts.unshift('#'+cur.id);break}
         const cls=[...cur.classList].filter(c=>/^[A-Za-z_][\w-]*$/.test(c)).slice(0,2);parts.unshift(cur.tagName.toLowerCase()+(cls.length?'.'+cls.join('.'):''));cur=cur.parentElement}
@@ -155,7 +155,10 @@ async function contrastOf(page,scope){
     const out={v:[],inc:{}};
     for(const v of r.violations)for(const n of v.nodes){const d=(n.any[0]||{}).data||{};
       out.v.push({sel:sel(n.element),fg:d.fgColor,bg:d.bgColor,ratio:d.contrastRatio,exp:+String(d.expectedContrastRatio||'').replace(':1',''),px:d.fontSize,w:d.fontWeight,text:(n.element.textContent||'').trim().replace(/\s+/g,' ').slice(0,24)})}
-    for(const v of r.incomplete)for(const n of v.nodes){const k=((n.any[0]||{}).data||{}).messageKey||'기타';out.inc[k]=(out.inc[k]||0)+1}
+    for(const v of r.incomplete)for(const n of v.nodes){const d=(n.any[0]||{}).data||{},k=d.messageKey||'기타',exp=+String(d.expectedContrastRatio||'').replace(':1','');
+      // 한 글자 숫자(예: 큰 숫자 '0')는 axe 가 판정 보류 — 색이 다 읽혔고 계산값이 기준 밑이면 부족으로 센다
+      if(k==='shortTextContent'&&d.contrastRatio&&exp&&d.contrastRatio<exp){out.v.push({sel:sel(n.element),fg:d.fgColor,bg:d.bgColor,ratio:d.contrastRatio,exp,px:d.fontSize,w:d.fontWeight,text:(n.element.textContent||'').trim().slice(0,24),short:true});continue}
+      out.inc[k]=(out.inc[k]||0)+1}
     return out},scope||'');
 }
 async function audit(page,name,edition,scope='',allMain=false){
@@ -166,7 +169,6 @@ async function audit(page,name,edition,scope='',allMain=false){
     await page.evaluate(()=>{let a=document.activeElement;while(a&&a.shadowRoot&&a.shadowRoot.activeElement)a=a.shadowRoot.activeElement;a&&a.blur&&a.blur()});
     await wait(260);
     rec.widths[w]=await page.evaluate(collect,{palette:TK.palette,overlays:TK.overlays,sizes:Object.values(TK.sizes),radii:Object.values(TK.radii),mach:TK.mach,scope,allMain});
-    if(CONTRAST&&w===1280){try{rec.contrast=await contrastOf(page,scope)}catch(e){rec.contrast={err:String(e.message).split('\n')[0],v:[],inc:{}}}}
     if(shotDir){const n=String(screens.length+1).padStart(2,'0'),file=`${n}_${(edition==='mini'?'Mini_':'')+name.replace(/[^\w가-힣]+/g,'_').replace(/^_|_$/g,'')}_${w}.jpg`;
       await mkdir(shotDir,{recursive:true});const tgt=scope?page.locator(scope).first():null;
       try{if(tgt&&await tgt.count())await tgt.screenshot({path:join(shotDir,file),type:'jpeg',quality:80});
@@ -174,6 +176,7 @@ async function audit(page,name,edition,scope='',allMain=false){
         shotList.push({screen:name,edition,width:w,file})}catch(e){log('shot: '+e.message)}}
   }
   await page.setViewportSize({width:1280,height:HEIGHT});
+  if(CONTRAST){await settle(page,300);try{rec.contrast=await contrastOf(page,scope)}catch(e){rec.contrast={err:String(e.message).split('\n')[0],v:[],inc:{}}}}
   screens.push(rec);log(`${edition==='mini'?'[Mini] ':''}${name}  (${WIDTHS.map(w=>rec.widths[w].n).join(' / ')} 요소)`);
 }
 async function open(url,bannerName){
@@ -328,7 +331,7 @@ async function waferMapEditor(page,path,edition){
     await page.getByLabel('Wafer Map 편집',{exact:true}).waitFor({timeout:15000});await settle(page);
     await audit(page,[...path,'편집'].join(' › '),edition);
     await page.getByRole('button',{name:'💾 저장'}).first().click();const dlg=page.getByRole('dialog',{name:'저장'});await dlg.waitFor({timeout:5000});
-    await audit(page,[...path,'저장 창(창 안만)'].join(' › '),edition,'dialog[open]');
+    await audit(page,[...path,'저장 창(창 안만)'].join(' › '),edition,'[role=dialog][aria-label="저장"]');
     await dlg.getByLabel('다른 폴더').check();await dlg.getByLabel('저장 폴더').fill(join(fixture,'audit_maps_out'));await dlg.getByRole('button',{name:'💾 저장'}).click();
     await page.getByLabel('수정 맵',{exact:true}).waitFor({timeout:15000});await settle(page);
     await audit(page,[...path,'비교'].join(' › '),edition);
@@ -606,7 +609,7 @@ if(CONTRAST){
     '```bash','npm install --prefix /opt/node-tools axe-core@'+axeVer,'AUDIT_CONTRAST=1 PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON=python3 node tools/design_audit.mjs','```','',
     '감사(`audit.md`)와 같은 화면을 같은 순서로 열고 **폭 1280** 에서 한 번 잰다(글자 · 바탕 색은 폭에 따라 거의 바뀌지 않음).',
     '기준(WCAG 2.x AA): 일반 글자 4.5 : 1, 큰 글자(24px 이상 또는 굵은 18.66px 이상) 3 : 1. axe 는 비활성(disabled) 부품 · 자리표시 글 · 보이지 않는 글을 재지 않는다.',
-    '제외: Recipe 값 비교표(`.comparison-viewport`, DESIGN.md 1절 예외) · `canvas` · 화면 읽기 전용(`.sr-only`). 바탕이 그림 · 그라데이션 · 겹친 요소라 자동으로 못 잰 글은 \'판정 불가\'로 따로 센다.','',
+    '제외: Recipe 값 비교표(`.comparison-viewport`, DESIGN.md 1절 예외) · `canvas` · 화면 읽기 전용(`.sr-only`) · 사용 안 함으로 흐리게 한 줄(`tr.muted`, 비활성과 같은 뜻). 한 글자 숫자는 axe 가 판정을 미루지만 색이 다 읽혔으면 계산값으로 셈. 바탕이 그림 · 그라데이션 · 겹친 요소라 자동으로 못 잰 글은 \'판정 불가\'로 따로 센다.','',
     '## 요약','',`| 항목 | 수 |`,'|---|---:|',`| 잰 화면 | ${withC.length} |`,`| 대비 부족 요소 | ${allV.length} |`,`| 대비 부족 색 짝(글자 · 바탕) | ${pairs.size} |`,`| 대비 부족이 나온 화면 | ${new Set(allV.map(v=>v.screen)).size} |`,
     `| 판정 불가(사람이 볼 것) | ${Object.values(inc).reduce((a,b)=>a+b,0)} — ${Object.entries(inc).sort((a,b)=>b[1]-a[1]).map(([k,n])=>k+' '+n).join(' · ')||'없음'} |`,
     ...withC.filter(x=>x.contrast.err).map(x=>`| 잴 수 없었던 화면 | ${screenTitle(x)} — ${x.contrast.err} |`),'',
