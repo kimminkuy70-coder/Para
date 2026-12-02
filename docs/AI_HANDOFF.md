@@ -1,6 +1,13 @@
 # AI 공통 인수인계
 
 
+## 최신 재개 — KLA › Wafer Map 사진 칸, 사진 미리 받기, '원래대로' 단추 (2026-12-02 KST, `design_rebuild`, 소유자 세션)
+
+- 소유자(실제 리뷰 사진 1장과 함께): "사진 사이즈 안 맞아 수정", "전체보기 버튼 구현 안 됨", "사진은 백그라운드에서 미리 로딩해 바로바로". 질문 1번(전체 보기 동작) → 답 "문구만 원래대로로".
+- 고친 것과 시험 = `docs/feature/이어서_하기.md` '구현 결과' 끝 '12-02 후속'. 요약 = `CLAUDE.md` 맨 위 'KLA › Wafer Map' 끝 줄.
+- 시험: `tools/test_klamap_ui.mjs` 통과(큰 사진, 미리 받기, 원래대로 확인 추가), `test_klamap`, `test_desktop_ipc`, `test_no_middle_dot`, `test_design_tokens` 통과. 받은 실제 사진으로 화면 사진만 확인(scratchpad, 저장소에 안 넣음).
+- **릴리스 안 함**(`version_v14` 는 v14.4.5 그대로). 소유자가 말하면 `version_v14` 로 옮겨 14.4.6.
+
 ## 최신 재개 — KLA › Wafer Map 구현 + 탭 이름 '자재 찾기', 'Wafer Map' + `version_v14` 로 옮겨 v14.4.5 릴리스 (2026-12-02 KST, `design_rebuild` → `version_v14`, 소유자 세션)
 
 - 마지막 갱신 2026-12-02. 소유자: "design_rebuild 에 지금까지 만든 시안을 토대로 KLA wafer map 기능 추가, KLA 자재 찾기 → 자재 찾기, KLA Wafer Map → Wafer Map",

@@ -10,7 +10,9 @@
   [중복] = 같은 slot 의 다른 .001 비교 창(차이 표 + 원문 나란히), 저장 = 로컬 `KLA WaferMap\` 에 PNG + CSV. **원본은 절대 바꾸지 않는다(소유자)**: 엔진 `param_manager/klamap.py`(읽기만, 쓰기 코드 없음을 시험이 확인) +
   `desktop_klamap.py`(쓰기 = `klm_save` 하나, 로컬 결과 폴더만), 폴더 이름 = 탐색기(고른 폴더 안만, `DesktopKlaMap.allows`), 파일 이름 = 화면 안 읽기 전용 창(외부 프로그램으로 안 엶).
   화면 `frontend/src/KlaWaferMap.tsx` + `klawafermap.css`(토큰만), 창은 body 로(createPortal). 탭 이름(두 판 모두) = **자재 찾기, Wafer Map**(탭 id 는 `KLA 자재 찾기`, `KLA Wafer Map` 그대로, `edition.ts` `LABEL`).
-  IPC `klm_scan`(작업 스레드), `klm_wafer`, `klm_raw`, `klm_photo`, `klm_save`, `klm_stop`. 시험 `tests/test_klamap.py`(가짜 .001 `tests/klarf_fixture.py`) + `tools/test_klamap_ui.mjs`. 실제 자료는 저장소에 넣지 않는다.
+  IPC `klm_scan`(작업 스레드), `klm_wafer`, `klm_raw`, `klm_photo`(작업 스레드, 자리 `klmphoto`), `klm_save`, `klm_stop`.
+  **12-02 후속(소유자)**: 사진 칸 = 사진 전체가 보이게(실제 리뷰 사진 1808 × 1572, 칸 300 px, 큰 창 72vh), **사진 미리 받기** = 화면이 한 번에 한 장씩 뒤에서 받아 둠
+  (차례 = 누른 사진 → 리스트에서 고른 줄 아래, 위 번갈아 200장, 손에 쥐는 것 300장, `PHOTO_AHEAD` `PHOTO_KEEP`), 지도 단추 글 **'⤢ 원래대로'**(동작 = 확대를 처음 크기로, 종전 '전체 보기'). 시험 `tests/test_klamap.py`(가짜 .001 `tests/klarf_fixture.py`) + `tools/test_klamap_ui.mjs`. 실제 자료는 저장소에 넣지 않는다.
 
 - **v14.4.4(소유자 2026-11-30 "다른 사용자도 이용 가능하게" · 판 번호 = 소유자 선택)**: `design_rebuild`(11-30 시험판 `a6dbdd5` = 아래 디자인 개편 · 피드백 · Wafer Map 맵 편집기 전부)를 `version_v14` 로 그대로 옮겨(fast-forward)
   판만 14.4.4 로 올리고 릴리스(노트 `docs/release_notes/v14.4.4.md`). `version_v14` 에서 만든 zip 은 시험판 표시 없음(이름 · 설정 > 정보). 다음 기능 작업은 `version_v14` 기준. **단 디자인 감사 정리(12-01~)는 `design_rebuild` 에서**(소유자 12-01 — 다 끝나면 `version_v14` 로, 옮기기는 소유자가 말할 때만) — 진행 · 다음 할 일 · 새 세션 지침 = `docs/design/이어서_하기.md` 맨 위 절.

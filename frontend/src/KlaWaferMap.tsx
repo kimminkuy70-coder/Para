@@ -33,7 +33,7 @@ type Viewer={name:string;path:string;body:ReactNode};
 const F0=():Flt=>({x0:null,x1:null,y0:null,y1:null,i0:null,i1:null,chOff:new Set(),clsOff:new Set(),cluOff:new Set(),phOff:new Set()});
 type FKey='x'|'y'|'i';
 const FK:[FKey,string,string,(d:D)=>number][]=[['x','크기 X (XSIZE)','µm',d=>d.xs],['y','크기 Y (YSIZE)','µm',d=>d.ys],['i','INTENSITY','',d=>d.it]];
-const ROW_H=26;
+const ROW_H=26,PHOTO_AHEAD=200,PHOTO_KEEP=300;   // 사진 미리 받기: 고른 줄 둘레 200장, 손에 쥐는 것 300장까지(한 장 약 0.3 MB)
 const two=(n:number)=>String(n).padStart(2,'0'),fmt=(n:number)=>n.toLocaleString('ko-KR');
 const nv=(v:number)=>Number.isInteger(v)?fmt(v):String(+v.toFixed(2));
 const num=(v:number|null)=>v??NaN;
@@ -340,16 +340,46 @@ function LotView({scan,onRestart}:{scan:Scan;onRestart:()=>void}){
     const to=dl[Math.max(0,Math.min(dl.length-1,selIdx+(e.key==='ArrowDown'?1:-1)))];if(to){scrollTo.current=true;setSel(to);}
   }
 
-  /* ---------------- 사진 */
-  const [photo,setPhoto]=useState<{key:string;src:string}|null>(null),photos=useRef(new Map<string,string>());
-  async function photoSrc(ix:number,name:string){
-    const key=`${ix}:${name}`,hit=photos.current.get(key);if(hit)return hit;
-    const r=(await desktop.request('klm_photo',{id:ix,name}).promise).klamap as {data:string};
-    const ext=name.toLowerCase().split('.').pop(),src=`data:image/${ext==='png'?'png':ext==='bmp'?'bmp':'jpeg'};base64,${r.data}`;photos.current.set(key,src);return src;
+  /* ---------------- 사진(소유자 12-02 "미리 로딩, 바로바로"): 뒤에서 한 장씩(엔진 klm_photo = 작업 스레드, 자리 하나라 동시에 하나만) 받아 둠.
+     차례 = 누른 사진 → 리스트(필터, 검색 그대로)에서 고른 줄 아래 1, 위 1, 아래 2 … 최대 PHOTO_AHEAD 장. 넘치면 차례 밖의 오래 안 본 것부터 놓음. */
+  const cache=useRef(new Map<string,string>()),failed=useRef(new Set<string>()),want=useRef<D[]>([]),urgent=useRef<D|null>(null);
+  const waiters=useRef(new Map<string,((u:string|null)=>void)[]>()),wake=useRef<()=>void>(()=>{});
+  const [,setPhotoTick]=useState(0);
+  const pkey=(d:D)=>`${d.ix}:${d.img}`;
+  useEffect(()=>{
+    let alive=true;
+    void (async()=>{while(alive){
+      const u=urgent.current,d=u&&!cache.current.has(pkey(u))&&!failed.current.has(pkey(u))?u:want.current.find(x=>!cache.current.has(pkey(x))&&!failed.current.has(pkey(x)));
+      if(!d){await new Promise<void>(r=>{wake.current=r;});continue;}
+      const k=pkey(d);let url:string|null=null;
+      try{const r=(await desktop.request('klm_photo',{id:d.ix,name:d.img}).promise).klamap as {data:string};
+        const ext=d.img.toLowerCase().split('.').pop();
+        url=URL.createObjectURL(new Blob([Uint8Array.from(atob(r.data),c=>c.charCodeAt(0))],{type:ext==='png'?'image/png':ext==='bmp'?'image/bmp':'image/jpeg'}));
+        if(!alive){URL.revokeObjectURL(url);return;}
+        cache.current.set(k,url);
+        const keep=new Set(want.current.map(pkey));
+        for(const [ck,cu] of cache.current){if(cache.current.size<=PHOTO_KEEP)break;if(ck!==k&&!keep.has(ck)){URL.revokeObjectURL(cu);cache.current.delete(ck);}}
+      }catch(e){if(!alive)return;failed.current.add(k);if(d===urgent.current)notify(errorText(e),'error');}
+      if(urgent.current===d)urgent.current=null;
+      for(const f of waiters.current.get(k)??[])f(url);waiters.current.delete(k);
+      setPhotoTick(t=>t+1);
+    }})();
+    return()=>{alive=false;wake.current();for(const u of cache.current.values())URL.revokeObjectURL(u);cache.current.clear();};
+  },[]);
+  useEffect(()=>{
+    const ph=dl.filter(d=>d.photo),i=sel?ph.indexOf(sel):-1,out:D[]=[];
+    if(i<0)out.push(...ph.slice(0,PHOTO_AHEAD));
+    else for(let k=0;out.length<PHOTO_AHEAD&&(i+k<ph.length||i-k>=0);k++){if(i+k<ph.length)out.push(ph[i+k]);if(k&&i-k>=0)out.push(ph[i-k]);}
+    want.current=out;if(sel?.photo)urgent.current=sel;wake.current();
+  },[dl,sel]);
+  /** 사진 주소(받아 둔 것 = 바로, 아니면 맨 앞에 끼워 받음). null = 읽지 못함. */
+  function photoUrl(d:D):Promise<string|null>{
+    const k=pkey(d),hit=cache.current.get(k);
+    if(hit){cache.current.delete(k);cache.current.set(k,hit);return Promise.resolve(hit);}
+    if(failed.current.has(k))return Promise.resolve(null);
+    return new Promise(res=>{waiters.current.set(k,[...(waiters.current.get(k)??[]),res]);urgent.current=d;wake.current();});
   }
-  useEffect(()=>{if(!sel||!sel.photo){setPhoto(null);return;}const key=`${sel.ix}:${sel.img}`;let stop=false;
-    void photoSrc(sel.ix,sel.img).then(src=>{if(!stop)setPhoto({key,src});}).catch(e=>{if(!stop){setPhoto(null);notify(errorText(e),'error');}});
-    return()=>{stop=true;};},[sel]); // eslint-disable-line react-hooks/exhaustive-deps
+  const selPhoto=sel?.photo?cache.current.get(pkey(sel)):undefined,selFailed=!!sel&&failed.current.has(pkey(sel));
 
   /* ---------------- 열기(폴더 = 탐색기, 파일 = 읽기 전용 창) */
   const dirBtn=(path:string,label:string)=><button type="button" className="klm-link" title="탐색기에서 폴더 열기" onClick={e=>{e.stopPropagation();void openPath(path);}}>{label}</button>;
@@ -365,7 +395,8 @@ function LotView({scan,onRestart}:{scan:Scan;onRestart:()=>void}){
   }
   async function openPhoto(d:D){
     const w=byId.get(d.ix)!;
-    try{const src=await photoSrc(d.ix,d.img);setVw({name:d.img,path:w.dir+'\\'+d.img,body:<div className="klm-photo" style={{height:'min(60vh,520px)'}}><img src={src} alt={d.img}/></div>});}catch(e){fail(e);}
+    const src=await photoUrl(d);if(!src)return;
+    setVw({name:d.img,path:w.dir+'\\'+d.img,body:<div className="klm-photo klm-ph-view"><img src={src} alt={d.img}/></div>});
   }
   const fileBtn=(label:string,open:()=>void)=><button type="button" className="klm-link" title="읽기 전용으로 열기" onClick={e=>{e.stopPropagation();open();}}>{label}</button>;
   const pathOf=(w:WInfo)=><>{dirBtn(w.dir,w.folder||w.dir)}\{fileBtn(w.file,()=>void openKlarf(w))}</>;
@@ -450,7 +481,7 @@ function LotView({scan,onRestart}:{scan:Scan;onRestart:()=>void}){
       <div className="klm-mapcol">
         <header className="wme-head"><div className="wme-title"><h3>{tText}</h3>{tOne?<p>{pathOf(tOne)}</p>:tSub?<p>{tSub}</p>:null}</div>
           <div className="wme-actions"><button type="button" className="primary" disabled={!on.size||saving||waiting} onClick={()=>void save()}>{saving?'저장 중…':'💾 저장'}</button></div></header>
-        <div className="wme-bar" role="toolbar" aria-label="지도 도구"><button type="button" className="wme-tb" title="휠 = 확대, 끌기 = 이동" onClick={()=>setView({k:1,px:0,py:0})}>⤢ 전체 보기</button>
+        <div className="wme-bar" role="toolbar" aria-label="지도 도구"><button type="button" className="wme-tb" title="휠 = 확대, 끌기 = 이동, 누르면 처음 크기로" onClick={()=>setView({k:1,px:0,py:0})}>⤢ 원래대로</button>
           <span className="wme-zoom">확대 {view.k.toFixed(1)}×</span></div>
         <div className="wme-canvas" style={{background:'var(--bg-surface)'}}>
           <span className={'klm-tag'+(nunk?' unk':'')}>{nt}</span>
@@ -498,7 +529,7 @@ function LotView({scan,onRestart}:{scan:Scan;onRestart:()=>void}){
         </div></div>
       <div className="klm-card"><div className="klm-info">{!sel||!selW?<><h4 style={{margin:0,fontSize:14}}>사진, 사진 정보</h4><p className="hint" style={{margin:'6px 0 0'}}>점이나 리스트 줄을 누르세요.</p></>:<>
         <h4 style={{margin:'0 0 8px',fontSize:14}}>DEFECTID {sel.id}<em>{slotName(selW)}</em></h4>
-        <div className="klm-photo klm-ph-big">{sel.photo?(photo?.key===`${sel.ix}:${sel.img}`?<button type="button" title="크게 보기" onClick={()=>void openPhoto(sel)}><img src={photo.src} alt={sel.img}/></button>:'사진 읽는 중…')
+        <div className="klm-photo klm-ph-big">{sel.photo?(selPhoto?<button type="button" title="크게 보기" onClick={()=>void openPhoto(sel)}><img src={selPhoto} alt={sel.img}/></button>:selFailed?'사진을 읽지 못함':'사진 읽는 중…')
           :sel.img?'사진 파일이 폴더에 없음':'사진 없음, .001 에만 있는 defect'}</div>
         <dl className="klm-dl2"><dt>Wafer</dt><dd>{slotName(selW)}</dd><dt>사진</dt><dd>{sel.img?(sel.photo?fileBtn(sel.img,()=>void openPhoto(sel)):<>{sel.img} (폴더에 없음)</>):'없음'}</dd>
           <dt>die</dt><dd>{sel.i}, {sel.j}</dd><dt>위치</dt><dd>{sel.x.toFixed(3)}, {sel.y.toFixed(3)} mm</dd><dt>die 안</dt><dd>{sel.xr.toFixed(1)}, {sel.yr.toFixed(1)} µm</dd>

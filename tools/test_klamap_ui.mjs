@@ -4,7 +4,7 @@
 // 실행: PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON=python3 node tools/test_klamap_ui.mjs
 // PARA_KLM_SHOTS=폴더 이면 화면 사진(1440, 1100 폭).
 import {createRequire} from 'node:module';
-import {mkdtemp, rm, mkdir, readdir, readFile, stat} from 'node:fs/promises';
+import {mkdtemp, rm, mkdir, readdir, readFile, stat, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join, resolve, relative} from 'node:path';
 import {spawn, execFileSync} from 'node:child_process';
@@ -22,7 +22,7 @@ const src=join(fixture,'kla_src');await mkdir(src);
 const fx=JSON.parse(execFileSync(python,[join(root,'tests/klarf_fixture.py'),src]).toString());
 async function treeHash(dir){const h=createHash('sha256');const walk=async d=>{for(const e of (await readdir(d,{withFileTypes:true})).sort((a,b)=>a.name<b.name?-1:1)){
   const p=join(d,e.name);if(e.isDirectory())await walk(p);else{const s=await stat(p);h.update(`${relative(dir,p)}|${s.size}|${s.mtimeMs}`);h.update(await readFile(p));}}};await walk(dir);return h.digest('hex');}
-const before=await treeHash(src);
+let before=await treeHash(src);
 
 const browser=await chromium.launch({headless:true});
 const engine=spawn(python,[join(root,'tests/desktop_browser_fixture.py'),'web',fixture],{cwd:root,stdio:['pipe','pipe','pipe']});
@@ -44,6 +44,11 @@ try{
   await page.route('**/*',async route=>{assert.equal(new URL(route.request().url()).origin,origin,'External request must never occur');await route.continue();});
   await page.goto(appUrl);
   await page.getByText('로컬 엔진 연결됨',{exact:true}).waitFor();
+  // 실제 리뷰 사진 크기(1808 × 1572, 위 아래 검은 띠)의 가짜 JPEG 로 slot 1 사진을 바꿔 둠(화면 Chromium 으로 만듦 — Pillow 없음)
+  {const b64=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=1808;c.height=1572;const g=c.getContext('2d');g.fillStyle='#c96';g.fillRect(0,0,1808,1572);
+     g.fillStyle='#000';g.fillRect(0,0,1808,110);g.fillRect(0,1460,1808,112);return c.toDataURL('image/jpeg',.8).split(',')[1];});
+   const dir=fx.a.replace(/[\\/][^\\/]+$/,'');for(const n of await readdir(dir))if(n.endsWith('.jpg'))await writeFile(join(dir,n),Buffer.from(b64,'base64'));}
+  before=await treeHash(src);   // 사진을 바꾼 뒤를 원본으로(이 뒤로는 프로그램이 원본을 안 바꾸는지 확인)
   await page.locator('dialog.update-banner').getByRole('button',{name:'나중에'}).click({timeout:15000}).catch(()=>{});
   await page.getByRole('button',{name:'KLA',exact:true}).click();
   assert.deepEqual(await page.locator('.navigation button').allInnerTexts(),['자재 찾기','Wafer Map']);
@@ -109,6 +114,25 @@ try{
   assert.match(await page.locator('.klm-info dl').innerText(),/LOTA-01_-1_1_23_3\.jpg \(폴더에 없음\)/);
   // 지도 점 누르기 = 그 defect(1번: die 0, 0)
   await shot('3_list');
+  // 사진 = 칸 안에 전체(1808 × 1572 가 잘리지 않음), 미리 받아 둔 다음 사진은 '읽는 중' 없이 바로
+  await list.locator('tbody tr:not(.sp)').nth(0).click();await page.locator('.klm-info .klm-photo img').waitFor();
+  {const r=await page.evaluate(()=>{const b=document.querySelector('.klm-info .klm-photo').getBoundingClientRect(),i=document.querySelector('.klm-info .klm-photo img');const ib=i.getBoundingClientRect();
+     const s=Math.min(ib.width/i.naturalWidth,ib.height/i.naturalHeight);return{bh:b.height,iw:ib.width,ih:ib.height,bw:b.width,shown:[i.naturalWidth*s,i.naturalHeight*s]};});
+   assert.equal(r.bh,300,'사진 칸 높이');assert.ok(r.iw<=r.bw+1&&r.ih<=r.bh+1,'사진이 칸 밖으로 넘치지 않음 '+JSON.stringify(r));assert.ok(r.shown[1]<=r.bh&&r.shown[0]<=r.bw,'사진 전체가 보임');}
+  await page.waitForFunction(()=>true);await page.waitForTimeout(500);   // 다음 사진(2번)을 뒤에서 받을 시간
+  await list.press('ArrowDown');await page.locator('.klm-info h4').filter({hasText:'DEFECTID 2'}).waitFor();
+  assert.equal(await page.locator('.klm-info .klm-photo img').count(),1,'미리 받은 사진은 바로 보임');
+  // 큰 창 = 사진 전체
+  await page.locator('.klm-info .klm-photo button').click();
+  {const vw=page.getByRole('dialog',{name:'원문 보기'});await vw.locator('img').waitFor();
+   const r=await vw.evaluate(v=>{const b=v.querySelector('.klm-photo').getBoundingClientRect(),i=v.querySelector('img').getBoundingClientRect();return[b.width,b.height,i.width,i.height];});
+   assert.ok(r[2]<=r[0]+1&&r[3]<=r[1]+1,'큰 창 사진도 칸 안 '+r);await page.keyboard.press('Escape');await vw.waitFor({state:'detached'});}
+  // [⤢ 원래대로] = 휠로 확대한 지도를 처음 크기로
+  await page.locator('.klm-map').scrollIntoViewIfNeeded();
+  {const mb=await page.locator('.klm-map').boundingBox();await page.mouse.move(mb.x+mb.width/2,mb.y+mb.height/2);await page.mouse.wheel(0,-300);}
+  await page.locator('.wme-zoom').filter({hasNotText:'1.0×'}).waitFor();
+  await page.getByRole('button',{name:'⤢ 원래대로'}).click();
+  assert.equal(await page.locator('.wme-zoom').innerText(),'확대 1.0×');
 
   // ⑤ 필터: 사진 X 끔 → O 만, 크기 X 최소, 분류 칩, 클러스터, 채널, [필터 지우기], 검색(여러 단어 = 모두 포함, Esc = 지움)
   const flt=page.getByRole('group',{name:'필터'});
