@@ -1019,7 +1019,7 @@ dialog::backdrop{overscroll-behavior:contain}
 .tb5-win .tb5-hn{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--grey-100);font-size:11px;font-weight:800}
 .tb5-win .tb5-ht{font-weight:700;white-space:nowrap}
 .tb5-win .tb5-mchip,.tb5-win .tb5-lchip{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap}
-.tb5-win .tb5-mchip{color:var(--c);border:1.5px solid var(--c)}.tb5-win .tb5-lchip{background:var(--c);color:var(--tc,#fff)}
+.tb5-win .tb5-mchip{color:var(--text-1);border:1.5px solid var(--c)}.tb5-win .tb5-mchip::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:5px;vertical-align:1px}   /* 글자 = 진하게, 호기 색 = 점과 테두리(소유자 12-02 Q1: 호기 색 글자는 대비 부족) */.tb5-win .tb5-lchip{background:var(--c);color:var(--tc,#fff)}
 .tb5-win .tb5-hw{min-width:0;font-size:12px}.tb5-win .tb5-hw .tb5-mono{display:block;margin-top:3px}
 .tb5-win .tb5-gap{margin:4px 0 4px 38px;font-size:12px;color:var(--muted)}.tb5-win .tb5-gap.moved{color:var(--accent-press)}
 .tb5-win .tb5-mono{font-family:Consolas,'D2Coding',monospace;font-size:11px;overflow-wrap:anywhere;text-align:left}
