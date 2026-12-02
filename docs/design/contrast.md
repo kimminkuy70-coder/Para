@@ -1,6 +1,6 @@
 # 색 대비 — 실제 화면에서 잰 글자, 바탕 대비
 
-자동 생성 = `tools/design_audit.mjs` + axe-core 4.14.0(MPL-2.0, 시험 도구 폴더에만 설치 — 프로그램에 넣지 않음) color-contrast 규칙 (2026-12-02 06:19 UTC, 커밋 415c949 2026-12-02). 다시 만들기:
+자동 생성 = `tools/design_audit.mjs` + axe-core 4.14.0(MPL-2.0, 시험 도구 폴더에만 설치 — 프로그램에 넣지 않음) color-contrast 규칙 (2026-12-02 06:28 UTC, 커밋 1a37176 2026-12-02). 다시 만들기:
 
 ```bash
 npm install --prefix /opt/node-tools axe-core@4.14.0
