@@ -115,7 +115,7 @@ export function Kla(){
   async function copy(text:string){try{await navigator.clipboard.writeText(text);notify('경로를 복사했습니다','ok');}catch{notify('복사하지 못했습니다. 경로를 직접 선택해 복사하세요','error');}}
 
   return <section className="panel kla">
-    <div className="section-heading"><div><span className="step">KLA</span><h2>KLA 자재 찾기</h2></div></div>
+    <div className="section-heading"><div><span className="step">KLA</span><h2>자재 찾기</h2></div></div>
     <p className="hint kla-intro">Lot 키워드로 KLA 장비의 Lot, 슬롯 폴더 경로를 찾습니다. 폴더 이름만 읽습니다.
       <span className="kla-path">구조 <code>{'{장비}\\{날짜}\\{Lot}\\{스캔 시각}_{슬롯}'}</code></span></p>
 

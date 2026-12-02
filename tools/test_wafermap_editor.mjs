@@ -165,6 +165,7 @@ try{
   for(const f of ['W01_fixed_BinCode_Map.png','W01_fixed_BinMeaning_Map.png'])assert.equal((await readFile(join(out,f))).subarray(1,4).toString(),'PNG');
   assert.equal(await page.getByRole('table',{name:'저장 파일'}).locator('tr').count(),3,'TXT + 그림 2장');
   // 확대 · 이동 연동
+  await page.waitForFunction(()=>['원래 맵','수정 맵'].every(l=>document.querySelector(`canvas[aria-label="${l}"]`)?.dataset.s));   // 화면 전환 움직임 뒤에 처음 그림
   const ox=await canvas('수정 맵').getAttribute('data-s');
   p=await diePos('원래 맵',6,6);await page.mouse.move(p.x,p.y);await page.mouse.wheel(0,-300);await page.waitForTimeout(100);
   assert.notEqual(await canvas('원래 맵').getAttribute('data-s'),ox);

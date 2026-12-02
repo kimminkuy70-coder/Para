@@ -1165,7 +1165,7 @@ z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state
   // #32: 맨 위 탭 = CAMTEK · KLA · TB500 Review 조회(v14.4.2) · 설정 · 메모. KLA 장비 폴더는 설정 › AOI 장비 호기 루트 › KLA 에서 등록.
   assert.deepEqual(await page.locator('.vendor-tabs button').allInnerTexts(),['CAMTEK','KLA','TB500 Review 조회','설정','메모']);
   await page.getByRole('button',{name:'KLA',exact:true}).click();
-  assert.deepEqual(await page.locator('.navigation button').allInnerTexts(),['KLA 자재 찾기']);
+  assert.deepEqual(await page.locator('.navigation button').allInnerTexts(),['자재 찾기','Wafer Map']);   // 12-02: 이름에서 KLA 뺌, Wafer Map 추가
   const kla=page.locator('section.kla');
   // v14.1.9: KLA 장비를 등록하지 않은 PC 는 처음부터 [KLA 캐시에서만 찾기](캐시가 아직 없어도 잠그지 않음) + [OneDrive 에서 최신 캐시 받기].
   await kla.getByText(/이 PC 에 KLA 캐시가 없습니다/).waitFor();
@@ -1359,10 +1359,10 @@ z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state
   await mini.locator('.navigation').getByRole('button',{name:'Wafer Map 수정하기',exact:true}).click();
   assert.equal(await mini.locator('#main > h1').innerText(),'Wafer Map 수정하기');
   await mini.getByRole('button',{name:'KLA',exact:true}).click();
-  assert.deepEqual(await mini.locator('.navigation button').allInnerTexts(),['KLA 자재 찾기']);
+  assert.deepEqual(await mini.locator('.navigation button').allInnerTexts(),['자재 찾기','Wafer Map']);
   // 다른 화면이 Mini 에 없는 탭으로 가라고 해도 그대로 있다.
   await mini.evaluate(()=>window.dispatchEvent(new CustomEvent('para:navigate',{detail:'Recipe 관리'})));
-  assert.equal(await mini.locator('#main > h1').innerText(),'KLA 자재 찾기');
+  assert.equal(await mini.locator('#main > h1').innerText(),'자재 찾기');
   await mini.getByRole('button',{name:'TB500 Review 조회',exact:true}).click();       // v14.4.2: Mini 에도 같은 화면
   await mini.locator('section.tb5').getByLabel('Lot 목록').waitFor();
   // 설정: 자동 분석 줄 · Job 폴더 열이 없다(Mini 에 없는 기능).

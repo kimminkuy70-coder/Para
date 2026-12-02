@@ -16,6 +16,7 @@ import {WaferMap} from './WaferMap';
 import {Batch} from './Batch';
 import {useDev} from './devmode';
 import {Kla} from './Kla';
+import {KlaWaferMap} from './KlaWaferMap';
 import {Tb500} from './Tb500';
 import {APP_NAME,isMini,hasTab,tabLabel} from './edition';
 
@@ -24,12 +25,12 @@ document.title=APP_NAME;
 // Batch Report 분석 stays mounted too: its results, Lot window and unsaved developer choices
 // survive a visit to 설정 (where the developer toggle lives).
 import {TourLayer} from './Tour';
-const KEEP = ['Recipe 관리','Commonality 조사','자동 분석 및 취합','Batch Report 분석','Defect 분석','Wafer Map 수정하기','KLA 자재 찾기','TB500 Review 조회'];
+const KEEP = ['Recipe 관리','Commonality 조사','자동 분석 및 취합','Batch Report 분석','Defect 분석','Wafer Map 수정하기','KLA 자재 찾기','KLA Wafer Map','TB500 Review 조회'];
 // 맨 위 탭(#32): CAMTEK · KLA · TB500 Review 조회 · 설정 · 메모. CAMTEK / KLA = 장비 회사별 기능 묶음(#30, 아래 기능 탭 줄),
 // TB500 Review 조회(v14.4.2 — Camtek · KLA 둘 다 보는 리뷰용 조회) · 설정 · 메모 = 회사 묶음 밖의 탭(아래 기능 탭 줄 없음).
 // AOI Manager Mini(v14.4)는 edition.ts MINI_TABS 에 있는 탭만 보인다(없는 탭 = 줄에서 빠짐, 탭이 하나도 없는 회사 · 공통 탭도 빠짐).
 const ALL_VENDORS = {CAMTEK:['Recipe 관리','자동 분석 및 취합','Commonality 조사','Batch Report 분석','Defect 분석','Wafer Map 수정하기'],
-  KLA:['KLA 자재 찾기']} as const;
+  KLA:['KLA 자재 찾기','KLA Wafer Map']} as const;
 type Vendor = keyof typeof ALL_VENDORS;
 const VENDORS:Record<Vendor,readonly string[]> = {CAMTEK:ALL_VENDORS.CAMTEK.filter(hasTab),KLA:ALL_VENDORS.KLA.filter(hasTab)};
 const COMMON = ['TB500 Review 조회','설정','메모'] as const;
@@ -140,6 +141,7 @@ function App(){
         :name==='Defect 분석'?<DefectAnalysis/>
         :name==='Wafer Map 수정하기'?<WaferMap/>
         :name==='KLA 자재 찾기'?<Kla/>
+        :name==='KLA Wafer Map'?<KlaWaferMap/>
         :name==='TB500 Review 조회'?<Tb500/>
         :<Watch notices={notices} onChanged={()=>void syncWatch()}/>}</div>)}
       {KEEP.includes(tab)?null:tab==='설정'?<Settings/>:<Memo/>}

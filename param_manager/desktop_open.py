@@ -104,6 +104,9 @@ class DesktopOpen:
             raise ValueError("파일이 없습니다. 이동되었거나 삭제되었을 수 있습니다.")
         if any(p.is_symlink() or (hasattr(p, "is_junction") and p.is_junction()) for p in (path, *path.parents)):
             raise ValueError("연결 경로는 열 수 없습니다")
+        from .desktop_klamap import DesktopKlaMap
+        if DesktopKlaMap.allows(path) and (path.is_dir() or (reveal and path.is_file())):
+            return path      # KLA › Wafer Map 이 고른 원본 폴더: 폴더 열기, 파일은 탐색기에서 선택만(내용은 열지 않음 — 원본 보호)
         if path.is_file() and path.suffix.lower() not in OPENABLE and not (reveal and path.suffix.lower() in REVEALABLE):
             raise ValueError("이 종류의 파일은 열 수 없습니다")
         if not path.is_file() and not path.is_dir():

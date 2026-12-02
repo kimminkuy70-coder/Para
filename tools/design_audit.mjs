@@ -456,11 +456,11 @@ async function extras(page){
     await klaSet.getByLabel('백업 폴더 장비').selectOption('2.K2');await klaSet.getByLabel('백업 폴더',{exact:true}).fill(klaBackup);await klaSet.getByRole('button',{name:'백업 폴더 등록',exact:true}).click();
     await klaSet.getByRole('cell',{name:klaBackup,exact:true}).waitFor({timeout:10000});await settle(page);
     await audit(page,'설정 › AOI 장비 호기 루트 › KLA (장비, 백업 등록)',E);
-    await goto(page,'KLA','KLA 자재 찾기');const kla=page.locator('section.kla');
+    await goto(page,'KLA','자재 찾기');const kla=page.locator('section.kla');
     const only=kla.getByRole('checkbox',{name:'KLA 캐시에서만 찾기'});if(await only.isChecked())await only.uncheck();
     await kla.getByLabel(/Lot 키워드/).fill('rint63');await kla.getByRole('button',{name:'검색 →',exact:true}).click();await kla.getByText(/Lot 폴더 \d+개/).waitFor({timeout:15000});
     await kla.locator('tr.kla-row').first().click();await kla.locator('tr.kla-slot').first().waitFor({timeout:5000});await settle(page);
-    await audit(page,'KLA › KLA 자재 찾기 › 찾기 결과',E)});
+    await audit(page,'KLA › 자재 찾기 › 찾기 결과',E)});
   // 저장 결과 HTML(조사 · 레시피 비교가 이 PC 로컬 폴더에 쓴 파일) — 파일을 열어 같은 방법으로 읽음, 지표 단추(.metricnav)마다 한 번 더
   await step('result html',async()=>{const files=[];const walkDir=async d=>{for(const e of await readdir(d,{withFileTypes:true})){const f=join(d,e.name);if(e.isDirectory())await walkDir(f);else if(e.name.endsWith('.html'))files.push(f)}};
     await walkDir(join(fixture,'local'));const seen=new Set();

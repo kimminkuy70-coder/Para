@@ -1,6 +1,18 @@
 # AI 공통 인수인계
 
 
+## 최신 재개 — KLA › Wafer Map 구현 + 탭 이름 '자재 찾기', 'Wafer Map' + `version_v14` 로 옮겨 v14.4.5 릴리스 (2026-12-02 KST, `design_rebuild` → `version_v14`, 소유자 세션)
+
+- 마지막 갱신 2026-12-02. 소유자: "design_rebuild 에 지금까지 만든 시안을 토대로 KLA wafer map 기능 추가, KLA 자재 찾기 → 자재 찾기, KLA Wafer Map → Wafer Map",
+  이어서 "작업 완료 후 이상이나 확인할 것이 있으면 보고, 없으면 design_rebuild 를 version_v14 로 옮겨 모두가 쓰게, 판은 마지막 자리 1 올려 릴리스" → **v14.4.5**(노트 `docs/release_notes/v14.4.5.md`).
+- `kla_wafermap`(조사 문서, 저장 창 portal 수정, `tools/klarf_probe.py`)을 `design_rebuild` 에 합침(`38c9215`, 문서 충돌 = 두 항목 다 남김, `frontend/dist` 다시 빌드). `kla_wafermap` 은 더 쓰지 않음.
+- 기능, 파일, 시험, 확인 전 해석 = **`docs/feature/이어서_하기.md` '구현 결과'**, 요약 = `CLAUDE.md` 맨 위 v14 절 'KLA › Wafer Map'.
+- 원본 보호(소유자 "원본 파일 절대 훼손 금지"): 엔진 `klamap.py` 는 읽기만(시험이 AST 로 확인), 쓰기 = `desktop_klamap.save` 하나(로컬 `KLA WaferMap\` 만), 화면 시험이 원본 폴더 바이트 + 수정 시각 그대로인지 확인.
+- 실제 자료 확인: 드라이브 원본 .001 하나를 scratchpad 로만 받아(저장소에 안 넣음, 확인 뒤 지움) 엔진 결과 = `klarf_probe.py` 결과(defect 24, 사진 표시 21, 머리 값). 실제 목록 모양 = 사진마다 `TiffFileName` + `DefectList` 로 끊김.
+- 기존 시험 고침: `tools/test_wafermap_editor.mjs` 비교 화면 확대 시험이 `design_rebuild` 에서 늘 실패(고치기 전 `origin/design_rebuild` 그대로도 실패) — 원인 = 디자인 개편의 화면 전환 움직임 뒤에 캔버스를 처음 그려서
+  시험이 너무 일찍 읽음(1.5초 뒤에는 두 맵 모두 그려지고 확대도 같이 됨 = 프로그램 정상). 시험에 '두 맵이 그려질 때까지 기다림' 한 줄. `test_desktop_ui.mjs` KLA 탭 이름 3줄, `design_audit.mjs` 탭 이름 2곳.
+- 확인 안 한 것: Windows 실기(Edge 창), 회사 실제 폴더 크기, 속도(장비 공유), 장비 화면 캡처와 지도 맞대기, Notch 가 아래가 아닌 파일.
+
 ## 최신 재개 — 디자인 작업 2(색 대비) 끝, 작업 3(토큰 일치) 가볍게 끝, 중간점 일괄 수정 끝 (2026-12-02 KST, `design_rebuild`, 소유자 세션)
 
 - 마지막 갱신 2026-12-02, 판 그대로(14.4.4, `design_rebuild` 는 릴리스 안 함, `version_v14` 로 옮기기는 소유자가 말할 때만).
