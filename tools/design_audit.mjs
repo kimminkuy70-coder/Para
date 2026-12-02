@@ -604,17 +604,17 @@ if(CONTRAST){
   const key=v=>`${v.fg}\t${v.bg}`,pairs=new Map();for(const v of allV){const k=key(v);const e=pairs.get(k)||{fg:v.fg,bg:v.bg,ratio:v.ratio,exp:new Set(),n:0,screens:new Set(),sels:{}};
     e.n++;e.exp.add(v.exp);e.screens.add(v.screen);e.sels[v.sel]=(e.sels[v.sel]||0)+1;pairs.set(k,e)}
   const inc={};for(const x of withC)for(const [k,n] of Object.entries(x.contrast.inc))inc[k]=(inc[k]||0)+n;
-  C.push('# 색 대비 — 실제 화면에서 잰 글자 · 바탕 대비','',
-    `자동 생성 = \`tools/design_audit.mjs\` + axe-core ${axeVer}(MPL-2.0, 시험 도구 폴더에만 설치 — 프로그램에 넣지 않음) color-contrast 규칙 (${new Date().toISOString().slice(0,16).replace('T',' ')} UTC · 커밋 ${commit}). 다시 만들기:`,'',
+  C.push('# 색 대비 — 실제 화면에서 잰 글자, 바탕 대비','',
+    `자동 생성 = \`tools/design_audit.mjs\` + axe-core ${axeVer}(MPL-2.0, 시험 도구 폴더에만 설치 — 프로그램에 넣지 않음) color-contrast 규칙 (${new Date().toISOString().slice(0,16).replace('T',' ')} UTC, 커밋 ${commit}). 다시 만들기:`,'',
     '```bash','npm install --prefix /opt/node-tools axe-core@'+axeVer,'AUDIT_CONTRAST=1 PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON=python3 node tools/design_audit.mjs','```','',
-    '감사(`audit.md`)와 같은 화면을 같은 순서로 열고 **폭 1280** 에서 한 번 잰다(글자 · 바탕 색은 폭에 따라 거의 바뀌지 않음).',
-    '기준(WCAG 2.x AA): 일반 글자 4.5 : 1, 큰 글자(24px 이상 또는 굵은 18.66px 이상) 3 : 1. axe 는 비활성(disabled) 부품 · 자리표시 글 · 보이지 않는 글을 재지 않는다.',
-    '제외: Recipe 값 비교표(`.comparison-viewport`, DESIGN.md 1절 예외) · `canvas` · 화면 읽기 전용(`.sr-only`) · 사용 안 함으로 흐리게 한 줄(`tr.muted`, 비활성과 같은 뜻), 오류 지도의 버린 시도 칸 · 견본(`.c-drop`, 일부러 흐림 — 소유자 12-02). 한 글자 숫자는 axe 가 판정을 미루지만 색이 다 읽혔으면 계산값으로 셈. 바탕이 그림 · 그라데이션 · 겹친 요소라 자동으로 못 잰 글은 \'판정 불가\'로 따로 센다.','',
-    '## 요약','',`| 항목 | 수 |`,'|---|---:|',`| 잰 화면 | ${withC.length} |`,`| 대비 부족 요소 | ${allV.length} |`,`| 대비 부족 색 짝(글자 · 바탕) | ${pairs.size} |`,`| 대비 부족이 나온 화면 | ${new Set(allV.map(v=>v.screen)).size} |`,
-    `| 판정 불가(사람이 볼 것) | ${Object.values(inc).reduce((a,b)=>a+b,0)} — ${Object.entries(inc).sort((a,b)=>b[1]-a[1]).map(([k,n])=>k+' '+n).join(' · ')||'없음'} |`,
+    '감사(`audit.md`)와 같은 화면을 같은 순서로 열고 **폭 1280** 에서 한 번 잰다(글자, 바탕 색은 폭에 따라 거의 바뀌지 않음).',
+    '기준(WCAG 2.x AA): 일반 글자 4.5 : 1, 큰 글자(24px 이상 또는 굵은 18.66px 이상) 3 : 1. axe 는 비활성(disabled) 부품, 자리표시 글, 보이지 않는 글을 재지 않는다.',
+    '제외: Recipe 값 비교표(`.comparison-viewport`, DESIGN.md 1절 예외), `canvas`, 화면 읽기 전용(`.sr-only`), 사용 안 함으로 흐리게 한 줄(`tr.muted`, 비활성과 같은 뜻), 오류 지도의 버린 시도 칸, 견본(`.c-drop`, 일부러 흐림 — 소유자 12-02). 한 글자 숫자는 axe 가 판정을 미루지만 색이 다 읽혔으면 계산값으로 셈. 바탕이 그림, 그라데이션, 겹친 요소라 자동으로 못 잰 글은 \'판정 불가\'로 따로 센다.','',
+    '## 요약','',`| 항목 | 수 |`,'|---|---:|',`| 잰 화면 | ${withC.length} |`,`| 대비 부족 요소 | ${allV.length} |`,`| 대비 부족 색 짝(글자, 바탕) | ${pairs.size} |`,`| 대비 부족이 나온 화면 | ${new Set(allV.map(v=>v.screen)).size} |`,
+    `| 판정 불가(사람이 볼 것) | ${Object.values(inc).reduce((a,b)=>a+b,0)} — ${Object.entries(inc).sort((a,b)=>b[1]-a[1]).map(([k,n])=>k+' '+n).join(', ')||'없음'} |`,
     ...withC.filter(x=>x.contrast.err).map(x=>`| 잴 수 없었던 화면 | ${screenTitle(x)} — ${x.contrast.err} |`),'',
     '## 색 짝별 (고칠 때는 이 표 — 같은 짝은 같은 토큰을 바꾸면 한 번에 고쳐짐)','','| 글자색 | 바탕색 | 대비 | 필요 | 요소 수 | 화면 수 | 대표 선택자 |','|---|---|---:|---:|---:|---:|---|');
-  for(const e of [...pairs.values()].sort((a,b)=>b.n-a.n))C.push(`| \`${e.fg}\` | \`${e.bg}\` | ${e.ratio} | ${[...e.exp].join(' · ')} | ${e.n} | ${e.screens.size} | ${topSels(e.sels)} |`);
+  for(const e of [...pairs.values()].sort((a,b)=>b.n-a.n))C.push(`| \`${e.fg}\` | \`${e.bg}\` | ${e.ratio} | ${[...e.exp].join(', ')} | ${e.n} | ${e.screens.size} | ${topSels(e.sels)} |`);
   C.push('','## 화면별','');
   for(const x of withC){const vs=x.contrast.v;if(!vs.length)continue;C.push(`### ${screenTitle(x)}`,'','| 글자 | 글자색 | 바탕색 | 대비 | 필요 | 크기 | 선택자 |','|---|---|---|---:|---:|---|---|');
     const g=new Map();for(const v of vs){const k=v.sel+'\t'+v.fg+'\t'+v.bg;const e=g.get(k)||{...v,n:0};e.n++;g.set(k,e)}
