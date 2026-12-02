@@ -77,7 +77,7 @@ class KlaMapTest(unittest.TestCase):
 
     def test_kind_and_sniff(self):
         self.assertEqual(klamap.kind(self.fx['a'], 'LOTA-01'), 'org')
-        self.assertEqual(klamap.kind(self.fx['review'], 'LOTB-05'), 'rev')
+        self.assertEqual(klamap.kind(self.fx['review'], '00RVW105XYB5'), 'rev')
         self.assertEqual(klamap.kind(self.fx['dup'], 'LOTA-01'), 'unk')
         self.assertEqual(klamap.sniff(self.fx['old']), '1.8')
         self.assertEqual(klamap.sniff(self.fx['review']), '1.2')
@@ -85,16 +85,16 @@ class KlaMapTest(unittest.TestCase):
     def test_scan_and_views(self):
         r = self.km.scan({'root': str(self.src)})
         ws = {(w['wafer'], w['kind']): w for w in r['wafers']}
-        self.assertEqual(set(ws), {('LOTA-01', 'org'), ('LOTA-02', 'org'), ('LOTA-01', 'unk'), ('LOTB-05', 'rev')})
+        self.assertEqual(set(ws), {('LOTA-01', 'org'), ('LOTA-02', 'org'), ('LOTA-01', 'unk'), ('00RVW105XYB5', 'rev')})
         self.assertEqual(ws[('LOTA-01', 'org')]['n'], 5)
         self.assertEqual(ws[('LOTA-01', 'org')]['photos'], 2)
-        self.assertEqual(ws[('LOTB-05', 'rev')]['layer'], 'RDL3')
+        self.assertEqual(ws[('00RVW105XYB5', 'rev')]['layer'], 'RDL3')
         self.assertEqual(len(r['bad']), 1)
         self.assertIn('1.8', r['bad'][0]['why'])
         # 같은 slot 1 = 먼저 찾은 원본이 앞(화면 카세트 A), 다른 파일은 뒤(중복)
         order = [w['wafer'] + w['kind'] for w in r['wafers'] if w['lot'] == 'LOTA']
         self.assertLess(order.index('LOTA-01org'), order.index('LOTA-01unk'))
-        rev = ws[('LOTB-05', 'rev')]
+        rev = ws[('00RVW105XYB5', 'rev')]
         v = self.km.wafer({'id': rev['id']})
         self.assertEqual(v['header']['orient'], 'UP')
         self.assertEqual(len(v['rows']), 12)
@@ -105,7 +105,7 @@ class KlaMapTest(unittest.TestCase):
         name = v['rows'][0][-2]
         ph = self.km.photo({'id': rev['id'], 'name': name})
         self.assertEqual(base64.b64decode(ph['data'])[:2], b'\xff\xd8')
-        for wrong in ('..', '../x.jpg', 'Thumbs.db', 'LOTB-05', 'other.jpg'):
+        for wrong in ('..', '../x.jpg', 'Thumbs.db', '00RVW105XYB5', 'other.jpg'):
             with self.assertRaises(ValueError):
                 self.km.photo({'id': rev['id'], 'name': wrong})
         self.assertEqual(tree_hash(self.src), self.before, '원본 폴더는 바뀌지 않음')

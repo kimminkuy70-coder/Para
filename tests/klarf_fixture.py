@@ -84,10 +84,10 @@ def make_tree(root) -> dict:
     old.mkdir(parents=True, exist_ok=True)
     (old / 'LOTA-03.001').write_text('Record FileRecord\r\n{\r\n  Field FileVersion 2 {1, 8}\r\n}\r\n')
     rev = root / 'rev' / 'RDL3'
-    d5 = [defect(k, 0, -1, 1000 + 20 * k, 1500 + 15 * k, 23, clu=1, photo=k <= 4, ch=1 + k % 4, it=500 + 100 * k, xs=0.4 + k / 10, ys=0.5)
+    d5 = [defect(k, 0, -1, 1000 + 20 * k, 1500 + 15 * k, 23, clu=1, photo=k <= 4, ch=1 + k % 4, it=500 + 100 * k, xs=round(0.4 + k / 10, 2), ys=0.5)
           for k in range(1, 13)]
-    r = write(rev / 'LOTB-05', 'LOTB-05', 'LOTB', 'LOTB-05', 5, d5, orient='UP', station='K3', blocks=True)
-    (rev / 'LOTB-05' / 'Thumbs.db').write_bytes(b'\0' * 16)
+    r = write(rev / '00RVW105XYB5', '00RVW105XYB5', 'LOTB', '00RVW105XYB5', 5, d5, orient='UP', station='K3', blocks=True)
+    (rev / '00RVW105XYB5' / 'Thumbs.db').write_bytes(b'\0' * 16)
     return dict(org=str(lot), rev=str(rev.parent), root=str(root), a=str(a), b=str(b), dup=str(c), old=str(old / 'LOTA-03.001'), review=str(r))
 
 

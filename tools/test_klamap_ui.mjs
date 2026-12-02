@@ -68,6 +68,9 @@ try{
   assert.equal(await rows.locator('.klm-row.empty').count(),23);
   assert.deepEqual(await rows.locator('.klm-row:not(.empty) b').allInnerTexts(),['LOTA-02','LOTA-01']);
   assert.equal(await rows.locator('.klm-dup').count(),1);
+  // 가장 넓은 줄(12글자 Wafer ID + [중복] + 사진 수 세 자리)도 줄임표 없이 — 줄을 복제해 재고 바로 뺌
+  assert.ok(await rows.evaluate(box=>{const r=box.querySelector('.klm-dup').closest('.klm-row').cloneNode(true);r.querySelector('b').textContent='00RWW180XYA4';
+    r.querySelectorAll('.klm-cnt>span').forEach((s,k)=>{s.lastChild.textContent=k?'529':'50';});box.appendChild(r);const b=r.querySelector('b'),ok=b.scrollWidth<=b.clientWidth&&r.scrollWidth<=r.clientWidth;r.remove();return ok;}),'가장 넓은 wafer 줄');
   assert.match(await txt(page.locator('.klm-lot-head')),/Lot LOTA.*원본, 알 수 없음, wafer 2장, defect 5/s);
   assert.match(await txt(page.locator('.klm-sum')),/중복 1개/);
   assert.match(await page.locator('.klm-bad summary').innerText(),/읽지 못한 파일 1개/);
@@ -127,11 +130,11 @@ try{
   {const vw=page.getByRole('dialog',{name:'원문 보기'});await vw.locator('img').waitFor();
    const r=await vw.evaluate(v=>{const b=v.querySelector('.klm-photo').getBoundingClientRect(),i=v.querySelector('img').getBoundingClientRect();return[b.width,b.height,i.width,i.height];});
    assert.ok(r[2]<=r[0]+1&&r[3]<=r[1]+1,'큰 창 사진도 칸 안 '+r);await page.keyboard.press('Escape');await vw.waitFor({state:'detached'});}
-  // [⤢ 원래대로] = 휠로 확대한 지도를 처음 크기로
+  // [⤢ 전체 보기] = 휠로 확대한 지도를 처음 크기로
   await page.locator('.klm-map').scrollIntoViewIfNeeded();
   {const mb=await page.locator('.klm-map').boundingBox();await page.mouse.move(mb.x+mb.width/2,mb.y+mb.height/2);await page.mouse.wheel(0,-300);}
   await page.locator('.wme-zoom').filter({hasNotText:'1.0×'}).waitFor();
-  await page.getByRole('button',{name:'⤢ 원래대로'}).click();
+  await page.getByRole('button',{name:'⤢ 전체 보기'}).click();
   assert.equal(await page.locator('.wme-zoom').innerText(),'확대 1.0×');
 
   // ⑤ 필터: 사진 X 끔 → O 만, 크기 X 최소, 분류 칩, 클러스터, 채널, [필터 지우기], 검색(여러 단어 = 모두 포함, Esc = 지움)
@@ -204,7 +207,8 @@ try{
   await page.locator('.klm-lot-head').filter({hasText:'리뷰, RDL3'}).waitFor();
   await page.waitForFunction(()=>/Defect\s*12/.test(document.querySelector('.wme-counts')?.textContent||''));
   assert.equal(await page.locator('.klm-tag').innerText(),'Notch 위 → 돌려 그림, 미확인');
-  assert.match(await page.locator('.wme-title h3').innerText(),/^LOTB-05$/);
+  assert.match(await page.locator('.wme-title h3').innerText(),/^00RVW105XYB5$/);
+  assert.ok(await page.locator('.klm-row b').first().evaluate(b=>b.scrollWidth<=b.clientWidth),'12글자 Wafer ID 가 다 보임');
   await shot('5_review');
 
   assert.equal(await treeHash(src),before,'원본 폴더는 바이트, 시각까지 그대로');

@@ -1,12 +1,19 @@
 # AI 공통 인수인계
 
 
+## 최신 재개 — KLA › Wafer Map wafer 목록 폭 + '전체 보기' 되돌림 + v14.4.6 릴리스 (2026-12-02 KST, `design_rebuild` → `version_v14`, 소유자 세션)
+
+- 소유자: "전체보기 작동 되네 그거는 빼"(→ 단추 글 '⤢ 전체 보기' 로 되돌림, 앞 절의 '원래대로' 는 내가 답을 잘못 읽은 것), "웨이퍼 리스트 12글자 정도인데 가로가 작아 다 안 보임, 최소 사이즈 수정",
+  "이거까지 작업 다하면 다음 버전 릴리즈" → wafer 목록 칸 260 → 340 px, 판 14.4.6(노트 `docs/release_notes/v14.4.6.md`), `design_rebuild` 를 `version_v14` 로 fast-forward.
+- 자세히 = `docs/feature/이어서_하기.md` '구현 결과' 끝 '12-02 후속 2'. 시험 = `test_klamap_ui`(12글자 Wafer ID, 가장 넓은 줄 확인), `test_klamap`, `test_desktop_ipc`, `test_no_middle_dot`, `test_design_tokens`.
+- 확인 안 한 것: Windows 실기, 회사 네트워크 폴더에서 사진 미리 받기 속도.
+
 ## 최신 재개 — KLA › Wafer Map 사진 칸, 사진 미리 받기, '원래대로' 단추 (2026-12-02 KST, `design_rebuild`, 소유자 세션)
 
 - 소유자(실제 리뷰 사진 1장과 함께): "사진 사이즈 안 맞아 수정", "전체보기 버튼 구현 안 됨", "사진은 백그라운드에서 미리 로딩해 바로바로". 질문 1번(전체 보기 동작) → 답 "문구만 원래대로로".
 - 고친 것과 시험 = `docs/feature/이어서_하기.md` '구현 결과' 끝 '12-02 후속'. 요약 = `CLAUDE.md` 맨 위 'KLA › Wafer Map' 끝 줄.
 - 시험: `tools/test_klamap_ui.mjs` 통과(큰 사진, 미리 받기, 원래대로 확인 추가), `test_klamap`, `test_desktop_ipc`, `test_no_middle_dot`, `test_design_tokens` 통과. 받은 실제 사진으로 화면 사진만 확인(scratchpad, 저장소에 안 넣음).
-- **릴리스 안 함**(`version_v14` 는 v14.4.5 그대로). 소유자가 말하면 `version_v14` 로 옮겨 14.4.6.
+- 릴리스 = 위 절(v14.4.6).
 
 ## 최신 재개 — KLA › Wafer Map 구현 + 탭 이름 '자재 찾기', 'Wafer Map' + `version_v14` 로 옮겨 v14.4.5 릴리스 (2026-12-02 KST, `design_rebuild` → `version_v14`, 소유자 세션)
 

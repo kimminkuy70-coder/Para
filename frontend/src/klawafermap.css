@@ -1,7 +1,7 @@
 /* KLA › Wafer Map (frontend/src/KlaWaferMap.tsx) — 소유자 시안 v18(후보 A) 그대로.
    색, 글자, 모서리 = styles.css 토큰만(design_rebuild 규칙). 기존 클래스(.panel, .wm-panel, .wme-*, .tbl, .wm-viewer)는 그대로 쓰고
    이 파일은 새 .klm-*, .klf-*, .prs 만 정한다(.prs 막대 = Defect 대규모 탭 para-skin mountRange 와 같은 모양, 앱 화면용). */
-.klm-sum{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;align-items:start;margin:0 0 12px;font-size:13px}
+.klm-sum{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start;margin:0 0 12px;font-size:13px}
 .klm-sum>div{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;min-width:0}
 .klm-kind{display:inline-block;padding:2px 9px;border-radius:var(--r-full);font-size:12px;font-weight:700;white-space:nowrap;background:var(--grey-100);color:var(--text-2)}
 .klm-kind.org{background:var(--accent-weak);color:var(--accent-text)}
@@ -31,7 +31,8 @@
 .klm-row.on{background:var(--slate-50)}
 .klm-row.cur{border-color:var(--brand)}
 .klm-row.empty{flex:0 0 8px;min-height:8px;padding:0;background:transparent;border:1px dashed var(--line-strong);cursor:default}
-.klm-two{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;align-items:stretch}
+/* wafer 목록 폭 = Wafer ID 12글자 + [중복] + 사진 수 세 자리가 줄임표 없이(소유자 12-02, 종전 260 px 은 잘림) */
+.klm-two{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:stretch}
 .klm-mapcol{min-width:0;display:grid;gap:8px;align-content:start}
 .klm-mapcol .wme-canvas{height:var(--maph,560px)}
 .klm-flt{position:relative;margin-top:12px;padding:4px 18px;border:1px solid var(--line);border-radius:var(--r-l);background:var(--bg-surface)}

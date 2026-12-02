@@ -481,7 +481,7 @@ function LotView({scan,onRestart}:{scan:Scan;onRestart:()=>void}){
       <div className="klm-mapcol">
         <header className="wme-head"><div className="wme-title"><h3>{tText}</h3>{tOne?<p>{pathOf(tOne)}</p>:tSub?<p>{tSub}</p>:null}</div>
           <div className="wme-actions"><button type="button" className="primary" disabled={!on.size||saving||waiting} onClick={()=>void save()}>{saving?'저장 중…':'💾 저장'}</button></div></header>
-        <div className="wme-bar" role="toolbar" aria-label="지도 도구"><button type="button" className="wme-tb" title="휠 = 확대, 끌기 = 이동, 누르면 처음 크기로" onClick={()=>setView({k:1,px:0,py:0})}>⤢ 원래대로</button>
+        <div className="wme-bar" role="toolbar" aria-label="지도 도구"><button type="button" className="wme-tb" title="휠 = 확대, 끌기 = 이동" onClick={()=>setView({k:1,px:0,py:0})}>⤢ 전체 보기</button>
           <span className="wme-zoom">확대 {view.k.toFixed(1)}×</span></div>
         <div className="wme-canvas" style={{background:'var(--bg-surface)'}}>
           <span className={'klm-tag'+(nunk?' unk':'')}>{nt}</span>

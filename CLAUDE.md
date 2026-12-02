@@ -4,6 +4,7 @@
 
 - **중간점 금지(소유자 2026-12-02 "앞으로도 중간점은 절대 쓰지 마")**: 보이는 글(화면, 알림, 결과 HTML, 엑셀)에 `·` 를 쓰지 않는다. 나열 = 쉼표(붙어 쓴 나열도), 하이픈 = 이름 `Color-Gray 매칭` 만. 예외 = 레시피 이름 구분 기호(`Job · Recipe(s)`, 이름표라 그대로).
   검사 `tests/test_no_middle_dot.py`, 고침 `tools/middle_dot.py --fix`, `tools/middle_dot.cjs --fix`. 새 문서, 커밋 글, 보고에도 쓰지 않는다(기존 문서는 그대로, 소유자 선택).
+- **v14.4.6(소유자 2026-12-02 "이거까지 작업 다하면 다음 버전 릴리즈")**: KLA › Wafer Map 사진 칸, 사진 미리 받기, wafer 목록 폭(아래 'KLA › Wafer Map' 끝 줄) → `version_v14` 로 옮겨 판 14.4.6(노트 `docs/release_notes/v14.4.6.md`).
 - **v14.4.5(소유자 2026-12-02 "design_rebuild 를 version_v14 로 옮겨 모두가 쓰게, 마지막 자리 1 올려 릴리스")**: `design_rebuild`(디자인 감사 정리, 중간점 쉼표 + 아래 KLA › Wafer Map)를 `version_v14` 로 옮기고 판 14.4.5(노트 `docs/release_notes/v14.4.5.md`).
 - **KLA › Wafer Map(소유자 2026-12-02, Mini 포함, 결정, 시안, 진행 = `docs/feature/이어서_하기.md`)**: KLA 스캔 결과(.001 = KLARF 1.2) 폴더를 고르면 하위 폴더의 .001 을 모두 읽어(원본 = 이름 .001, 리뷰 = 이름 = WaferID, 그 밖 = 알 수 없음)
   Lot 하나를 카세트(slot 25 → 1)로, 고른 wafer 의 defect 를 지도 하나에 겹쳐 그림(사진 있음 = 분류 색 점, 아니면 회색), 필터(크기 X, Y, INTENSITY, 사진 O/X, 분류, 클러스터, 채널) + 검색, Defect 리스트 ↔ 사진,
@@ -12,7 +13,7 @@
   화면 `frontend/src/KlaWaferMap.tsx` + `klawafermap.css`(토큰만), 창은 body 로(createPortal). 탭 이름(두 판 모두) = **자재 찾기, Wafer Map**(탭 id 는 `KLA 자재 찾기`, `KLA Wafer Map` 그대로, `edition.ts` `LABEL`).
   IPC `klm_scan`(작업 스레드), `klm_wafer`, `klm_raw`, `klm_photo`(작업 스레드, 자리 `klmphoto`), `klm_save`, `klm_stop`.
   **12-02 후속(소유자)**: 사진 칸 = 사진 전체가 보이게(실제 리뷰 사진 1808 × 1572, 칸 300 px, 큰 창 72vh), **사진 미리 받기** = 화면이 한 번에 한 장씩 뒤에서 받아 둠
-  (차례 = 누른 사진 → 리스트에서 고른 줄 아래, 위 번갈아 200장, 손에 쥐는 것 300장, `PHOTO_AHEAD` `PHOTO_KEEP`), 지도 단추 글 **'⤢ 원래대로'**(동작 = 확대를 처음 크기로, 종전 '전체 보기'). 시험 `tests/test_klamap.py`(가짜 .001 `tests/klarf_fixture.py`) + `tools/test_klamap_ui.mjs`. 실제 자료는 저장소에 넣지 않는다.
+  (차례 = 누른 사진 → 리스트에서 고른 줄 아래, 위 번갈아 200장, 손에 쥐는 것 300장, `PHOTO_AHEAD` `PHOTO_KEEP`), 지도 단추 **'⤢ 전체 보기'** 그대로(동작 = 확대를 처음 크기로, 소유자 '원래대로' 시도 뒤 되돌림), **wafer 목록 폭 340 px**(Wafer ID 12글자 + [중복] + 사진 수 세 자리, 종전 260 px 은 잘림). 시험 `tests/test_klamap.py`(가짜 .001 `tests/klarf_fixture.py`) + `tools/test_klamap_ui.mjs`. 실제 자료는 저장소에 넣지 않는다.
 
 - **v14.4.4(소유자 2026-11-30 "다른 사용자도 이용 가능하게" · 판 번호 = 소유자 선택)**: `design_rebuild`(11-30 시험판 `a6dbdd5` = 아래 디자인 개편 · 피드백 · Wafer Map 맵 편집기 전부)를 `version_v14` 로 그대로 옮겨(fast-forward)
   판만 14.4.4 로 올리고 릴리스(노트 `docs/release_notes/v14.4.4.md`). `version_v14` 에서 만든 zip 은 시험판 표시 없음(이름 · 설정 > 정보). 다음 기능 작업은 `version_v14` 기준. **단 디자인 감사 정리(12-01~)는 `design_rebuild` 에서**(소유자 12-01 — 다 끝나면 `version_v14` 로, 옮기기는 소유자가 말할 때만) — 진행 · 다음 할 일 · 새 세션 지침 = `docs/design/이어서_하기.md` 맨 위 절.
