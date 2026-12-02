@@ -535,7 +535,7 @@ class CycleResult:
             parts.append(f"추가 {self.added}건")
         if self.removed:
             parts.append(f"삭제 {self.removed}건")
-        return " · ".join(parts)
+        return ", ".join(parts)
 
 
 def compare_and_report(save_dir: str, prev_collate: str | None,
@@ -560,7 +560,7 @@ def compare_and_report(save_dir: str, prev_collate: str | None,
                                      new_label=os.path.basename(new_collate))
         res.report = dest
     append_log(save_dir, f"비교 완료 — {res.summary()}"
-                         + (f" · 보고서 {os.path.basename(res.report)}"
+                         + (f", 보고서 {os.path.basename(res.report)}"
                             if res.report else ""))
     return res
 

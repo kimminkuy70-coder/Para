@@ -233,17 +233,17 @@ async function batchRun(page,path,edition){
   }catch(e){log('lot window: '+e.message)}
   // Batch Report 찾기 · 취합 2/4 ~ 4/4(조사로 만든 로컬 캐시에서 — 장비 접근 없음, tools/test_desktop_ui.mjs 와 같은 순서)
   try{
-    await clickTab(page,'Batch Report 찾기 · 취합');
+    await clickTab(page,'Batch Report 찾기, 취합');
     const only=page.getByLabel('캐시에서만 찾기',{exact:true});if(await only.count()&&!(await only.isChecked()))await only.check();
     await page.getByLabel('Batch Report 키워드').fill('BatchReport_00');await page.getByRole('button',{name:'검색 →'}).click();
     await page.getByRole('table',{name:'찾은 Batch Report 목록'}).waitFor({timeout:60000});await settle(page);
-    await audit(page,[...path,'Batch Report 찾기 · 취합','2/4 찾은 파일'].join(' › '),edition);
+    await audit(page,[...path,'Batch Report 찾기, 취합','2/4 찾은 파일'].join(' › '),edition);
     await page.getByRole('button',{name:'보이는 것 모두 고르기',exact:true}).click();await page.getByRole('button',{name:'고른 Batch Report 읽기 →'}).click();
     await page.locator('.groups .group').first().waitFor({timeout:60000});await settle(page);
-    await audit(page,[...path,'Batch Report 찾기 · 취합','3/4 Lot 고르기'].join(' › '),edition);
+    await audit(page,[...path,'Batch Report 찾기, 취합','3/4 Lot 고르기'].join(' › '),edition);
     await page.locator('.group .gh input[type=checkbox]').first().check();await page.getByRole('button',{name:'선택한 Batch Report 취합 →'}).click();
     await page.locator('.stamp').filter({hasText:'최신 스캔 자동'}).waitFor({timeout:60000});await settle(page);
-    await audit(page,[...path,'Batch Report 찾기 · 취합','4/4 취합 결과'].join(' › '),edition);
+    await audit(page,[...path,'Batch Report 찾기, 취합','4/4 취합 결과'].join(' › '),edition);
   }catch(e){log('batch find: '+e.message)}
 }
 /** TB500 Review 조회 — 조회 결과 · Lot History 창 · Batch Report 창(tools/test_desktop_ui.mjs 와 같은 가짜 Conder Scan 폴더 · 로컬 캐시) */
@@ -294,9 +294,9 @@ const DEFECT_HOOKS={
       await wz.locator('#toB2').click();await wz.locator('#b5p2:not([hidden])').waitFor();await wz.locator('#b5pairSt .msg').first().waitFor({timeout:30000});
       await audit(page,[...path,'5-2 결과 목록'].join(' › '),edition);
       await wz.locator('#toB3').click();await wz.locator('#b5p3:not([hidden])').waitFor();
-      await audit(page,[...path,'5-3 사진 정밀 조사 · 리스트'].join(' › '),edition);
+      await audit(page,[...path,'5-3 사진 정밀 조사, 리스트'].join(' › '),edition);
       await wz.locator('[data-v5="grid"]').click();await settle(page);
-      await audit(page,[...path,'5-3 사진 정밀 조사 · 격자 구조'].join(' › '),edition);
+      await audit(page,[...path,'5-3 사진 정밀 조사, 격자 구조'].join(' › '),edition);
       await wz.locator('[data-v5="one"]').click();
     }catch(e){log('defect big: '+e.message)}
   },
@@ -312,7 +312,7 @@ const DEFECT_HOOKS={
       await page.waitForFunction(()=>{const h=document.querySelector('.dfx-host[data-title="Defect Map"]');return !!(h&&h.__dfx&&h.__dfx.win.__cw.state.cmp)},null,{timeout:30000});
       await dg.locator('nav button[data-step="3"]').click();await dg.locator('#setPick input').first().check();await dg.locator('#vennBtn').click();
       await dg.locator('#p3List .br').first().waitFor({timeout:30000});await settle(page);
-      await audit(page,[...path,'Step 3 (영역 · 목록 · 최종 목록)'].join(' › '),edition);
+      await audit(page,[...path,'Step 3 (영역, 목록, 최종 목록)'].join(' › '),edition);
       await dg.locator('nav button[data-step="4"]').click();await settle(page);
       await audit(page,[...path,'Step 4'].join(' › '),edition);
     }catch(e){log('defect map: '+e.message)}
@@ -350,31 +350,31 @@ async function extras(page){
   await step('lot criteria',async()=>{await page.getByRole('button',{name:'Lot 판정 기준',exact:true}).click();await page.locator(DLG).getByText('Lot 코드',{exact:true}).waitFor({timeout:5000});
     await audit(page,B('Lot 판정 기준 창(창 안만)'),E,DLG);await closeDlg(page)});
   await step('lot lists',async()=>{await clickTab(page,'Lot 추적');const kpi=page.locator('.kpib button');
-    await kpi.nth(1).click();await settle(page);await audit(page,B('Lot 추적 · Batch Report 목록'),E);
+    await kpi.nth(1).click();await settle(page);await audit(page,B('Lot 추적, Batch Report 목록'),E);
     await page.locator('.tabpanel tbody tr').first().click();await page.locator(DLG).waitFor({timeout:5000});await audit(page,B('Batch Report 원문 창(창 안만)'),E,DLG);await closeDlg(page);
-    for(const [i,n] of [[2,'재스캔으로 완료'],[3,'Pass하지 못한 Lot'],[4,'중복 Scan']])if(await kpi.nth(i).count()){await kpi.nth(i).click();await settle(page);await audit(page,B('Lot 추적 · '+n+' 목록'),E)}
+    for(const [i,n] of [[2,'재스캔으로 완료'],[3,'Pass하지 못한 Lot'],[4,'중복 Scan']])if(await kpi.nth(i).count()){await kpi.nth(i).click();await settle(page);await audit(page,B('Lot 추적, '+n+' 목록'),E)}
     await kpi.nth(0).click();await settle(page)});
   await step('stop reasons',async()=>{await page.getByRole('button',{name:/작업자 중단 \d+건/}).click();await settle(page);
-    await page.locator('.card2').getByRole('button',{name:'Defect 과다 판정 기준 · 목록 보기'}).click();await page.locator('#defTitle').waitFor({timeout:5000});
+    await page.locator('.card2').getByRole('button',{name:'Defect 과다 판정 기준, 목록 보기'}).click();await page.locator('#defTitle').waitFor({timeout:5000});
     await audit(page,B('Defect 과다 판정 창(창 안만)'),E,'dialog[open]:has(#defTitle)');await closeDlg(page);
     await page.getByRole('button',{name:/^Error \d+/}).click();const rz=page.getByRole('group',{name:'멈춘 이유 필터'});
     await rz.getByRole('button',{name:'호기별 표',exact:true}).click();await page.locator('table.rz-grid').waitFor({timeout:5000});await settle(page);
-    await audit(page,B('Lot 추적 · 멈춘 이유 호기별 표'),E);await rz.getByRole('button',{name:'목록',exact:true}).click();await settle(page)});
+    await audit(page,B('Lot 추적, 멈춘 이유 호기별 표'),E);await rz.getByRole('button',{name:'목록',exact:true}).click();await settle(page)});
   await step('util windows',async()=>{await clickTab(page,'가동률');await page.getByRole('button',{name:'가동률 설명',exact:true}).click();await page.locator('dialog.qhelp[open]').waitFor({timeout:5000});
     await audit(page,B('가동률 설명 창(창 안만)'),E,'dialog.qhelp[open]');await closeDlg(page);
     await page.getByRole('button',{name:'기간별',exact:true}).click();await page.locator('.prow:not(.head)').first().click();await page.locator('dialog.lotwin[open]').waitFor({timeout:5000});
     await audit(page,B('가동률 기간 상세 창(창 안만)'),E,'dialog.lotwin[open]');await closeDlg(page)});
-  await step('wph views',async()=>{await clickTab(page,'WPH · 생산능력');await page.locator('.caprow').first().waitFor({timeout:5000});
+  await step('wph views',async()=>{await clickTab(page,'WPH, 생산능력');await page.locator('.caprow').first().waitFor({timeout:5000});
     const rsel=page.locator('select').filter({has:page.locator('optgroup')});await rsel.selectOption({index:1});await page.locator('.caprow.sel').waitFor({timeout:5000});await settle(page);
-    await audit(page,B('WPH · 레시피 고름'),E);await rsel.selectOption({index:0});
-    await page.getByRole('button',{name:'호기 × 레시피 표',exact:true}).click();await settle(page);await audit(page,B('WPH · 호기 × 레시피 표'),E);
+    await audit(page,B('WPH, 레시피 고름'),E);await rsel.selectOption({index:0});
+    await page.getByRole('button',{name:'호기 × 레시피 표',exact:true}).click();await settle(page);await audit(page,B('WPH, 호기 × 레시피 표'),E);
     await page.locator('tr.total').first().click();await page.locator('dialog.lotwin[open]').waitFor({timeout:5000});await audit(page,B('WPH 레시피 상세 창(창 안만)'),E,'dialog.lotwin[open]');await closeDlg(page);
     await page.getByRole('button',{name:'기간별 추이',exact:true}).click();await page.locator('svg[aria-label="기간별 실제 WPH"]').waitFor({timeout:5000});await settle(page);
-    await audit(page,B('WPH · 기간별 추이'),E);await page.getByRole('button',{name:'레시피 비교',exact:true}).click().catch(()=>{})});
+    await audit(page,B('WPH, 기간별 추이'),E);await page.getByRole('button',{name:'레시피 비교',exact:true}).click().catch(()=>{})});
   await step('recipe compare',async()=>{await clickTab(page,'레시피 비교');await page.getByRole('button',{name:/A에 넣기$/}).first().click();await page.locator('.cmp-box.a .chip').first().waitFor({timeout:5000});
     const b=page.getByRole('button',{name:/B에 넣기$/});if(await b.count()>1)await b.nth(1).click();await settle(page);
     const go=page.getByRole('button',{name:'비교 →'});if(await go.isEnabled())await go.click();await settle(page,900);
-    await audit(page,B('레시피 비교 · 그룹 넣음'),E);
+    await audit(page,B('레시피 비교, 그룹 넣음'),E);
     const sv=page.getByRole('button',{name:'HTML로 저장 (원문 포함)'});if(await sv.count()){await sv.click();await page.locator('.toast').filter({hasText:'비교 결과를 HTML로 저장했습니다'}).waitFor({timeout:15000}).catch(()=>{})}
     await page.getByRole('button',{name:'비우기',exact:true}).first().click().catch(()=>{})});
   await step('dev mode',async()=>{await goto(page,'설정');await clickTab(page,'정보');await page.getByLabel('개발자 기능',{exact:true}).check();
@@ -398,7 +398,7 @@ async function extras(page){
     await page.getByLabel('2행 선택').check();await page.getByLabel('3행 선택').check();await page.getByRole('button',{name:'선택 삭제 (2)',exact:true}).click();
     await page.getByLabel('1행 디바이스명').fill('DEVA-1');await page.getByLabel('1행 공정번호').fill('6321');await page.getByLabel('1행 S/M').fill('HPG');
     if(!(await page.getByLabel('1행 이슈 Lot').isChecked()))await page.getByLabel('1행 이슈 Lot').check();
-    await page.getByRole('button',{name:'S/M 폴더 찾기 ▶',exact:true}).click();await page.getByText('HPG · 이슈 Lot',{exact:true}).waitFor({timeout:15000});await settle(page);
+    await page.getByRole('button',{name:'S/M 폴더 찾기 ▶',exact:true}).click();await page.getByText('HPG, 이슈 Lot',{exact:true}).waitFor({timeout:15000});await settle(page);
     await audit(page,C('S/M 폴더 찾음'),E);
     await page.getByLabel('HPG 슬롯 CX02').check();await page.getByRole('button',{name:'안전 복사 ▶',exact:true}).click();await page.getByLabel('안전 복사 위치').waitFor({timeout:30000});await settle(page);
     await audit(page,C('안전 복사'),E);
@@ -418,7 +418,7 @@ async function extras(page){
     await page.locator('[role=group][aria-label="호기"]:not([hidden] *)').getByLabel('AOI-01 선택').check();
     await page.getByRole('button',{name:'연결 확인 ▶',exact:true}).click();await page.getByText('이 장비들로만 업데이트를 진행할까요?',{exact:false}).waitFor({timeout:30000});await settle(page);
     await audit(page,R('Recipe 업데이트','연결 확인'),E);
-    await page.getByRole('button',{name:'이 호기들로 수집 시작 ▶',exact:true}).click();const ask=page.locator(DLG);await ask.getByText('AOI-01 · 레시피 ↔ Job 폴더').waitFor({timeout:30000});
+    await page.getByRole('button',{name:'이 호기들로 수집 시작 ▶',exact:true}).click();const ask=page.locator(DLG);await ask.getByText('AOI-01, 레시피 ↔ Job 폴더').waitFor({timeout:30000});
     await audit(page,R('Recipe 업데이트','Job 폴더 질문 창(창 안만)'),E,DLG);
     await ask.getByRole('button',{name:'확인하고 계속',exact:true}).click();await page.getByText('결과 확인',{exact:true}).waitFor({timeout:30000});
     const m=page.getByRole('button',{name:'매칭 확인 ▶',exact:true});await m.waitFor({timeout:5000}).catch(()=>{});if(await m.isVisible())await m.click();
@@ -436,17 +436,17 @@ async function extras(page){
     const cw=page.locator('section.panel',{has:page.getByRole('heading',{name:'Commonality 자동 분석 및 취합 (여러 호기 무인)'})});
     await cw.getByRole('button',{name:'다음 ▶',exact:true}).click();await cw.locator('[role=group][aria-label="분석 및 취합 호기"]').waitFor({timeout:5000});await settle(page);
     await audit(page,'CAMTEK › 자동 분석 및 취합 › Commonality › ② 호기',E)});
-  await step('color gray',async()=>{await goto(page,'CAMTEK','Defect 분석');await clickTab(page,'Color·Gray 매칭');
-    const cg=page.locator('section.panel',{has:page.getByRole('heading',{name:'Color · Gray 매칭'})});
+  await step('color gray',async()=>{await goto(page,'CAMTEK','Defect 분석');await clickTab(page,'Color-Gray 매칭');
+    const cg=page.locator('section.panel',{has:page.getByRole('heading',{name:'Color, Gray 매칭'})});
     await cg.getByLabel('Lot 또는 Wafer 폴더').fill(join(fixture,'cglot'));await cg.getByRole('button',{name:'Wafer 찾기'}).click();
     await cg.locator('[role=group][aria-label="처리할 Wafer"]').getByText('2개 선택').waitFor({timeout:15000});await settle(page);
-    await audit(page,'CAMTEK › Defect 분석 › Color·Gray 매칭 › Wafer 고르기',E);
-    await cg.getByRole('button',{name:'다음 ▶',exact:true}).click();await settle(page);await audit(page,'CAMTEK › Defect 분석 › Color·Gray 매칭 › 저장 위치',E);
+    await audit(page,'CAMTEK › Defect 분석 › Color-Gray 매칭 › Wafer 고르기',E);
+    await cg.getByRole('button',{name:'다음 ▶',exact:true}).click();await settle(page);await audit(page,'CAMTEK › Defect 분석 › Color-Gray 매칭 › 저장 위치',E);
     await cg.getByRole('button',{name:'다음 ▶',exact:true}).click();await cg.getByLabel('실행 전 검토').waitFor({timeout:5000});await settle(page);
-    await audit(page,'CAMTEK › Defect 분석 › Color·Gray 매칭 › 실행 검토',E);
+    await audit(page,'CAMTEK › Defect 분석 › Color-Gray 매칭 › 실행 검토',E);
     await cg.getByRole('button',{name:'▶ 처리 시작'}).click();await cg.getByLabel('Wafer별 결과').getByRole('row').nth(2).waitFor({timeout:60000});
     await cg.getByText('완료',{exact:true}).first().waitFor({timeout:60000});await settle(page);
-    await audit(page,'CAMTEK › Defect 분석 › Color·Gray 매칭 › 처리 결과',E)});
+    await audit(page,'CAMTEK › Defect 분석 › Color-Gray 매칭 › 처리 결과',E)});
   await step('kla',async()=>{const klaRoot=join(fixture,'J','2.K2');
     for(const d of ['2025-05-21/RINT63@6324/2025-05-21-09-08_16','2025-05-21/RINT63@6324/2025-05-21-09-30_2','2025-05-22/ABC11@1111/2025-05-22-02-00_1'])await mkdir(join(klaRoot,...d.split('/')),{recursive:true});
     const klaBackup=join(fixture,'K','KLA_backup','2.K2');await mkdir(join(klaBackup,'2025-04-01','RINT63@5555','2025-04-01-08-00_3'),{recursive:true});
@@ -455,7 +455,7 @@ async function extras(page){
     await klaSet.getByRole('cell',{name:klaRoot,exact:true}).waitFor({timeout:10000});
     await klaSet.getByLabel('백업 폴더 장비').selectOption('2.K2');await klaSet.getByLabel('백업 폴더',{exact:true}).fill(klaBackup);await klaSet.getByRole('button',{name:'백업 폴더 등록',exact:true}).click();
     await klaSet.getByRole('cell',{name:klaBackup,exact:true}).waitFor({timeout:10000});await settle(page);
-    await audit(page,'설정 › AOI 장비 호기 루트 › KLA (장비 · 백업 등록)',E);
+    await audit(page,'설정 › AOI 장비 호기 루트 › KLA (장비, 백업 등록)',E);
     await goto(page,'KLA','KLA 자재 찾기');const kla=page.locator('section.kla');
     const only=kla.getByRole('checkbox',{name:'KLA 캐시에서만 찾기'});if(await only.isChecked())await only.uncheck();
     await kla.getByLabel(/Lot 키워드/).fill('rint63');await kla.getByRole('button',{name:'검색 →',exact:true}).click();await kla.getByText(/Lot 폴더 \d+개/).waitFor({timeout:15000});
@@ -499,7 +499,7 @@ const PROPS=[['color','글자색'],['bg','배경색'],['border','테두리색'],
 const palList=Object.entries(TK.palette).map(([n,h])=>[n,h,[1,3,5].map(i=>parseInt(h.slice(i,i+2),16))]);
 function nearest(prop,v,o){
   if(prop==='color'||prop==='bg'||prop==='border'){const c=o.rgb;let best=null;for(const [n,h,p] of palList){const d=Math.hypot(p[0]-c[0],p[1]-c[1],p[2]-c[2]);if(!best||d<best[1])best=[n,d,h]}
-    return `${best[0]} ${best[2]} (거리 ${best[1].toFixed(0)})${o.tint?' · 팔레트 색 반투명':''}`}
+    return `${best[0]} ${best[2]} (거리 ${best[1].toFixed(0)})${o.tint?', 팔레트 색 반투명':''}`}
   if(/%/.test(v))return 'r-circle 50%(원) 또는 px 토큰';const x=parseFloat(v);if(!Number.isFinite(x))return '—';
   const list=(prop==='font'?Object.entries(TK.sizes):Object.entries(TK.radii)).filter(([,s])=>typeof s==='number');
   const b=list.reduce((a,[n,s])=>!a||Math.abs(s-x)<Math.abs(a[1]-x)?[n,s]:a,null);return `${b[0]} ${b[1]}px`;
@@ -510,7 +510,7 @@ const screenTitle=s=>(s.edition==='mini'?'[Mini] ':'')+s.name;
 
 // main 밖(머리 막대 · 맨 위 탭 · 기능 탭 줄 · 토스트)은 화면마다 거의 같아 판(전체 · Mini)마다 '공통' 하나로 합친다(값마다 화면 중 가장 많은 수).
 function chromeOf(edition){const list=screens.filter(s=>s.edition===edition);if(!list.length)return null;
-  const rec={name:'공통 — main 밖(머리 막대 · 맨 위 탭 · 기능 탭 줄 · 토스트)',edition,chrome:true,widths:{}};
+  const rec={name:'공통 — main 밖(머리 막대, 맨 위 탭, 기능 탭 줄, 토스트)',edition,chrome:true,widths:{}};
   for(const w of WIDTHS){const P={color:{},bg:{},border:{},font:{},radius:{}},ov=new Map();
     for(const s of list){const c=s.widths[w].chrome;
       for(const [p] of PROPS)for(const [v,o] of Object.entries(c.P[p])){const e=P[p][v]||(P[p][v]={n:0,sels:{},tint:o.tint,rgb:o.rgb});e.n=Math.max(e.n,o.n);for(const [sl,k] of Object.entries(o.sels))e.sels[sl]=Math.max(e.sels[sl]||0,k)}
@@ -527,38 +527,38 @@ for(const s of all){const per=new Map();
 const L=[];
 let commit='';try{commit=execFileSync('git',['-C',root,'log','-1','--format=%h %ad','--date=short']).toString().trim()}catch{}
 L.push('# 디자인 감사 — DESIGN.md 토큰 밖 값',
-  '',`자동 생성 = \`tools/design_audit.mjs\` (${new Date().toISOString().slice(0,16).replace('T',' ')} UTC · 커밋 ${commit || '?'}). 다시 만들기:`,
+  '',`자동 생성 = \`tools/design_audit.mjs\` (${new Date().toISOString().slice(0,16).replace('T',' ')} UTC, 커밋 ${commit || '?'}). 다시 만들기:`,
   '','```bash','PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON=python3 node tools/design_audit.mjs','```','',
-  '시험 자료(`tests/desktop_browser_fixture.py`)로 진짜 로컬 서버를 띄워, 맨 위 탭 · 기능 탭 · 하위 탭(3단까지)과 Mini 창을 폭 1100 · 1280 · 1920(높이 1000)에서 열고',
-  '화면의 모든 보이는 요소(+ `::before` · `::after` · 자리표시 글, Defect 분석은 Shadow DOM 안까지)를 읽었다. 앱 코드는 바꾸지 않았다(누르기 · 읽기만).',
-  '자료가 있어야 보이는 화면(Batch Report 조사 결과 · Lot 창 · 찾기 2/4 ~ 4/4, TB500 조회 결과 · Lot History · Batch Report 창, Defect 분류 5-1 ~ 5-3, Defect Map Step 1 ~ 4, Wafer Map 목록 · 편집)은 시험 자료를 넣고 읽었다.',
-  '단추를 눌러야 뜨는 창 · 단계도 연다(12-01): 업데이트 알림 창, Batch 창 · 보기(Lot 판정 기준 · 원문 · Lot 목록 종류 · Defect 과다 · 멈춘 이유 · 가동률 설명 · 기간 상세 · WPH · 레시피 비교 · 개발자 기능), 튜토리얼 말풍선, Recipe 색상 변경 · 양식 편집기 · 업데이트 단계, Commonality 조사 단계, 자동 분석 마법사, Color·Gray 매칭 단계, KLA 찾기 결과, Wafer Map 저장 창 · 비교.',
-  '아직 안 여는 것: 마우스 올림 · 초점 상태의 색, 그림자 색, 오류가 나야 뜨는 창(그 값은 이 감사에 안 나온다).',
+  '시험 자료(`tests/desktop_browser_fixture.py`)로 진짜 로컬 서버를 띄워, 맨 위 탭, 기능 탭, 하위 탭(3단까지)과 Mini 창을 폭 1100, 1280, 1920(높이 1000)에서 열고',
+  '화면의 모든 보이는 요소(+ `::before`, `::after`, 자리표시 글, Defect 분석은 Shadow DOM 안까지)를 읽었다. 앱 코드는 바꾸지 않았다(누르기, 읽기만).',
+  '자료가 있어야 보이는 화면(Batch Report 조사 결과, Lot 창, 찾기 2/4 ~ 4/4, TB500 조회 결과, Lot History, Batch Report 창, Defect 분류 5-1 ~ 5-3, Defect Map Step 1 ~ 4, Wafer Map 목록, 편집)은 시험 자료를 넣고 읽었다.',
+  '단추를 눌러야 뜨는 창, 단계도 연다(12-01): 업데이트 알림 창, Batch 창, 보기(Lot 판정 기준, 원문, Lot 목록 종류, Defect 과다, 멈춘 이유, 가동률 설명, 기간 상세, WPH, 레시피 비교, 개발자 기능), 튜토리얼 말풍선, Recipe 색상 변경, 양식 편집기, 업데이트 단계, Commonality 조사 단계, 자동 분석 마법사, Color-Gray 매칭 단계, KLA 찾기 결과, Wafer Map 저장 창, 비교.',
+  '아직 안 여는 것: 마우스 올림, 초점 상태의 색, 그림자 색, 오류가 나야 뜨는 창(그 값은 이 감사에 안 나온다).',
   '','## 기준 (DESIGN.md 머리말)','',
-  `- 팔레트 ${palList.length}색: ${palList.map(([n,h])=>`${n} \`${h}\``).join(' · ')} — 채널마다 ±1 은 같은 색으로 봄`,
-  `- 덧칠 토큰(위반 아님): ${Object.entries(TK.overlays).map(([n,v])=>`${n} \`${v}\``).join(' · ')} — 이 바탕색들에 투명도를 준 색은 모두 덧칠로 봄`,
-  `- 글자 ${Object.keys(TK.sizes).length}단: ${Object.entries(TK.sizes).map(([n,s])=>`${n} ${s}`).join(' · ')} (px) — 글자로 그린 아이콘(글자 · 숫자 없는 1 ~ 2글자, 아이콘 칸 클래스)은 세지 않음(DESIGN.md 9절)`,
-  `- 모서리: ${Object.entries(TK.radii).map(([n,s])=>`${n} ${s}${typeof s==='number'?'px':''}`).join(' · ')}. 0 = 모서리 없음(위반 아님)`,
+  `- 팔레트 ${palList.length}색: ${palList.map(([n,h])=>`${n} \`${h}\``).join(', ')} — 채널마다 ±1 은 같은 색으로 봄`,
+  `- 덧칠 토큰(위반 아님): ${Object.entries(TK.overlays).map(([n,v])=>`${n} \`${v}\``).join(', ')} — 이 바탕색들에 투명도를 준 색은 모두 덧칠로 봄`,
+  `- 글자 ${Object.keys(TK.sizes).length}단: ${Object.entries(TK.sizes).map(([n,s])=>`${n} ${s}`).join(', ')} (px) — 글자로 그린 아이콘(글자, 숫자 없는 1 ~ 2글자, 아이콘 칸 클래스)은 세지 않음(DESIGN.md 9절)`,
+  `- 모서리: ${Object.entries(TK.radii).map(([n,s])=>`${n} ${s}${typeof s==='number'?'px':''}`).join(', ')}. 0 = 모서리 없음(위반 아님)`,
   '','## 세는 방법','',
-  '- **글자색 · 글자 크기** = 글자가 직접 들어 있는 요소(+ 글 입력 칸 · select)만. SVG 글자는 `fill` 을 글자색으로 봄.',
-  '- **배경색** = 투명(alpha 0)이 아닌 것. **테두리색** = 선 굵기 > 0 이고 선 모양이 none · hidden 이 아닌 변만. 그래프(SVG) 도형의 칠은 배경색, 선은 테두리색으로 센다.',
-  '- **모서리** = 바탕 · 선 · 그림자 · 그림 · 넘침 자르기 · 입력 칸처럼 모서리가 보이는 상자만. 모서리 값이 여러 개면(`10px 10px 0 0`) 토큰 밖 값만 셈.',
+  '- **글자색, 글자 크기** = 글자가 직접 들어 있는 요소(+ 글 입력 칸, select)만. SVG 글자는 `fill` 을 글자색으로 봄.',
+  '- **배경색** = 투명(alpha 0)이 아닌 것. **테두리색** = 선 굵기 > 0 이고 선 모양이 none, hidden 이 아닌 변만. 그래프(SVG) 도형의 칠은 배경색, 선은 테두리색으로 센다.',
+  '- **모서리** = 바탕, 선, 그림자, 그림, 넘침 자르기, 입력 칸처럼 모서리가 보이는 상자만. 모서리 값이 여러 개면(`10px 10px 0 0`) 토큰 밖 값만 셈.',
   '- 반투명 색은 `#rrggbbaa` 로 적는다. 바탕이 팔레트 색이면 "팔레트 색 반투명"(덧칠 토큰은 아니지만 팔레트 색에 투명도만 준 것)이라고 표시.',
   '- **개수** = 그 폭에서 그 값을 가진 요소 수. **대표 선택자** = 많이 나온 요소 3개(태그.클래스 3단, id 를 만나면 거기서 멈춤, `[Defect 분류]` = 그 Defect 칸의 Shadow DOM 안).',
-  '- **가로 넘침** = `scrollWidth > clientWidth + 1`. 종류: 가로 스크롤(overflow auto · scroll — 일부러 만든 스크롤 칸일 수 있음) · 잘림(hidden, `…` 표시 여부) · 밖으로 넘침(visible — 옆으로 삐져나옴) · 페이지 가로 밀림(창 전체에 가로 스크롤).',
+  '- **가로 넘침** = `scrollWidth > clientWidth + 1`. 종류: 가로 스크롤(overflow auto, scroll — 일부러 만든 스크롤 칸일 수 있음), 잘림(hidden, `…` 표시 여부), 밖으로 넘침(visible — 옆으로 삐져나옴), 페이지 가로 밀림(창 전체에 가로 스크롤).',
   '- 마우스는 화면 왼쪽 아래 구석에 두고, 초점(focus)은 뺀 뒤 읽었다(쉬는 상태의 색). 크기가 1 × 1 px 이하인 요소(화면 읽기 전용 `.sr-only` 등)는 세지 않았다.',
-  '- `main` 밖(머리 막대 · 맨 위 탭 · 기능 탭 줄 · 토스트)은 화면마다 거의 같아서 판(전체 · Mini)마다 **0. 공통** 하나로 모았다(값마다 화면 중 가장 많은 수). 화면별 표는 `main` 안만.',
+  '- `main` 밖(머리 막대, 맨 위 탭, 기능 탭 줄, 토스트)은 화면마다 거의 같아서 판(전체, Mini)마다 **0. 공통** 하나로 모았다(값마다 화면 중 가장 많은 수). 화면별 표는 `main` 안만.',
   '','## 제외 (DESIGN.md 1절 \'그대로 두는 예외\')','',
-  '- Recipe 값 비교표: `.comparison-*` 안의 요소 전부(색 · 크기 · 모서리 · 넘침).',
-  `- 호기 색: \`batchData.MACH_PAL\` 의 ${TK.mach.length}색과 같은 불투명 색(그래프 · 범례).`,
-  '- Wafer Map · Defect 캔버스: `canvas` 요소 전부, Wafer Map 범례 색 칸 `i.wm-sw`, Defect 칸 안의 지도 범례 · 집합 색 칸(`i[style*=background]` — 영역 · 상태 색) — 색만 뺌.',
-  '- rgba 덧칠(hover · press · scrim) · 투명. main 밖(머리 막대 · 탭 줄 · 토스트)의 팔레트 색 반투명.');
+  '- Recipe 값 비교표: `.comparison-*` 안의 요소 전부(색, 크기, 모서리, 넘침).',
+  `- 호기 색: \`batchData.MACH_PAL\` 의 ${TK.mach.length}색과 같은 불투명 색(그래프, 범례).`,
+  '- Wafer Map, Defect 캔버스: `canvas` 요소 전부, Wafer Map 범례 색 칸 `i.wm-sw`, Defect 칸 안의 지도 범례, 집합 색 칸(`i[style*=background]` — 영역, 상태 색) — 색만 뺌.',
+  '- rgba 덧칠(hover, press, scrim), 투명. main 밖(머리 막대, 탭 줄, 토스트)의 팔레트 색 반투명.');
 const exT={comparison:0,mach:0,canvas:0,swatch:0,unparsed:0};for(const s of screens)for(const w of WIDTHS)for(const k in exT)exT[k]+=s.widths[w].excl[k];
-L.push('',`제외한 수(모든 화면 × 세 폭 합): 비교표 요소 ${exT.comparison} · 호기 색 값 ${exT.mach} · canvas ${exT.canvas} · 지도 · 범례 색 칸 ${exT.swatch}.`+
+L.push('',`제외한 수(모든 화면 × 세 폭 합): 비교표 요소 ${exT.comparison}, 호기 색 값 ${exT.mach}, canvas ${exT.canvas}, 지도, 범례 색 칸 ${exT.swatch}.`+
   (exT.unparsed?` 색으로 읽지 못한 값 ${exT.unparsed}개(세지 않음).`:''));
 
 // 요약 표
-L.push('','## 요약','',`화면 ${screens.length}개(전체 ${screens.filter(s=>s.edition==='full').length} · Mini ${screens.filter(s=>s.edition==='mini').length}) × 폭 3. main 밖(머리 막대 · 탭 줄 · 토스트)은 판마다 '0. 공통' 하나로 셈(화면 수 1).`,'',
+L.push('','## 요약','',`화면 ${screens.length}개(전체 ${screens.filter(s=>s.edition==='full').length}, Mini ${screens.filter(s=>s.edition==='mini').length}) × 폭 3. main 밖(머리 막대, 탭 줄, 토스트)은 판마다 '0. 공통' 하나로 셈(화면 수 1).`,'',
   '| 항목 | 토큰 밖 값 수 | 나온 화면 수(최대) | 요소 수 합 |','|---|---:|---:|---:|');
 for(const [p,label] of PROPS){const es=[...glob].filter(([k])=>k.startsWith(p+'\t'));L.push(`| ${label} | ${es.length} | ${Math.max(0,...es.map(([,g])=>g.screens))} | ${es.reduce((a,[,g])=>a+g.n,0).toLocaleString()} |`)}
 const ovSum=all.map(s=>({s,c:WIDTHS.map(w=>s.widths[w].over)})).filter(x=>x.c.some(o=>o.length));
@@ -577,13 +577,13 @@ if(pageOv.length){L.push('| 화면 | 폭 | 넘친 px |','|---|---:|---:|');for(c
 // 화면별
 L.push('','## 화면별','');
 all.forEach((s,i)=>{
-  L.push(`### ${s.chrome?'0':i+1-chromeScreens.length}. ${esc(screenTitle(s))}`,'',s.chrome?`화면 ${s.widths[WIDTHS[0]].n}개를 합침(값마다 가장 많은 수).`:`읽은 요소: ${WIDTHS.map(w=>`${w} = ${s.widths[w].n.toLocaleString()}`).join(' · ')}`,'');
+  L.push(`### ${s.chrome?'0':i+1-chromeScreens.length}. ${esc(screenTitle(s))}`,'',s.chrome?`화면 ${s.widths[WIDTHS[0]].n}개를 합침(값마다 가장 많은 수).`:`읽은 요소: ${WIDTHS.map(w=>`${w} = ${s.widths[w].n.toLocaleString()}`).join(', ')}`,'');
   const rows=[];
   for(const [p,label] of PROPS){const vals=new Map();
     for(const w of WIDTHS)for(const [v,o] of Object.entries(s.widths[w].P[p])){const e=vals.get(v)||{o,c:{},sels:{}};e.c[w]=o.n;for(const [sl,c] of Object.entries(o.sels))e.sels[sl]=Math.max(e.sels[sl]||0,c);vals.set(v,e)}
     for(const [v,e] of [...vals].sort((a,b)=>Math.max(...Object.values(b[1].c))-Math.max(...Object.values(a[1].c))))
       rows.push(`| ${label} | \`${v}\` | ${esc(nearest(p,v,e.o))} | ${WIDTHS.map(w=>e.c[w]||0).join(' | ')} | ${topSels(e.sels)} |`)}
-  if(rows.length)L.push('| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |','|---|---|---|---:|---:|---:|---|',...rows);else L.push('토큰 밖 색 · 글자 크기 · 모서리 없음.');
+  if(rows.length)L.push('| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |','|---|---|---|---:|---:|---:|---|',...rows);else L.push('토큰 밖 색, 글자 크기, 모서리 없음.');
   const ov=[];for(const w of WIDTHS)for(const o of s.widths[w].over)ov.push([w,o]);
   if(ov.length){
     // 같은 선택자 · 종류는 폭마다 한 줄로 묶음

@@ -89,7 +89,7 @@ def load_with_progress(loader, frames: FrameQueue, output, diag=None):
         if not waiting:
             continue
         sec = time.monotonic() - started
-        message = (f"엔진 준비 중 — 프로그램 모듈 {len(sys.modules)}개 불러옴 · {sec:.0f}초 경과"
+        message = (f"엔진 준비 중 — 프로그램 모듈 {len(sys.modules)}개 불러옴, {sec:.0f}초 경과"
                    + (" (보안 검사로 느려질 수 있습니다)" if sec >= 20 else ""))
         for rid in waiting:
             try:

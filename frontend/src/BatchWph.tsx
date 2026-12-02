@@ -37,20 +37,20 @@ export function WphTab({v,ids,range,openLot,showRaw}:{v:View;ids:string[];range:
   const nMach=r0?cells.filter(c=>c.r===r0&&cap(c.a)).length:0;
   const K:[string,string,string,string,string,string[]][]=[
     ['wph.normal','정상 WPH',f1(wn),'',`정상 25매 Batch Report ${num(A.w25/25)}장`,wn==null?['정상 25매 Batch Report가 없습니다.']:[`${num(A.w25)}장 × 3,600 ÷ ${num(A.s25)}초(${hrs(A.s25)}시간) = ${f1(wn)}`]],
-    ['wph.actual','실제 WPH',f1(wa),'',`Pass ${num(A.ps)}장 · 유휴만 뺀 시간`,wa==null?[]:[`Pass ${num(A.ps)}장 × 3,600 ÷ (웨이퍼 처리 ${hrs(A.p)}시간 + Error · 중단 및 조치 ${hrs(lossOf(A))}시간) = ${f1(wa)}`]],
+    ['wph.actual','실제 WPH',f1(wa),'',`Pass ${num(A.ps)}장, 유휴만 뺀 시간`,wa==null?[]:[`Pass ${num(A.ps)}장 × 3,600 ÷ (웨이퍼 처리 ${hrs(A.p)}시간 + Error, 중단 및 조치 ${hrs(lossOf(A))}시간) = ${f1(wa)}`]],
     ['wph.drop','처리량 감소',pc(drop(wn,wa)).replace('%',''),'%','1 − 실제 ÷ 정상',wn&&wa!=null?[`1 − ${f1(wa)} ÷ ${f1(wn)} = ${pc(drop(wn,wa))}`]:[]],
-    ['wph.capacity',r0?'하루 생산능력 · 레시피 합계':'하루 생산능력',total==null?'—':num(total),total==null?'':'장/일',r0?`${nMach}대 합계`:mach?`${mach} · 레시피 통합`:'레시피 또는 호기를 고르세요',
+    ['wph.capacity',r0?'하루 생산능력, 레시피 합계':'하루 생산능력',total==null?'—':num(total),total==null?'':'장/일',r0?`${nMach}대 합계`:mach?`${mach}, 레시피 통합`:'레시피 또는 호기를 고르세요',
       total==null?[]:r0?cells.filter(c=>c.r===r0&&cap(c.a)).map(c=>`${c.m}: 24 × ${f1(wphActual(c.a))} = ${num(cap(c.a))}장`).concat([`합계 ${num(total)}장/일`]):[`24 × ${f1(wa)} = ${num(total)}장/일`]]];
-  return <section className="panel tabpanel" aria-label="WPH · 생산능력">
-    <div className="section-heading"><div><span className="step">WPH · 생산능력</span><h2>레시피가 한 시간에 몇 장, 하루에 몇 장을 처리하나</h2></div>
+  return <section className="panel tabpanel" aria-label="WPH, 생산능력">
+    <div className="section-heading"><div><span className="step">WPH, 생산능력</span><h2>레시피가 한 시간에 몇 장, 하루에 몇 장을 처리하나</h2></div>
       <div className="filters" style={{margin:0}}><label className="field" style={{minWidth:300}}>하위 레시피(Recipe(s))<select value={r0} onChange={e=>setRecipe(e.target.value)}><option value="">{js.length?`고른 상위 레시피 ${js.length}개 전체`:'전체 레시피'}</option>
-          {jobs.filter(j=>!js.length||js.includes(j)).map(j=><optgroup key={j} label={'상위 · '+j}>{recipes.filter(r=>jobOf(r)===j).map(r=><option key={r} value={r}>{stepOf(r)}</option>)}</optgroup>)}</select></label>
+          {jobs.filter(j=>!js.length||js.includes(j)).map(j=><optgroup key={j} label={'상위, '+j}>{recipes.filter(r=>jobOf(r)===j).map(r=><option key={r} value={r}>{stepOf(r)}</option>)}</optgroup>)}</select></label>
         <label className="field">호기<select value={mach} onChange={e=>setMach(e.target.value)}><option value="">전체 호기</option>{ids.map(id=><option key={id}>{id}</option>)}</select></label></div></div>
     <JobFilter jobs={jobs} recipes={recipes} sel={js} onChange={setJobSel}/>
     <section className="kpis k4">{K.map(([id,l,val,u,s,calc],i)=><article key={id} className={'kq k'+i}><span>{l}<Q id={id} calc={calc}/></span><strong>{val}<small>{u}</small></strong><p>{s}</p></article>)}</section>
     <div className="viewbar"><Seg label="보기" value={tab} items={[['cmp','레시피 비교'],['tbl','호기 × 레시피 표'],['per','기간별 추이']]} onChange={setTab}/>
       {tab==='per'&&<Seg label="기간 단위" value={unit} items={[['d','일'],['w','주'],['m','월']]} onChange={setUnit}/>}<span className="grow"/>
-      <span className="hint">{tab==='per'?(r0?`${stepOf(r0)} · ${mach||'전체 호기'}`:`${js.length?`상위 레시피 ${js.length}개`:'전체 레시피'} · ${mach?mach+' · 레시피 통합':'전체 호기'}${js.length?'':' (레시피를 고르면 그 레시피만)'}`)
+      <span className="hint">{tab==='per'?(r0?`${stepOf(r0)}, ${mach||'전체 호기'}`:`${js.length?`상위 레시피 ${js.length}개`:'전체 레시피'}, ${mach?mach+', 레시피 통합':'전체 호기'}${js.length?'':' (레시피를 고르면 그 레시피만)'}`)
         :js.length?`상위 레시피 ${js.length}개의 하위 레시피끼리 비교`:r0?`${jobOf(r0)}의 하위 레시피끼리 비교`:'상위 레시피를 고르거나 하위 레시피를 고르면 같은 상위 레시피끼리 비교합니다'}</span></div>
     {tab==='cmp'?<Compare cells={cells} recipes={shown} sel={r0} col={col} onOpen={(r,m)=>setWin({r,m})}/>
       :tab==='tbl'?<Table cells={cells} recipes={shown} col={col} onOpen={(r,m)=>setWin({r,m})}/>
@@ -89,19 +89,19 @@ function Compare({cells,recipes,sel,col,onOpen}:{cells:Cell[];recipes:string[];s
   const mx=Math.max(1,...rows.map(x=>x.sum)),cur=rows.find(x=>x.r===sel);
   if(!rows.length)return <div className="chartcard"><p className="hint">조사 범위에 WPH 자료가 없습니다.</p></div>;
   return <div className="chartcard"><div className="ch"><h3>레시피별 하루 생산능력 <small>막대 한 칸 = 호기 1대 (24 × 실제 WPH)</small></h3><Q id="wph.capacity"/><span className="grow"/>
-      <span className="hint">마우스 = 호기별 값 · 누르면 레시피 상세 창</span></div>
+      <span className="hint">마우스 = 호기별 값, 누르면 레시피 상세 창</span></div>
     {cur&&<p className={'capsel'+(cur.wn==null?' none':'')}>고른 레시피: <b>{stepOf(cur.r)}</b> (상위 레시피 {jobOf(cur.r)}) — {cur.wn==null?'정상 WPH 없음 (정상 25매 Batch Report가 없습니다)':`정상 WPH ${f1(cur.wn)}`}
-      {!cur.cs.length&&' · 실제 WPH 자료 없음'}</p>}
+      {!cur.cs.length&&', 실제 WPH 자료 없음'}</p>}
     <div className="caprows">{[...new Set(rows.map(x=>jobOf(x.r)))].map(j=>{const sub=rows.filter(x=>jobOf(x.r)===j),js=cells.filter(c=>jobOf(c.r)===j);
       return <div key={j} className={'capgrp'+(sub.some(x=>x.r===sel)?' has':'')} role="group" aria-label={'상위 레시피 '+j}>
-      <div className="capjob"><span className="lv up">상위 레시피</span><b title={j}>{j}</b><small>하위 레시피 {sub.length}개 · 호기 {new Set(js.map(c=>c.m)).size}대 · Batch Report {num(js.reduce((s,c)=>s+c.a.n,0))}개</small></div>
+      <div className="capjob"><span className="lv up">상위 레시피</span><b title={j}>{j}</b><small>하위 레시피 {sub.length}개, 호기 {new Set(js.map(c=>c.m)).size}대, Batch Report {num(js.reduce((s,c)=>s+c.a.n,0))}개</small></div>
       {sub.map(x=><div key={x.r} className={'caprow sub'+(x.r===sel?' sel':'')}>
       <button type="button" className="linklike cl" title={x.r} onClick={()=>onOpen(x.r,'')}><span className="lv dn">하위</span>{stepOf(x.r)}</button>
-      <span className="capbar">{x.cs.map(c=>{const cp=cap(c.a)||0,w=cp/mx*100,tip:TipX={t:`${c.m} · ${stepOf(x.r)}`,rows:[[col[c.m],'하루 생산능력',num(cp),'장'],
+      <span className="capbar">{x.cs.map(c=>{const cp=cap(c.a)||0,w=cp/mx*100,tip:TipX={t:`${c.m}, ${stepOf(x.r)}`,rows:[[col[c.m],'하루 생산능력',num(cp),'장'],
           ['transparent','실제 WPH',f1(wphActual(c.a)),''],['transparent','정상 WPH',f1(wphNormal(c.a)),''],['transparent','Batch Report',num(c.a.n),'개']],f:['누르면 이 호기의 레시피 상세 창']};
         return <span key={c.m} style={{width:w.toFixed(2)+'%',background:col[c.m]}} data-tip={`${c.m}\n하루 생산능력 ${num(cp)}장`} data-tipx={JSON.stringify(tip)}
           onClick={()=>onOpen(x.r,c.m)}>{w>6?c.m:''}</span>;})}{!x.cs.length&&<span className="capnone">실제 WPH 자료 없음 (Pass한 Batch Report 없음)</span>}</span>
-      <span className="capv">{x.cs.length?<><b>{num(x.sum)}</b>장/일 · {x.cs.length}대</>:'—'}<small className={x.wn==null?'none':''}>{x.wn==null?'정상 WPH 없음':`정상 WPH ${f1(x.wn)}`}</small></span></div>)}</div>;})}</div>
+      <span className="capv">{x.cs.length?<><b>{num(x.sum)}</b>장/일, {x.cs.length}대</>:'—'}<small className={x.wn==null?'none':''}>{x.wn==null?'정상 WPH 없음':`정상 WPH ${f1(x.wn)}`}</small></span></div>)}</div>;})}</div>
     <div className="keys">{[...new Set(rows.flatMap(x=>x.cs.map(c=>c.m)))].sort().map(m=><span key={m}><i style={{background:col[m]}}>　</i> {m}</span>)}<span>같은 호기 = 같은 색</span>
       <span><span className="lv up">상위 레시피</span> Job</span><span><span className="lv dn">하위</span> Recipe(s)</span></div></div>;
 }
@@ -124,18 +124,18 @@ function Periods({rows,unit,range,recipe,onOpen}:{rows:U[];unit:Unit;range:Range
   const U_={d:'일',w:'주',m:'월'}[unit],per=(x:typeof list[number])=>x.days.length?x.a.ps/x.days.length:null;
   const open=(k:string)=>{setPick(p=>p===k?null:k);const x=list.find(y=>y.k===k);if(onOpen&&x&&x.a.n&&x.days.length)onOpen({from:x.days[0],to:x.days[x.days.length-1]});};
   const items:ColItem[]=list.map(x=>{const tip:TipX={t:periodName(x.k,unit),rows:[[PK[0][2],'실제 WPH',f1(x.wa),''],[PK[1][2],'정상 WPH',f1(x.wn),''],
-      ['transparent','처리량 감소',pc(drop(x.wn,x.wa)),''],[PK[2][2],'하루 생산능력',x.cap==null?'—':num(x.cap),'장/일'+(x.machines>1?` · ${x.machines}대`:'')],
-      [PK[3][2],'Pass 장수',num(x.a.ps),`장 · 하루 평균 ${num(per(x))}`],['transparent','Batch Report',num(x.a.n),'개']],f:onOpen&&x.a.n?['누르면 이 기간의 레시피 상세 창']:undefined};
+      ['transparent','처리량 감소',pc(drop(x.wn,x.wa)),''],[PK[2][2],'하루 생산능력',x.cap==null?'—':num(x.cap),'장/일'+(x.machines>1?`, ${x.machines}대`:'')],
+      [PK[3][2],'Pass 장수',num(x.a.ps),`장, 하루 평균 ${num(per(x))}`],['transparent','Batch Report',num(x.a.n),'개']],f:onOpen&&x.a.n?['누르면 이 기간의 레시피 상세 창']:undefined};
     return {id:x.k,short:shortKey(x.k,unit),short2:unit==='w'?weekRange(x.k):undefined,v:{y:val(x)||0},tip:tip.t+'\n'+tip.rows.map(r=>`${r[1]} ${r[2]}${r[3]?' '+r[3]:''}`).join('\n'),tipx:tip};});
   const has=list.some(x=>x.a.n);
-  return <div className="chartcard"><div className="ch"><h3>기간별 {label} <small>{U_} 단위 · 왼쪽이 오래된 기간</small></h3><Q id={met==='wa'?'wph.actual':met==='wn'?'wph.normal':met==='cap'?'wph.capacity':'wph.period'}/><span className="grow"/>
+  return <div className="chartcard"><div className="ch"><h3>기간별 {label} <small>{U_} 단위, 왼쪽이 오래된 기간</small></h3><Q id={met==='wa'?'wph.actual':met==='wn'?'wph.normal':met==='cap'?'wph.capacity':'wph.period'}/><span className="grow"/>
       <Seg label="그래프 값" value={met} items={PK.map(p=>[p[0],p[1]] as [PKey,string])} onChange={setMet}/></div>
     {has?<><ColChart items={items} keys={[{k:'y',label,c:color}]} h={220} minw={unit==='d'?14:26} maxw={70} sel={pick} label={`기간별 ${label}`} fy={met==='wa'||met==='wn'?(x=>num(x,1)):num} onClick={open}/>
       <div className="table-scroll" style={{maxHeight:420}}><table className="t-compact wphper"><thead><tr><th>기간</th><th className="num">정상 WPH<Q id="wph.normal"/></th><th className="num">실제 WPH<Q id="wph.actual"/></th>
         <th className="num">처리량 감소<Q id="wph.drop"/></th><th className="num">하루 생산능력<Q id="wph.capacity"/></th><th className="num">Pass 장수<Q id="wph.period"/></th><th className="num">하루 평균 Pass</th><th className="num">Batch Report</th></tr></thead>
         <tbody>{[...list].reverse().map(x=><tr key={x.k} className={(onOpen&&x.a.n?'clickable':'')+(pick===x.k?' sel':'')} onClick={()=>open(x.k)}>
-          <td>{periodName(x.k,unit)}{unit==='d'?'':<small> · {x.days.length}일</small>}</td><td className="num">{f1(x.wn)}</td><td className="num"><b>{f1(x.wa)}</b></td><td className="num v4">{pc(drop(x.wn,x.wa))}</td>
-          <td className="num"><b>{x.cap==null?'—':num(x.cap)}</b>{x.machines>1&&<small> · {x.machines}대</small>}</td><td className="num">{num(x.a.ps)}</td><td className="num">{x.a.n?num(per(x)):'—'}</td><td className="num">{num(x.a.n)}</td></tr>)}</tbody></table></div>
+          <td>{periodName(x.k,unit)}{unit==='d'?'':<small> , {x.days.length}일</small>}</td><td className="num">{f1(x.wn)}</td><td className="num"><b>{f1(x.wa)}</b></td><td className="num v4">{pc(drop(x.wn,x.wa))}</td>
+          <td className="num"><b>{x.cap==null?'—':num(x.cap)}</b>{x.machines>1&&<small> , {x.machines}대</small>}</td><td className="num">{num(x.a.ps)}</td><td className="num">{x.a.n?num(per(x)):'—'}</td><td className="num">{num(x.a.n)}</td></tr>)}</tbody></table></div>
       <p className="hint">{recipe?'기간을 누르면 그 기간의 레시피 상세 창이 열립니다.':'레시피를 고르면 기간을 눌러 그 기간의 레시피 상세 창을 볼 수 있습니다.'} 하루 생산능력 = 호기마다 24 × 그 기간 실제 WPH 의 합{recipe?'':'(레시피 통합)'}, 하루 평균 Pass = Pass 장수 ÷ 기간 일수(조사 범위 안).</p></>
       :<p className="hint">조사 범위에 WPH 자료가 없습니다.</p>}</div>;
 }
@@ -153,7 +153,7 @@ function Table({cells,recipes,col,onOpen}:{cells:Cell[];recipes:string[];col:Rec
       const sum=cs.reduce((s,c)=>s+(cap(c.a)||0),0);
       const jc=newJob?cells.filter(c=>jobOf(c.r)===jobOf(r)):[];
       return [...(newJob?[<tr key={r+'h'} className="grouphead job"><td colSpan={9}><span className="lv up">상위 레시피</span><b>{jobOf(r)}</b>
-        <small>하위 레시피 {recipes.filter(x=>jobOf(x)===jobOf(r)&&cells.some(c=>c.r===x)).length}개 · 호기 {new Set(jc.map(c=>c.m)).size}대 · Batch Report {num(jc.reduce((s,c)=>s+c.a.n,0))}개</small></td></tr>]:[]),
+        <small>하위 레시피 {recipes.filter(x=>jobOf(x)===jobOf(r)&&cells.some(c=>c.r===x)).length}개, 호기 {new Set(jc.map(c=>c.m)).size}대, Batch Report {num(jc.reduce((s,c)=>s+c.a.n,0))}개</small></td></tr>]:[]),
         row(r,`${cs.length}대`,all,sum,r+'t',true),...cs.map(c=>row(r,c.m,c.a,cap(c.a),r+c.m))];})}
       {!recipes.length&&<tr><td colSpan={9}>조사 범위에 WPH 자료가 없습니다.</td></tr>}</tbody></table></div></div>;
 }
@@ -171,7 +171,7 @@ function RecipeWindow({v,r,m,ids,range,openLot,showRaw,onClose}:{v:View;r:string
   const machines=[...new Set(us.filter(u=>u.n).map(u=>u.m))].sort();
   // 분해: 정상 → (기타 차이) → 처리 WPH → Error · 중단 손실 → 실제
   const steps:[string,number,string,string?][]=[];
-  if(wn!=null&&wp!=null)steps.push(['기타 차이 (25매가 아닌 Lot · 느렸던 스캔 · 다시 스캔)',wn-wp,C_IDLE]);
+  if(wn!=null&&wp!=null)steps.push(['기타 차이 (25매가 아닌 Lot, 느렸던 스캔, 다시 스캔)',wn-wp,C_IDLE]);
   if(wp!=null&&D>0){steps.push(['Error',wp*A.e/D,C_ERR]);steps.push([STOPK.d,wp*A.sd/D,C_DEFECT,'stop.defect']);steps.push([STOPK.o,wp*A.so/D,C_STOP]);}
   const top=Math.max(wn||0,wp||0,1);
   const errs=Object.entries(A.err).sort((a,b)=>b[1][0]-a[1][0]),emx=errs.length?errs[0][1][0]:1;
@@ -188,7 +188,7 @@ function RecipeWindow({v,r,m,ids,range,openLot,showRaw,onClose}:{v:View;r:string
   const worst=L.filter(x=>x.n>1).map(x=>[x,x.ps*3600/x.s] as const).sort((a,b)=>a[1]-b[1]).slice(0,40);
   const rate=(x:number,n:number)=>n?num(x/n*100,1)+'% ('+num(x)+' / '+num(n)+')':'—';
   return <dialog className="lotwin" ref={ref} aria-labelledby="rwTitle" onClose={onClose}>
-    <div className="lw-head"><div><span className="step">레시피 상세 창</span><h2 id="rwTitle">{stepOf(r)} · {m||`호기 ${machines.length}대`}</h2></div>
+    <div className="lw-head"><div><span className="step">레시피 상세 창</span><h2 id="rwTitle">{stepOf(r)} , {m||`호기 ${machines.length}대`}</h2></div>
       <div className="lw-actions"><button type="button" className="primary" onClick={()=>ref.current?.close()}>닫기</button></div>
       <div className="lw-meta"><span className="job">{jobOf(r)}</span><span>정상 WPH <b>{f1(wn)}</b></span><span>실제 WPH <b>{f1(wa)}</b></span><span>처리량 감소 {pc(drop(wn,wa))}</span>
         <span>하루 생산능력 <b>{m?num(cap(A)):num(perM.reduce((s,x)=>s+(cap(x.a)||0),0))}</b>장{m?'':` (${machines.length}대 합계)`}</span><span>{range.from} ~ {range.to}</span></div></div>
@@ -207,19 +207,19 @@ function RecipeWindow({v,r,m,ids,range,openLot,showRaw,onClose}:{v:View;r:string
             <tr><td>{STOPK.o}</td><td className="num">{hrs(A.so)}h</td><td className="num">{pc(pctOf(A.so,D))}</td></tr></tbody></table></div>
           <div><h3>얼마나 자주</h3><table className="t-compact"><tbody>
             <tr><td>Error 발생률<Q id="wph.errrate" calc={[`${num(A.ne)} ÷ ${num(A.n)} Batch Report`]}/></td><td className="num">{rate(A.ne,A.n)}</td></tr>
-            <tr><td>중단 발생률 · Defect 과다<Q id="wph.stoprate"/></td><td className="num">{rate(A.nsd,A.n)}</td></tr>
-            <tr><td>중단 발생률 · 그 외</td><td className="num">{rate(A.nso,A.n)}</td></tr>
+            <tr><td>중단 발생률, Defect 과다<Q id="wph.stoprate"/></td><td className="num">{rate(A.nsd,A.n)}</td></tr>
+            <tr><td>중단 발생률, 그 외</td><td className="num">{rate(A.nso,A.n)}</td></tr>
             <tr><td>재스캔 참고 비율<Q id="wph.rescan" calc={[`${num(A.dn)}장 ÷ Pass ${num(A.ps)}장`]}/></td><td className="num">{rate(A.dn,A.ps)}</td></tr></tbody></table></div></div>
         <h3>Error 원문별 잃은 시간 <small>Batch Report 남은 시간 + 다시 스캔하기까지 조치</small></h3>
-        {errs.length?errs.map(([e,t])=><div key={e} className="hbar"><span className="lab">{e}</span><span className="track"><span style={{width:(t[0]/emx*100)+'%',background:C_ERR}}/></span><span className="val">{hrs(t[0])}h · wafer {num(t[1])}</span></div>)
+        {errs.length?errs.map(([e,t])=><div key={e} className="hbar"><span className="lab">{e}</span><span className="track"><span style={{width:(t[0]/emx*100)+'%',background:C_ERR}}/></span><span className="val">{hrs(t[0])}h, wafer {num(t[1])}</span></div>)
           :<p className="hint">Error로 잃은 시간이 없습니다.</p>}</>}
-      {tab==='unit'&&<><h3>1장 처리 시간 = Avg. Scan Time + 로봇 이동 · 로딩 · 얼라인 <Q id="wph.unit"/><Q id="wph.avgscan"/></h3>
+      {tab==='unit'&&<><h3>1장 처리 시간 = Avg. Scan Time + 로봇 이동, 로딩, 얼라인 <Q id="wph.unit"/><Q id="wph.avgscan"/></h3>
         {perM.length?<div className="caprows">{perM.map(x=>{const u=unitSec(x.a),s=avgScan(x.a);return <div key={x.m} className="caprow" data-tip={`${x.m}\n1장 처리 시간 ${u==null?'—':num(u,1)+'초'}\nAvg. Scan Time ${s==null?'—':num(s,1)+'초'}\n로봇 이동 등 ${u!=null&&s!=null?num(u-s,1)+'초':'—'}\n정상 25매 Batch Report ${num(x.a.w25/25)}장`}>
           <span className="cl">{x.m}</span><span className="capbar">{u!=null&&s!=null?<><span style={{width:(s/umx*100)+'%',background:'#37474f'}}>Avg. Scan {num(s)}초</span><span style={{width:((u-s)/umx*100)+'%',background:'#cfd8dc'}}/></>
             :u!=null?<span style={{width:(u/umx*100)+'%',background:'#cfd8dc'}}/>:null}</span><span className="capv"><b>{u==null?'—':num(u)}</b>초</span></div>;})}</div>
           :<p className="hint">자료가 없습니다.</p>}
-        <div className="keys"><span><i style={{background:'#37474f'}}>　</i> Avg. Scan Time(순수 스캔, 원문)</span><span><i style={{background:'#cfd8dc'}}>　</i> 로봇 이동 · 로딩 · 얼라인</span><span>정상 25매 Batch Report 기준</span></div>
-        <h3>정상 25매 Batch Report의 WPH 분포 <small>막대를 누르면 그 구간만 목록에 · 행을 누르면 원문</small></h3>
+        <div className="keys"><span><i style={{background:'#37474f'}}>　</i> Avg. Scan Time(순수 스캔, 원문)</span><span><i style={{background:'#cfd8dc'}}>　</i> 로봇 이동, 로딩, 얼라인</span><span>정상 25매 Batch Report 기준</span></div>
+        <h3>정상 25매 Batch Report의 WPH 분포 <small>막대를 누르면 그 구간만 목록에, 행을 누르면 원문</small></h3>
         {cl.length?<><ColChart items={bins.map(b=>({id:b.id,short:num(b.lo,1),v:{n:b.n},tip:`WPH ${num(b.lo,1)} ~ ${num(b.hi,1)}\n정상 25매 Batch Report ${b.n}개\n누르면 이 구간만 목록에`}))}
             keys={[{k:'n',label:'Batch Report',c:'#37474f'}]} h={190} minw={18} maxw={70} sel={cur} label="정상 WPH 분포" onClick={id=>setBin(b=>b===id?null:id)}/>
           <div className="table-scroll" style={{maxHeight:300}}><table className="t-compact"><thead><tr><th>시작</th><th>호기</th><th>Lot</th><th className="num">Batch Time</th><th className="num">Avg. Scan Time</th><th className="num">WPH</th></tr></thead>
@@ -227,10 +227,10 @@ function RecipeWindow({v,r,m,ids,range,openLot,showRaw,onClose}:{v:View;r:string
               <td><button type="button" className="linklike" onClick={e=>{e.stopPropagation();openLot(c.x.lot);}}>{v.lots[c.x.lot].label}</button></td><td className="num">{dur(c.x.s/60)}</td>
               <td className="num">{c.x.a==null?'—':num(c.x.a)+'초'}</td><td className="num"><b>{num(c.w,1)}</b></td></tr>;})}</tbody></table></div></>
           :<p className="hint">정상 25매 Batch Report가 없습니다.</p>}</>}
-      {tab==='lots'&&<><h3>Lot별 실제 WPH <small>점 하나 = Lot 한 번의 스캔(공정 단계) · 누르면 Lot History</small><Q id="wph.actual"/></h3>
+      {tab==='lots'&&<><h3>Lot별 실제 WPH <small>점 하나 = Lot 한 번의 스캔(공정 단계), 누르면 Lot History</small><Q id="wph.actual"/></h3>
         <div className="keys"><span><i style={{background:C_OK}}>　</i> 한 번에 스캔</span><span><i style={{background:C_WAIT}}>　</i> 재스캔 포함</span><span>점선 = 정상 WPH</span></div>
         <Scatter base={wn} onClick={openLot} pts={L.map(x=>{const y=x.ps*3600/x.s;return {t:new Date(x.d+'T12:00:00').getTime(),y,id:x.lot,c:x.n>1?C_WAIT:C_OK,
-          tip:`Lot ${v.lots[x.lot].label} · ${x.m}\n${x.d}\nBatch Report ${x.n}개 · Pass ${x.ps}장${x.dn?' (다시 스캔해 또 Pass '+x.dn+')':''}\n쓴 시간 ${hrs(x.s)}h (조치 대기 포함)\n실제 WPH ${num(y,1)}\n누르면 Lot History`};})}/>
+          tip:`Lot ${v.lots[x.lot].label}, ${x.m}\n${x.d}\nBatch Report ${x.n}개, Pass ${x.ps}장${x.dn?' (다시 스캔해 또 Pass '+x.dn+')':''}\n쓴 시간 ${hrs(x.s)}h (조치 대기 포함)\n실제 WPH ${num(y,1)}\n누르면 Lot History`};})}/>
         <h3>처리량이 많이 줄어든 Lot <small>재스캔이 있었던 Lot 중 실제 WPH가 낮은 순</small></h3>
         <div className="table-scroll" style={{maxHeight:330}}><table className="t-compact"><thead><tr><th>Lot</th><th>시작</th><th>호기</th><th className="num">Batch Report</th><th className="num">쓴 시간(h)</th><th className="num">실제 WPH</th><th className="num">처리량 감소</th></tr></thead>
           <tbody>{worst.map(([x,y])=><tr key={x.lot+'|'+x.b} className="clickable" onClick={()=>openLot(x.lot)}><td><b>{v.lots[x.lot].label}</b></td><td>{x.d}</td><td>{x.m}</td>

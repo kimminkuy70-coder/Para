@@ -100,7 +100,7 @@ def test_self_other_process_reclaims():
         assert st.status == "self", st
         got = locking.acquire(doc, "홍길동")          # takeover 없이도 획득
         assert got.status == "mine" and got.editable, got
-    print("  같은 사람·다른 프로세스 잠금 자동 인수 OK")
+    print("  같은 사람-다른 프로세스 잠금 자동 인수 OK")
 
 
 def test_refresh_only_when_mine():
@@ -172,7 +172,7 @@ def test_sessions_list_and_prune():
         assert len(locking.list_sessions(tmp, include_stale=True)) == 1
         locking.end_session(tmp, "홍길동")
         assert locking.list_sessions(tmp, include_stale=True) == []
-    print("  접속자 세션: 등록·목록·만료제외·정리·종료 OK")
+    print("  접속자 세션: 등록-목록-만료제외-정리-종료 OK")
 
 
 def test_others_message_excludes_me():

@@ -241,7 +241,7 @@ def write_legend(ws, rows, rc, cc, cache, styles, get_column_letter):
     head_font = Font(bold=True, color='FFFFFF', size=9)
     thin = Side(style='thin', color='B7B7B7')
     box = Border(left=thin, right=thin, top=thin, bottom=thin)
-    ws.cell(2, col, 'Bin Code 범례 · 수정 가이드').font = Font(bold=True, size=12, color='1F4E78')
+    ws.cell(2, col, 'Bin Code 범례, 수정 가이드').font = Font(bold=True, size=12, color='1F4E78')
     for i, title in enumerate(['Bin Code', '색상', 'Defect 종류', '설명 (한글)', '맵 수량', '이 맵에 있음']):
         c = ws.cell(4, col + i, title)
         c.fill = head_fill
@@ -296,8 +296,8 @@ def write_header_edit(wb, headers, styles):
     head_font = Font(bold=True, color='FFFFFF', size=10)
     gray = PatternFill('solid', fgColor='EFEFEF')
     ws.cell(1, 1, '헤더(머리말) 수정').font = Font(bold=True, size=13, color='1F4E78')
-    ws.cell(2, 1, '· [수정 값] 칸만 채우면 그 항목만 바뀝니다. 비워 두면 원본 값 그대로 TXT 로 저장됩니다.').font = Font(size=9, color='333333')
-    ws.cell(3, 1, '· 맵 크기(ROWCT·COLCT)는 맵 격자로 정해지므로 수정할 수 없습니다. 그 외 헤더 변경은 극히 예외입니다.').font = Font(size=9, color='C00000')
+    ws.cell(2, 1, ', [수정 값] 칸만 채우면 그 항목만 바뀝니다. 비워 두면 원본 값 그대로 TXT 로 저장됩니다.').font = Font(size=9, color='333333')
+    ws.cell(3, 1, ', 맵 크기(ROWCT-COLCT)는 맵 격자로 정해지므로 수정할 수 없습니다. 그 외 헤더 변경은 극히 예외입니다.').font = Font(size=9, color='C00000')
     for i, title in enumerate(['헤더 항목', '원본 값', '수정 값 (비우면 원본 유지)', '비고 (설명)']):
         c = ws.cell(4, 1 + i, title)
         c.fill = head_fill
@@ -582,7 +582,7 @@ def check_edit(orig_rows, new_rows):
             if x == OUTSIDE or y == OUTSIDE:
                 raise ValueError(f'웨이퍼 밖(___) 칸은 바꿀 수 없습니다 (Row {len(orig_rows) - 1 - r}, Col {c})')
             if not valid_code(y):
-                raise ValueError(f'Bin Code 를 확인하세요: {y!r} (영문 · 숫자 1 ~ {EDIT_CODE_MAX} 자)')
+                raise ValueError(f'Bin Code 를 확인하세요: {y!r} (영문, 숫자 1 ~ {EDIT_CODE_MAX} 자)')
             changed += 1
     return changed
 

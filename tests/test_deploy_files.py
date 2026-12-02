@@ -47,7 +47,7 @@ class DeployFilesTest(unittest.TestCase):
                 found = sorted({m.group(0).lower() for m in MARKERS.finditer(fh.read())})
             if found:
                 hits[rel] = found
-        self.assertEqual(hits, {}, "배포 파일에 배치 · 스크립트 문구가 있음")
+        self.assertEqual(hits, {}, "배포 파일에 배치, 스크립트 문구가 있음")
 
 
 if __name__ == "__main__":

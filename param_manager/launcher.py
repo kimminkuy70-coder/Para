@@ -151,7 +151,7 @@ def main(argv=None) -> int:
             from . import desktop_ipc as ipc
             return ipc
         webserver.run_engine(server, loader, diag=desktop_diag,
-                             startup_prefix=f"엔진 시작({title} · 서버 준비 {time.perf_counter() - started:.1f}s)")
+                             startup_prefix=f"엔진 시작({title}, 서버 준비 {time.perf_counter() - started:.1f}s)")
     except Exception as exc:  # noqa: BLE001 - show it; pythonw would hide it
         message_box(f"프로그램을 시작하지 못했습니다.\n\n{type(exc).__name__}: {exc}", title)
         return 1

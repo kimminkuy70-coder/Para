@@ -49,7 +49,7 @@ def test_write_log_records_traceback():
         errlog.write_log(d, "E998", "두번째", None)
         txt2 = open(errlog.log_path(d), encoding="utf-8").read()
         assert "[E999]" in txt2 and "[E998]" in txt2
-    ok("write_log: 코드+traceback 기록 · append")
+    ok("write_log: 코드+traceback 기록, append")
 
 
 def test_write_log_survives_bad_dir():
@@ -87,7 +87,7 @@ def test_user_message_has_code():
     # extra 도 반영
     msg2 = errlog.user_message("E9", "t", None, extra="추가설명")
     assert "추가설명" in msg2
-    ok("user_message: 코드·요약·코드안내·로그경로·extra 포함")
+    ok("user_message: 코드-요약-코드안내-로그경로-extra 포함")
 
 
 def test_detail_of():

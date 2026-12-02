@@ -242,8 +242,8 @@ export function errorText(error: unknown): string {
     engine_busy_or_closed:'분석 엔진이 응답하지 않습니다. 상단의 [다시 연결]을 누르고, 안 되면 프로그램을 다시 실행해 주세요.',
     engine_start_failed:'분석 엔진을 시작하지 못했습니다. 바탕화면 바로가기로 프로그램을 다시 실행해 주세요.',
     access_denied:'파일이나 폴더에 접근할 권한이 없습니다. 다른 사람이 열어 두었거나 OneDrive 동기화 중인지 확인하세요.',
-    file_missing:'필요한 파일을 찾지 못했습니다. 이동·삭제되었는지 확인하고 새로고침하세요.',
-    io_failed:'파일을 읽거나 쓰지 못했습니다. 네트워크·OneDrive 연결과 저장 공간을 확인하세요.',
+    file_missing:'필요한 파일을 찾지 못했습니다. 이동-삭제되었는지 확인하고 새로고침하세요.',
+    io_failed:'파일을 읽거나 쓰지 못했습니다. 네트워크-OneDrive 연결과 저장 공간을 확인하세요.',
     engine_failed:'처리 중 예상하지 못한 오류가 났습니다. 설정 › 정보의 오류 로그 폴더를 담당자에게 전달하세요.',
     investigation_failed:'조사를 완료하지 못했습니다. 폴더 접근과 로컬 저장 공간을 확인해 주세요.',
     configuration_failed:'기존 설정을 불러오지 못했습니다. 설정 파일과 로컬 폴더를 확인해 주세요.'} as Record<string,string>)[raw] || raw;

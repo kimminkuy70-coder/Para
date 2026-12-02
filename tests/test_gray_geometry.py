@@ -122,7 +122,7 @@ const pt=(x,y,r)=>[x,y,r];
   R.names={src:G.src.frames,first:[G.frames[0].x,G.frames[0].y]};
   G=await geoLoad(dir({...nm,'Wafer2Table.ini':P.w2t,'frameToChuckPlane.1.ini':P.tf2048}),[pt(100000,200000,1)],false);
   R.namesW2t={src:G.src.frames,first:[G.frames[0].x,G.frames[0].y]};
-  // ⑥ 장비 프레임 기록: frameIdx 7 · (1500, 1800) → 두 번째 레코드(Defect 좌표와 맞음)의 프레임 · 그 픽셀 그대로
+  // ⑥ 장비 프레임 기록: frameIdx 7, (1500, 1800) → 두 번째 레코드(Defect 좌표와 맞음)의 프레임, 그 픽셀 그대로
   G=await geoLoad(dir({'ScanResultImageList.txt':P.list2,'frameToChuckPlane.1.ini':P.tf2048,'s_FrameData.dat':P.fd,...nm}),[pt(100000,200000,1)],'now');
   const dX=100002+P.pix2*(1500-1024),dY=200007+P.pix2*(1800-1024);
   h=geoHit(G,dX,dY,1,7,1500,1800);R.rec={model:h&&h.model,px:h&&h.px,py:h&&h.py,frame:h&&h.frame.file,dd:h&&h.dd};

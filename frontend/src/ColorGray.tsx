@@ -18,9 +18,9 @@ type JobWafer={name:string;colors:number;failed:number;records:Rec[];finished?:F
 /** 매칭 실패 진단 문구(Para #49) — 이 줄을 이슈에 붙이면 원인을 찾을 수 있다. */
 const diagText=(d:Diag)=>[
   d.coord&&`좌표 기준 ${d.coord}`,
-  d.reasons&&Object.entries(d.reasons).map(([k,v])=>`${k} ${v}장`).join(' · '),
+  d.reasons&&Object.entries(d.reasons).map(([k,v])=>`${k} ${v}장`).join(', '),
   `변환 파일 ${(d.transform||[]).join(', ')||'없음'}`,
-  `Gray 프레임 목록 ${d.frames??'?'}줄 (레시피 ${(d.frame_recipes||[]).join(',')}) · Color 레시피 ${(d.color_recipes||[]).join(',')} · 폴더 jpg ${d.jpg_files??'?'}개`,
+  `Gray 프레임 목록 ${d.frames??'?'}줄 (레시피 ${(d.frame_recipes||[]).join(',')}), Color 레시피 ${(d.color_recipes||[]).join(',')}, 폴더 jpg ${d.jpg_files??'?'}개`,
   d.frame_example&&`목록 예 ${d.frame_example}`,
   d.nearest&&`가장 가까운 프레임 ${d.nearest.frame}: Fault (${d.nearest.fault.join(', ')}) → Gray 픽셀 (${d.nearest.px}, ${d.nearest.py}) / 범위 ${d.nearest.gw}×${d.nearest.gh}`,
 ].filter(Boolean).join(' | ');
@@ -108,8 +108,8 @@ export function ColorGray(){
       setPicked(r.wafers.map(w=>rel(w.path)));
       if(r.wafers.length){notify(`Wafer ${r.wafers.length}개를 찾았습니다.${r.wafers.length>=r.limit?` (최대 ${r.limit}개까지 찾습니다)`:''}`,'ok');setStep(1);}
       else{const d=r.diagnosis;
-        notify('Wafer 폴더를 찾지 못했습니다. ColorImageGrabingInfo.ini · ScanResultImageList.txt · frameToChuckPlane.ini 가 있는 폴더를 찾습니다.'
-          +(d?` 고른 폴더 바로 아래: 파일 ${d.files}개 · 폴더 ${d.folders}개${d.missing.length?` · 없는 파일 ${d.missing.join(', ')}`:''} (경로 ${d.path_len}자).`:''),'error');}
+        notify('Wafer 폴더를 찾지 못했습니다. ColorImageGrabingInfo.ini, ScanResultImageList.txt, frameToChuckPlane.ini 가 있는 폴더를 찾습니다.'
+          +(d?` 고른 폴더 바로 아래: 파일 ${d.files}개, 폴더 ${d.folders}개${d.missing.length?`, 없는 파일 ${d.missing.join(', ')}`:''} (경로 ${d.path_len}자).`:''),'error');}
     }catch(e){fail(e);}finally{setBusy(false);}
   }
   async function browse(set:(p:string)=>void){const p=await pickFolder();if(p)set(p);}
@@ -123,7 +123,7 @@ export function ColorGray(){
       setCsvInfo({name:file.name,rows:r.rows,missing:r.missing,examples:r.missing_examples,needRoot:r.need_root});
       setWafers(r.wafers);setDefaultOut(r.default_output);setPicked(r.wafers.map(w=>rel(w.path)));
       if(r.need_root&&!r.wafers.length)notify('CSV 의 매칭 폴더가 "고른 폴더부터"의 경로입니다. 위 [Lot / Wafer 폴더]에 그때 고른 폴더(예: 레시피 폴더)를 넣고 CSV 를 다시 고르세요.','error');
-      else if(r.wafers.length){notify(`최종 목록 ${r.rows}줄 · 매칭 폴더 ${r.wafers.length}개${r.missing?` · 폴더를 못 찾은 줄 ${r.missing}개(최종 목록 엑셀에 이유와 함께 남음)`:''}`,r.missing?'info':'ok');setStep(1);}
+      else if(r.wafers.length){notify(`최종 목록 ${r.rows}줄, 매칭 폴더 ${r.wafers.length}개${r.missing?`, 폴더를 못 찾은 줄 ${r.missing}개(최종 목록 엑셀에 이유와 함께 남음)`:''}`,r.missing?'info':'ok');setStep(1);}
       else notify('CSV 의 매칭 폴더를 하나도 찾지 못했습니다. 장비 공유를 탐색기로 먼저 연결했는지 확인하세요.','error');
     }catch(e){fail(e);}finally{setBusy(false);}
   }
@@ -140,14 +140,14 @@ export function ColorGray(){
     setProgress({done:0,total,text:'준비'});addLog(`결과 폴더: ${plan.output}`);
     try{
       for(let wi=0;wi<plan.wafers.length;wi++){
-        const w=plan.wafers[wi];addLog(`${w.name}: Color ${w.colors}장 중 매칭 ${w.records.length}장${w.failed?` · 매칭 실패 ${w.failed}장`:''}`);
+        const w=plan.wafers[wi];addLog(`${w.name}: Color ${w.colors}장 중 매칭 ${w.records.length}장${w.failed?`, 매칭 실패 ${w.failed}장`:''}`);
         if(w.coord&&w.coord!=='그대로')addLog(`${w.name}: Fault 좌표를 wafer map 직사각형의 좌측 하단 (0,0) 기준(${w.coord})으로 맞췄습니다.`);
         if(w.failed&&w.diagnosis)addLog(`${w.name} 진단: ${diagText(w.diagnosis)}`);
         let grayName='',gray:ImageBitmap|undefined;
         for(let ri=0;ri<w.records.length;ri++){
           if(stop.current)break;
           const r=w.records[ri];
-          setProgress({done,total,text:`[${wi+1}/${plan.wafers.length}] ${w.name} · ${ri+1}/${w.records.length} ${r.color}`});
+          setProgress({done,total,text:`[${wi+1}/${plan.wafers.length}] ${w.name}, ${ri+1}/${w.records.length} ${r.color}`});
           try{
             if(grayName!==r.gray){gray?.close();gray=await source(wi,ri,'gray');grayName=r.gray;}
             const color=await source(wi,ri,'color');
@@ -170,17 +170,17 @@ export function ColorGray(){
         gray?.close();
         setProgress({done,total,text:`${w.name} Excel 만드는 중…`});
         const f=(await desktop.request('cgm_finish',{wafer:wi}).promise).colorgray as Finished;
-        setResults(x=>[...x,{...f,name:w.name}]);addLog(`${w.name} 완료 — 성공 ${f.matched} · 실패 ${f.failed}`);
+        setResults(x=>[...x,{...f,name:w.name}]);addLog(`${w.name} 완료 — 성공 ${f.matched}, 실패 ${f.failed}`);
         if(stop.current)break;
       }
       if(plan.final){
         setProgress(p=>({...p,text:'최종 목록 엑셀 만드는 중…'}));
         const fo=(await desktop.request('cgm_final').promise).colorgray as FinalOut;
-        setFinalOut(fo);addLog(`최종 목록 엑셀: ${fo.rows}줄 중 사진 ${fo.done}줄${fo.missing?` · 사진 없음 ${fo.missing}줄(이유 칸)`:''}`);
+        setFinalOut(fo);addLog(`최종 목록 엑셀: ${fo.rows}줄 중 사진 ${fo.done}줄${fo.missing?`, 사진 없음 ${fo.missing}줄(이유 칸)`:''}`);
       }
       setProgress(p=>({...p,done:stop.current?p.done:total,text:stop.current?'취소됨':'완료'}));
       setState(stop.current?'cancelled':'complete');setStep(5);
-      notify(stop.current?'작업을 취소했습니다. 처리한 이미지까지 Excel 로 저장했습니다.':'Color·Gray 매칭을 마쳤습니다.',stop.current?'info':'ok');
+      notify(stop.current?'작업을 취소했습니다. 처리한 이미지까지 Excel 로 저장했습니다.':'Color-Gray 매칭을 마쳤습니다.',stop.current?'info':'ok');
     }catch(e){setState('error');addLog('오류 '+errorText(e));fail(e);setStep(5);}
     finally{setBusy(false);}
   }
@@ -193,7 +193,7 @@ export function ColorGray(){
   const pct=progress.total?Math.round(progress.done/progress.total*1000)/10:0;
   const canNext=step===0?!!wafers?.length:step===1?picked.length>0:step===2?(mode==='default'||!!custom.trim()):true;
   return <section className="panel">
-    <div className="section-heading"><div><span className="step">IMAGE</span><h2>Color · Gray 매칭</h2></div>
+    <div className="section-heading"><div><span className="step">IMAGE</span><h2>Color, Gray 매칭</h2></div>
       <span className="count">{wafers?`Wafer ${picked.length} / ${wafers.length}`:'원본 읽기 전용'}</span></div>
     <p className="hint">AOI Color 이미지마다 같은 위치의 Gray 스캔 프레임을 찾아, Color 시야만큼 Gray 를 잘라(Crop) 나란히 비교하는 Excel 을 만듭니다.
       원본 폴더는 읽기만 하고, 결과는 로컬 작업 폴더(또는 고른 로컬 폴더)에 저장합니다.</p>
@@ -201,7 +201,7 @@ export function ColorGray(){
     <div className="step-body">
     {step===0&&<>
       <p className="hint">Lot 폴더(여러 Wafer) 또는 Wafer 폴더 하나를 고르세요. 장비 공유 폴더는 탐색기(Win+R → <code>\\IP\c$</code>)로 먼저 연결해야 보입니다.
-        Wafer 폴더 = <code>ColorImageGrabingInfo.ini</code> · <code>ScanResultImageList.txt</code> · <code>frameToChuckPlane.ini</code> 가 있는 폴더(하위 5단계까지, 최대 25개).</p>
+        Wafer 폴더 = <code>ColorImageGrabingInfo.ini</code> , <code>ScanResultImageList.txt</code> , <code>frameToChuckPlane.ini</code> 가 있는 폴더(하위 5단계까지, 최대 25개).</p>
       <div className="form-filter">
         <label className="field" style={{flex:1}}>Lot / Wafer 폴더<input aria-label="Lot 또는 Wafer 폴더" value={root} onChange={e=>setRoot(e.target.value)} placeholder="예: W:\AOI-9\Scanresult\2D@DEVICE\6412\LOT01"/></label>
         <button disabled={busy} onClick={()=>void browse(setRoot)}>📁 찾아보기…</button>
@@ -211,11 +211,11 @@ export function ColorGray(){
         <button onClick={()=>void desktop.request('cgm_reset').promise.catch(()=>undefined)}>검색 취소</button></p>}
       <div className="cg-final" aria-label="최종 목록 CSV 로 고르기">
         <p className="hint"><b>또는 최종 목록 CSV 로 고르기</b> — [Defect 분류] 5-3 에서 ☑ 한 Defect 를 <b>📄 최종 목록 CSV 저장</b>으로 저장한 파일을 고르면,
-          그 Defect 만 추출하고 결과 파일과 함께 <b>최종 목록 엑셀(Color · Gray Crop · Gray 프레임 사진 3장)</b>을 만듭니다.
+          그 Defect 만 추출하고 결과 파일과 함께 <b>최종 목록 엑셀(Color, Gray Crop, Gray 프레임 사진 3장)</b>을 만듭니다.
           CSV 의 매칭 폴더가 전체 경로(프로그램에서 저장)면 위 폴더 칸은 비워 두세요. 브라우저로 따로 연 HTML 에서 [원본 폴더 경로] 없이 저장했다면 그때 고른 폴더를 위 칸에 넣으세요.</p>
         <input ref={csvInput} type="file" accept=".csv,text/csv" hidden aria-label="최종 목록 CSV 파일" onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)void loadCsv(f);}}/>
         <button disabled={busy} onClick={()=>csvInput.current?.click()}>📄 최종 목록 CSV 고르기…</button>
-        {csvInfo&&<p className="hint" role="status"><b>{csvInfo.name}</b> — {csvInfo.rows}줄{csvInfo.missing?` · 매칭 폴더를 못 찾은 줄 ${csvInfo.missing}개 (예: ${csvInfo.examples.join(', ')})`:''}</p>}
+        {csvInfo&&<p className="hint" role="status"><b>{csvInfo.name}</b> — {csvInfo.rows}줄{csvInfo.missing?`, 매칭 폴더를 못 찾은 줄 ${csvInfo.missing}개 (예: ${csvInfo.examples.join(', ')})`:''}</p>}
       </div>
     </>}
     {step===1&&wafers&&<>
@@ -224,7 +224,7 @@ export function ColorGray(){
         rows={wafers.map(w=>({id:rel(w.path),title:w.path,cells:[<b key="n">{w.name}</b>,<code key="p">{w.path}</code>]}))}/>
     </>}
     {step===2&&<>
-      <p className="hint">결과(Excel · Crop 이미지 · 썸네일)는 이미지 수만큼 파일이 생기므로 <b>로컬 디스크</b>에만 저장합니다(OneDrive·네트워크·원본 폴더 안은 불가).</p>
+      <p className="hint">결과(Excel, Crop 이미지, 썸네일)는 이미지 수만큼 파일이 생기므로 <b>로컬 디스크</b>에만 저장합니다(OneDrive-네트워크-원본 폴더 안은 불가).</p>
       <div className="out-choice" role="radiogroup" aria-label="결과 저장 위치">
         <div className={'out-row'+(mode==='default'?' on':'')}>
           <button type="button" role="radio" aria-checked={mode==='default'} className={'out-pick'+(mode==='default'?' on':'')} onClick={()=>setMode('default')}>로컬 작업 폴더 (기본)</button>
@@ -240,24 +240,24 @@ export function ColorGray(){
     </>}
     {step===3&&<>
       <table className="tbl watch-status" aria-label="실행 전 검토"><tbody>
-        {csvInfo?<tr><th>최종 목록 CSV</th><td><b>{csvInfo.name}</b> — {csvInfo.rows}줄 (그 Defect 만 · 최종 목록 엑셀 포함)</td></tr>
+        {csvInfo?<tr><th>최종 목록 CSV</th><td><b>{csvInfo.name}</b> — {csvInfo.rows}줄 (그 Defect 만, 최종 목록 엑셀 포함)</td></tr>
           :<tr><th>선택 폴더</th><td><code>{root}</code></td></tr>}
         <tr><th>처리 Wafer</th><td>{picked.length}개 — {picked.slice(0,8).join(', ')}{picked.length>8?' …':''}</td></tr>
         <tr><th>결과 위치</th><td><code>{outText}</code>{mode==='default'&&' \\ 실행 시각 폴더'}</td></tr>
-        <tr><th>Excel 링크</th><td>Crop 은 상대경로 · Color/Gray 는 원본 절대경로</td></tr></tbody></table>
+        <tr><th>Excel 링크</th><td>Crop 은 상대경로, Color/Gray 는 원본 절대경로</td></tr></tbody></table>
       <div className="toolbar"><button className="primary" disabled={busy} onClick={()=>void run()}>▶ 처리 시작</button></div>
     </>}
     {step===4&&<>
       <p role="status" aria-live="polite"><b>{progress.text}</b></p>
       <div className="progress-bar" aria-label="처리 진행률" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{width:`${pct}%`}}/></div>
-      <p className="hint">{progress.done} / {progress.total} 이미지 · {pct}% — 이 화면을 벗어나도 계속 처리합니다(다른 탭 이동 가능).</p>
+      <p className="hint">{progress.done} / {progress.total} 이미지, {pct}% — 이 화면을 벗어나도 계속 처리합니다(다른 탭 이동 가능).</p>
       <pre className="log-box" aria-label="처리 기록">{log.join('\n')}</pre>
       <div className="toolbar"><button className="danger" disabled={!busy} onClick={()=>{stop.current=true;notify('현재 이미지까지 처리하고 멈춥니다.','info');}}>작업 취소</button></div>
     </>}
     {step===5&&<>
-      <p><b className={state==='complete'?'st-on':'st-off'}>{state==='complete'?'완료':state==='cancelled'?'취소됨':'오류'}</b>{job&&<> · 결과 폴더</>}</p>
+      <p><b className={state==='complete'?'st-on':'st-off'}>{state==='complete'?'완료':state==='cancelled'?'취소됨':'오류'}</b>{job&&<> , 결과 폴더</>}</p>
       {job&&<OpenPath label="결과 폴더" path={job.output} folder/>}
-      {finalOut&&<p><b>최종 목록 엑셀</b> — {finalOut.rows}줄 중 사진 {finalOut.done}줄{finalOut.missing?` · 사진 없음 ${finalOut.missing}줄(엑셀의 '사진 없음 이유' 칸)`:''} <OpenPath label="" path={finalOut.workbook}/></p>}
+      {finalOut&&<p><b>최종 목록 엑셀</b> — {finalOut.rows}줄 중 사진 {finalOut.done}줄{finalOut.missing?`, 사진 없음 ${finalOut.missing}줄(엑셀의 '사진 없음 이유' 칸)`:''} <OpenPath label="" path={finalOut.workbook}/></p>}
       <table className="tbl" aria-label="Wafer별 결과"><thead><tr><th>Wafer</th><th>성공</th><th>실패</th><th>Excel</th></tr></thead>
         <tbody>{results.map(r=><tr key={r.workbook}><td><b>{r.name}</b></td><td>{r.matched}</td><td className={r.failed?'warn':''}>{r.failed}</td>
           <td><OpenPath label="" path={r.workbook}/>{r.failures_csv&&<OpenPath label="실패 목록" path={r.failures_csv}/>}</td></tr>)}</tbody></table>

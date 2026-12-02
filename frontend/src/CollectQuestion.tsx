@@ -39,7 +39,7 @@ export function QuestionDialog({question,onAnswer,onCancel,onSkip}:{question?:Qu
   }
   return <dialog className="edit-dialog wide-dialog" ref={dialog} onCancel={e=>e.preventDefault()}>{question&&<>
     {question.kind==='match'?<>
-      <h2>{question.machine} · 레시피 ↔ Job 폴더</h2>
+      <h2>{question.machine} , 레시피 ↔ Job 폴더</h2>
       <p className="hint">레시피마다 장비 Job 폴더를 고르세요(복수 선택). 이름이 맞는 폴더는 미리 체크하고 '◀ 추천'을 붙였습니다. 고른 Job 안의 Recipe 를 전부 수집합니다. 다음 호기는 같은 Job 이름으로 자동 매칭합니다.</p>
       <p className="hint">레시피와 일치하는 이름이 없으면 추천이 없습니다 — 아래 목록에서 직접 찾아 고르세요. 이 호기에 해당 레시피가 없으면 [이 호기 건너뛰기]를 누르세요.</p>
       <label className="field">Job 폴더 이름 찾기<input value={find} onChange={e=>setFind(e.target.value)} placeholder="이름 일부" maxLength={200}/></label>
@@ -52,7 +52,7 @@ export function QuestionDialog({question,onAnswer,onCancel,onSkip}:{question?:Qu
         {question.jobs.length===0&&<p className="table-empty">장비에서 Job 폴더를 찾지 못했습니다.</p>}
         {question.jobs.length>0&&!shown.length&&<p className="table-empty">'{find}' 이(가) 들어간 Job 폴더가 없습니다.</p>}</div></div>;})}
     </>:<>
-      <h2>{question.machine} · Setup 선택</h2><p className="hint">{question.title}</p>
+      <h2>{question.machine} , Setup 선택</h2><p className="hint">{question.title}</p>
       <div className="pick-list short">{question.options.map(o=><label key={o} className="pick-item"><input type="radio" name="setup" checked={draft===o} onChange={()=>setDraft(o)}/> {o}</label>)}</div>
     </>}
     <div className="dialog-actions"><button onClick={onCancel}>수집 취소</button>

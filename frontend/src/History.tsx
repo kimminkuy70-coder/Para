@@ -66,18 +66,18 @@ export function History(){
         : <><div className="cm-files">{files!.files.map(f=><label key={f.id} className="cm-file">
             <input type="checkbox" disabled={busy} checked={chosen.includes(f.id)}
               onChange={e=>setChosen(c=>e.target.checked?[...c,f.id]:c.filter(i=>i!==f.id))}/><span>{f.name}</span></label>)}</div>
-          <p className="hint">{ordered.length}개 선택{ordered.length>10?' — 최대 10개까지 비교할 수 있습니다.':ordered.length>=2?` · ${ordered.length-1}개 구간 비교`:''}</p></>}
+          <p className="hint">{ordered.length}개 선택{ordered.length>10?' — 최대 10개까지 비교할 수 있습니다.':ordered.length>=2?`, ${ordered.length-1}개 구간 비교`:''}</p></>}
     </>}
 
     {step===1&&diff&&current&&<>
       <div className="section-heading"><div><h3>{current.old} → {current.new}</h3></div>
-        <span className="count">값변경 {current.changes} · 추가행 {current.added} · 삭제행 {current.removed}</span></div>
+        <span className="count">값변경 {current.changes} , 추가행 {current.added} , 삭제행 {current.removed}</span></div>
       <div className="form-filter" style={{marginTop:12}}>
         {diff.pairs.length>1&&<label className="field">비교 구간<select value={pair} onChange={e=>setPair(Number(e.target.value))}>
           {diff.pairs.map(p=><option key={p.index} value={p.index}>{p.index+1}. {p.old} → {p.new} ({p.changes}건)</option>)}</select></label>}
         <label className="field">종류<select value={kind} onChange={e=>setKind(e.target.value)}>
           {KINDS.map(k=><option key={k} value={k}>{k||'값 변경 전체'}</option>)}</select></label>
-        <label className="field">검색<input value={query} maxLength={256} placeholder="파라미터·레시피·호기" onChange={e=>setQuery(e.target.value)}/></label>
+        <label className="field">검색<input value={query} maxLength={256} placeholder="파라미터-레시피-호기" onChange={e=>setQuery(e.target.value)}/></label>
         <button disabled={busy} onClick={exportExcel}>변경내역 Excel 저장</button>
       </div>
       {saved&&<OpenPath label="저장된 변경내역" path={saved}/>}

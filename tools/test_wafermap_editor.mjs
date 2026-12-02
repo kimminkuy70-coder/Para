@@ -84,13 +84,13 @@ try{
   assert(/000[\s\S]*\d/.test(await side.getByRole('button',{name:/^000/}).innerText()));
   // 마우스 = 하단 좌표 · Bin Code (Row 는 아래가 0)
   let p=await diePos('Wafer Map 편집',5,2);await page.mouse.move(p.x,p.y);
-  assert.match(await status(),/Col 5 · Row 9 · Bin 000/);
+  assert.match(await status(),/Col 5, Row 9, Bin 000/);
   // 클릭 = Die 하나 → 코드 누름 = 바뀜
   await page.mouse.click(p.x,p.y);
   await side.getByText(/선택 Die 1개/).waitFor();
   await c001.click();
   assert.match(await status(),/바뀐 Die 1/);
-  await page.mouse.move(p.x,p.y);assert.match(await status(),/Col 5 · Row 9 · Bin 001/);
+  await page.mouse.move(p.x,p.y);assert.match(await status(),/Col 5, Row 9, Bin 001/);
   // ___ 칸은 못 고름(잠금)
   p=await diePos('Wafer Map 편집',0,0);await page.mouse.click(p.x,p.y);
   assert.match(await status(),/Bin ___.*편집 안 됨/);

@@ -732,7 +732,7 @@ def run_cycle(settings: CmWatchSettings, state: CmWatchState, *,
             for fi in forms:
                 recipe = fi.get("recipe") or lotno
                 prefix = fi.get("prefix") or ""
-                say(f"{m} {dev}/{lotno} [{recipe}] 새 S/M {len(group)}건 복사·값 조사 중…")
+                say(f"{m} {dev}/{lotno} [{recipe}] 새 S/M {len(group)}건 복사-값 조사 중…")
                 try:
                     out = survey_items(
                         group, machine=m, form_path=fi["form"], recipe=recipe,
@@ -750,7 +750,7 @@ def run_cycle(settings: CmWatchSettings, state: CmWatchState, *,
                     notes.append(f"{m} {label} [{recipe}]: {why}")
 
     state.last_run = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    state.last_result = (f"새 S/M {len(found)}건 · 조사 {len(surveyed)}건"
+    state.last_result = (f"새 S/M {len(found)}건, 조사 {len(surveyed)}건"
                          if found else "새 S/M 없음")
     save_settings(local_root, settings, state)
     append_log(local_root, state.last_result

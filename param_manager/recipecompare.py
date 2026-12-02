@@ -48,7 +48,7 @@ def is_test(lots):
 
 def cause(status):
     first = str(status).split(".")[0].strip()
-    return "작업자 중단 · Skip" if first in OP_STOPS else (first or "(빈 칸)")
+    return "작업자 중단, Skip" if first in OP_STOPS else (first or "(빈 칸)")
 
 
 def _cols(wafers):
@@ -127,7 +127,7 @@ def metrics(v, full=25):
     allbt = sum(f["bt"] for f in v)
     n = sum(f["n"] for f in v)
     causes = Counter(cause(e) for f in v for e in f["err"])
-    op = causes.get("작업자 중단 · Skip", 0)
+    op = causes.get("작업자 중단, Skip", 0)
     scans = [f["ast"] for f in c if f["ast"]]
     faults = [x[2] for f in c for x in f["pass_rows"] if x[2] is not None]
     return dict(
@@ -238,7 +238,7 @@ def compare(view, spec):
     F = features(view)
     A0, B0 = _pick(F, groups["a"]), _pick(F, groups["b"])
     if not A0 or not B0:
-        raise ValueError("고른 레시피 · 기간에 해당하는 Batch Report 가 " + ("A" if not A0 else "B") + " 그룹에 없습니다")
+        raise ValueError("고른 레시피, 기간에 해당하는 Batch Report 가 " + ("A" if not A0 else "B") + " 그룹에 없습니다")
     A, B = _scope(A0, B0, o["same_machine"], o["exclude_test"])
     speed = [dict(name="전체" + (" (같은 호기)" if o["same_machine"] else " 호기"), A=metrics(A, o["full"]), B=metrics(B, o["full"]))]
     for m in sorted({f["m"] for f in A} & {f["m"] for f in B}):
@@ -306,10 +306,10 @@ def build_html(result, view):
     from .report_theme import RAW_HTML, RAW_JS
     a, b = result["groups"]["a"], result["groups"]["b"]
     title = f"레시피 비교 — {a['name']} ↔ {b['name']}"
-    top = page_top(title=title, sub="레시피 비교 결과", eyebrow="PROCESS INTELLIGENCE · 레시피 비교",
-                   desc="두 레시피 그룹을 같은 기준으로 비교한 결과 — 속도 · 검출력(같은 wafer) · 오류, 근거가 된 Batch Report 원문 포함.",
+    top = page_top(title=title, sub="레시피 비교 결과", eyebrow="PROCESS INTELLIGENCE, 레시피 비교",
+                   desc="두 레시피 그룹을 같은 기준으로 비교한 결과 — 속도, 검출력(같은 wafer), 오류, 근거가 된 Batch Report 원문 포함.",
                    badges=[(f"생성 {result['created']}", "")],
-                   stamp=[("A", f"{a['name']} · 레시피 {len(a['keys'])}개"), ("B", f"{b['name']} · 레시피 {len(b['keys'])}개"),
+                   stamp=[("A", f"{a['name']}, 레시피 {len(a['keys'])}개"), ("B", f"{b['name']}, 레시피 {len(b['keys'])}개"),
                           ("호기", "같은 호기끼리" if result["options"]["same_machine"] else "전 호기"),
                           ("테스트 Lot", "제외" if result["options"]["exclude_test"] else "포함"),
                           ("같은 wafer", f"{result['options']['pair_hours']}시간 이내")])
@@ -318,7 +318,7 @@ def build_html(result, view):
     return ("<!doctype html><html lang=\"ko\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
             f"<title>{_esc(title)}</title><style>{THEME_CSS}{CMP_CSS}</style></head><body class=\"app-rpt\"><div class=\"doc\">{top}"
             f"<div class=\"pad\">{CMP_BODY}</div></div>"
-            + page_foot("AOI Manager · 레시피 비교 결과 파일", "원본 Batch Report 는 읽기만 했습니다")
+            + page_foot("AOI Manager, 레시피 비교 결과 파일", "원본 Batch Report 는 읽기만 했습니다")
             + RAW_HTML + f"<script type=\"application/json\" id=\"cmp\">{data}</script>"
             f"<script type=\"application/octet-stream\" id=\"rawgz\">{blob}</script><script>{CMP_JS}</script><script>{RAW_JS}</script></body></html>")
 
@@ -346,7 +346,7 @@ CMP_CSS = """
 """
 
 CMP_BODY = """
-<div class="metricnav" role="tablist"><button class="mbtn on" data-sec="sum">요약</button><button class="mbtn" data-sec="speed">속도 · WPH</button>
+<div class="metricnav" role="tablist"><button class="mbtn on" data-sec="sum">요약</button><button class="mbtn" data-sec="speed">속도, WPH</button>
 <button class="mbtn" data-sec="det">검출력 (같은 wafer)</button><button class="mbtn" data-sec="err">오류</button><button class="mbtn" data-sec="list">Batch Report 목록</button>
 <button class="mbtn help" data-sec="defs">📘 기준</button></div>
 <section class="metric" id="sec-sum"></section><section class="metric" id="sec-speed" hidden></section><section class="metric" id="sec-det" hidden></section>
@@ -361,7 +361,7 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 function n1(x,p){if(x==null||isNaN(x))return '—';p=p==null?1:p;return Number(x).toLocaleString('ko-KR',{minimumFractionDigits:p,maximumFractionDigits:p})}
 function n0(x){return n1(x,0)}function pct(x){return x==null?'—':(100*x).toFixed(1)+'%'}
 function pt(p){return p==null?'—':p>=0.001?String(Number(p.toPrecision(2))):p.toExponential(1)}
-function ab(g){return '<span class="ab '+g.toLowerCase()+'"><i></i>'+g+' · '+esc(g==='A'?GA.name:GB.name)+'</span>'}
+function ab(g){return '<span class="ab '+g.toLowerCase()+'"><i></i>'+g+', '+esc(g==='A'?GA.name:GB.name)+'</span>'}
 function svg(w,h,inner){return '<div class="chartscroll"><svg class="wide" viewBox="0 0 '+w+' '+h+'" width="100%" role="img">'+inner+'</svg></div>'}
 function verdictChip(v){return '<span class="st '+(v==='차이 없음'?'done':v==='B가 덜 잡음'?'open':v==='표본 없음'?'out':'re')+'">'+esc(v)+'</span>'}
 var tip=document.createElement('div');tip.className='bv-tip';tip.hidden=true;document.body.appendChild(tip);
@@ -376,8 +376,8 @@ $('#sec-sum').innerHTML='<div class="defs2"><div class="a">'+ab('A')+'<ul>'+GA.k
   '<div class="b">'+ab('B')+'<ul>'+GB.keys.map(function(k){return '<li>'+esc(k)+'</li>'}).join('')+'</ul>'+(GB.since||GB.until?'<p class="sub">기간 '+esc(GB.since||'처음')+' ~ '+esc(GB.until||'끝')+'</p>':'')+'</div></div>'+
   '<div class="kpis">'+kpi(sm.ratio>1?'t':sm.ratio<1?'r':'','정상 WPH B ÷ A',speedRatio(),'배','A '+n1(S.A.wph25||S.A.wph_clean)+' → B '+n1(S.B.wph25||S.B.wph_clean)+' WPH')+
   kpi(sm.direction==='기준에 따라 달라짐'?'a':'','기준을 바꿔도?',esc(sm.direction),'','WPH 기준 3 × 테스트 Lot 2 × 호기 범위 2 = 12 조합')+
-  kpi(det.verdict==='차이 없음'?'t':det.verdict==='B가 덜 잡음'?'r':'a','같은 wafer Bad Dice B ÷ A',det.sa?n1(det.sb/det.sa,2):'—','배',det.n+'장 · '+esc(det.verdict)+(det.p!=null?' · p='+pt(det.p):''))+
-  kpi('','표본 (정상 25매 Report)',S.A.clean25+' / '+S.B.clean25,'','A / B · Report '+S.A.reports+' / '+S.B.reports)+'</div>'+
+  kpi(det.verdict==='차이 없음'?'t':det.verdict==='B가 덜 잡음'?'r':'a','같은 wafer Bad Dice B ÷ A',det.sa?n1(det.sb/det.sa,2):'—','배',det.n+'장, '+esc(det.verdict)+(det.p!=null?', p='+pt(det.p):''))+
+  kpi('','표본 (정상 25매 Report)',S.A.clean25+' / '+S.B.clean25,'','A / B, Report '+S.A.reports+' / '+S.B.reports)+'</div>'+
   '<h2>기준을 바꿔도 결론이 같은가</h2><p class="sub">한 가지 기준만 보면 숫자가 달라질 수 있어, 조합마다 B ÷ A 를 계산했습니다. 모든 조합에서 방향(1보다 큼/작음)이 같으면 어떤 기준으로 봐도 같은 결론입니다. 굵은 줄 = 이번 비교의 주 기준.</p>'+
   '<div class="tscroll"><table><thead><tr><th>WPH 기준</th><th>테스트 Lot</th><th>호기 범위</th><th class="num">A</th><th class="num">B</th><th class="num">B ÷ A</th></tr></thead><tbody>'+
   D.robust.map(function(r){var c=r.ratio==null?'':r.ratio>1?'d-up':'d-dn';return '<tr'+(r.main?' style="font-weight:800"':'')+'><td>'+esc(r.basis)+'</td><td>'+r.test+'</td><td>'+r.machine+'</td><td class="num">'+n1(r.A)+'</td><td class="num">'+n1(r.B)+'</td><td class="num '+c+'">'+(r.ratio==null?'—':n1(r.ratio,2)+'배')+'</td></tr>'}).join('')+'</tbody></table></div>';
@@ -385,41 +385,41 @@ $('#sec-sum').innerHTML='<div class="defs2"><div class="a">'+ab('A')+'<ul>'+GA.k
 function bars(){var L=170,W=980,R=220,rowH=74,rows=D.speed,H=30+rows.length*rowH,mx=0;rows.forEach(function(s){mx=Math.max(mx,s.A.wph25||0,s.B.wph25||0)});mx=(mx||1)*1.08;
   var sc=function(v){return (W-L-R)*v/mx},o='';
   rows.forEach(function(s,i){var y=8+i*rowH;o+='<text x="'+(L-12)+'" y="'+(y+30)+'" text-anchor="end" style="font-weight:700;fill:#1f2937">'+esc(s.name)+'</text>';
-    [['A',s.A,CA],['B',s.B,CB]].forEach(function(z,j){var v=z[1].wph25,w=sc(v||0);o+='<rect x="'+L+'" y="'+(y+j*27)+'" width="'+Math.max(w,1)+'" height="22" rx="5" fill="'+z[2]+'" data-tip="'+esc(z[0]+' · '+s.name+'\n정상 WPH '+n1(v)+'\n정상 25매 Report '+z[1].clean25+'개\n1장 처리 '+n0(z[1].per_wafer)+'초 · 순수 스캔 '+n0(z[1].scan)+'초')+'"/>'+
-      '<text x="'+(L+w+8)+'" y="'+(y+j*27+16)+'" style="font-weight:800;fill:#1f2937">'+(v==null?'정상 25매 없음':n1(v))+'</text><text x="'+(L+w+(v==null?96:46))+'" y="'+(y+j*27+16)+'">'+z[0]+' · 25매 '+z[1].clean25+'개</text>'})});
+    [['A',s.A,CA],['B',s.B,CB]].forEach(function(z,j){var v=z[1].wph25,w=sc(v||0);o+='<rect x="'+L+'" y="'+(y+j*27)+'" width="'+Math.max(w,1)+'" height="22" rx="5" fill="'+z[2]+'" data-tip="'+esc(z[0]+', '+s.name+'\n정상 WPH '+n1(v)+'\n정상 25매 Report '+z[1].clean25+'개\n1장 처리 '+n0(z[1].per_wafer)+'초, 순수 스캔 '+n0(z[1].scan)+'초')+'"/>'+
+      '<text x="'+(L+w+8)+'" y="'+(y+j*27+16)+'" style="font-weight:800;fill:#1f2937">'+(v==null?'정상 25매 없음':n1(v))+'</text><text x="'+(L+w+(v==null?96:46))+'" y="'+(y+j*27+16)+'">'+z[0]+', 25매 '+z[1].clean25+'개</text>'})});
   return svg(W,H,o)}
 function srow(s,g){var o=s[g];return '<tr><td>'+esc(s.name)+'</td><td>'+ab(g)+'</td><td class="num">'+o.reports+'</td><td class="num">'+o.clean25+'</td><td class="num">'+n0(o.scan)+'초</td><td class="num">'+n0(o.per_wafer)+'초</td><td class="num"><b>'+n1(o.wph25)+'</b></td><td class="num">'+n1(o.wph_clean)+'</td><td class="num">'+n1(o.wph_all)+'</td><td class="num">'+pct(o.recipe_err)+'</td><td class="num">'+n0(o.faults)+'</td></tr>'}
-$('#sec-speed').innerHTML='<div class="chartcard"><h3>정상 WPH <small style="font-weight:400;color:#94a3b8">오류 · 중단 없이 25매 모두 Pass한 Report · 막대에 마우스</small></h3>'+bars()+'</div>'+
+$('#sec-speed').innerHTML='<div class="chartcard"><h3>정상 WPH <small style="font-weight:400;color:#94a3b8">오류, 중단 없이 25매 모두 Pass한 Report, 막대에 마우스</small></h3>'+bars()+'</div>'+
   '<div class="tscroll"><table><thead><tr><th>범위</th><th>그룹</th><th class="num">Report</th><th class="num">정상 25매</th><th class="num">순수 스캔/장</th><th class="num">1장 처리</th><th class="num">정상 WPH</th><th class="num">정상 전체</th><th class="num">실제 WPH</th><th class="num">레시피 탓 오류</th><th class="num">Faults 중앙</th></tr></thead><tbody>'+
-  D.speed.map(function(s){return srow(s,'A')+srow(s,'B')}).join('')+'</tbody></table></div><p class="sub">순수 스캔 = Avg. Scan Time · 1장 처리 = Batch Time ÷ 장수(로봇 · 얼라인 포함) · 실제 WPH = Pass wafer × 3600 ÷ 오류 · 중단 Report 까지 포함한 Batch Time.</p>';
+  D.speed.map(function(s){return srow(s,'A')+srow(s,'B')}).join('')+'</tbody></table></div><p class="sub">순수 스캔 = Avg. Scan Time, 1장 처리 = Batch Time ÷ 장수(로봇, 얼라인 포함), 실제 WPH = Pass wafer × 3600 ÷ 오류, 중단 Report 까지 포함한 Batch Time.</p>';
 /* 검출력 */
 function detBars(){var W=980,L=260,R=290,rowH=62,ls=D.layers,H=16+ls.length*rowH,bw=W-L-R,o='';
   ls.forEach(function(l,i){var y=8+i*rowH,x=L;o+='<text x="'+(L-12)+'" y="'+(y+18)+'" text-anchor="end" style="font-weight:800;fill:#1f2937">'+esc(l.key.length>34?l.key.slice(0,33)+'…':l.key)+'</text><text x="'+(L-12)+'" y="'+(y+34)+'" text-anchor="end">'+l.n+'장</text>';
     [[l.up,UP,'B가 더 많이 잡은 wafer'],[l.eq,'#cfd8e3','같은 개수'],[l.dn,DN,'B가 덜 잡은 wafer']].forEach(function(p){if(!p[0])return;var w=bw*p[0]/l.n;
       o+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="30" fill="'+p[1]+'" data-tip="'+esc(l.key+'\n'+p[2]+' '+p[0]+'장 / '+l.n+'장')+'"/>'+(w>30?'<text x="'+(x+w/2)+'" y="'+(y+20)+'" text-anchor="middle" style="fill:'+(p[1]==='#cfd8e3'||p[1]===UP?'#1f2937':'#fff')+';font-weight:800">'+p[0]+'</text>':'');x+=w});
-    o+='<text x="'+(L+bw+14)+'" y="'+(y+14)+'" style="font-weight:700;fill:#1f2937">Bad Dice 합 A '+n0(l.sa)+' → B '+n0(l.sb)+'</text><text x="'+(L+bw+14)+'" y="'+(y+32)+'" style="font-weight:800;fill:'+(l.verdict==='차이 없음'?'#0b5e46':l.verdict==='B가 덜 잡음'?'#a33820':'#79471c')+'">'+esc(l.verdict)+(l.p!=null?' · p='+pt(l.p):'')+'</text>'});
+    o+='<text x="'+(L+bw+14)+'" y="'+(y+14)+'" style="font-weight:700;fill:#1f2937">Bad Dice 합 A '+n0(l.sa)+' → B '+n0(l.sb)+'</text><text x="'+(L+bw+14)+'" y="'+(y+32)+'" style="font-weight:800;fill:'+(l.verdict==='차이 없음'?'#0b5e46':l.verdict==='B가 덜 잡음'?'#a33820':'#79471c')+'">'+esc(l.verdict)+(l.p!=null?', p='+pt(l.p):'')+'</text>'});
   return svg(W,H,o)}
-$('#sec-det').innerHTML=D.layers.length?'<div class="note amber"><span class="t">어떻게 비교했나</span>똑같은 wafer 한 장을 <b>A로도 B로도 스캔한 경우</b>('+D.options.pair_hours+'시간 안 · Scanned Dice 같음 · 둘 다 Pass)만 골랐습니다. 같은 wafer 라 결함은 같으므로, 두 레시피가 <b>Bad Dice 를 몇 개로 판정했는지</b>가 검출 차이입니다. 줄 = B 레시피.</div>'+
-  '<div class="chartcard"><h3>같은 wafer 에서 누가 Bad Dice 를 더 많이 잡았나</h3>'+detBars()+'<p class="sub"><span class="st re">B가 더 많이 잡음</span> 더 잘 찾았거나 가성이 늘었음 · <span class="st open">B가 덜 잡음</span> 놓쳤거나 A의 가성이 많았음 · <span class="st done">차이 없음</span> 판정이 같음 — 어느 쪽인지는 리뷰(실결함/가성)로만 가릴 수 있습니다. p = 우연히 이렇게 갈릴 확률(0.05 미만이면 레시피 차이).</p></div>'+
+$('#sec-det').innerHTML=D.layers.length?'<div class="note amber"><span class="t">어떻게 비교했나</span>똑같은 wafer 한 장을 <b>A로도 B로도 스캔한 경우</b>('+D.options.pair_hours+'시간 안, Scanned Dice 같음, 둘 다 Pass)만 골랐습니다. 같은 wafer 라 결함은 같으므로, 두 레시피가 <b>Bad Dice 를 몇 개로 판정했는지</b>가 검출 차이입니다. 줄 = B 레시피.</div>'+
+  '<div class="chartcard"><h3>같은 wafer 에서 누가 Bad Dice 를 더 많이 잡았나</h3>'+detBars()+'<p class="sub"><span class="st re">B가 더 많이 잡음</span> 더 잘 찾았거나 가성이 늘었음, <span class="st open">B가 덜 잡음</span> 놓쳤거나 A의 가성이 많았음, <span class="st done">차이 없음</span> 판정이 같음 — 어느 쪽인지는 리뷰(실결함/가성)로만 가릴 수 있습니다. p = 우연히 이렇게 갈릴 확률(0.05 미만이면 레시피 차이).</p></div>'+
   '<h2>같은 wafer 비교 목록</h2><p class="sub">행의 [원문]을 누르면 그 Batch Report 원문 표가 열립니다.</p><div class="tscroll" style="max-height:520px;overflow:auto"><table><thead><tr><th>B 레시피</th><th>B 스캔</th><th>A 스캔</th><th class="num">같은 wafer</th><th class="num">Bad Dice A</th><th class="num">Bad Dice B</th><th class="num">B − A</th></tr></thead><tbody>'+
-  D.pairs.map(function(p){var a=R[p.ag],b=R[p.bg],d=p.sb-p.sa;return '<tr><td>'+esc(p.layer)+'</td><td>'+esc(b.m)+' · '+esc(b.s)+' · '+esc(b.lots.join(', '))+' <button class="linklike" data-raw="'+p.bg+'">원문</button></td><td>'+esc(a.m)+' · '+esc(a.s)+' · '+esc(a.lots.join(', '))+' <button class="linklike" data-raw="'+p.ag+'">원문</button></td><td class="num">'+p.n+'</td><td class="num">'+p.sa+'</td><td class="num">'+p.sb+'</td><td class="num '+(d>0?'d-up':d<0?'d-dn':'d-eq')+'">'+(d>0?'+':'')+d+'</td></tr>'}).join('')+'</tbody></table></div>'
+  D.pairs.map(function(p){var a=R[p.ag],b=R[p.bg],d=p.sb-p.sa;return '<tr><td>'+esc(p.layer)+'</td><td>'+esc(b.m)+', '+esc(b.s)+', '+esc(b.lots.join(', '))+' <button class="linklike" data-raw="'+p.bg+'">원문</button></td><td>'+esc(a.m)+', '+esc(a.s)+', '+esc(a.lots.join(', '))+' <button class="linklike" data-raw="'+p.ag+'">원문</button></td><td class="num">'+p.n+'</td><td class="num">'+p.sa+'</td><td class="num">'+p.sb+'</td><td class="num '+(d>0?'d-up':d<0?'d-dn':'d-eq')+'">'+(d>0?'+':'')+d+'</td></tr>'}).join('')+'</tbody></table></div>'
   :'<div class="note slate"><span class="t">같은 wafer 쌍 없음</span>A와 B로 '+D.options.pair_hours+'시간 안에 함께 스캔한 wafer 가 없습니다. 검출력은 비교할 수 없습니다.</div>';
 /* 오류 */
 var cs={};['A','B'].forEach(function(g){D.err[g].items.forEach(function(it){cs[it[0]]=1})});var mx=0;Object.keys(cs).forEach(function(k){['A','B'].forEach(function(g){var it=D.err[g].items.filter(function(x){return x[0]===k})[0];if(it)mx=Math.max(mx,it[2])})});
-$('#sec-err').innerHTML='<h2>오류 원인별 wafer 비율</h2><p class="sub">A wafer '+n0(D.err.A.wafers)+'장 · B wafer '+n0(D.err.B.wafers)+'장. Pass wafer 만 보면 사라지는 손실입니다 — 레시피 탓 오류(Alignment · Scan 2D · Focus · Clean Reference)와 작업자 중단(Aborted · Skipped)을 나눠 보세요.</p>'+
+$('#sec-err').innerHTML='<h2>오류 원인별 wafer 비율</h2><p class="sub">A wafer '+n0(D.err.A.wafers)+'장, B wafer '+n0(D.err.B.wafers)+'장. Pass wafer 만 보면 사라지는 손실입니다 — 레시피 탓 오류(Alignment, Scan 2D, Focus, Clean Reference)와 작업자 중단(Aborted, Skipped)을 나눠 보세요.</p>'+
   '<div class="tscroll"><table><thead><tr><th>원인(첫 문구)</th><th>A</th><th>B</th></tr></thead><tbody>'+Object.keys(cs).map(function(k){var v={};['A','B'].forEach(function(g){var it=D.err[g].items.filter(function(x){return x[0]===k})[0];v[g]=it?it[2]:0});
   function bar(x,c){return '<div style="display:flex;align-items:center;gap:8px"><span style="display:inline-block;height:10px;border-radius:3px;background:'+c+';width:'+Math.max(2,160*x/(mx||1))+'px"></span>'+pct(x)+'</div>'}
   return '<tr><td>'+esc(k)+'</td><td>'+bar(v.A,CA)+'</td><td>'+bar(v.B,CB)+'</td></tr>'}).join('')+'</tbody></table></div>';
 /* 목록 */
 var ids=Object.keys(R).sort(function(a,b){return R[a].s<R[b].s?-1:1});
-$('#sec-list').innerHTML='<h2>비교에 쓴 Batch Report</h2><p class="sub">'+ids.length+'장 · 행을 누르면 원문 창(이 파일에 담아 둔 원문 표 — 다른 컴퓨터에서도 열림).</p><div class="tscroll" style="max-height:640px;overflow:auto"><table><thead><tr><th>그룹</th><th>시작</th><th>호기</th><th>레시피</th><th>Lot</th><th class="num">Pass / 행</th><th class="num">Avg. Scan</th><th>첫 Error 원문</th><th>파일 이름</th></tr></thead><tbody>'+
+$('#sec-list').innerHTML='<h2>비교에 쓴 Batch Report</h2><p class="sub">'+ids.length+'장, 행을 누르면 원문 창(이 파일에 담아 둔 원문 표 — 다른 컴퓨터에서도 열림).</p><div class="tscroll" style="max-height:640px;overflow:auto"><table><thead><tr><th>그룹</th><th>시작</th><th>호기</th><th>레시피</th><th>Lot</th><th class="num">Pass / 행</th><th class="num">Avg. Scan</th><th>첫 Error 원문</th><th>파일 이름</th></tr></thead><tbody>'+
   ids.map(function(g){var r=R[g];return '<tr class="clickable" data-raw="'+g+'"><td>'+ab(r.grp)+(r.test?' <span class="st out">테스트</span>':'')+'</td><td>'+esc(r.s)+'</td><td>'+esc(r.m)+'</td><td>'+esc(r.key)+'</td><td>'+esc(r.lots.join(', '))+'</td><td class="num">'+r.ok+' / '+r.n+'</td><td class="num">'+(r.ast!=null?r.ast+'초':'—')+'</td><td style="color:#a33820">'+esc(r.fe)+'</td><td style="font-family:Consolas,monospace;font-size:11.5px">'+esc(r.f)+'</td></tr>'}).join('')+'</tbody></table></div>';
 /* 기준 */
 $('#sec-defs').innerHTML='<h2>이 비교의 기준</h2><div class="tscroll"><table><thead><tr><th>질문</th><th>기준</th><th>이유</th></tr></thead><tbody>'+
-  '<tr><td><b>① 레시피가 원래 더 빠른가</b> (주 지표)</td><td>정상 WPH — 오류 · 중단 없이 25매 모두 Pass한 Report, '+(D.options.same_machine?'같은 호기끼리':'전 호기')+'</td><td>로딩 · 얼라인 고정 시간과 오류 손실을 빼고 레시피 자체 속도만 남깁니다.</td></tr>'+
-  '<tr><td><b>② 실제 생산에서도 이득인가</b> (보조)</td><td>실제 WPH — 오류 · 중단 Report 시간 포함 ÷ Pass wafer, 테스트 Lot '+(D.options.exclude_test?'제외':'포함')+'</td><td>신규 레시피가 Error 를 늘리면 여기서 깎입니다.</td></tr>'+
-  '<tr><td><b>③ 결함을 놓치지 않는가</b> (통과 조건)</td><td>같은 wafer 짝 — '+D.options.pair_hours+'시간 이내 · Scanned Dice 같음 · 부호 검정</td><td>동등하지 않으면 ①이 좋아도 "입증"이라고 쓰지 않습니다.</td></tr>'+
+  '<tr><td><b>① 레시피가 원래 더 빠른가</b> (주 지표)</td><td>정상 WPH — 오류, 중단 없이 25매 모두 Pass한 Report, '+(D.options.same_machine?'같은 호기끼리':'전 호기')+'</td><td>로딩, 얼라인 고정 시간과 오류 손실을 빼고 레시피 자체 속도만 남깁니다.</td></tr>'+
+  '<tr><td><b>② 실제 생산에서도 이득인가</b> (보조)</td><td>실제 WPH — 오류, 중단 Report 시간 포함 ÷ Pass wafer, 테스트 Lot '+(D.options.exclude_test?'제외':'포함')+'</td><td>신규 레시피가 Error 를 늘리면 여기서 깎입니다.</td></tr>'+
+  '<tr><td><b>③ 결함을 놓치지 않는가</b> (통과 조건)</td><td>같은 wafer 짝 — '+D.options.pair_hours+'시간 이내, Scanned Dice 같음, 부호 검정</td><td>동등하지 않으면 ①이 좋아도 "입증"이라고 쓰지 않습니다.</td></tr>'+
   '<tr><td><b>④ 기준을 바꿔도 같은가</b></td><td>WPH 기준 3 × 테스트 Lot 2 × 호기 범위 2 = 12 조합의 B ÷ A</td><td>모든 조합에서 방향이 같으면 결론이 튼튼합니다.</td></tr></tbody></table></div>'+
-  '<div class="note slate"><span class="t">한계</span>Batch Report 에는 실결함/가성 판정이 없어 검출 차이가 좋은지 나쁜지는 리뷰 결과로 판단해야 합니다. 테스트 Lot 은 Lot 이름(TEST · engineer · scan time 등)으로 가립니다.</div>';
+  '<div class="note slate"><span class="t">한계</span>Batch Report 에는 실결함/가성 판정이 없어 검출 차이가 좋은지 나쁜지는 리뷰 결과로 판단해야 합니다. 테스트 Lot 은 Lot 이름(TEST, engineer, scan time 등)으로 가립니다.</div>';
 })();
 """

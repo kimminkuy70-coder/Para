@@ -69,7 +69,7 @@ export const ST:Record<string,string>={[DONE]:'done',[RE]:'re',[OPEN]:'open'};
 export const C_OK='#10b981',C_ERR='#c2410c',C_WAIT='#e0a526',C_CHAIN='#e0a526';
 /** 시간 3칸 · 작업자 중단 색 */
 export const C_PROC=C_OK,C_LOSS=C_ERR,C_IDLE='#e6ebf0',C_STOP='#7a8798',C_DEFECT='#455a64',C_CHECK='#94a3b8',C_DUP='#6ee7b7';
-export const STOPK:Record<string,string>={d:'작업자 중단 · Defect 과다',o:'작업자 중단 · 그 외'};
+export const STOPK:Record<string,string>={d:'작업자 중단, Defect 과다',o:'작업자 중단, 그 외'};
 /** 호기 색 — 같은 호기는 어느 그래프 · 어느 레시피에서도 같은 색(이슈 #7). 호기 이름 정렬 순서로 정하므로 레시피 · 정렬과 무관.
     저장된 결과 파일(`batchsaved.MACH_PAL`)도 같은 표 · 같은 순서를 쓴다. */
 export const MACH_PAL=['#1f77b4','#2a9d8f','#e07b39','#7b5ea7','#3a7d44','#c44e7a','#5b8fc7','#b8860b','#17859b','#8c564b','#4c6ef5','#6b8e23','#d1495b','#31517c','#9c6ade','#00a676'];
@@ -117,7 +117,7 @@ export function workWeek(d:string){const th=new Date(d+'T00:00:00');th.setDate(t
 export function weekRange(k:string){const st=k.slice(0,10),en=addDays(st,6);return '('+st.slice(5).replace('-','/')+'~'+en.slice(5).replace('-','/')+')';}
 /** 기간 이름(툴팁 제목) — 주는 'YYYY WWn (MM/DD~MM/DD)' */
 export function periodName(k:string,u:Unit){if(u!=='w')return k;const st=k.slice(0,10),th=addDays(st,3);return th.slice(0,4)+' WW'+workWeek(st)+' '+weekRange(k);}
-export const phList=(o:[string,number][])=>o.map(([k,n])=>k+' ×'+n).join(' · ');
+export const phList=(o:[string,number][])=>o.map(([k,n])=>k+' ×'+n).join(', ');
 export const isRealId=(id:string)=>!!id&&!/^(slot\s*)?\d{1,2}$/i.test(String(id).trim());
 export const WD='일월화수목금토';
 export const weekday=(d:string)=>WD[new Date(d+'T00:00:00').getDay()];
@@ -125,10 +125,10 @@ export function spanLabel(b:Bunch){return b.s.slice(0,10)===b.e.slice(0,10)?b.s.
 /** 3D 스캔 = S/M 에 단독 3D(ABC-3D). 레시피가 2D 와 같아 이름으로만 구분하고 2D 와 따로 센다(대전제). */
 export const is3D=(k?:string)=>k==='3D';
 export const kindWord=(k?:string)=>is3D(k)?'3D 스캔':'2D 스캔';
-export const stepLabel=(b:{step:string;k?:string})=>(b.step||'—')+(is3D(b.k)?' · 3D 스캔':'');
+export const stepLabel=(b:{step:string;k?:string})=>(b.step||'—')+(is3D(b.k)?', 3D 스캔':'');
 /** 레시피 = Job · Recipe(s) — 같은 Lot 이라도 RDL · PI bubble 처럼 레시피가 다르면 따로 묶인다(이슈 #27). */
 export const bunchLabel=(b:Bunch)=>b.r||stepLabel(b);
-export const grpLabel=(b:Bunch)=>bunchLabel(b)+' · '+b.s.slice(5,10);
+export const grpLabel=(b:Bunch)=>bunchLabel(b)+', '+b.s.slice(5,10);
 /** Lot 안 Batch Report 를 시간순 번호로 (#1, #2 …).
    R 를 주면 공정 단계 줄(2D · 3D)이 섞여도 실제 스캔 시각 순서로 번호를 매긴다. */
 export function flat(l:Lot,R?:Rep[]){const out:{g:number;bi:number;ai:number;n:number}[]=[];l.bunches.forEach((b,bi)=>b.att.forEach((g,ai)=>out.push({g,bi,ai,n:0})));

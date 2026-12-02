@@ -60,7 +60,7 @@ export function KlaBackupBar({note,disabled}:{note?:string;disabled?:boolean}){
   return <div className={`sbk ${on===false?'off':'on'}`} role="group" aria-label="KLA 찾기 범위">
     <span className="sbk-dot" aria-hidden="true"/>
     <div className="sbk-text">
-      <b>KLA 찾기 범위 · {st?(on?'원본 + Defect 이미지 백업본':'원본만'):'확인 중…'}</b>
+      <b>KLA 찾기 범위, {st?(on?'원본 + Defect 이미지 백업본':'원본만'):'확인 중…'}</b>
       <small>{on===false?'백업 폴더는 찾지 않습니다.':`원본 장비 폴더 + 백업 폴더 ${count}개를 찾습니다.`}{note?` ${note}`:''}</small>
     </div>
     <label className="sbk-switch" title="KLA 자재 찾기에 적용됩니다">
@@ -89,9 +89,9 @@ export function KlaRootsSettings({memo}:{memo?:MemoMachine[]}={}){
         onClick={()=>void save(roots.map(o=>o.name===r.name?{...o,backups:o.backups.filter(x=>x!==b)}:o),`${r.name} 백업 폴더 삭제됨`)}>삭제</button></td></tr>));
   return <div className="kla-settings">
     <h3>KLA 장비 폴더 등록</h3>
-    <p className="hint">KLA 장비는 스캔 결과를 <code>{'{장비 폴더}\\{날짜}\\{Lot}\\{스캔 시각}_{슬롯}'}</code> 에 저장합니다(Defect 이미지 .jpg · 결과 .001 · .pass).
+    <p className="hint">KLA 장비는 스캔 결과를 <code>{'{장비 폴더}\\{날짜}\\{Lot}\\{스캔 시각}_{슬롯}'}</code> 에 저장합니다(Defect 이미지 .jpg, 결과 .001, .pass).
       장비 폴더(바로 아래가 날짜 폴더, 예 <code>J:\2.K2</code>)를 등록하세요. 장비 폴더들을 담은 상위 폴더(예 <code>J:\</code>)를 등록하면 그 아래 장비 폴더를 모두 찾습니다.
-      이 PC 설정 파일에만 저장되고, 장비 폴더는 읽기만 합니다. 탐색기에서 먼저 그 드라이브 · 공유 폴더에 연결해 두세요.</p>
+      이 PC 설정 파일에만 저장되고, 장비 폴더는 읽기만 합니다. 탐색기에서 먼저 그 드라이브, 공유 폴더에 연결해 두세요.</p>
     {error&&<p className="warn">{error} <button className="linklike" onClick={()=>void load()}>다시 시도</button></p>}
     {roots.length>0?<table className="tbl" data-tour="settings:kla-table" style={{marginTop:10}}><thead><tr><th>장비</th><th>장비 폴더</th><th>백업 폴더</th><th/></tr></thead><tbody>
       {roots.map(r=><tr key={r.name}><td style={{width:110,fontWeight:700}}>{r.name}</td><td><code>{r.path}</code></td>
@@ -113,7 +113,7 @@ export function KlaRootsSettings({memo}:{memo?:MemoMachine[]}={}){
 
     <h3 style={{marginTop:24}}>Defect 이미지 백업본</h3>
     <p className="hint">Camtek 의 Scanresult 백업본에 해당합니다. KLA 는 Scanresult 폴더 없이 장비 폴더 아래 <b>날짜 폴더</b>에 Defect 이미지와 결과 파일을 바로 저장하므로,
-      장비 폴더의 날짜 폴더를 옮겨 둔 <b>백업 · 보관 폴더</b>를 장비마다 등록합니다(구조는 원본과 같게: 바로 아래가 날짜 폴더). 장비당 최대 20개.
+      장비 폴더의 날짜 폴더를 옮겨 둔 <b>백업, 보관 폴더</b>를 장비마다 등록합니다(구조는 원본과 같게: 바로 아래가 날짜 폴더). 장비당 최대 20개.
       켜 두면 KLA 자재 찾기가 원본과 백업 폴더를 함께 찾고, 결과에 <b>백업본</b>이라고 표시합니다.</p>
     <KlaBackupBar note="KLA 자재 찾기에 적용됩니다."/>
     {roots.length===0?<p className="table-empty">먼저 위에서 KLA 장비 폴더를 등록하세요.</p>:<>

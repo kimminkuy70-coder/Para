@@ -100,7 +100,7 @@ def scan_kind(sm):
 def step_label(step, scan):
     """공정 단계 표시. 3D 스캔은 레시피가 2D 와 같아 ' · 3D 스캔' 을 붙여 구분한다(화면 · Excel · HTML 공통)."""
     step = step or "—"
-    return f"{step} · 3D 스캔" if scan == SCAN_3D else step
+    return f"{step}, 3D 스캔" if scan == SCAN_3D else step
 
 
 def is_pass(status):
@@ -455,8 +455,8 @@ def build(records, overrides=None, same_gap_h=SAME_MACHINE_GAP_H, move_gap_h=MOV
             unresolved = sum(b["unresolved"] for b in bunches)
             recovered = sum(b["counts"].get(RECOVERED, 0) for b in bunches)
             lots.append({"key": f"{code}:{rep or '?'}", "code": code, "lot_id": rep,
-                         "label": f"{code} · {rep}" if rep and len(reps) > 1 else
-                                  (f"{code} · Lot ID 미확인" if not rep and len(reps) > 1 else code),
+                         "label": f"{code}, {rep}" if rep and len(reps) > 1 else
+                                  (f"{code}, Lot ID 미확인" if not rep and len(reps) > 1 else code),
                          "sms": sorted({a["sm"] for a in all_attempts}),
                          "jobs": sorted({a["job"] for a in all_attempts}),
                          "machines": list(dict.fromkeys(a["machine"] for a in all_attempts)),

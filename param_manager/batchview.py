@@ -501,7 +501,7 @@ def write_excel(path, title, stamp_text, lot_rows, wafer_rows):
     wb.remove(wb.active)
     for name, head, rows in (('Lot 취합', lot_head, lot_rows), ('wafer', wafer_head, wafer_rows)):
         ws = wb.create_sheet(name)
-        ws.append([f'{title} · 선택 기준: {stamp_text}'])
+        ws.append([f'{title}, 선택 기준: {stamp_text}'])
         ws.append(head)
         for row in rows:
             ws.append(list(row))

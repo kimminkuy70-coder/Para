@@ -77,7 +77,7 @@ def check_machine_connections(rows, machines, job_root_override=None, sleep=time
             ok = Path(job_root_override(m)).is_dir()
             reason = "" if ok else "Job 폴더가 보이지 않습니다"
         elif not watcher.probe_host(ip):
-            ok, reason = False, "장비가 응답하지 않습니다(전원·네트워크 확인)"
+            ok, reason = False, "장비가 응답하지 않습니다(전원-네트워크 확인)"
         else:
             try:
                 ok = bool(job) and Path(job).exists()
@@ -303,7 +303,7 @@ class ParamWatch(_Base):
                             deep_ok = False
                         out["rel"] = full if deep_ok else found
                         if rest and not deep_ok:
-                            out["note"] = (out["note"] + " · " if out["note"] else "") + "하위 폴더가 달라 Job 폴더까지만 지정(그 아래는 자동으로 찾음)"
+                            out["note"] = (out["note"] + ", " if out["note"] else "") + "하위 폴더가 달라 Job 폴더까지만 지정(그 아래는 자동으로 찾음)"
                         inner[recipe] = out["rel"]
                 report_rows.append(out)
             if inner:
@@ -451,7 +451,7 @@ class ParamWatch(_Base):
                 if r not in recipes:
                     recipes.append(r)
         prev = workdirs.latest_collate(save)
-        watcher.append_log(save, f"회차 시작 — 장비 {len(mr)}대 · 레시피 {len(recipes)}개 · "
+        watcher.append_log(save, f"회차 시작 — 장비 {len(mr)}대, 레시피 {len(recipes)}개, "
                            + ("; ".join(f"{m}({', '.join(v)})" for m, v in mr.items()) or "대상 없음"))
         if not recipes:
             raise RuntimeError("양식이 없습니다('양식 만들기' 먼저)")
@@ -462,7 +462,7 @@ class ParamWatch(_Base):
         if need and plan is None:
             raise RuntimeError("다음 분석 및 취합 대상의 폴더가 지정되지 않았습니다: " + ", ".join(need[:8]))
         coef_rows = self._coef_rows(save)
-        report(f"장비 {len(mr)}대 · 레시피 {len(recipes)}개 수집을 시작합니다…")
+        report(f"장비 {len(mr)}대, 레시피 {len(recipes)}개 수집을 시작합니다…")
         pivot, skipped = self._collect(mr, s, plan, rows, save, local, coef_rows)
         report("수집한 값으로 취합표를 만드는 중…")
         out = collate.build_collation(save, recipes, pivot, all_machines, prev_collate_path=prev,
@@ -559,7 +559,7 @@ class ParamWatch(_Base):
                 watcher.append_log(save, "매칭 진단 — " + " / ".join(diag[:8]))
             if not sources:
                 raise RuntimeError("수집된 장비가 없습니다: " + (", ".join(skipped) or "-")
-                                   + ("\n· " + "\n· ".join(diag[:6]) if diag else ""))
+                                   + ("\n, " + "\n, ".join(diag[:6]) if diag else ""))
             cfgs = []
             lookup = coefstore.make_lookup(coef_rows)
             for rootp, kw, aoi in sources:

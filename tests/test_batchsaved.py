@@ -80,7 +80,7 @@ class SavedNumbers(unittest.TestCase):
 
     def test_html_excel_dashboard_and_no_wph_row(self):
         page = bs.build_html(self.s, lot_file='BatchReport_Lot추적.html')
-        for text in ('Lot 추적', '가동률', 'WPH · 생산능력', '지표 정의', '멈춘 이유 요약 · Error', '같은 호기 = 같은 색'):
+        for text in ('Lot 추적', '가동률', 'WPH, 생산능력', '지표 정의', '멈춘 이유 요약, Error', '같은 호기 = 같은 색'):
             self.assertIn(text, page)
         # 이슈 #12: 저장된 HTML 의 WPH 탭에도 앱과 같은 상위 레시피 필터(칩 · 전체 보기) + 숫자 4개를 다시 더할 자료.
         import json, re
@@ -105,7 +105,7 @@ class SavedNumbers(unittest.TestCase):
             bs.write_excel(path, self.s, ['알림 1'])
             from openpyxl import load_workbook
             wb = load_workbook(path)
-            for name in ('조사 정보 · 정의', '가동률 호기별', '가동률 일별', 'WPH 호기×레시피', 'Lot 목록', 'Batch Report 목록', '작업자 중단'):
+            for name in ('조사 정보, 정의', '가동률 호기별', '가동률 일별', 'WPH 호기×레시피', 'Lot 목록', 'Batch Report 목록', '작업자 중단'):
                 self.assertIn(name, wb.sheetnames)
             self.assertEqual(wb['Lot 목록'].max_row, 2 + len(self.p['lots']))
             wb.close()
@@ -120,7 +120,7 @@ class SavedNumbers(unittest.TestCase):
 
     def test_lot_html_uses_view_model(self):
         page = lotreport.build_html(self.view.model, '범위', view=self.view)
-        self.assertIn('멈춘 이유 요약 · Error', page)
+        self.assertIn('멈춘 이유 요약, Error', page)
         self.assertIn('작업자 중단', page)
         self.assertIn('재스캔으로 완료된 Lot', page)
         old = lotreport.build_html(self.view.model, '범위')      # view 없이도 그대로 동작(하위호환)

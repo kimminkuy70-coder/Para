@@ -39,7 +39,7 @@ def test_write_export_sheets_and_values():
         # Parameter 열 너비가 넉넉히 잡혔는지(가독성)
         assert ws.column_dimensions["E"].width >= 40
         assert ws.freeze_panes == "A2"
-    print("  exporter OK: 레시피별 시트·선택 호기·수정값·열너비/고정")
+    print("  exporter OK: 레시피별 시트-선택 호기-수정값-열너비/고정")
 
 
 def test_write_export_subset_machine():

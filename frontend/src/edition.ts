@@ -21,7 +21,7 @@ export const MINI_TABS: readonly string[] = ['Batch Report 분석', 'Defect 분�
 /** Mini: Batch Report 분석 = only [Batch Report 찾기 · 취합] (no 가동률 조사 및 분석, no 자동 분석). */
 export const MINI_BATCH_FIND_ONLY = true;
 /** Tab label shown for a tab id (the id stays the same everywhere — navigation events use it). */
-const MINI_LABEL: Record<string, string> = {'Batch Report 분석': 'Batch Report 찾기 · 취합'};
+const MINI_LABEL: Record<string, string> = {'Batch Report 분석': 'Batch Report 찾기, 취합'};
 
 export function hasTab(tab: string): boolean { return !isMini || MINI_TABS.includes(tab); }
 export function tabLabel(tab: string): string { return (isMini && MINI_LABEL[tab]) || tab; }

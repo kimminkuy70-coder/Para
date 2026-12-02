@@ -101,7 +101,7 @@ export function FormEditor({version,pageMethod,editMethod,replyKey,variants,onUs
     <div className="form-filter" style={{marginTop:8}}>
       {multi&&<label className="field">변형<select value={variant} onChange={e=>setVariant(e.target.value)}>
         <option value="">전체 변형</option>{variants!.map(v=><option key={v} value={v}>{v||'(기본)'}</option>)}</select></label>}
-      <label className="field">검색<input value={query} maxLength={256} placeholder="항목·이름·Zone·Alg" onChange={e=>setQuery(e.target.value)}/></label>
+      <label className="field">검색<input value={query} maxLength={256} placeholder="항목-이름-Zone-Alg" onChange={e=>setQuery(e.target.value)}/></label>
       <label className="field checkbox"><input type="checkbox" checked={usedOnly} onChange={e=>setUsedOnly(e.target.checked)}/>사용 항목만</label>
     </div>
     <div className="zone-tabs" role="tablist" aria-label="Zone">{zones.map(z=>
@@ -112,8 +112,8 @@ export function FormEditor({version,pageMethod,editMethod,replyKey,variants,onUs
       <button disabled={loading||!rows.length} onClick={()=>void bulk(false,true)}>이 Zone 전체 해제</button>
       <button disabled={loading||!zones.length} onClick={()=>void bulk(true,false)}>모든 Zone 전체 선택</button>
       <button disabled={loading||!zones.length} onClick={()=>void bulk(false,false)}>모든 Zone 전체 해제</button></div>
-    <p className="hint">키보드: ↑/↓ 행 이동 · <b>Enter</b>(또는 Space) 사용 체크 후 다음 행으로 · F2 이름 편집 · Ctrl+←/→ 이전/다음 Zone. 같은 Alg 는 같은 색으로 묶었습니다.
-      전체 선택/해제는 검색·변형·'사용 항목만' 조건에 맞는 항목에만 적용됩니다.</p>
+    <p className="hint">키보드: ↑/↓ 행 이동, <b>Enter</b>(또는 Space) 사용 체크 후 다음 행으로, F2 이름 편집, Ctrl+←/→ 이전/다음 Zone. 같은 Alg 는 같은 색으로 묶었습니다.
+      전체 선택/해제는 검색-변형-'사용 항목만' 조건에 맞는 항목에만 적용됩니다.</p>
     <div className="table-scroll editor-grid" ref={box} tabIndex={0} onKeyDown={onKey} aria-busy={loading}
       aria-label={`양식 편집 — ${current?.zone||''} Zone`} aria-activedescendant={rows[cursor]?`row-${rows[cursor].id}`:undefined}>
       <table><thead><tr><th>사용</th>{multi&&<th>변형</th>}<th>Alg</th><th>원본 항목</th><th>장비 화면 이름</th><th>변환</th><th>값</th></tr></thead>
@@ -132,6 +132,6 @@ export function FormEditor({version,pageMethod,editMethod,replyKey,variants,onUs
           <td>{row.display||row.raw}</td></tr>;})}</tbody></table>
       {(loading||!rows.length)&&<p className="table-empty">{loading?'불러오는 중…':'표시할 항목이 없습니다.'}</p>}
     </div>
-    <p className="hint">{current?`${current.zone||'(Zone 없음)'} · ${rows.length}개 항목 · 사용 ${current.used}`:''}{zones.length>1?` · Zone ${zones.findIndex(z=>z.zone===zone)+1}/${zones.length}`:''}</p>
+    <p className="hint">{current?`${current.zone||'(Zone 없음)'}, ${rows.length}개 항목, 사용 ${current.used}`:''}{zones.length>1?`, Zone ${zones.findIndex(z=>z.zone===zone)+1}/${zones.length}`:''}</p>
   </div>;
 }

@@ -57,7 +57,7 @@ class DesktopRecipe:
         self.stamp = before
         self.name_path = self.safe_path(namestore.name_path(str(self.root)))
         self.name_stamp = locking.file_stamp(self.name_path) or (0, 0)
-        report('장비화면이름·셀 색상 읽는 중…')
+        report('장비화면이름-셀 색상 읽는 중…')
         self.names = namestore.load(self.name_path)
         if self.name_stamp != (locking.file_stamp(self.name_path) or (0, 0)):
             raise ValueError('조회 중 색상 파일이 변경되었습니다. 다시 열어 주세요.')

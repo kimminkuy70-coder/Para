@@ -24,7 +24,7 @@ function HelpDialog({id,calc,onClose}:{id:string;calc?:string[];onClose:()=>void
     {calc&&calc.length>0&&<><h4>지금 화면 숫자로 계산하면</h4><ul className="calc">{calc.map(x=><li key={x}>{x}</li>)}</ul></>}
     {h.check&&<><h4>이 값으로 확인할 것</h4><p>{h.check}</p></>}
     {h.limits&&<><h4>한계</h4><ul>{h.limits.map(x=><li key={x}>{x}</li>)}</ul></>}
-    <div className="dialog-actions">{id==='stop.defect'&&<button type="button" onClick={()=>{ref.current?.close();openDefect();}}>기준값 · 판정 목록 보기</button>}
+    <div className="dialog-actions">{id==='stop.defect'&&<button type="button" onClick={()=>{ref.current?.close();openDefect();}}>기준값, 판정 목록 보기</button>}
       <button type="button" className="primary" onClick={()=>ref.current?.close()}>닫기</button></div>
   </dialog>;
 }
@@ -42,12 +42,12 @@ export function DefectWindow({v,open,onClose,showRaw,openLot}:{v?:View;open:bool
     <p className="lead">작업자 중단(앞에 Error 없이 <code>Aborted.</code>로 멈춘 Batch Report) 가운데, <b>멈출 때 wafer의 Faults가 그 레시피 정상 wafer Faults 상위 1% 값보다 많으면</b> Defect가 너무 많아 멈춘 것(Defect 과다 중단)으로 봅니다.</p>
     <ul className="formula">
       <li>멈출 때 wafer = 마지막 Pass wafer, 또는 스캔 도중 멈춘 wafer(Aborted. 행에 Faults가 남은 것). 웨이퍼 표 순서가 곧 스캔 순서입니다.</li>
-      <li>정상 wafer = Error · 중단 없는 Batch Report의 Pass wafer. 레시피(Job · Recipe(s))마다 따로 구합니다(제품 · 레시피마다 Defect 수준이 다르므로).</li>
+      <li>정상 wafer = Error, 중단 없는 Batch Report의 Pass wafer. 레시피(Job, Recipe(s))마다 따로 구합니다(제품, 레시피마다 Defect 수준이 다르므로).</li>
       <li>정상 wafer가 {X?.min_base??100}장 미만인 레시피는 기준이 불안정해 판정하지 않고 <b>그 외 중단</b>으로 셉니다(아래 표 '기준 부족').</li></ul>
     <h4>왜 이 기준인가요?</h4>
     <p>몇 개에서 멈출지는 작업자 재량이라 정해진 개수가 없습니다. 끝까지 스캔한 Batch Report에도 Faults가 아주 많은 wafer가 있습니다(그때는 멈추지 않음). 그래서 개수를 정하지 않고, 그 레시피에서 <b>평소 100장 중 1장도 안 나오는 수준</b>을 넘었을 때만 Defect 때문에 멈춘 것으로 봅니다. 이 규칙을 정할 때 본 실자료(2D_WBG 420개)에서는 Defect로 멈춘 경우가 430 ~ 1,634개, 그 외 중단은 12개 이하로 기준(약 25개)에서 멀리 떨어져 있어 기준값이 조금 달라져도 판정이 바뀌지 않았습니다.</p>
-    <h4>레시피별 기준값 <small>조사 범위(호기 · 기간)가 바뀌면 기준값도 다시 구합니다</small></h4>
-    <div className="table-scroll" style={{maxHeight:240}}><table className="t-compact"><thead><tr><th>레시피(Job · Recipe(s))</th><th className="num">정상 wafer</th><th className="num">상위 1% Faults(기준)</th><th className="num">Defect 과다 중단</th><th className="num">그 외 중단</th></tr></thead>
+    <h4>레시피별 기준값 <small>조사 범위(호기, 기간)가 바뀌면 기준값도 다시 구합니다</small></h4>
+    <div className="table-scroll" style={{maxHeight:240}}><table className="t-compact"><thead><tr><th>레시피(Job, Recipe(s))</th><th className="num">정상 wafer</th><th className="num">상위 1% Faults(기준)</th><th className="num">Defect 과다 중단</th><th className="num">그 외 중단</th></tr></thead>
       <tbody>{recipes.map(r=>{const f=X?.faults[r],p=per[r]||{d:0,o:0};return <tr key={r}><td>{r}</td><td className="num">{num(f?.[1]||0)}</td>
         <td className="num">{f&&f[0]!=null?<b>{num(f[0],1)}</b>:<span className="v4">기준 부족</span>}</td><td className="num">{p.d}</td><td className="num">{p.o}</td></tr>;})}
         {!recipes.length&&<tr><td colSpan={5}>조사 결과가 없습니다.</td></tr>}</tbody></table></div>

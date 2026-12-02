@@ -11,9 +11,9 @@ import {ColorGray} from './ColorGray';
    스크롤 한 겹(페이지만 스크롤). 하위 탭을 옮겨도 작업은 그대로 남는다(숨기기만). */
 type Sub = 'cg' | 'big' | 'basic';
 const TABS: [Sub, string, string][] = [
-  ['cg', 'Color·Gray 매칭', 'Lot · Wafer 폴더 또는 최종 목록 CSV → 사진 · Excel'],
-  ['big', 'Defect 분류', 'Contrast · 분류로 걸러 사진 조사 · 최종 목록'],
-  ['basic', 'Defect Map', '스캔 결과 비교 · Wafer Map · Escape 리뷰'],
+  ['cg', 'Color-Gray 매칭', 'Lot, Wafer 폴더 또는 최종 목록 CSV → 사진, Excel'],
+  ['big', 'Defect 분류', 'Contrast, 분류로 걸러 사진 조사, 최종 목록'],
+  ['basic', 'Defect Map', '스캔 결과 비교, Wafer Map, Escape 리뷰'],
 ];
 
 /** 2026-11-25(소유자 "프로그램에 제대로 이식"): iframe 대신 이 칸 안(Shadow DOM)에서 HTML 을 돌린다 — DefectHost.ts. 페이지 스크롤 한 겹 그대로,

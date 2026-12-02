@@ -115,12 +115,12 @@ export function Update(){
   const ready=recipes.length>0&&machines.length>0&&(source==='equipment'||prep.local_source_ok);
 
   return <section className="panel">
-    <div className="section-heading"><div><span className="step">RECIPE UPDATE</span><h2>Recipe 업데이트 — 장비 값 수집·취합</h2></div>
+    <div className="section-heading"><div><span className="step">RECIPE UPDATE</span><h2>Recipe 업데이트 — 장비 값 수집-취합</h2></div>
       <button disabled={busy} onClick={load}>목록 새로고침</button></div>
     <Stepper labels={STEPS} current={step}/>
     <div className="step-body">
     {step===SELECT&&<>
-      <p className="hint">레시피 양식에 맞춰 장비(또는 로컬 복사본)의 값을 읽어 새 '파라미터 값 취합' 파일을 만듭니다. 이번에 고르지 않은 호기·레시피는 직전 취합본 값을 유지합니다. 장비 원본은 읽기만 합니다.</p>
+      <p className="hint">레시피 양식에 맞춰 장비(또는 로컬 복사본)의 값을 읽어 새 '파라미터 값 취합' 파일을 만듭니다. 이번에 고르지 않은 호기-레시피는 직전 취합본 값을 유지합니다. 장비 원본은 읽기만 합니다.</p>
       <h3>① 레시피</h3>
       <RowPick label="레시피" columns={['레시피']} value={recipes} onChange={setRecipes}
         rows={prep.recipes.map(r=>({id:r,cells:[r]}))}
@@ -147,7 +147,7 @@ export function Update(){
         <p className="hint" role="note">{conns.some(c=>c.ok)
           ?<>연결된 장비는 <b>{conns.filter(c=>c.ok).map(c=>c.machine).join(', ')}</b> 입니다. 이 장비들로만 업데이트를 진행할까요? 필요하면 아래에서 더 체크하거나 해제하세요.</>
           :<>고른 장비가 하나도 연결돼 있지 않습니다. 탐색기(Win+R)에서 \\장비IP\c$ 에 먼저 로그인한 뒤 [다시 확인]을 누르거나, 아래에서 직접 체크하세요.</>}</p>
-        <p className="hint">연결 {conns.filter(c=>c.ok).length} / {conns.length}대 · 체크하지 않은 호기는 이번에 수집하지 않고 직전 취합본 값을 유지합니다.</p>
+        <p className="hint">연결 {conns.filter(c=>c.ok).length} / {conns.length}대, 체크하지 않은 호기는 이번에 수집하지 않고 직전 취합본 값을 유지합니다.</p>
         <RowPick label="진행할 호기" columns={['호기','연결','주소','안내']} value={targets} onChange={setTargets}
           rows={conns.map(c=>({id:c.machine,title:c.reason||c.unc,
             cells:[<b key="m">{c.machine}</b>,c.ok?<span key="s">✅ 연결됨</span>:<span key="s" className="warn">⚠ 미연결</span>,
@@ -160,7 +160,7 @@ export function Update(){
     {step===COLLECT&&busy&&<div className="progress-line" role="progressbar" aria-label="수집 중"><span/></div>}
     {step===VARIANTS&&collected&&<>
       <p className="hint">상위 레시피는 같아도 하위 레시피 이름이 다르면 값이 채워지지 않습니다. 왼쪽(양식의 하위 레시피)에 대응하는 오른쪽(수집한 이름)을 고르세요. 이름이 같으면 자동으로 골라져 있습니다.</p>
-      <p className="hint">수집: {collected.collected.join(', ')} · 설정 {collected.rows.toLocaleString()}행{collected.coef_missing.length?` · ⚠ 변환계수 없음 ${collected.coef_missing.length}건(기본 계수로 계산)`:''}</p>
+      <p className="hint">수집: {collected.collected.join(', ')} , 설정 {collected.rows.toLocaleString()}행{collected.coef_missing.length?`, ⚠ 변환계수 없음 ${collected.coef_missing.length}건(기본 계수로 계산)`:''}</p>
       {Object.entries(collected.tables).map(([rec,t])=><div key={rec} className="outputs"><h3>[{rec}]</h3>
         <table className="tbl"><thead><tr><th>양식의 하위 레시피</th><th>수집한 레시피 이름</th></tr></thead><tbody>{t.rows.map(([form])=><tr key={form}>
           <td>{form||'(빈칸)'}</td><td><select aria-label={`${rec} ${form||'빈칸'} 매칭`} value={mapping[rec]?.[form]??NONE} onChange={e=>setMapping(m=>({...m,[rec]:{...m[rec],[form]:e.target.value}}))}>
@@ -170,19 +170,19 @@ export function Update(){
     {step===PREVIEW&&preview&&<>
       <table className="tbl"><thead><tr><th>레시피</th><th>결과</th><th>포함</th></tr></thead><tbody>{preview.map(r=><tr key={r.recipe}>
         <td>{r.recipe}</td>
-        <td>{r.missing_form?'양식 없음(건너뜀)':r.carried?'이번에 안 고름 — 직전 값 유지':`매칭 ${r.matched_rows}행 · 값 ${r.filled_cells}칸`}
+        <td>{r.missing_form?'양식 없음(건너뜀)':r.carried?'이번에 안 고름 — 직전 값 유지':`매칭 ${r.matched_rows}행, 값 ${r.filled_cells}칸`}
           {r.mismatches>0&&<p className="warn">양식과 장비 파일의 파라미터 불일치 {r.mismatches}개: {r.mismatch_names.slice(0,12).join(', ')}{r.mismatches>12?' …':''}</p>}</td>
         <td>{r.mismatches>0&&!r.missing_form?<label className="field checkbox"><input type="checkbox" checked={include.includes(r.recipe)} onChange={e=>setInclude(x=>e.target.checked?[...x,r.recipe]:x.filter(v=>v!==r.recipe))}/>그래도 포함</label>:r.missing_form?'—':'포함'}</td></tr>)}</tbody></table>
       <p className="hint">불일치 항목은 값 없이 유지됩니다. 저장하면 새 '파라미터 값 취합' 파일이 저장폴더에 만들어집니다.</p>
     </>}
     {step===RESULT&&done&&<div className="update-result">
-      <h3>완료 · 새 취합 파일</h3>
+      <h3>완료, 새 취합 파일</h3>
       <p className="hint">{done.previous?`직전 취합본(${done.previous})과 비교한 결과입니다. 이번에 바뀐 레시피는 색으로 표시했습니다.`:'첫 취합 파일입니다(비교할 직전 취합본 없음).'}</p>
       <table className="tbl"><thead><tr><th>레시피</th><th>처리</th><th>값 변경</th><th>새로 채운 값</th><th>지워진 값</th><th>새 항목</th><th>빠진 항목</th><th>바뀐 호기</th></tr></thead>
         <tbody>{done.recipes.map(r=>{const hot=changedOf(r)>0;const n=(v?:number)=><td className={'num'+(v?' hot':'')}>{v||0}</td>;
           return <tr key={r.recipe} className={hot?'row-changed':''}>
             <td><b>{r.recipe}</b>{r.new_sheet&&<span className="badge"> 새 레시피</span>}</td>
-            <td>{r.carried?'직전 값 유지(이번에 안 고름)':`매칭 ${r.matched_rows}행 · 값 ${r.filled_cells}칸`}</td>
+            <td>{r.carried?'직전 값 유지(이번에 안 고름)':`매칭 ${r.matched_rows}행, 값 ${r.filled_cells}칸`}</td>
             {n(r.changed)}{n(r.added)}{n(r.removed)}{n(r.new_rows)}{n(r.gone_rows)}
             <td>{r.changed_machines?.length?r.changed_machines.join(', '):hot?'—':'변경 없음'}</td></tr>;})}</tbody></table>
       {done.notes.length>0&&<ul>{done.notes.map(x=><li key={x}>{x}</li>)}</ul>}

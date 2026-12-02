@@ -417,4 +417,4 @@ def others_message(save_dir: str, user: str) -> str:
               if not (s.user == user and s.host == me_host and s.pid == me_pid)]
     if not others:
         return ""
-    return "현재 접속: " + " · ".join(s.label for s in others)
+    return "현재 접속: " + ", ".join(s.label for s in others)

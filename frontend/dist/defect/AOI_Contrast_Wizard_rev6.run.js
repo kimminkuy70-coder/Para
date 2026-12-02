@@ -122,7 +122,7 @@ function parseTransform(text){
   for(const raw of String(text).split(/\r?\n/)){if(raw.trimStart().startsWith('['))continue;const line=raw.split(';')[0].trim();const k=line.indexOf('=');if(k<0)continue;
     const nums=line.slice(k+1).trim().split(/[\s,]+/).filter(Boolean).map(Number);if(nums.some(n=>!isFinite(n)))continue;
     const key=line.slice(0,k).toLowerCase().replace(/[^a-z0-9]/g,'');if(!(key in d))d[key]=nums}
-  const sx=d.scanx,sy=d.scany;if(!sx||!sy||sx.length<3||sy.length<3)throw new Error('Scan_X · Scan_Y(숫자 3개) 줄이 없습니다');
+  const sx=d.scanx,sy=d.scany;if(!sx||!sy||sx.length<3||sy.length<3)throw new Error('Scan_X, Scan_Y(숫자 3개) 줄이 없습니다');
   const a=sx[0],b=sx[1],c=sy[0],e=sy[1],det=a*e-b*c;if(!det)throw new Error('변환 행렬을 풀 수 없습니다');
   return {inv:[[e/det,-b/det],[-c/det,a/det]],off:[sx[2],sy[2]]};
 }
@@ -223,12 +223,12 @@ function sizePix(s){const G=s&&(s.geo||s.cg);if(G&&G._sp)return G._sp;
   if(G&&G.rpix&&G.rpix.size){const r=Math.min(...G.rpix.keys());return G._sp={pix:G.rpix.get(r),r,name:G.rname&&G.rname.get(r)||'',from:''}}
   if(G&&G.fpix&&G.tfs){const ks=[...G.fpix.keys(),...G.tfs.keys()].filter(k=>k!=null);if(ks.length){const r=Math.min(...ks),p=geoPix(G,r);if(p>0.05&&p<20)return {pix:p,r,name:'',from:'RecipesInfo.ini 없음 → 사진 픽셀'}}}
   return {pix:PIX,r:null,name:'',from:'기본값'}}
-const pixTxt=p=>`${+p.pix.toFixed(6)} µm (Slot 기준${p.r!=null?` · Recipe ${p.r}${p.name?' '+p.name:''}`:''}${p.from?' · '+p.from:''})`;
+const pixTxt=p=>`${+p.pix.toFixed(6)} µm (Slot 기준${p.r!=null?`, Recipe ${p.r}${p.name?' '+p.name:''}`:''}${p.from?', '+p.from:''})`;
 const um4=v=>v==null||v!==v?'-':String(+(+v).toFixed(4));
 const um2=s=>{const u=sizePix(s).pix;return u*u};
 /** 목록 위 한 줄(소유자 "µm 환산 픽셀 : 계수 이렇게만"): 계수가 하나면 그 값, Slot 마다 다르면 '값 (Slot n개)'. */
 function pixLine(scans){const m=new Map();for(const s of new Set(scans)){if(!s)continue;const v=+sizePix(s).pix.toFixed(6);m.set(v,(m.get(v)||0)+1)}
-  return m.size?'µm 환산 픽셀 : '+(m.size===1?String([...m.keys()][0]):[...m].map(([v,n])=>`${v} (Slot ${n}개)`).join(' · ')):''}
+  return m.size?'µm 환산 픽셀 : '+(m.size===1?String([...m.keys()][0]):[...m].map(([v,n])=>`${v} (Slot ${n}개)`).join(', ')):''}
 function pixLineSet(el,scans){if(!el)return;const t=pixLine(scans);el.textContent=t;el.hidden=!t}
 /** Defect 박스 · GL 의 Box(Slot 기준 픽셀) → 그 Defect 를 찍은 Gray 사진 픽셀 배율(= µm 환산 픽셀 ÷ 찍은 레시피 픽셀). 종전 = 1(x5 Defect 가 4배 크게 그려짐). */
 function boxK(d){const s=d&&d.scan,G=s&&(s.geo||s.cg);if(!G)return 1;const a=sizePix(s).pix,b=geoPix(G,d.recipe);return a>0&&b>0?a/b:1}
@@ -238,7 +238,7 @@ const UM={on:true};try{UM.on=localStorage.getItem('cw.um')!=='0'}catch(e){}
 const umK=s=>{const u=UM.on?sizePix(s).pix:1;return [u*u,u]};   // [Area 배율, Width 배율]
 const umCells=(s,C,i)=>{const [a,w]=umK(s);return [fv(C.area[i]*a),fv(C.w[i]*w)]};
 const fltUnit=k=>UM.on?(k==='a'?'µm²':'µm'):'';
-const umCkHtml=()=>`<label class="umck" title="켜면 Area · Width 를 µm² · µm(장비 값 × µm 환산 픽셀)로 보고 거릅니다. 끄면 장비 값 그대로. 모든 목록이 같이 바뀝니다(Length · Box 는 늘 장비 값)"><input type="checkbox" data-um${UM.on?' checked':''}> µm 로 보기</label>`;
+const umCkHtml=()=>`<label class="umck" title="켜면 Area, Width 를 µm², µm(장비 값 × µm 환산 픽셀)로 보고 거릅니다. 끄면 장비 값 그대로. 모든 목록이 같이 바뀝니다(Length, Box 는 늘 장비 값)"><input type="checkbox" data-um${UM.on?' checked':''}> µm 로 보기</label>`;
 function umScans(){return [...(S.scans||[]),...(BIG.scans||[])]}
 /** 열 제목(Step 2 쌍별 상세 표 · 5-1 · 5-3 목록). */
 function umHeads(){document.querySelectorAll('[data-umh]').forEach(x=>x.textContent=x.dataset.umh==='a'?(UM.on?'Area (µm²)':'Area'):(UM.on?'Width (µm)':'Width'));
@@ -253,7 +253,7 @@ function umSet(on,quiet){on=!!on;   // quiet = 다른 탭(기본 ↔ 대규모)�
     if(ks.size===1){const u=[...ks][0],f=k[0]==='a'?u*u:u;   // 사람이 적은 숫자로 되돌아가면 그 글 그대로(4.2 → 10.88… → 4.2)
       if(el.dataset.umo!=null&&el.dataset.umOn===(on?'1':'0')&&el.dataset.umTo===t)el.value=el.dataset.umo;
       else{const v=String(+(on?+t*f:+t/f).toPrecision(12));Object.assign(el.dataset,{umo:t,umOn:on?'0':'1',umTo:v});el.value=v}}}
-  umRefresh();if(filled&&ks.size>1&&!quiet)alert(`Slot 마다 µm 환산 픽셀이 달라 Area · Width 필터 숫자는 그대로 두었습니다. 이제 이 숫자는 ${on?'µm² · µm':'장비 값'} 입니다.`)}
+  umRefresh();if(filled&&ks.size>1&&!quiet)alert(`Slot 마다 µm 환산 픽셀이 달라 Area, Width 필터 숫자는 그대로 두었습니다. 이제 이 숫자는 ${on?'µm², µm':'장비 값'} 입니다.`)}
 document.addEventListener('change',e=>{if(e.target&&e.target.matches&&e.target.matches('input[data-um]'))umSet(e.target.checked)},true);
 window.addEventListener('storage',e=>{if(e.key==='cw.um')umSet(e.newValue!=='0',true)});
 const geoFirst=m=>m&&m.size?m.values().next().value:null;
@@ -304,7 +304,7 @@ function geoHit(G,x,y,r,fi,xf,yf){if(!G||!G.frames||!G.frames.length)return null
   const [X,Y]=cgMap(G.mode,x,y,G.rect);return geoChoose(G,X,Y,r)}
 const geoWhy=G=>!G?'Gray 위치 자료를 읽지 않음':G.noGray?`Gray 없음 — ${G.noGray}`:!G.frames.length?'Gray 프레임 목록 없음':'매칭되는 Gray 프레임 없음(프레임 밖)';
 /** 화면 · CSV 글: 계산 방법. */
-const geoModel=h=>!h?'':h.model==='record'?'장비 기록(frameIdx · xInFrame)':h.model==='center'?'가운데 모델(변환 파일 없음)':'frameToChuckPlane';
+const geoModel=h=>!h?'':h.model==='record'?'장비 기록(frameIdx, xInFrame)':h.model==='center'?'가운데 모델(변환 파일 없음)':'frameToChuckPlane';
 /** Step 1 파일 목록(이름 → File) → 매칭 폴더 모양(geoLoad 가 읽는 get · names). */
 function dirFromFiles(base,files){const m=new Map();for(const [k,f] of files)m.set(k,{name:f.name,path:base+'/'+f.name,file:async()=>f&&f.getFile?f.getFile():f});
   const get=async n=>m.get(lower(n))||null;return {path:base,get,peek:get,opt:get,listed:()=>true,names:async()=>m,subs:async()=>[],errs:()=>[]}}
@@ -358,24 +358,24 @@ function colorModel(scan,ctol){
   for(const r of grid?all:rules){let sc=0;if(grid){for(const d of r.mapped){const c=scan.colorByIndex.get(r.f(d));if(c.x==null||c.y==null)continue;const [x,y]=P(d,M.basis);if(Math.hypot(c.x-x-M.dx,c.y-y-M.dy)<=Math.max(tol,2))sc++}}
     else sc=r.mapped.length+(r.name.startsWith('기록')?.5:0);if(sc>0&&(!rule||sc>rule.sc))rule={...r,sc}}   // 같으면 앞 규칙(종전과 같음)
   M.rule=rule;scan._cm=M;
-  scan.colorNote=`Color ${scan.colors.length}개${M.named?'(사진 이름의 좌표)':''} · 좌표 ${M.basis==='act'?'ActualX/Y':'x/y'}${M.kind==='offset'?` · 일정한 어긋남 ${Math.round(M.dx)}, ${Math.round(M.dy)} µm 보정`:''} · 좌표로 맞음 ${M.direct}/${n}${rule?` · 번호 규칙 ${rule.name}`:''}`;
+  scan.colorNote=`Color ${scan.colors.length}개${M.named?'(사진 이름의 좌표)':''}, 좌표 ${M.basis==='act'?'ActualX/Y':'x/y'}${M.kind==='offset'?`, 일정한 어긋남 ${Math.round(M.dx)}, ${Math.round(M.dy)} µm 보정`:''}, 좌표로 맞음 ${M.direct}/${n}${rule?`, 번호 규칙 ${rule.name}`:''}`;
   return M}
 /** Color 사진 범위(µm, 반 폭 · 반 높이) — ImageSize × PixelSize, 없으면 실제 폴더 값(1380×1036 × 0.462 µm). */
 const cHalf=c=>[(c.w||1380)*(c.psx||0.4624)/2,(c.h||1036)*(c.psy||0.4622)/2];
 function linkColor(d,scan,ctol){
   const cs=scan.colors;if(!cs.length)return null;const M=colorModel(scan,ctol),tol=Math.max(ctol,1);
   const bx=M.basis==='act'?(d.ActualX??d.X):(d.x??d.X),by=M.basis==='act'?(d.ActualY??d.Y):(d.y??d.Y),X=bx+M.dx,Y=by+M.dy;
-  const sh=(M.kind==='offset'?` · 어긋남 ${Math.round(M.dx)}, ${Math.round(M.dy)} µm 보정`:'')+(M.basis==='act'?' · ActualX/Y':'')+(M.named?' · 사진 이름의 좌표':'');
+  const sh=(M.kind==='offset'?`, 어긋남 ${Math.round(M.dx)}, ${Math.round(M.dy)} µm 보정`:'')+(M.basis==='act'?', ActualX/Y':'')+(M.named?', 사진 이름의 좌표':'');
   const nb=M.grid?M.grid.nearest(X,Y):null;
   if(nb&&nb.dd<=tol)return {c:nb.c,how:`좌표(${nb.dd.toFixed(1)} µm${sh})`,dd:nb.dd};
   if(M.rule){const k=M.rule.f(d),c=scan.colorByIndex.get(k);if(c){const dd=c.x!=null&&c.y!=null?Math.hypot(c.x-X,c.y-Y):null;
-    return {c,how:`Index ${k} (${M.rule.name}${dd!=null?` · 좌표 차 ${dd.toFixed(1)} µm`:' · 좌표 없음'}${sh})`,dd}}}
-  if(nb){const [hw,hh]=cHalf(nb.c);if(Math.abs(nb.c.x-X)<=hw&&Math.abs(nb.c.y-Y)<=hh)return {c:nb.c,how:`가장 가까운 Color(${nb.dd.toFixed(1)} µm, 사진 범위 안 · 확인 필요${sh})`,dd:nb.dd,far:true}}
+    return {c,how:`Index ${k} (${M.rule.name}${dd!=null?`, 좌표 차 ${dd.toFixed(1)} µm`:', 좌표 없음'}${sh})`,dd}}}
+  if(nb){const [hw,hh]=cHalf(nb.c);if(Math.abs(nb.c.x-X)<=hw&&Math.abs(nb.c.y-Y)<=hh)return {c:nb.c,how:`가장 가까운 Color(${nb.dd.toFixed(1)} µm, 사진 범위 안, 확인 필요${sh})`,dd:nb.dd,far:true}}
   return null}
 /** Color 를 못 붙인 이유(화면 · CSV). */
 function colorWhy(d,scan,ctol){if(!scan.colors.length)return 'ColorImageGrabingInfo.ini 도, Slot 폴더의 Color 사진 이름(X.Y.c.….jpeg)도 없음';
   const M=colorModel(scan,ctol),bx=M.basis==='act'?(d.ActualX??d.X):(d.x??d.X),by=M.basis==='act'?(d.ActualY??d.Y):(d.y??d.Y),nb=M.grid?M.grid.nearest(bx+M.dx,by+M.dy):null;
-  return nb?`가장 가까운 Color ${cleanName(nb.c.file)} 도 ${nb.dd.toFixed(0)} µm 떨어져 사진 범위 밖 (${scan.colorNote})`:`Color 항목 ${scan.colors.length}개에 좌표 · 맞는 번호가 없음`}
+  return nb?`가장 가까운 Color ${cleanName(nb.c.file)} 도 ${nb.dd.toFixed(0)} µm 떨어져 사진 범위 밖 (${scan.colorNote})`:`Color 항목 ${scan.colors.length}개에 좌표, 맞는 번호가 없음`}
 
 // ════════════════════════════════════════════════════════════════════════
 // 4. 상태
@@ -405,7 +405,7 @@ const LS={def:true,delay:300};try{LS.def=localStorage.getItem('cw.lsDef')!=='0'}
 const qTerms=v=>lower(String(v||'')).split(/\s+/).filter(Boolean).slice(0,24);
 const qAll=(T,txt)=>{for(const w of T)if(!txt.includes(w))return false;return true};
 const LS_ICO='<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.8" cy="6.8" r="4.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.3 10.3 14.2 14.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
-const LS_DEF=()=>`<label class="lsdef" title="새로 만든 목록(Lot 등록 · 5-2 확인 · 비교)의 줄을 처음부터 ☑ 로 둡니다(이 PC 에 기억). 끄면 처음엔 ☐"><input type="checkbox" data-ls="def"${LS.def?' checked':''}> 처음엔 모두 ☑</label>`;
+const LS_DEF=()=>`<label class="lsdef" title="새로 만든 목록(Lot 등록, 5-2 확인, 비교)의 줄을 처음부터 ☑ 로 둡니다(이 PC 에 기억). 끄면 처음엔 ☐"><input type="checkbox" data-ls="def"${LS.def?' checked':''}> 처음엔 모두 ☑</label>`;
 const lsHtml=(id,ph,pick,csv)=>`<div class="lsbar" id="${id}" role="search"><label class="lsq">${LS_ICO}<input type="search" placeholder="${esc(ph)}" aria-label="목록 검색"></label>`
   +(pick?`<span class="lspk"><span class="lsn" aria-live="polite">☑ 0 / 0개</span><button type="button" data-ls="all">전체 선택</button><button type="button" data-ls="none">전체 해제</button>${LS_DEF()}${csv?'<button type="button" data-ls="csv" disabled>CSV 저장</button>':''}</span>`:'')+'</div>';
 document.addEventListener('change',e=>{const d=e.target;if(!d.matches||!d.matches('[data-ls="def"]'))return;LS.def=d.checked;try{localStorage.setItem('cw.lsDef',LS.def?'1':'0')}catch(x){}
@@ -479,16 +479,16 @@ function busy(p){const el=$('#busy');if(!el)return;const now=performance.now();i
   $('#busyBar').firstElementChild.style.width=ind?'':`${Math.round(100*p.done/p.total)}%`;
   $('#busyF').textContent=p.fileTotal?`파일 ${p.files} / ${p.fileTotal}개 (${Math.round(100*p.files/p.fileTotal)}%)`:(p.files||'');
   $('#busyD').textContent=p.detail||'';$('#busyX').hidden=!p.close;
-  const S_=$('#busyS');S_.hidden=!p.steps;if(p.steps)S_.innerHTML=p.steps.map((t,i)=>`<li class="${i<p.step?'ok':i===p.step?'on':''}">${i<p.step?'✔':i===p.step?'▶':'·'} ${esc(t)}</li>`).join('');
+  const S_=$('#busyS');S_.hidden=!p.steps;if(p.steps)S_.innerHTML=p.steps.map((t,i)=>`<li class="${i<p.step?'ok':i===p.step?'on':''}">${i<p.step?'✔':i===p.step?'▶':'-'} ${esc(t)}</li>`).join('');
   const c=$('#busyC');if(!p.cancel){c.hidden=true}else if(c.hidden){c.hidden=false;c.disabled=false;c.textContent='중지'}
   beat(now)}
 const fmtSec=v=>v<60?`${v.toFixed(1)}초`:`${Math.floor(v/60)}분 ${Math.round(v%60)}초`;
 function beat(now){const p=BUSY.p;if(!p)return;const el=$('#busyH'),t=(now-BUSY.t0)/1000,gap=(now-BUSY.last)/1000;
-  let s=`경과 ${fmtSec(t)} · 마지막 진행 ${gap.toFixed(1)}초 전`;
-  if(p.total&&p.done>0&&p.done<p.total&&t>1){const r=p.done/t;s+=` · ${r>=10?Math.round(r):r.toFixed(1)} ${p.unit||'개'}/초 · 남은 시간 약 ${fmtSec((p.total-p.done)/r)}`}
-  const warn=gap>3;if(warn)s+=' — ⏳ 응답을 기다리는 중입니다(네트워크 드라이브 · 큰 파일). 이 숫자가 계속 커지기만 하면 [중지]를 누르십시오';
-  if(BUSY.lag>700&&now-BUSY.lagAt<8000)s+=` · 화면이 ${(BUSY.lag/1000).toFixed(1)}초 멈췄었음(브라우저 계산)`;
-  if(BUSY.away&&now-BUSY.awayAt<10000)s+=` · 다른 창에 있던 ${fmtSec(BUSY.away/1000)} 동안에도 계속 읽었습니다`;
+  let s=`경과 ${fmtSec(t)}, 마지막 진행 ${gap.toFixed(1)}초 전`;
+  if(p.total&&p.done>0&&p.done<p.total&&t>1){const r=p.done/t;s+=`, ${r>=10?Math.round(r):r.toFixed(1)} ${p.unit||'개'}/초, 남은 시간 약 ${fmtSec((p.total-p.done)/r)}`}
+  const warn=gap>3;if(warn)s+=' — ⏳ 응답을 기다리는 중입니다(네트워크 드라이브, 큰 파일). 이 숫자가 계속 커지기만 하면 [중지]를 누르십시오';
+  if(BUSY.lag>700&&now-BUSY.lagAt<8000)s+=`, 화면이 ${(BUSY.lag/1000).toFixed(1)}초 멈췄었음(브라우저 계산)`;
+  if(BUSY.away&&now-BUSY.awayAt<10000)s+=`, 다른 창에 있던 ${fmtSec(BUSY.away/1000)} 동안에도 계속 읽었습니다`;
   el.textContent=s;el.classList.toggle('warn',warn)}
 setInterval(()=>{const now=performance.now();if(!BUSY.p||document.hidden){BUSY.tick=now;return}const lag=now-BUSY.tick-250;BUSY.tick=now;if(lag>700){BUSY.lag=lag;BUSY.lagAt=now}beat(now)},250);
 $('#busyC').onclick=()=>{const p=BUSY.p;if(p&&p.cancel){p.cancel();$('#busyC').disabled=true;$('#busyC').textContent='중지하는 중… (지금 읽는 파일까지 끝내고 멈춤)'}};
@@ -532,7 +532,7 @@ function planUnits(entries){
   for(const u of units)u.files=u.own.concat(u.shared);
   units.sort((a,b)=>natCmp(a.lotPath,b.lotPath)||natCmp(a.slotName,b.slotName));
   // 화면 안내: 고른 폴더마다 Lot 몇 개로 보았는지
-  const sum=[...bySel.keys()].map(sel=>{const L=[...new Set(units.filter(u=>u.sel===sel).map(u=>u.lotName))];return `폴더 '${sel}' → Lot ${L.length}개(${L.slice(0,8).join(', ')}${L.length>8?' …':''})`}).join(' · ');
+  const sum=[...bySel.keys()].map(sel=>{const L=[...new Set(units.filter(u=>u.sel===sel).map(u=>u.lotName))];return `폴더 '${sel}' → Lot ${L.length}개(${L.slice(0,8).join(', ')}${L.length>8?' …':''})`}).join(', ');
   return {units,sum};
 }
 /** planUnits 의 Slot 정보를 스캔에 붙이고 Step 이름 · Contrast AVG 를 정한다(같은 Lot 이 이미 있으면 그 값). */
@@ -572,7 +572,7 @@ function lotsOf(){const m=new Map();for(const w of S.scans){let L=m.get(w.lotPat
   return [...m.values()].sort((a,b)=>(a.contrast??Infinity)-(b.contrast??Infinity)||a.seq-b.seq)}
 /** 보기 단위 고르기(Para #57): lot = Lot 별(모든 Slot), slot:<키> = 그 Slot 만. Step 2 · Step 3 두 곳이 같은 값. */
 function renderUnit(){const L=lotsOf(),slots=new Map();for(const l of L)for(const w of l.wafers){const e=slots.get(w.slot)||{name:w.slotName,n:new Set()};e.n.add(l.path);slots.set(w.slot,e)}
-  const cur=S.unit||'lot',html=`<option value="lot">Lot 별 (모든 Slot 합침)</option>`+[...slots].sort((a,b)=>natCmp(a[1].name,b[1].name)).map(([k,e])=>`<option value="slot:${esc(k)}">Slot 별 · ${esc(e.name)} (${e.n.size}/${L.length} Lot)</option>`).join('');
+  const cur=S.unit||'lot',html=`<option value="lot">Lot 별 (모든 Slot 합침)</option>`+[...slots].sort((a,b)=>natCmp(a[1].name,b[1].name)).map(([k,e])=>`<option value="slot:${esc(k)}">Slot 별, ${esc(e.name)} (${e.n.size}/${L.length} Lot)</option>`).join('');
   $$('#unit,#unit3').forEach(el=>{el.innerHTML=html;el.value=cur;if(el.value!==cur){el.value='lot'}});S.unit=$('#unit').value||'lot'}
 function setUnit(v){S.unit=v;$$('#unit,#unit3').forEach(el=>el.value=v);if(S.cmp)runCompare()}
 /** 비교할 대상(스캔 = 집합): Lot 별이면 Lot 마다 가상 스캔(모든 Slot 의 Defect), Slot 별이면 Lot 마다 그 Slot 의 Wafer. 오류 Slot 은 뺀다. */
@@ -605,7 +605,7 @@ async function buildScan(name,own,opt){
   s.defects=r.defects.map(d=>({...d,scan:s}));
   if(s.defects.length&&s.defects.every(d=>!d.frameIdx&&!d.xInFrame&&!d.yInFrame))s.warns.push('frameIdx/xInFrame/yInFrame 이 모두 0 — Wafer 좌표로 Gray 위치를 계산합니다');
   const ci=await text('ColorImageGrabingInfo.ini');if(ci){s.colors=parseColors(ci);for(const c of s.colors)if(c.index!=null&&!s.colorByIndex.has(c.index))s.colorByIndex.set(c.index,c)}else s.warns.push('ColorImageGrabingInfo.ini 없음');
-  if(!s.colors.length){s.colors=colorsFromNames([...files.values()].map(f=>f.name));if(s.colors.length)s.warns.push(`Color 항목이 없어 Slot 폴더의 Color 사진 ${s.colors.length}장 이름(X.Y.c.….jpeg)의 좌표로 연결합니다`);else s.warns.push('Color 이미지 정보 없음(ini · 사진 이름 둘 다) — Color 연결 불가')}
+  if(!s.colors.length){s.colors=colorsFromNames([...files.values()].map(f=>f.name));if(s.colors.length)s.warns.push(`Color 항목이 없어 Slot 폴더의 Color 사진 ${s.colors.length}장 이름(X.Y.c.….jpeg)의 좌표로 연결합니다`);else s.warns.push('Color 이미지 정보 없음(ini, 사진 이름 둘 다) — Color 연결 불가')}
   // v14.4.1(#89): Gray 위치 자료 = 대규모 모드와 같은 계산(geoLoad — 프레임 목록 · 변환 · 레시피별 프레임 크기 · 픽셀 크기 · 대체 계산 · 장비 프레임 기록).
   //   종전: 목록이 없으면 Gray 없음, 변환 파일이 없으면 간단 모델(모서리 기준 · 0.7708), 3168×1024 고정. Step 5 가 다시 읽을 때(opt.noGeo)는 s.cg 를 쓰므로 건너뛴다.
   if(!(opt&&opt.noGeo)){const G=s.geo=await geoLoad(dirFromFiles(name,files),geoPtsDefs(s.defects),geoHasRecDefs(s.defects)?'now':false);s.frames=G.frames;s.transforms=G.tfs;
@@ -613,7 +613,7 @@ async function buildScan(name,own,opt){
     if(/모델/.test(G.src.tf||''))s.warns.push(G.src.tf);else if(G.usedHi)s.warns.push(`레시피 번호가 같은 변환 파일이 없는 Defect 는 ${G.src.tf} 의 큰 번호 파일로 계산`);
     for(const tf of new Set(G.tfs.values()))if(tf&&tf.err)s.warns.push(tf.err);
     if(G.mode)s.warns.push(`좌표 기준: ${CG.MODES[G.mode]}(프레임과 맞는 Defect 가 가장 많음)`)}
-  if(get('s_FrameData.dat'))s.frameData=`s_FrameData.dat ${get('s_FrameData.dat').size} byte${get('s_FrameData.dat.md')?' + .md':''}${s.geo&&s.geo.fd?' (읽음: 프레임 위치 · 크기 · 장비 기록)':' (변환 파일 · 목록이 있어 안 읽음)'}`;
+  if(get('s_FrameData.dat'))s.frameData=`s_FrameData.dat ${get('s_FrameData.dat').size} byte${get('s_FrameData.dat.md')?' + .md':''}${s.geo&&s.geo.fd?' (읽음: 프레임 위치, 크기, 장비 기록)':' (변환 파일, 목록이 있어 안 읽음)'}`;
   const pi=await text('ProductInfo.ini');if(pi){s.product=parseProduct(pi);if(!s.product)s.warns.push('ProductInfo.ini 에 Die Pitch/Cols/Rows 없음 — Die 계산 불가')}else s.warns.push('ProductInfo.ini 없음 — Die 계산 불가');
   // v14.3.12: wafer 원 중심 = Wafer2Table.ini 역변환(wafer → table 변환에서 table (0, 0) 이 되는 wafer 좌표). 그림에만 씀.
   //  종전 Params_WaferInfo Center_X/Y 는 값이 없을 때 0 이라 중심을 (0, 0) 으로 잘못 읽었다(#82 — 맵이 1 ~ 2칸 밀린 원인) → 쓰지 않음.
@@ -628,7 +628,7 @@ async function buildScan(name,own,opt){
   if(s.idByOrder)s.warns.push(`Surface.flt 의 id 가 고유하지 않음(${ids.size}종) — 표의 ID 는 기록 순서(0부터, Color Index 와 같음)`);
   // Para #53: Die 번호 검증 — Color 이미지의 장비 Col/Row 와 Fault 좌표로 계산한 Col/Row 비교
   if(s.product){let n=0,bad=0;for(const c of s.colors){if(c.col==null||c.row==null||c.x==null||c.y==null)continue;const d=dieOf(c.x,c.y,s.product);n++;if(d.col!==c.col||d.row!==c.row)bad++}
-    s.dieCheck=n?{n,bad}:null;if(bad)s.warns.push(`Die 번호 검증: Color 이미지 Col/Row 와 계산이 ${bad}/${n}개 다름 — Die Pitch · Offset 확인 필요`)}
+    s.dieCheck=n?{n,bad}:null;if(bad)s.warns.push(`Die 번호 검증: Color 이미지 Col/Row 와 계산이 ${bad}/${n}개 다름 — Die Pitch, Offset 확인 필요`)}
   // ScanLog 먼저(Para #53)
   for(const [k,f] of [...files].sort((a,b)=>/^scanlog/.test(b[0])-/^scanlog/.test(a[0])))if(/^(scanlog|productioninfo).*\.(txt|log|ini|csv|xml)$/i.test(k)){const c=surfaceCount(await readText(f));if(c!=null){s.crossCount={file:k,count:c};
     if(c!==s.defects.length)s.warns.push(`${k} 의 Surface defect 수 ${c} ≠ 파싱 ${s.defects.length}`);break}}
@@ -649,7 +649,7 @@ function renderScans(){
     <td class="num">${ws.reduce((a,w)=>a+w.defects.length,0)}</td><td>${esc(rcpSum(ws.map(w=>[w.defects.length,i=>rcpName(w.defects[i])])))}</td><td class="num">${ws.reduce((a,w)=>a+w.images,0)}</td>
     <td><details><summary>${er.length?`⛔ 오류 Slot ${ws.filter(w=>w.errors.length).length}`:wr.length?`⚠ ${wr.length}건`:'✔ 정상'}</summary>
       <div class="muted" style="white-space:normal;max-width:420px">${[...er,...wr].map(esc).join('<br>')||'문제 없음'}
-      ${ws.map(w=>`<br>${esc(w.slotName)}: Defect ${w.defects.length} · Color ${w.colors.length} · Gray 프레임 ${w.frames.length} · 변환 ${w.transforms.size?'frameToChuckPlane':'없음'} · Die ${w.product?`${w.product.cols}×${w.product.rows}`:'계산 불가'}${w.crossCount?` · 교차 검증 ${esc(w.crossCount.file)} = ${w.crossCount.count}`:''}`).join('')}</div></details></td>
+      ${ws.map(w=>`<br>${esc(w.slotName)}: Defect ${w.defects.length}, Color ${w.colors.length}, Gray 프레임 ${w.frames.length}, 변환 ${w.transforms.size?'frameToChuckPlane':'없음'}, Die ${w.product?`${w.product.cols}×${w.product.rows}`:'계산 불가'}${w.crossCount?`, 교차 검증 ${esc(w.crossCount.file)} = ${w.crossCount.count}`:''}`).join('')}</div></details></td>
     <td><button data-del="${esc(l.path)}">삭제</button></td></tr>`}).join('')||'<tr><td colspan="10" class="muted">아직 없습니다.</td></tr>';
   renderUnit();
 }
@@ -702,8 +702,8 @@ function runCompare(){
     if(c.single)return `<tr><td><b>${esc(stepName(c.A))}</b> <span class="muted">(Lot 1개 — 비교 없음)</span></td><td class="num">${n}</td><td class="num">-</td><td class="num">-</td><td class="num">-</td><td class="num">-</td><td class="num">-</td><td>${esc(rs.get(c.A))}</td><td></td></tr>`;
     return `<tr><td><b>${esc(stepName(c.A))} → ${esc(stepName(c.B))}</b></td><td class="num">${n}</td><td class="num">${c.keep.length+c.added.length}</td><td class="num">${c.keep.length}</td>
       <td class="num">${c.gone.length}</td><td class="num">${c.added.length}</td><td class="num">${n?(100*c.gone.length/n).toFixed(1)+'%':''}</td><td>${esc(rs.get(c.A))} → ${esc(rs.get(c.B))}</td><td><button data-pair="${i}">보기</button></td></tr>`}).join('');
-  if(ss.length===1)msg.push(['ok',`${S.unit==='lot'?'Lot 별(모든 Slot)':'Slot 별 · '+(ss[0].slotName||'')} · Lot 1개(${stepName(ss[0])}, Defect ${S.pairs[0].keep.length}개) — 비교 없이 분석합니다. Step 3 벤다이어그램은 원 1개, Step 4(Escape)는 Lot 이 2개 이상일 때 나옵니다.`]);
-  else msg.push(['ok',`${S.unit==='lot'?'Lot 별(모든 Slot)':'Slot 별 · '+(ss[0].slotName||'')} · 리스트 ${ss.length}개 → ${S.pairs.length}쌍 비교 (허용오차 ${o.tol} µm). `+S.pairs.map(c=>`${stepName(c.A)} → ${stepName(c.B)}: 없어짐 ${c.gone.length}`).join(' · ')]);
+  if(ss.length===1)msg.push(['ok',`${S.unit==='lot'?'Lot 별(모든 Slot)':'Slot 별, '+(ss[0].slotName||'')}, Lot 1개(${stepName(ss[0])}, Defect ${S.pairs[0].keep.length}개) — 비교 없이 분석합니다. Step 3 벤다이어그램은 원 1개, Step 4(Escape)는 Lot 이 2개 이상일 때 나옵니다.`]);
+  else msg.push(['ok',`${S.unit==='lot'?'Lot 별(모든 Slot)':'Slot 별, '+(ss[0].slotName||'')}, 리스트 ${ss.length}개 → ${S.pairs.length}쌍 비교 (허용오차 ${o.tol} µm). `+S.pairs.map(c=>`${stepName(c.A)} → ${stepName(c.B)}: 없어짐 ${c.gone.length}`).join(', ')]);
   $('#cmpMsg').innerHTML=msg.map(([k,t])=>`<div class="msg ${k}">${esc(t)}</div>`).join('');
   selectPair(k>=0?k:0);renderSetPick();if(S.venn.shown)refresh3();return true;
 }
@@ -711,7 +711,7 @@ function selectPair(i){
   S.pi=Math.max(0,Math.min(S.pairs.length-1,i));const c=S.cmp=S.pairs[S.pi];
   S.rows=[...c.keep.map(k=>({st:'keep',d:k.a,b:k.b,dist:k.d})),...c.gone.map(d=>({st:'gone',d})),...c.added.map(d=>({st:'new',d}))];
   S.page=0;S.rv=0;S.rvList=S.rows.filter(x=>x.st==='gone');
-  $$('.pairtabs').forEach(t=>t.innerHTML=S.pairs.map((p,j)=>`<button role="tab" data-pair="${j}" aria-pressed="${j===S.pi}">${esc(stepName(p.A))} → ${esc(stepName(p.B))} · 없어짐 ${p.gone.length}</button>`).join(''));
+  $$('.pairtabs').forEach(t=>t.innerHTML=S.pairs.map((p,j)=>`<button role="tab" data-pair="${j}" aria-pressed="${j===S.pi}">${esc(stepName(p.A))} → ${esc(stepName(p.B))}, 없어짐 ${p.gone.length}</button>`).join(''));
   const f=$('#fltSt'),fv=f.value||'all';f.innerHTML=VIEWS.filter(([v])=>!c.single||v==='all').map(([v])=>`<option value="${v}">${esc(viewLabel(v))}</option>`).join('');f.value=c.single?'all':fv;
   S._mg=null;renderKpis();renderTable();refresh4();mapStatus();
 }
@@ -719,16 +719,16 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-pair]');if
 $('#runBtn').onclick=()=>{if(runCompare())go(3)};
 /** Step 2 · 3 맵 상태 줄(v14.3.12 — 웨이퍼 맵 기준). */
 function mapStatus(){const el=$('#mapSt');if(!S.cmp){el.textContent='';return}const g=mapGeom(),sc=S.cmpScans||[];
-  if(!g.frames.length){el.textContent='ProductInfo.ini(Die Pitch · [ExportData])가 없어 웨이퍼 맵 번호를 정할 수 없습니다 — Defect 위치만 그립니다. · '+flatTag(g.flat).txt;return}
-  let t=`웨이퍼 맵 기준 ${g.cols} × ${g.rows} 칸 — Die 번호 X 0~${g.cols-1}(왼쪽부터) · Y 0~${g.rows-1}(아래부터)`;
-  t+=g.dies.size?` · Die ${g.dies.size}개(s_DieLocation) · Defect 점이 찍힌 Die = 연한 남색`:' · ⚠ s_DieLocation.dat 없음 — Die 를 그리지 않았습니다(번호는 [ExportData] 로 계산)';
-  if(g.noLoc&&g.dies.size)t+=` · ⚠ s_DieLocation 없는 Slot ${g.noLoc}개`;
-  if(g.outDie)t+=` · ⚠ Defect ${g.outDie}/${g.n}개가 맵 Die 밖`;
-  const V=sc.map(x=>x.dieCheck).find(Boolean);if(V)t+=V.bad?` · ⚠ Die 번호가 Color 이미지 Col/Row 와 ${V.bad}/${V.n}개 다름`:` · Die 번호 확인: Color 이미지 Col/Row ${V.n}/${V.n} 일치`;
-  t+=' · '+flatTag(g.flat).txt;
-  if(g.noFrame)t+=` · ⚠ ProductInfo 없는 Slot ${g.noFrame}개(맵 번호 없음)`;
-  if(g.warns.length)t+=' · ⚠ '+g.warns.slice(0,3).join(' · ')+(g.warns.length>3?` 외 ${g.warns.length-3}건`:'');
-  if(S.unit==='lot'&&sc.some(v=>v.isLot&&v.wafers.length>1))t+=' · Lot 별: Slot 마다 자기 맵 번호로 맞춰 겹쳐 그림';
+  if(!g.frames.length){el.textContent='ProductInfo.ini(Die Pitch, [ExportData])가 없어 웨이퍼 맵 번호를 정할 수 없습니다 — Defect 위치만 그립니다., '+flatTag(g.flat).txt;return}
+  let t=`웨이퍼 맵 기준 ${g.cols} × ${g.rows} 칸 — Die 번호 X 0~${g.cols-1}(왼쪽부터), Y 0~${g.rows-1}(아래부터)`;
+  t+=g.dies.size?`, Die ${g.dies.size}개(s_DieLocation), Defect 점이 찍힌 Die = 연한 남색`:', ⚠ s_DieLocation.dat 없음 — Die 를 그리지 않았습니다(번호는 [ExportData] 로 계산)';
+  if(g.noLoc&&g.dies.size)t+=`, ⚠ s_DieLocation 없는 Slot ${g.noLoc}개`;
+  if(g.outDie)t+=`, ⚠ Defect ${g.outDie}/${g.n}개가 맵 Die 밖`;
+  const V=sc.map(x=>x.dieCheck).find(Boolean);if(V)t+=V.bad?`, ⚠ Die 번호가 Color 이미지 Col/Row 와 ${V.bad}/${V.n}개 다름`:`, Die 번호 확인: Color 이미지 Col/Row ${V.n}/${V.n} 일치`;
+  t+=', '+flatTag(g.flat).txt;
+  if(g.noFrame)t+=`, ⚠ ProductInfo 없는 Slot ${g.noFrame}개(맵 번호 없음)`;
+  if(g.warns.length)t+=', ⚠ '+g.warns.slice(0,3).join(', ')+(g.warns.length>3?` 외 ${g.warns.length-3}건`:'');
+  if(S.unit==='lot'&&sc.some(v=>v.isLot&&v.wafers.length>1))t+=', Lot 별: Slot 마다 자기 맵 번호로 맞춰 겹쳐 그림';
   el.textContent=t}
 function renderKpis(){const c=S.cmp,n=c.keep.length+c.gone.length,a=stepName(c.A),b=stepName(c.B);
   $('#kpis').innerHTML=[[viewLabel('A'),`${n}`,'',`Contrast AVG ${c.A.contrast??'?'}`],[viewLabel('B'),`${c.keep.length+c.added.length}`,'',`Contrast AVG ${c.B.contrast??'?'}`],[stLabel('keep'),c.keep.length,'keep','둘 다 있음'],[stLabel('gone'),c.gone.length,'gone',`${b} 에서 없어짐`],[stLabel('new'),c.added.length,'new',`${b} 에서 새로 생김`],
@@ -740,7 +740,7 @@ function renderKpis(){const c=S.cmp,n=c.keep.length+c.gone.length,a=stepName(c.A
 // ════════════════════════════════════════════════════════════════════════
 function info(r){const d=r.d,s=d.scan,o=S.o,m=mapDie(d.X,d.Y,s),sp=sizePix(s),px2=sp.pix*sp.pix;   // v14.4.1: Area µm² = 값 × µm 환산 픽셀²(종전 0.7708²)
   // v14.3.12: Die = 웨이퍼 맵 번호 X, Y(왼쪽 · 아래부터 0). 장비 Col/Row(dieEq)는 마우스 · 상세 창에만. 맵 Die(s_DieLocation) 밖이면 표시.
-  const out=m&&m.inDie===false,x={id:d.no??d.id,X:d.X,Y:d.Y,m,die:dieTxt(m)+(out?' · 맵 Die 밖':''),dieEq:dieEq(m),dieXY:m?`${m.dx.toFixed(0)}, ${m.dy.toFixed(0)}`:'',
+  const out=m&&m.inDie===false,x={id:d.no??d.id,X:d.X,Y:d.Y,m,die:dieTxt(m)+(out?', 맵 Die 밖':''),dieEq:dieEq(m),dieXY:m?`${m.dx.toFixed(0)}, ${m.dy.toFixed(0)}`:'',
     area:d.area*px2,areaRaw:d.area,width:d.BlobBreadth,widthUm:d.BlobBreadth*sp.pix,pix:sp,length:d.BlobLength,box:`${f1(d.BoxWidth)}×${f1(d.BoxHeight)}`,contrast:d.Contrast,step:stepName(s),slot:s.slotName||'',tool:s.tool,dieWarn:!m||m.x==null||out};
   // r.raw(Step 5): 비교 맥락이 없다
   return r.raw?{...x,st:r.label||'',cmpContrast:null}:{...x,st:r.label??stLabel(r.st),cmpContrast:r.b?r.b.Contrast:null}}
@@ -797,7 +797,7 @@ async function fileGet(s,name){const f=await fileFind(s,name);return f?f.get():n
 /** Slot 폴더 파일 목록(하위 폴더 2단계까지) — 이름으로 바로 못 찾았을 때만 Slot 마다 한 번 만든다(사진이 많으면 시간이 걸려 로딩창에 개수를 알린다). */
 function slotIndex(s){return s.idxP||(s.idxP=(async()=>{const m=new Map();let n=0;
   const walk=async(h,path,depth)=>{for await(const [name,c] of h.entries()){if(c.kind==='directory'){if(depth<2)await walk(c,path+name+'/',depth+1)}
-    else{const k=lower(name);if(!m.has(k))m.set(k,{h:c,path:path+name});if(++n%300===0&&FS.note)FS.note(`Slot 파일 목록 만드는 중(이름으로 바로 못 찾은 파일이 있어서): ${s.name} · ${n.toLocaleString()}개`)}}};
+    else{const k=lower(name);if(!m.has(k))m.set(k,{h:c,path:path+name});if(++n%300===0&&FS.note)FS.note(`Slot 파일 목록 만드는 중(이름으로 바로 못 찾은 파일이 있어서): ${s.name}, ${n.toLocaleString()}개`)}}};
   try{await walk(s.dirs[0],s.name+'/',0)}catch(e){s.warns.push('Slot 파일 목록 실패: '+e.message)}s.indexed=n;return m})())}
 /** rev3(소유자 2026-11-10 "1 · 2 · 3 에서는 되는 Lot 이 5 에서 안 된다 — 방식이 다른 거 아니야?"): 5-2 · 5-3 에서 쓰는 Slot 은 **Step 1 과 똑같이** 읽는다.
  *  rev2 는 빠르게 하려고 Slot 안 목록을 만들지 않고 몇 파일만 이름으로 바로 찾아 따로 조합했다(Step 1 과 다른 길).
@@ -811,7 +811,7 @@ async function slotEntries(s){const out=[];let n=0;
   // Step 1(webkitdirectory)처럼 Slot 안 전부. 같은 이름이면 Slot 바로 안 파일이 먼저(폴더마다 파일 먼저, 하위 폴더는 나중)
   const walk=async(h,path,depth)=>{const subs=[];
     for await(const [name,c] of h.entries()){if(c.kind==='directory'){subs.push([name,c]);continue}
-      out.push({path:path+name,file:IMG_RE.test(name)?c:await c.getFile()});if(++n%300===0&&FS.note)FS.note(`Slot 파일 목록 만드는 중(Step 1 과 같은 방식): ${s.name} · ${n.toLocaleString()}개`)}
+      out.push({path:path+name,file:IMG_RE.test(name)?c:await c.getFile()});if(++n%300===0&&FS.note)FS.note(`Slot 파일 목록 만드는 중(Step 1 과 같은 방식): ${s.name}, ${n.toLocaleString()}개`)}
     if(depth<4)for(const [name,c] of subs.sort((a,b)=>natCmp(a[0],b[0])))await walk(c,path+name+'/',depth+1)};
   await walk(s.dirs[0],s.name+'/',0);
   // 위쪽 폴더(가까운 것부터)의 파일 — Step 1 planUnits 와 같은 규칙(사진 제외, Slot 에 같은 이름이 있으면 Slot 것)
@@ -830,7 +830,7 @@ function fullLoad(s){if(!s.light)return READY;return s.fullP||(s.fullP=(async()=
   s.mdStep1=s.paths.get('surface.flt.md')||'';
   const dif=colsDiff(s.cols,full.defects);
   if(dif){s.cols=colsFromDefs(full.defects);s.idByOrder=full.idByOrder;s.dc=null;s.reread=dif;
-    s.warns.push(`5-1 값이 Step 1 방식으로 읽은 값과 달라 Step 1 값으로 바꿈(${dif.text}) — 5-1 md: ${s.mdPath||'없음'} · Step 1 md: ${s.mdStep1||'없음'}`)}
+    s.warns.push(`5-1 값이 Step 1 방식으로 읽은 값과 달라 Step 1 값으로 바꿈(${dif.text}) — 5-1 md: ${s.mdPath||'없음'}, Step 1 md: ${s.mdStep1||'없음'}`)}
 })().catch(e=>{s.warns.push('Slot 읽기 실패: '+e.message);s.full=s.full||{failed:true}}))}
 function ensureImg(s){return fullLoad(s)}
 /** rev4: 5-1 열 배열 ↔ Step 1 Defect 값(COLS 필드 전부). 같으면 null, 다르면 {n0, n1, fields:{필드: 다른 개수}, text}. */
@@ -839,7 +839,7 @@ function colsDiff(C,defs){const n1=defs.length,fields={};
   for(const [k,name] of COLS){const a=C[k];let m=0;
     for(let i=0;i<n1;i++){const e=+(defs[i][name]??0),v=a[i];if(v===e||(v!==v&&e!==e))continue;if(!(Math.abs(v-e)<=1e-3*Math.max(1,Math.abs(e))))m++}
     if(m)fields[name]=m}
-  return Object.keys(fields).length?{n0:C.n,n1,fields,text:Object.entries(fields).map(([k,v])=>`${k} ${v}개`).join(' · ')}:null}
+  return Object.keys(fields).length?{n0:C.n,n1,fields,text:Object.entries(fields).map(([k,v])=>`${k} ${v}개`).join(', ')}:null}
 /** Step 1 Defect 배열 → 5-1 열 배열(같은 COLS 형식). */
 function colsFromDefs(defs){const n=defs.length,C={n};for(const [k,name,T] of COLS){const a=C[k]=new T(n);for(let i=0;i<n;i++)a[i]=+(defs[i][name]??0)}return C}
 function colorUrl(d){return ensureImg(d.scan).then(()=>{const c=linkColor(d,d.scan,S.o.ctol);if(!c)return null;
@@ -899,7 +899,7 @@ function mapFrame(s){
     box={cMin:c0,cMax:c1,rMin:r0,rMax:r1}}
   const ex=p.exp,warns=[];let f=null,src='';
   if(ex){f=ex;src='ProductInfo [ExportData]';
-    if(box&&(box.cMin!==ex.cMin||box.cMax!==ex.cMax||box.rMin!==ex.rMin||box.rMax!==ex.rMax))warns.push(`[ExportData] Col ${ex.cMin}~${ex.cMax} · Row ${ex.rMin}~${ex.rMax} ≠ s_DieLocation Col ${box.cMin}~${box.cMax} · Row ${box.rMin}~${box.rMax}`)}
+    if(box&&(box.cMin!==ex.cMin||box.cMax!==ex.cMax||box.rMin!==ex.rMin||box.rMax!==ex.rMax))warns.push(`[ExportData] Col ${ex.cMin}~${ex.cMax}, Row ${ex.rMin}~${ex.rMax} ≠ s_DieLocation Col ${box.cMin}~${box.cMax}, Row ${box.rMin}~${box.rMax}`)}
   else if(box){f=box;src='s_DieLocation 범위([ExportData] 없음)'}
   let cx=null,cy=null,csrc='';
   if(s.w2t){cx=s.w2t.x;cy=s.w2t.y;csrc='Wafer2Table'}
@@ -919,9 +919,9 @@ const dieEq=m=>m?`장비 Col ${m.col}, Row ${m.row}`:'';
 function toMap(X,Y,f){return f&&f.ok?[X-f.p.offX-f.cMin*f.px,(f.rMax+1)*f.py-(Y-f.p.offY)]:[X,-Y]}
 const scanOfPt=it=>it&&(it.s||(it.d&&it.d.scan)||(it.q&&(it.q.s||(it.q.d&&it.q.d.scan))))||null;
 const FLAT_DIR={3:'아래'};   // 소유자가 확인한 값만(2026-11-18: Flat Pos 3 = Notch 아래). 다른 값은 '미확인'.
-function flatTag(vals){const v=[...vals].sort((a,b)=>a-b);if(!v.length)return {txt:'Flat Pos ? · Notch 미확인',down:false,ok:false};
-  if(v.length>1)return {txt:`Flat Pos ${v.join(', ')} 섞임 · Notch 미확인`,down:false,ok:false};
-  const d=FLAT_DIR[v[0]];return d?{txt:`Flat Pos ${v[0]} · Notch ↓ ${d}`,down:true,ok:true}:{txt:`Flat Pos ${v[0]} · Notch 미확인`,down:false,ok:false}}
+function flatTag(vals){const v=[...vals].sort((a,b)=>a-b);if(!v.length)return {txt:'Flat Pos ?, Notch 미확인',down:false,ok:false};
+  if(v.length>1)return {txt:`Flat Pos ${v.join(', ')} 섞임, Notch 미확인`,down:false,ok:false};
+  const d=FLAT_DIR[v[0]];return d?{txt:`Flat Pos ${v[0]}, Notch ↓ ${d}`,down:true,ok:true}:{txt:`Flat Pos ${v[0]}, Notch 미확인`,down:false,ok:false}}
 /** 지금 비교의 맵(그릴 때마다 다시 세지 않게 기억 — runCompare · selectPair 에서 지움). */
 function mapGeom(){if(S._mg)return S._mg;
   const ws=(S.cmpScans||[]).flatMap(v=>v.isLot?v.wafers:[v]),F=ws.map(w=>[w,mapFrame(w)]).filter(x=>x[1]&&x[1].ok),warns=[];
@@ -1008,8 +1008,8 @@ function attachTip(cv,geo){
   cv.addEventListener('mousemove',e=>{const q=hit(e,geo(),cv),tip=$('#tip');if(!q||!q.d){tip.style.display='none';tipFor=null;return}
     tip.style.display='block';tip.style.left=Math.min(e.clientX+16,innerWidth-580)+'px';tip.style.top=Math.min(e.clientY+16,innerHeight-300)+'px';
     if(tipFor===q)return;tipFor=q;const x=info(q);
-    tip.innerHTML=`<b>${esc(x.st)}</b> · <b>ID ${x.id}</b> · ${esc(x.step)} · Slot ${esc(x.slot||'-')} · 호기 ${esc(x.tool||'-')}<br>
-      Wafer X/Y ${f1(x.X)}, ${f1(x.Y)} µm · Die(맵 X, Y) ${x.die}${x.dieEq?` · ${x.dieEq}`:''}${x.dieXY?` (Die 안 ${x.dieXY} µm)`:''}<br>Area ${fv(x.area)} µm² · Box ${x.box} px · Contrast(실제) ${fv(x.contrast)}${x.cmpContrast!=null?' → '+fv(x.cmpContrast):''}
+    tip.innerHTML=`<b>${esc(x.st)}</b>, <b>ID ${x.id}</b>, ${esc(x.step)}, Slot ${esc(x.slot||'-')}, 호기 ${esc(x.tool||'-')}<br>
+      Wafer X/Y ${f1(x.X)}, ${f1(x.Y)} µm, Die(맵 X, Y) ${x.die}${x.dieEq?`, ${x.dieEq}`:''}${x.dieXY?` (Die 안 ${x.dieXY} µm)`:''}<br>Area ${fv(x.area)} µm², Box ${x.box} px, Contrast(실제) ${fv(x.contrast)}${x.cmpContrast!=null?' → '+fv(x.cmpContrast):''}
       <div class="imgs"><img alt="Color"><canvas width="200" height="150"></canvas></div>`;
     colorUrl(q.d).then(u=>{if(tipFor!==q)return;const im=tip.querySelector('img');if(u)im.src=u;else im.alt='Color 없음'});
     grayCrop(q.d,300).then(r=>{if(tipFor!==q)return;const cv=tip.querySelector('canvas');if(r.canvas){cv.replaceWith(r.canvas);r.canvas.style.cssText='width:200px;height:150px;object-fit:contain'}
@@ -1063,17 +1063,17 @@ function panelPh(it){if(it.ph)return it.ph;const d=it.d,c=S.cmp?linkColor(d,d.sc
   return it.ph={c,g,st:c&&gf?'ok':c?'color':gf?'gray':'none'}}
 /** 분류 이름(대규모 clsFirst · clsName 과 같은 규칙): 1 = 장비 스캔 분류(orgReclassify, 0 이면 reclassify), 2 = 리뷰 결과(reclassify). */
 const panelCls=(d,g)=>{const code=g===1?(d.orgReclassify||d.reclassify):d.reclassify,r=d.scan&&d.scan.rv;return codeName(code,r&&r.cls)||`#${code}`};
-const PH_LAB={ok:'Color·Gray 매칭 완료',color:'Color 만',gray:'흑백(Gray) 만',none:'둘 다 없음'};
+const PH_LAB={ok:'Color-Gray 매칭 완료',color:'Color 만',gray:'흑백(Gray) 만',none:'둘 다 없음'};
 /** 필터 카드 = 대규모 5-1 필터와 같은 줄(.fgrid): 사진 · 장비 스캔 분류 · 리뷰 결과 · 값 범위 · Recipe · Zone · 정렬. */
 function panelFltHtml(pre){
-  return `<div class="card fgrid pflt" id="${pre}Flt" style="margin:12px 0 0" role="group" aria-label="목록 필터 · 정렬">
+  return `<div class="card fgrid pflt" id="${pre}Flt" style="margin:12px 0 0" role="group" aria-label="목록 필터, 정렬">
     <div class="frow"><span class="fh">사진</span><div class="fb"><span class="c5stF" title="사진 상태로 골라 보기(여러 개 켜면 모두 보임 — 대규모 5-3 보기와 같음)">${Object.entries(PH_LAB).map(([k,t])=>`<label><input type="checkbox" data-pst="${k}" checked> ${t} <i data-pn="${k}"></i></label>`).join('')}</span></div></div>
     <div data-pclsbox></div>
     <div class="frow"><span class="fh">값 범위</span><div class="fb frng">${fltRngHtml()}</div></div>
     <div class="frow"><span class="fh">Recipe</span><div class="fb">${fltRcpHtml(false)}</div></div>
     <div class="frow"><span class="fh">Zone</span><div class="fb">${fltZnHtml(false)}</div></div>
     <div class="frow"><span class="fh">정렬</span><div class="fb">${fltSortHtml(false)}</div></div>
-    <div class="fact">${fltClrHtml()}</div><span class="muted">필터에 맞는 Defect 만 목록 · 사진에 나옵니다(맞지 않는 것은 지도에 회색 원).</span></div>`}
+    <div class="fact">${fltClrHtml()}</div><span class="muted">필터에 맞는 Defect 만 목록, 사진에 나옵니다(맞지 않는 것은 지도에 회색 원).</span></div>`}
 /** 분류 · 사진 칸의 개수 = 지금 목록(필터 전) 기준. 분류 칸 = 대규모 5-1 과 같은 모양(fChip). */
 function panelFacet(P){const box=P.el('Flt'),c1=new Map(),c2=new Map(),n={ok:0,color:0,gray:0,none:0};
   for(const it of P.raw){const a=panelCls(it.d,1),b=panelCls(it.d,2);c1.set(a,(c1.get(a)||0)+1);c2.set(b,(c2.get(b)||0)+1);n[panelPh(it).st]++}
@@ -1083,7 +1083,7 @@ function panelFacet(P){const box=P.el('Flt'),c1=new Map(),c2=new Map(),n={ok:0,c
   const h=grp(1,'장비 스캔 분류',c1,P.clsOff1)+grp(2,'리뷰 결과',c2,P.clsOff2),el=box.querySelector('[data-pclsbox]');if(el.__h!==h){el.innerHTML=h;el.__h=h}}
 /** 표 한 줄(대규모 VA · VB 와 같은 값 · 글). */
 function panelRow(P,k){const it=P.items[k];if(!it)return [];const d=it.d,s=d.scan,ph=panelPh(it),[uA,uW]=umK(s),ov=S.overlay[key(d)],g=ph.g,gf=g&&g.frame;
-  return [pOn(P,it)?'☑':'☐',k+1,(it.tag||it.label||'')+(ov?' · '+ov:''),PH_LAB[ph.st],s.lotName||s.name||'',s.slotName||'',d.no??d.id,panelCls(d,1),panelCls(d,2),rcpName(d),fv(d.Contrast),fv(d.area*uA),fv(d.BlobBreadth*uW),fv(d.BlobLength),
+  return [pOn(P,it)?'☑':'☐',k+1,(it.tag||it.label||'')+(ov?', '+ov:''),PH_LAB[ph.st],s.lotName||s.name||'',s.slotName||'',d.no??d.id,panelCls(d,1),panelCls(d,2),rcpName(d),fv(d.Contrast),fv(d.area*uA),fv(d.BlobBreadth*uW),fv(d.BlobLength),
     `${f1(d.BoxWidth)}×${f1(d.BoxHeight)}`,f1(it.X),f1(it.Y),dieTxt(mapDie(d.X,d.Y,s)),d.glv!=null?d.glv.toFixed(1):d.glErr?'못 잼':'',ph.c&&ph.c.c?ph.c.c.file:'-',gf?`${gf.file} (${f1(g.px)}, ${f1(g.py)})`:(g&&g.reason)||'-']}
 /** 열 제목 정렬 = 정렬 칸(data-f="sort")과 같은 값 — 같은 열을 다시 누르면 반대로(대규모 sortClick 과 같음). */
 function panelSort(P,k){const sel=P.el('Flt').querySelector('[data-f="sort"]');
@@ -1094,7 +1094,7 @@ function panelSort(P,k){const sel=P.el('Flt').querySelector('[data-f="sort"]');
 //   zip = color/ · gray/ · gray crop/(원본 바이트 · Crop PNG). 흑백 GL = 최종 목록(☑) 중 흑백 사진이 있는 Defect, 반지름 = 5-3 과 같은 값(GLC.r). 값은 Defect(d.glp · d.glv)에 둔다.
 const pFin=P=>P.items.filter(it=>pOn(P,it));
 function panelFinHtml(pre){
-  return `<div class="card c5stbox pfin" id="${pre}Fin" style="margin:12px 0 0" role="group" aria-label="최종 목록 · 흑백 GL">
+  return `<div class="card c5stbox pfin" id="${pre}Fin" style="margin:12px 0 0" role="group" aria-label="최종 목록, 흑백 GL">
     <div class="row c5pickrow"><b>최종 목록</b><span class="c5pick" id="${pre}FinN">☑ 0개</span>
       <button class="pri" id="${pre}Xlsx" disabled>💾 최종 목록 엑셀 저장 (사진 포함)</button><button id="${pre}FlCsv" disabled>📄 최종 목록 CSV 저장</button><button id="${pre}Zip" disabled>🗂 최종 목록 사진 파일.zip 저장</button>
       <label title="켜면 Color 열 = Color 원본 파일, Gray 프레임 뒤에 흑백 원본 2열(5-3 과 같음)"><input type="checkbox" data-xlorig> 원본 이미지로 저장</label></div>
@@ -1109,7 +1109,7 @@ function panelGlRange(P){const b=P.el('Fin');if(!b)return null;const v=k=>{const
 function pFinInfo(P){const n=pFin(P).length,ng=pFin(P).filter(it=>panelPh(it).g&&panelPh(it).g.frame).length,b=k=>P.el(k);if(!b('Fin'))return;
   b('FinN').textContent=`☑ ${n.toLocaleString()} / ${P.items.length.toLocaleString()}개`;b('FinN').classList.toggle('on',n>0);
   for(const k of ['Xlsx','FlCsv','Zip'])b(k).disabled=!n;b('Gl').disabled=!ng;
-  b('Xlsx').textContent=n?`💾 최종 목록 엑셀 저장 (☑ ${n.toLocaleString()}개 · 사진 포함)`:'💾 최종 목록 엑셀 저장 (사진 포함)';b('Gl').textContent=`흑백 GL 측정 (☑ 만${ng?` · ${ng.toLocaleString()}개`:''})`;
+  b('Xlsx').textContent=n?`💾 최종 목록 엑셀 저장 (☑ ${n.toLocaleString()}개, 사진 포함)`:'💾 최종 목록 엑셀 저장 (사진 포함)';b('Gl').textContent=`흑백 GL 측정 (☑ 만${ng?`, ${ng.toLocaleString()}개`:''})`;
   const o=b('Fin').querySelector('[data-xlorig]');if(o)o.checked=XLO.on;const r=b('Fin').querySelector('[data-glr]');if(r&&document.activeElement!==r)r.value=GLC.r}
 /** 파일 → 원본 사진(xlOrig 와 같은 규칙: JPEG · PNG 는 바이트 그대로, 그 밖은 같은 픽셀 PNG). */
 async function fileOrig(f){if(!f)return null;try{const data=new Uint8Array(await f.arrayBuffer()),bm=await createImageBitmap(f),w=bm.width,h=bm.height;
@@ -1135,7 +1135,7 @@ function baseFinCells(P,it){const d=it.d,s=d.scan,x=info({d,label:it.label||it.t
     bw:n(+d.BoxWidth),bh:n(+d.BoxHeight),X:n(d.X),Y:n(d.Y),die:die?`${die.col}, ${die.row}`:'-',map:m&&m.x!=null?`${m.x}, ${m.y}`:'-',cn,cp:cn?pcPath(v.c.path):'',gn,gp:gn?pcPath(v.g.path):'',g:v.g,dir:s.name||'',rv}}
 function baseXlRow(P,it,o,orig){const c=baseFinCells(P,it),d=it.d,n=v=>Number.isFinite(v)?+v.toFixed(3):'';
   const R=[c.no,c.lot,c.slot,c.id,c.k1,c.k2,c.rcp,c.c,o.c?null:'(Color 사진 없음)',o.g?null:'(Gray 사진 없음)',o.f?null:'(Gray 사진 없음)',c.st,c.area,c.w,c.l,`${f1(d.BoxWidth)}×${f1(d.BoxHeight)}`,c.X,c.Y,c.die,c.map,
-    o.gl?n(o.gl.delta):'',o.gl?n(o.gl.mean):'',c.cn,c.cp,c.gn,c.gp,o.err.join(' · '),c.dir,d.glv!=null?+d.glv.toFixed(2):'',d.glp?`${GLC.r} px · ${glCount(d)}픽셀`:'',...c.rv];
+    o.gl?n(o.gl.delta):'',o.gl?n(o.gl.mean):'',c.cn,c.cp,c.gn,c.gp,o.err.join(', '),c.dir,d.glv!=null?+d.glv.toFixed(2):'',d.glp?`${GLC.r} px, ${glCount(d)}픽셀`:'',...c.rv];
   if(orig)R.splice(XL_OI,0,o.go?null:'(원본 없음)',o.fo?null:'(원본 없음)');return R}
 function baseFlRow(P,it){const c=baseFinCells(P,it),d=it.d,n=v=>Number.isFinite(v)?+v.toFixed(3):'',cs=c.g?c.g.crop:null;
   return [c.no,c.lot,c.slot,c.id,c.k1,c.k2,c.rcp,c.c,c.st,c.area,c.w,c.l,c.bw,c.bh,c.X,c.Y,c.die,c.map,d.glv!=null?+d.glv.toFixed(2):'',c.cn,c.cp,c.gn,c.gp,
@@ -1163,24 +1163,24 @@ async function panelMapPng(P){if(!S.cmp)return null;const W=1100,H=1100,cv=docum
   finally{cv.remove()}}
 async function baseSaveXlsx(P){const L=pFin(P);if(!L.length)return;
   const name=`최종목록_DefectMap_${stamp()}.xlsx`,h=await pickSave(name,[{description:'Excel',accept:{'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':['.xlsx']}}]);if(h===false)return;
-  BIG.stop=false;const orig=XLO.on,COLS=xlCols(orig),cancel=()=>{BIG.stop=true},total=L.length,rows=[],pics=[],STEPS=['① Defect 마다 사진 읽기 · 그리기(Color · Gray Crop · Gray 프레임)','② 엑셀 파일 만들기 · 저장'];let done=0,cur='',msg;
-  const map=await panelMapPng(P),mapLines=[`Wafer Map · Defect Map Step ${P.o.step} · ${P.title||''}`,P.el('Cnt').textContent||'',
-    `지도 점 = 저장할 때 화면과 같음: ☑ = 색 점 · ☐ = 회색 원${P.el('All').checked?` · '${P.o.allLabel}' = 배경 점`:''} (최종 목록 ☑ ${L.length.toLocaleString()}개)`];   // 저장 버튼을 누른 때의 지도
+  BIG.stop=false;const orig=XLO.on,COLS=xlCols(orig),cancel=()=>{BIG.stop=true},total=L.length,rows=[],pics=[],STEPS=['① Defect 마다 사진 읽기, 그리기(Color, Gray Crop, Gray 프레임)','② 엑셀 파일 만들기, 저장'];let done=0,cur='',msg;
+  const map=await panelMapPng(P),mapLines=[`Wafer Map, Defect Map Step ${P.o.step}, ${P.title||''}`,P.el('Cnt').textContent||'',
+    `지도 점 = 저장할 때 화면과 같음: ☑ = 색 점, ☐ = 회색 원${P.el('All').checked?`, '${P.o.allLabel}' = 배경 점`:''} (최종 목록 ☑ ${L.length.toLocaleString()}개)`];   // 저장 버튼을 누른 때의 지도
   const pr=throttle(()=>busy({title:'최종 목록 엑셀 저장',steps:STEPS,step:0,done,total,unit:'Defect',files:`사진 ${pics.length}장`,detail:cur,cancel}),80);
   busy({title:'최종 목록 엑셀 저장',steps:STEPS,step:0,done:0,total,unit:'Defect',files:'',detail:'',cancel,reset:true});
-  try{for(const it of L){if(BIG.stop)break;cur=`${stepName(it.d.scan)} · ID ${it.d.no??it.d.id}`;pr();
+  try{for(const it of L){if(BIG.stop)break;cur=`${stepName(it.d.scan)}, ID ${it.d.no??it.d.id}`;pr();
       const o=await baseXlPhotos(it,orig),ri=rows.length+1;rows.push(baseXlRow(P,it,o,orig));COLS.forEach(([,,k],ci)=>{if(k&&o[k])pics.push({row:ri,col:ci,...o[k]})});done++;pr()}
     if(BIG.stop){msg=`중지 — 저장하지 않았습니다 (${done} / ${total} 개 준비)`;return msg}
     busy({title:'최종 목록 엑셀 저장',steps:STEPS,step:1,done:total,total,unit:'Defect',files:`사진 ${pics.length}장`,detail:'xlsx 묶는 중',cancel});await nextPaint();
-    const blob=xlsxBlob('최종 목록',COLS,rows,pics,[{name:'Wafer Map',lines:map?mapLines:[...mapLines,'Wafer Map 그림을 만들지 못했습니다'],pic:map}]),mt=map?' · Wafer Map 시트':' · Wafer Map 그림 못 만듦';
-    if(h){const w=await h.createWritable();await w.write(blob);await w.close();msg=`저장: ${h.name} (Defect ${rows.length}개 · 사진 ${pics.length}장${mt} · ${(blob.size/1048576).toFixed(1)} MB)`}
-    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);msg=`다운로드 폴더에 저장: ${name} (Defect ${rows.length}개 · 사진 ${pics.length}장${mt})`}
+    const blob=xlsxBlob('최종 목록',COLS,rows,pics,[{name:'Wafer Map',lines:map?mapLines:[...mapLines,'Wafer Map 그림을 만들지 못했습니다'],pic:map}]),mt=map?', Wafer Map 시트':', Wafer Map 그림 못 만듦';
+    if(h){const w=await h.createWritable();await w.write(blob);await w.close();msg=`저장: ${h.name} (Defect ${rows.length}개, 사진 ${pics.length}장${mt}, ${(blob.size/1048576).toFixed(1)} MB)`}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);msg=`다운로드 폴더에 저장: ${name} (Defect ${rows.length}개, 사진 ${pics.length}장${mt})`}
   }catch(e){msg=`저장 실패: ${(e&&e.message)||e}`}
   finally{busy(null);P.el('FinSt').textContent=msg||'';applyPanel(P,true)}
   return msg}
 async function baseSaveZip(P){const L=pFin(P);if(!L.length)return;
   const name=`최종목록_DefectMap_사진_${stamp()}.zip`,h=await pickSave(name,[{description:'ZIP',accept:{'application/zip':['.zip']}}]);if(h===false)return;
-  BIG.stop=false;const cancel=()=>{BIG.stop=true},total=L.length,files=[],U={keys:new Set(),names:new Set()},cnt={color:0,gray:0,crop:0},miss=[],STEPS=['① Defect 마다 원본 사진 읽기(color · gray 복사, gray crop 자르기)','② zip 파일 만들기 · 저장'];let done=0,msg;
+  BIG.stop=false;const cancel=()=>{BIG.stop=true},total=L.length,files=[],U={keys:new Set(),names:new Set()},cnt={color:0,gray:0,crop:0},miss=[],STEPS=['① Defect 마다 원본 사진 읽기(color, gray 복사, gray crop 자르기)','② zip 파일 만들기, 저장'];let done=0,msg;
   busy({title:'최종 목록 사진 파일.zip 저장',steps:STEPS,step:0,done:0,total,unit:'Defect',files:'',detail:'',cancel,reset:true});
   const pr=throttle(()=>busy({title:'최종 목록 사진 파일.zip 저장',steps:STEPS,step:0,done,total,unit:'Defect',files:`파일 ${files.length}개`,detail:'',cancel}),80);
   try{for(const it of L){if(BIG.stop)break;const d=it.d,s=d.scan,v=baseView(it,0,0,null),sk=s.id;pr();
@@ -1194,7 +1194,7 @@ async function baseSaveZip(P){const L=pFin(P);if(!L.length)return;
     if(BIG.stop){msg=`중지 — 저장하지 않았습니다 (${done} / ${total} 개 준비)`;return msg}
     if(!files.length){msg='저장할 사진 파일이 없습니다 (☑ Defect 의 원본 사진을 읽지 못함)';return msg}
     busy({title:'최종 목록 사진 파일.zip 저장',steps:STEPS,step:1,done:total,total,unit:'Defect',files:`파일 ${files.length}개`,detail:'zip 묶는 중',cancel});await nextPaint();
-    const blob=zipStore(files,'application/zip'),sum=`Defect ${total}개 · color ${cnt.color} · gray ${cnt.gray} · gray crop ${cnt.crop}개 · ${(blob.size/1048576).toFixed(1)} MB${miss.length?` · 못 읽음 ${miss.length}개`:''}`;
+    const blob=zipStore(files,'application/zip'),sum=`Defect ${total}개, color ${cnt.color}, gray ${cnt.gray}, gray crop ${cnt.crop}개, ${(blob.size/1048576).toFixed(1)} MB${miss.length?`, 못 읽음 ${miss.length}개`:''}`;
     if(h){const w=await h.createWritable();await w.write(blob);await w.close();msg=`저장: ${h.name} (${sum})`}
     else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);msg=`다운로드 폴더에 저장: ${name} (${sum})`}
   }catch(e){msg=`저장 실패: ${(e&&e.message)||e}`}
@@ -1204,22 +1204,22 @@ async function baseSaveZip(P){const L=pFin(P);if(!L.length)return;
 async function baseGlRun(P){const T=pFin(P).filter(it=>{const g=panelPh(it).g;return g&&g.frame}),L=T.filter(it=>!it.d.glp);
   if(!L.length){P.el('GlSt').textContent=T.length?'새로 잴 Defect 가 없습니다(☑ 의 흑백 사진은 모두 잼).':'☑ 에 흑백 사진이 있는 Defect 가 없습니다.';return}
   const G=new Map();for(const it of L){const g=panelPh(it).g,k=it.d.scan.id+'|'+lower(cleanName(g.frame.file));let e=G.get(k);if(!e)G.set(k,e={s:it.d.scan,frame:g.frame,ps:[]});e.ps.push({d:it.d,hit:g})}
-  const F=[...G.values()],total=L.length,t0=performance.now(),STEPS=['① Gray 프레임 읽기 · 디코딩(같은 프레임은 한 번)','② 원 안 픽셀 평균(반지름 0.5 px 단계마다 기억)'];
+  const F=[...G.values()],total=L.length,t0=performance.now(),STEPS=['① Gray 프레임 읽기, 디코딩(같은 프레임은 한 번)','② 원 안 픽셀 평균(반지름 0.5 px 단계마다 기억)'];
   BIG.stop=false;let done=0,bad=0;const cancel=()=>{BIG.stop=true};
-  const pr=throttle(()=>busy({title:'흑백 GL 측정',steps:STEPS,step:0,done,total,unit:'Defect',files:`Gray 프레임 ${F.length.toLocaleString()}장 · 못 잰 것 ${bad}`,detail:'',cancel}),80);
+  const pr=throttle(()=>busy({title:'흑백 GL 측정',steps:STEPS,step:0,done,total,unit:'Defect',files:`Gray 프레임 ${F.length.toLocaleString()}장, 못 잰 것 ${bad}`,detail:'',cancel}),80);
   busy({title:'흑백 GL 측정',steps:STEPS,step:0,done:0,total,unit:'Defect',files:'',detail:'',cancel,reset:true});
   try{for(let j=0;j<F.length;j++){if(BIG.stop)break;const f=F[j];pr();if(F[j+1])grayBmp(F[j+1].s,F[j+1].frame);
       const b=await grayBmp(f.s,f.frame);
       for(const {d,hit} of f.ps){if(b){d.glp=glProfile(b,hit);d.glv=glMean(d);d.glErr=null}else{d.glErr='흑백 사진 못 읽음';bad++}done++}
       pr();if(j%8===7)await nextPaint()}}
   finally{busy(null)}
-  P.el('GlSt').textContent=`${BIG.stop?'중지 — ':''}☑ 측정 ${done.toLocaleString()}/${total.toLocaleString()}개 · 못 잰 것 ${bad} · ${((performance.now()-t0)/1000).toFixed(1)}초`;
+  P.el('GlSt').textContent=`${BIG.stop?'중지 — ':''}☑ 측정 ${done.toLocaleString()}/${total.toLocaleString()}개, 못 잰 것 ${bad}, ${((performance.now()-t0)/1000).toFixed(1)}초`;
   if(!P.gsort&&!P.el('Flt').querySelector('[data-f="sort"]').value)P.gsort='d';applyPanel(P,true)}
 /** Step 3 새 창 왼쪽 = 벤다이어그램(클릭 = 영역 더하기/빼기, 빈 곳 = 고른 집합 전체). */
-function mountVennSide(P,box){const doc=box.ownerDocument;box.innerHTML='<div class="cap">벤다이어그램 · 영역 클릭 = 더하기 · 다시 클릭 = 빼기 · 빈 곳 = 고른 집합 전체</div><canvas aria-label="벤다이어그램" style="cursor:pointer"></canvas>';
+function mountVennSide(P,box){const doc=box.ownerDocument;box.innerHTML='<div class="cap">벤다이어그램, 영역 클릭 = 더하기, 다시 클릭 = 빼기, 빈 곳 = 고른 집합 전체</div><canvas aria-label="벤다이어그램" style="cursor:pointer"></canvas>';
   const cv=box.querySelector('canvas');P.pop.vcv=cv;const at=e=>{const r=cv.getBoundingClientRect(),G=S.venn&&S.venn.popGeo;return G?vennMaskAt((e.clientX-r.left)*G.dpr,(e.clientY-r.top)*G.dpr,G):0};
   cv.addEventListener('click',e=>{if(S.venn&&S.venn.popGeo)pickRegion(at(e))});
-  cv.addEventListener('mousemove',e=>{const m=at(e);cv.title=m?`${regLabel(m)} · Defect ${S.venn.counts.get(m)||0}개`:'빈 곳 클릭 = 고른 집합 전체'})}
+  cv.addEventListener('mousemove',e=>{const m=at(e);cv.title=m?`${regLabel(m)}, Defect ${S.venn.counts.get(m)||0}개`:'빈 곳 클릭 = 고른 집합 전체'})}
 /** Step 4 새 창 왼쪽 = A → B 간략 지도 2개(점 클릭 = 그 Defect). */
 function mountEscSide(P,box){box.innerHTML='<div class="cap" data-k="a"></div><canvas aria-label="A 간략 지도"></canvas><div class="cap" data-k="b"></div><canvas aria-label="B 간략 지도"></canvas>';
   const cs=box.querySelectorAll('canvas');P.pop.es=[...cs];P.pop.esCap=[...box.querySelectorAll('.cap')];
@@ -1229,12 +1229,12 @@ function makePanel(pre,mapHost,lowHost,o){
     <label><input type="checkbox" id="${pre}All" checked> ${esc(o.allLabel)}</label>
     <button id="${pre}Pop" title="다른 모니터에 크게 띄웁니다. 이 화면과 실시간으로 같이 움직입니다">⧉ 새 창으로 크게 보기</button></div>
     <canvas id="${pre}Map" class="bigmap" aria-label="Wafer map (깜빡이는 점 = 보고 있는 Defect)"></canvas><div class="row legend" id="${pre}Lg"></div></div>`;
-  lowHost.innerHTML=`${panelFltHtml(pre)}${panelFinHtml(pre)}<div class="review"><div>${lsHtml(pre+'Ls','검색 — 모든 열 값 · 사진 파일 이름 (여러 단어 = 모두 포함)',true,true)}<div class="muted" id="${pre}Cnt"></div><div class="pixln" id="${pre}Pix" hidden></div><div id="${pre}List" class="biglist pvt" tabindex="0" aria-label="Defect 목록 (열 제목 = 정렬, ↑↓ 또는 J/K 이동, Space = ☑, Enter · 더블 클릭 = 새 창)"></div>
-    <p class="muted">목록 열 = 대규모 5-1 · 5-2 목록과 같음(+ 구분 = 영역 · 쌍). 열 제목을 누르면 그 값으로 정렬합니다. ↑ ↓ 또는 J K 로 이동합니다. 더블 클릭 또는 Enter 로 새 창(큰 화면)을 엽니다.${o.mark?' O = 위치 맞음, X = 벗어남.':''}</p></div>
+  lowHost.innerHTML=`${panelFltHtml(pre)}${panelFinHtml(pre)}<div class="review"><div>${lsHtml(pre+'Ls','검색 — 모든 열 값, 사진 파일 이름 (여러 단어 = 모두 포함)',true,true)}<div class="muted" id="${pre}Cnt"></div><div class="pixln" id="${pre}Pix" hidden></div><div id="${pre}List" class="biglist pvt" tabindex="0" aria-label="Defect 목록 (열 제목 = 정렬, ↑↓ 또는 J/K 이동, Space = ☑, Enter, 더블 클릭 = 새 창)"></div>
+    <p class="muted">목록 열 = 대규모 5-1, 5-2 목록과 같음(+ 구분 = 영역, 쌍). 열 제목을 누르면 그 값으로 정렬합니다. ↑ ↓ 또는 J K 로 이동합니다. 더블 클릭 또는 Enter 로 새 창(큰 화면)을 엽니다.${o.mark?' O = 위치 맞음, X = 벗어남.':''}</p></div>
     <div><div class="rvimgs"><figure id="${pre}Color"><figcaption>Color</figcaption></figure><figure id="${pre}Gray"><figcaption>Gray Crop</figcaption></figure></div>
     <div class="card" style="margin:8px 0 0"><div class="row memb" id="${pre}Mem"></div>
     ${o.mark?`<div class="row"><button data-mark="맞음">위치 맞음 (O)</button><button data-mark="벗어남">벗어남 (X)</button><span id="modelSt" class="muted"></span></div>`:''}
-    <div class="muted" style="margin-top:6px">리뷰PC 정보 <span title="Surface.flt 와 Slot 의 Zones.ini · EquipmentClassifications.ini · ManReClassify.ini · WaferInfo.ini 로 만듭니다. 값 = Surface.flt 한 줄 그대로(단위 환산 없음, #71)">ⓘ</span></div><pre class="rvbox" id="${pre}Rv"></pre>
+    <div class="muted" style="margin-top:6px">리뷰PC 정보 <span title="Surface.flt 와 Slot 의 Zones.ini, EquipmentClassifications.ini, ManReClassify.ini, WaferInfo.ini 로 만듭니다. 값 = Surface.flt 한 줄 그대로(단위 환산 없음, #71)">ⓘ</span></div><pre class="rvbox" id="${pre}Rv"></pre>
     <dl class="kv" id="${pre}Info"></dl></div></div></div>`;
   const P={pre,o,items:[],bg:[],raw:[],rawBg:[],cntBase:'',sel:0,geo:null,pop:null,popGeo:null,tok:0,title:'',q:[],el:k=>document.getElementById(pre+k)};
   fltBind(P.el('Flt'),()=>applyPanel(P,true));   // v14.1.8 검색 · ☑ · ☑ CSV
@@ -1293,7 +1293,7 @@ function applyPanel(P,keep){
     items=items.map((it,i)=>[val(it),i,it]).sort((a,b)=>sg*(a[0]-b[0])||a[1]-b[1]).map(x=>x[2])}
   if(P.gsort){const sg=P.gsort==='d'?-1:1,bad=P.gsort==='d'?-Infinity:Infinity;items=items.map((it,i)=>[it.d.glv!=null?it.d.glv:bad,i,it]).sort((a,b)=>sg*(a[0]-b[0])||a[1]-b[1]).map(x=>x[2])}
   P.items=items;P.bg=bg;const k=cur?items.indexOf(cur):-1;P.sel=k>=0?k:0;
-  const cnt=P.cntBase+(f.on||T.length?` · ${f.on?'필터':''}${f.on&&T.length?' · ':''}${T.length?`검색 '${T.join(' ')}'`:''}에 맞는 것 ${items.length} / ${P.raw.length}개${f.rcp?` (Recipe ${f.rcp})`:''}${f.zn?` (Zone ${f.zn})`:''}`:'')+(f.sort?` · 정렬: ${SORTS.find(x=>x[0]===f.sort)[1]}`:'');
+  const cnt=P.cntBase+(f.on||T.length?`, ${f.on?'필터':''}${f.on&&T.length?', ':''}${T.length?`검색 '${T.join(' ')}'`:''}에 맞는 것 ${items.length} / ${P.raw.length}개${f.rcp?` (Recipe ${f.rcp})`:''}${f.zn?` (Zone ${f.zn})`:''}`:'')+(f.sort?`, 정렬: ${SORTS.find(x=>x[0]===f.sort)[1]}`:'');
   P.el('Cnt').textContent=cnt;pixLineSet(P.el('Pix'),P.raw.map(it=>it.d.scan));P.V.sel=P.sel;vtSet(P.V,items.length,k>=0);
   P.ls.set(items.reduce((a,it)=>a+(pOn(P,it)?1:0),0),items.length);pFinInfo(P);paintPanelList(P);showPanel(P)}
 /** v14.1.8 Step 3 · 4 ☑(처음 = [처음엔 모두 ☑]): ☐ = 목록에서 흐리게 · 지도에 회색 원 · ↑↓ 로 건너뜀 · CSV 에서 뺌. 기억 = Defect 마다(필터 · 검색 · 영역을 바꿔도). */
@@ -1309,12 +1309,12 @@ function panelPts(P){const off=[],on=[];for(const it of P.items)(pOn(P,it)?on:of
 function paintPanel(P){if(!S.cmp)return;const hl=P.items[P.sel],opt={pts:panelPts(P),hl,on:blinkOn};
   P.geo=paintMap(P.el('Map'),opt);
   if(P.pop&&!P.pop.w.closed){P.popGeo=paintMap(P.pop.cv,opt);
-    P.pop.hd.textContent=`${P.title} · ${P.el('Cnt').textContent}${hl?` · 보고 있는 Defect: ${hl.label||''} ID ${hl.d.no??hl.d.id} (${f1(hl.X)}, ${f1(hl.Y)})`:''}`}}
+    P.pop.hd.textContent=`${P.title}, ${P.el('Cnt').textContent}${hl?`, 보고 있는 Defect: ${hl.label||''} ID ${hl.d.no??hl.d.id} (${f1(hl.X)}, ${f1(hl.Y)})`:''}`}}
 /** 새 창 wafer map: 같은 그림을 그 창의 canvas 에도 그린다(깜빡임 · 목록 이동 · 영역 바꾸기가 바로 반영). 그 창에서 점을 누르면 이 화면이 그 Defect 로 간다. */
 function popMap(P){
   if(P.pop&&!P.pop.w.closed){P.pop.w.focus();return}
   const w=winOpen('cw_map_'+P.pre,'width=1100,height=1000');
-  const css=getComputedStyle(document.documentElement),cl=n=>css.getPropertyValue(n).trim(),doc=w.document;doc.title='Wafer map · '+P.title;
+  const css=getComputedStyle(document.documentElement),cl=n=>css.getPropertyValue(n).trim(),doc=w.document;doc.title='Wafer map, '+P.title;
   doc.head.innerHTML=`<meta charset="utf-8"><style>html,body{height:100%;margin:0}body{background:${cl('--bg')};color:${cl('--ink')};font:13px "Malgun Gothic","Segoe UI",sans-serif;display:flex;flex-direction:column}
     .hd{padding:6px 10px;flex:none}canvas{flex:1;min-height:0;width:100%;display:block;background:${cl('--panel')}}</style>`;
   // Para #56: 새 창 = 왼쪽 벤다이어그램(Step 3) 또는 A → B 간략 지도 2개(Step 4) + 오른쪽 wafer map. 둘 다 이 화면과 실시간 연동.
@@ -1339,9 +1339,9 @@ async function showPanel(P){
   P.sel=Math.max(0,Math.min(L.length-1,P.sel));const q=L[P.sel],tk=++P.tok;if(P.o.onShow)P.o.onShow();
   vtGo(P.V,P.sel,true);paintPanelList(P);blinkOn=true;paintPanel(P);
   if(PW.src&&PW.src.key===P&&PW.w&&!PW.w.closed)photoWinShow();   // v14.4.1(#89): 새 창이 이 목록이면 같이 넘어감(대규모 photoWinFollow 와 같음)
-  P.el('Mem').innerHTML=q.members&&q.members.length>1?'<span class="muted">사진 · 정보 스캔:</span>'+q.members.map((m,i)=>`<button data-mem="${i}" aria-pressed="${m===q.d}">${esc(stepName(m.scan))}${m.scan.slotName?' · '+esc(m.scan.slotName):''}</button>`).join(''):'';
+  P.el('Mem').innerHTML=q.members&&q.members.length>1?'<span class="muted">사진, 정보 스캔:</span>'+q.members.map((m,i)=>`<button data-mem="${i}" aria-pressed="${m===q.d}">${esc(stepName(m.scan))}${m.scan.slotName?', '+esc(m.scan.slotName):''}</button>`).join(''):'';
   const x=info(q),c=linkColor(q.d,q.d.scan,S.o.ctol),g=grayOf(q.d);
-  const fill=()=>{P.el('Info').innerHTML=kvHtml([['구분',x.st],...infoRows(q.d,x,c?`${c.c.file} · ${c.how}`:'연결 실패',grayText(g))])};fill();P.el('Rv').textContent=rvText(q.d);
+  const fill=()=>{P.el('Info').innerHTML=kvHtml([['구분',x.st],...infoRows(q.d,x,c?`${c.c.file}, ${c.how}`:'연결 실패',grayText(g))])};fill();P.el('Rv').textContent=rvText(q.d);
   const cf=P.el('Color');cf.innerHTML='<figcaption>Color</figcaption>';const u=await colorUrl(q.d);if(tk!==P.tok)return;
   if(u){const im=new Image();im.src=u;im.alt='Color';cf.append(im)}else cf.insertAdjacentHTML('beforeend','<div class="ph">Color 이미지 연결 실패</div>');
   const gf=P.el('Gray');gf.innerHTML='<figcaption>Gray Crop</figcaption>';const r=await grayCrop(q.d,420);if(tk!==P.tok)return;
@@ -1350,10 +1350,10 @@ async function showPanel(P){
   for(let k=1;k<=8;k++)for(const j of [P.sel+k,P.sel-k]){const n=L[j];if(!n)continue;colorUrl(n.d);const gg=grayOf(n.d);if(gg.frame&&k<=4)grayBmp(n.d.scan,gg.frame)}
 }
 /** 사진 정보 표의 줄(Step 3 · 4 리뷰 패널, Step 5 공용). color · gray = 그 줄에 적을 글. */
-function infoRows(d,x,color,gray){const gl=d.gl;return [['ID / resultID',`${x.id} / ${d.resultID}`],['Step · Slot · 호기',`${x.step} · CA ${d.scan.contrast??'?'} · Slot ${x.slot||'-'} · ${x.tool||'-'}`],['Wafer X/Y',`${f1(x.X)}, ${f1(x.Y)} µm`],['Die (맵 X, Y)',x.die+(x.dieEq?` · ${x.dieEq}`:'')+(x.dieXY?` · Die 안 ${x.dieXY} µm`:'')],
-  ['Area (µm²)',`${fv(x.area)} µm² (값 ${rawNum(d.area)})`],['Width (µm)',`${fv(x.widthUm)} µm (값 ${rawNum(d.BlobBreadth)})`],['Length',fv(x.length)],['µm 환산 픽셀',pixTxt(x.pix)+' — Width · Area 에 곱함'],['Box W×H',x.box+' px'],['Contrast(실제)',fv(x.contrast)],['Color',color],['Gray',gray],
-  ['GL(Local 추정)',gl?`ROI mean ${f1(gl.mean)} · median ${f1(gl.median)} · max ${gl.max} · ring median ${f1(gl.ring)} · ROI−local ${f1(gl.delta)}`:'-']]}
-const grayText=g=>g.frame?`${g.frame.file} · (${f1(g.px)}, ${f1(g.py)}) · ${g.W}×${g.H} · ${geoModel(g)}`:g.reason;
+function infoRows(d,x,color,gray){const gl=d.gl;return [['ID / resultID',`${x.id} / ${d.resultID}`],['Step, Slot, 호기',`${x.step}, CA ${d.scan.contrast??'?'}, Slot ${x.slot||'-'}, ${x.tool||'-'}`],['Wafer X/Y',`${f1(x.X)}, ${f1(x.Y)} µm`],['Die (맵 X, Y)',x.die+(x.dieEq?`, ${x.dieEq}`:'')+(x.dieXY?`, Die 안 ${x.dieXY} µm`:'')],
+  ['Area (µm²)',`${fv(x.area)} µm² (값 ${rawNum(d.area)})`],['Width (µm)',`${fv(x.widthUm)} µm (값 ${rawNum(d.BlobBreadth)})`],['Length',fv(x.length)],['µm 환산 픽셀',pixTxt(x.pix)+' — Width, Area 에 곱함'],['Box W×H',x.box+' px'],['Contrast(실제)',fv(x.contrast)],['Color',color],['Gray',gray],
+  ['GL(Local 추정)',gl?`ROI mean ${f1(gl.mean)}, median ${f1(gl.median)}, max ${gl.max}, ring median ${f1(gl.ring)}, ROI−local ${f1(gl.delta)}`:'-']]}
+const grayText=g=>g.frame?`${g.frame.file}, (${f1(g.px)}, ${f1(g.py)}), ${g.W}×${g.H}, ${geoModel(g)}`:g.reason;
 const kvHtml=rows=>rows.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
 // ── Para #70: 리뷰PC Defect 정보 ────────────────────────────────────────────
 //   사진 제외.zip 조사: Surface.flt 한 줄에 area · BlobBreadth · BlobLength · BoxWidth · BoxHeight(모두 Gray 픽셀) · recipe · zone · waferRegion · Type(판정 비트) · reclassify 가 있다.
@@ -1383,7 +1383,7 @@ function rawNum(x){if(x==null||x!==x)return '-';return Number.isInteger(x)?Strin
 /** Recipe = Surface.flt recipe 번호 그대로. 0 이고 Slot 의 Recipe 이름(WaferInfo.ini)이 있으면 '0 (이름)'. */
 /** #73: Recipe 요약(표 칸) — groups = [[개수, i → Recipe 글]], 결과 '0 (PI_Bubble) 353 · 1 20'(많은 순). */
 function rcpSum(groups){const m=new Map();for(const [n,f] of groups)for(let i=0;i<n;i++){const k=f(i);m.set(k,(m.get(k)||0)+1)}
-  return m.size?[...m].sort((a,b)=>b[1]-a[1]||String(a[0]).localeCompare(String(b[0]),'ko',{numeric:true})).map(([k,n])=>`${k} ${n.toLocaleString()}`).join(' · '):'-'}
+  return m.size?[...m].sort((a,b)=>b[1]-a[1]||String(a[0]).localeCompare(String(b[0]),'ko',{numeric:true})).map(([k,n])=>`${k} ${n.toLocaleString()}`).join(', '):'-'}
 function rcpName(d){const k=d.recipe,r=d.scan&&d.scan.rv,n=r&&r.recipe;if(k==null||k!==k)return '-';return k===0&&n?`0 (${n})`:String(k)}
 /** 판정 비트 이름(EquipmentClassifications.ini). 이름이 없으면 ''. */
 function typeName(d){const t=d.Type>>>0;if(d.Type==null||!t)return '';const r=d.scan&&d.scan.rv,out=[];
@@ -1466,7 +1466,7 @@ function drawVennOn(cv){const V=S.venn;if(!V||!cv)return null;const r=cv.getBoun
 }
 function drawVenn(){const V=S.venn;if(!V)return;V.geo=drawVennOn($('#venn'));const pp=P3.pop;if(pp&&!pp.w.closed&&pp.vcv)V.popGeo=drawVennOn(pp.vcv)}
 function renderSetPick(){const V=S.venn;if(!V)return;
-  $('#setPick').innerHTML=V.scans.map((s,k)=>`<label><input type="checkbox" data-set="${k}"${V.sel.has(k)?' checked':''}> ${esc(stepName(s))} <span class="muted">CA ${s.contrast??'?'} · ${s.defects.length}</span></label>`).join('')}
+  $('#setPick').innerHTML=V.scans.map((s,k)=>`<label><input type="checkbox" data-set="${k}"${V.sel.has(k)?' checked':''}> ${esc(stepName(s))} <span class="muted">CA ${s.contrast??'?'}, ${s.defects.length}</span></label>`).join('')}
 $('#setPick').addEventListener('change',e=>{const k=e.target.dataset.set;if(k==null)return;const V=S.venn;e.target.checked?V.sel.add(+k):V.sel.delete(+k);
   V.regs=new Set([...V.regs].filter(related));if(V.shown)refresh3()});
 $('#vennBtn').onclick=()=>{if(!S.venn)return;if(!S.venn.sel.size){$('#vennNote').textContent='집합을 1개 이상 고르십시오.';return}S.venn.shown=true;refresh3()};
@@ -1480,20 +1480,20 @@ function pickRegion(m){const V=S.venn;if(!m)V.regs=new Set();else V.regs.has(m)?
 $('#regTbl').addEventListener('click',e=>{const tr=e.target.closest('tr[data-reg]');if(tr)pickRegion(+tr.dataset.reg)});
 $('#venn').addEventListener('click',e=>{if(!S.venn||!S.venn.geo)return;const r=e.currentTarget.getBoundingClientRect(),d=S.venn.geo.dpr;pickRegion(vennMaskAt((e.clientX-r.left)*d,(e.clientY-r.top)*d))});
 $('#venn').addEventListener('mousemove',e=>{if(!S.venn||!S.venn.geo)return;const r=e.currentTarget.getBoundingClientRect(),d=S.venn.geo.dpr,m=vennMaskAt((e.clientX-r.left)*d,(e.clientY-r.top)*d);
-  e.currentTarget.title=m?`${regLabel(m)} · Defect ${S.venn.counts.get(m)||0}개`:'빈 곳 클릭 = 고른 집합 전체'});
+  e.currentTarget.title=m?`${regLabel(m)}, Defect ${S.venn.counts.get(m)||0}개`:'빈 곳 클릭 = 고른 집합 전체'});
 /** Step 3 다시 그리기: 벤다이어그램 · 영역 표 · wafer map · 목록. 목록 = 고른 영역(없으면 고른 집합과 관련된 모든 영역). */
 function refresh3(){const V=S.venn;if(!V||!V.shown)return;$('#vennArea').hidden=false;
   if(!V.sel.size){$('#vennNote').textContent='집합을 1개 이상 고르십시오.';}
-  else $('#vennNote').textContent=`고른 집합: ${[...V.sel].sort().map(k=>stepName(V.scans[k])).join(', ')} · 관련 영역 ${[...V.counts.keys()].filter(related).length}개 · 같은 Defect = 허용오차 ${S.o.tol} µm 안(Step 2)`;
+  else $('#vennNote').textContent=`고른 집합: ${[...V.sel].sort().map(k=>stepName(V.scans[k])).join(', ')}, 관련 영역 ${[...V.counts.keys()].filter(related).length}개, 같은 Defect = 허용오차 ${S.o.tol} µm 안(Step 2)`;
   drawVenn();renderRegTbl();
   const want=m=>V.regs.size?V.regs.has(m):related(m),items=[],bg=[];
-  for(const c of V.cl){const it=c.item;it.c=related(c.mask)?regColor(c.mask):'#94a3b8';it.label=regLabel(c.mask);it.tag=V.scans.map((s,k)=>c.mask>>k&1?stepName(s):null).filter(Boolean).join('·');
+  for(const c of V.cl){const it=c.item;it.c=related(c.mask)?regColor(c.mask):'#94a3b8';it.label=regLabel(c.mask);it.tag=V.scans.map((s,k)=>c.mask>>k&1?stepName(s):null).filter(Boolean).join('-');
     if(want(c.mask))items.push(it);else bg.push({X:c.X,Y:c.Y,s:c.mem[0]&&c.mem[0].scan,c:it.c,r:related(c.mask)?2.6:2.2,q:it})}
   const what=V.regs.size?[...V.regs].map(regLabel).join(' + '):'고른 집합 전체('+([...V.sel].sort().map(k=>stepName(V.scans[k])).join(' ∪ ')||'-')+')';
   P3.title=what;
   $('#p3Lg').innerHTML=(V.regs.size?[...V.regs]:[...V.counts.keys()].filter(related)).map(m=>`<span><i style="background:${regColor(m)}"></i>${esc(regLabel(m))}</span>`).join('')+
-    '<span><i style="background:#94a3b8"></i>고른 집합과 관계없는 영역</span><span class="muted">깜빡이는 점 = 보고 있는 Defect · 점 클릭 = 그 Defect(다른 영역이면 그 영역으로)</span>';
-  setPanel(P3,items,bg,`${what} · Defect ${items.length}개`,true);mapStatus()}
+    '<span><i style="background:#94a3b8"></i>고른 집합과 관계없는 영역</span><span class="muted">깜빡이는 점 = 보고 있는 Defect, 점 클릭 = 그 Defect(다른 영역이면 그 영역으로)</span>';
+  setPanel(P3,items,bg,`${what}, Defect ${items.length}개`,true);mapStatus()}
 const P3=makePanel('p3',$('#p3map'),$('#p3low'),{step:3,allLabel:'다른 영역 Defect 도 표시',empty:'이 영역에 Defect 가 없습니다',
   side:{mount:mountVennSide},
   pickOther:q=>{if(q.mask==null)return false;const V=S.venn;if(!V.regs.size)V.regs=new Set([...V.counts.keys()].filter(related));V.regs.add(q.mask);refresh3();const k=P3.items.indexOf(q);if(k>=0){P3.sel=k;showPanel(P3)}return true}});
@@ -1506,10 +1506,10 @@ function refresh4(){const c=S.cmp;if(!c)return;const a=stepName(c.A),b=stepName(
   const items=c._items||(c._items=c.gone.map(d=>({d,X:d.X,Y:d.Y,c:'--gone',label:stLabel('gone',c)})));
   const bg=[...c.keep.map(k=>({X:k.a.X,Y:k.a.Y,c:'--keep',r:2.6,q:{d:k.a,b:k.b,label:stLabel('keep',c)}})),...c.added.map(d=>({X:d.X,Y:d.Y,c:'--new',r:2.6,q:{d,label:stLabel('new',c)}}))];
   P4.o.empty=c.single?`Lot 이 1개(${a})라 A → B 비교(Escape Defect)가 없습니다. Step 3 에서 이 Lot 의 Defect 를 보십시오.`:'Escape Defect 가 없습니다';
-  P4.title=c.single?`${a} · 비교 없음(Lot 1개)`:`${a} → ${b} · ${stLabel('gone',c)}`;
-  $('#p4Lg').innerHTML=['gone','keep','new'].map(st=>`<span><i style="background:var(${COL[st]})"></i>${esc(stLabel(st,c))}</span>`).join('')+'<span class="muted">깜빡이는 점 = 보고 있는 Defect · 점 클릭 = 그 Defect 로 이동</span>';
-  $('#esAt').textContent=`A = ${a} (전체 ${c.keep.length+c.gone.length}) · 빨강 = B 에서 없어진 ${c.gone.length}개`;
-  $('#esBt').textContent=`B = ${b} (전체 ${c.keep.length+c.added.length}) · 빨간 원 = 없어진 자리`;
+  P4.title=c.single?`${a}, 비교 없음(Lot 1개)`:`${a} → ${b}, ${stLabel('gone',c)}`;
+  $('#p4Lg').innerHTML=['gone','keep','new'].map(st=>`<span><i style="background:var(${COL[st]})"></i>${esc(stLabel(st,c))}</span>`).join('')+'<span class="muted">깜빡이는 점 = 보고 있는 Defect, 점 클릭 = 그 Defect 로 이동</span>';
+  $('#esAt').textContent=`A = ${a} (전체 ${c.keep.length+c.gone.length}), 빨강 = B 에서 없어진 ${c.gone.length}개`;
+  $('#esBt').textContent=`B = ${b} (전체 ${c.keep.length+c.added.length}), 빨간 원 = 없어진 자리`;
   setPanel(P4,items,bg,`${a} → ${b} Escape Defect (${stLabel('gone',c)}) ${items.length}개`,true);modelState();paintEsc()}
 /** 간략 그림: A = A 의 Defect(회색) + 없어진 것(빨강 점), B = B 의 Defect(회색) + 없어진 자리(빨간 원). 점을 누르면 그 Defect 로 간다. */
 function paintEsc(){const c=S.cmp,pp=P4.pop&&!P4.pop.w.closed?P4.pop:null;if(!c||(!$('#step4').classList.contains('on')&&!pp))return;const g='#94a3b8',hl=P4.items[P4.sel];
@@ -1535,9 +1535,9 @@ function repaintAll(){if(!S.cmp)return;Object.values(PANELS).forEach(paintPanel)
 //     ② 5 µm 안 가장 가까운 Color. Color 항목이 없는 Defect 는 같은 계산을 Defect 좌표 · recipe 로 해 Gray 만 찾는다('Defect 좌표').
 //   프로그램 계산을 바꾸면 여기도 같이(시험 tools/test_contrast_wizard_rev5.mjs 가 실제 결과 폴더로 colorgray.py 결과와 비교).
 // ════════════════════════════════════════════════════════════════════════
-const CG={GW:3168,GH:1024,GP:0.769644115336745,MODES:['그대로','좌측 하단 원점','좌측 하단 원점 · Y 반전','Y 반전'],
+const CG={GW:3168,GH:1024,GP:0.769644115336745,MODES:['그대로','좌측 하단 원점','좌측 하단 원점, Y 반전','Y 반전'],
   CI:'ColorImageGrabingInfo.ini',SL:'ScanResultImageList.txt',TF:'frameToChuckPlane.ini',TF_RE:/^frametochuckplane(\..+)?\.ini$/i,TOL:5};
-const CG_HOW=['','Index = 기록 순서','좌표 (5 µm 안)','Index (Color 좌표 없음)','Color 사진 이름 좌표(일정한 어긋남 보정 · 기본 모드와 같음)'];
+const CG_HOW=['','Index = 기록 순서','좌표 (5 µm 안)','Index (Color 좌표 없음)','Color 사진 이름 좌표(일정한 어긋남 보정, 기본 모드와 같음)'];
 /** Python float() 처럼: 숫자 글자만(빈 칸 · 글자 = NaN). */
 const pyFloat=v=>{if(v==null)return NaN;const t=String(v).trim();return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(t)?+t:NaN};
 /** Python round(): .5 는 짝수 쪽. */
@@ -1582,7 +1582,7 @@ function cgPlan(g){
   let hits=0;const recs=g.colors.map(c=>{const [fx,fy]=cgFault(c),r=cgRecipe(c);if(!Number.isFinite(fx)||!Number.isFinite(fy)||!Number.isFinite(r))return {c,why:'좌표 값을 읽을 수 없음'};
     const [x,y]=cgMap(g.mode,fx,fy,g.rect),h=geoChoose(g,x,y,r),cs=cgCropSize(c,geoPix(g,r),g.rcpix&&g.rcpix.get(r));
     if(!h)return {c,fx,fy,r,crop:cs,why:geoWhy(g)};hits++;
-    return {c,fx,fy,r,...h,crop:cs,why:cs?'':'Color ImageSize · PixelSize 값을 읽을 수 없음'}});
+    return {c,fx,fy,r,...h,crop:cs,why:cs?'':'Color ImageSize, PixelSize 값을 읽을 수 없음'}});
   return {mode:g.mode,rect:g.rect,hits,recs}}
 /** Defect → Color 항목(s.cg.link[i] = Color 번호 | -1, s.cg.how[i] = CG_HOW 번호). */
 function cgLink(s){const g=s.cg,C=s.cols,n=C.n,link=new Int32Array(n).fill(-1),how=new Uint8Array(n),T=CG.TOL;
@@ -1608,7 +1608,7 @@ function cgDefGray(s,i){const g=s.cg,m=g.dmemo||(g.dmemo=new Map());if(m.has(i))
 /** Defect 하나의 매칭 → {ci(Color 번호 | -1), c(Color 항목), how, hit({frame, px, py, n, W, H, model} | null), from('defect' | 'record'), crop, why}. */
 function cgOf(s,i){const g=s.cg;if(!g||!g.plan)return {ci:-1,c:null,how:0,hit:null,from:'',crop:null,why:!g?'매칭 파일을 읽지 않음':g.err||`매칭 파일 없음: ${g.missing.join(', ')}${g.path?` (${g.path})`:''}`};
   const r=s.cols.rec[i],k=g.link[i],h=cgDefGray(s,i),gp=geoPix(g,r),cp=g.rcpix&&g.rcpix.get(r),from=h&&h.model==='record'?'record':'defect',gw=h?'':geoWhy(g);
-  if(k>=0){const rec=g.plan.recs[k],cs=cgCropSize(rec.c,gp,cp);return {ci:k,c:rec.c,how:g.how[i],hit:h,from,crop:cs||cgCropSize({},gp,cp),why:h?(cs?'':'Color ImageSize · PixelSize 값을 읽을 수 없음'):gw}}
+  if(k>=0){const rec=g.plan.recs[k],cs=cgCropSize(rec.c,gp,cp);return {ci:k,c:rec.c,how:g.how[i],hit:h,from,crop:cs||cgCropSize({},gp,cp),why:h?(cs?'':'Color ImageSize, PixelSize 값을 읽을 수 없음'):gw}}
   return {ci:-1,c:null,how:0,hit:h,from,crop:cgCropSize({},gp,cp),why:gw}}
 // ── rev5: Classify(결함 종류) — 소유자 "classify 열 · 필터 · 정렬(B R Other, B R Surface Dark …)" ─────────────────
 //   Surface.flt reclassify = 현재 분류 코드, orgReclassify = 리뷰 전 코드 = 장비 스캔 분류(0 = 리뷰에서 안 바뀜) → ManReClassify.ini [General] '코드=이름,Good/Defect,…'
@@ -1646,7 +1646,7 @@ const clsName=(s,i)=>clsOf(s,s.cols.rc[i]);   // 리뷰 결과(지금 분류)
 const clsText=(s,i)=>{const a=clsFirst(s,i),b=clsName(s,i);return a===b?a:`${a} → ${b}`};
 /** 5-1 목록 칸. */
 function cgShort(s,i){const g=s.cg;if(!g||!g.plan)return g&&!g.err?'✖ 매칭 파일 없음':'✖ 매칭 파일 오류';const r=cgOf(s,i);
-  return r.c&&r.hit?'Color · Gray':r.c?'Color 만':r.hit?'Gray 만':'✖ 매칭 없음'}
+  return r.c&&r.hit?'Color, Gray':r.c?'Color 만':r.hit?'Gray 만':'✖ 매칭 없음'}
 /** 폴더 하나(읽기 전용 핸들): get(이름) = 이름으로 바로(목록 안 만듦), names() = 이름 목록 한 번(사진 내용은 안 읽음 · 실패해도 멈추지 않음 — Map.err), subs() = 하위 폴더. */
 function cgDirH(h,path){let N=null;const fo=f=>f?{name:f.name,path:path+'/'+f.name,file:()=>f.getFile()}:null;return {path,
   get:async n=>fo(await dirFind(h,n)),peek:async n=>fo(await dirFile(h,n)),listed:()=>listMemo.has(h),
@@ -1703,8 +1703,8 @@ async function geoFramesFromNames(d,G){const L=await geoGrayNames(d,G);if(L.err)
   const fr=[];let nf=0,nw=0;
   for(const f of L){const b=R?geoFdNear(R,f.tx,f.ty,5):-1;if(b>=0){fr.push({file:f.file,x:R.wx[b],y:R.wy[b],recipe:f.recipe});nf++;continue}
     if(w){const [x,y]=w(f);fr.push({file:f.file,x,y,recipe:f.recipe});nw++}}
-  if(!fr.length)return {frames:[],why:R||w?'Gray 사진 이름이 s_FrameData.dat · Wafer2Table.ini 와 맞지 않음':'Wafer2Table.ini · s_FrameData.dat 가 없음'};
-  return {frames:fr,src:nf&&nw?`Gray 사진 이름 + s_FrameData.dat ${nf} · Wafer2Table.ini ${nw}`:nf?'Gray 사진 이름 + s_FrameData.dat':'Gray 사진 이름 + Wafer2Table.ini'}}
+  if(!fr.length)return {frames:[],why:R||w?'Gray 사진 이름이 s_FrameData.dat, Wafer2Table.ini 와 맞지 않음':'Wafer2Table.ini, s_FrameData.dat 가 없음'};
+  return {frames:fr,src:nf&&nw?`Gray 사진 이름 + s_FrameData.dat ${nf}, Wafer2Table.ini ${nw}`:nf?'Gray 사진 이름 + s_FrameData.dat':'Gray 사진 이름 + Wafer2Table.ini'}}
 /** 두 모드 공통(v14.4.1, #89): 매칭 폴더 d(get · peek · opt · names · listed — cgDirH · cgDirsFromList · dirFromFiles)의 파일로 Gray 위치 자료 G 를 만든다. 사진 내용은 읽지 않는다.
  *  pts = Defect 좌표 표본 [[x, y, recipe]](좌표 기준 · 번호 파일 점검), rec = 장비 프레임 기록이 있음('now' = 지금 s_FrameData 를 읽음, 'later' = geoLoadFd 를 나중에(5-1 은 빠르게)).
  *  · 프레임 목록: ScanResultImageList.txt → Gray 사진 이름 + s_FrameData.dat → 이름 + Wafer2Table.ini (geoFramesFromNames)
@@ -1727,13 +1727,13 @@ async function geoLoad(d,pts,rec){
     const ks=[...num.keys()].sort((a,b)=>typeof a==='number'&&typeof b==='number'?a-b:String(a)<String(b)?-1:1),hi=ks.filter(k=>typeof k==='number').pop()??ks[ks.length-1];
     const P=new Map();for(const k of ks)P.set(k,await parse(num.get(k)));for(const k of ks)G.tfs.set(k,P.get(k));G.tfs.set(null,P.get(hi));G.tfNames.push(...ks.map(k=>num.get(k).name));
     const same=ks.every(k=>JSON.stringify(P.get(k))===JSON.stringify(P.get(hi)));
-    G.src.tf=num.size>1?`${ks.map(k=>num.get(k).name).join(' · ')}(레시피 번호가 같은 파일, 없으면 큰 번호 ${num.get(hi).name}${same?' — 내용 모두 같음':''})`:num.get(hi).name;
+    G.src.tf=num.size>1?`${ks.map(k=>num.get(k).name).join(', ')}(레시피 번호가 같은 파일, 없으면 큰 번호 ${num.get(hi).name}${same?' — 내용 모두 같음':''})`:num.get(hi).name;
     G.usedHi=pts.some(p=>!num.has(p[2]));   // 레시피 번호 파일이 없는 Defect 가 있어 큰 번호를 씀(소유자 기준) — 알림에 표시
     if(!same)for(const k of ks)if(k!==hi)G.tfAlt.push({name:num.get(k).name,t:P.get(k)})}
   else{await geoFd(G,d);const rs=new Set([null,...pts.map(p=>p[2]),...G.frames.map(f=>f.recipe),...G.rpix.keys(),...G.fpix.keys()]);
     for(const r of rs){const p=G.fpix.get(r)||G.rpix.get(r)||geoFirst(G.fpix)||geoFirst(G.rpix)||GEO_PIX,z=G.fsize.get(r)||G.fsize.get(null)||geoFirst(G.fsize)||{W:GEO_W,H:GEO_H};
       G.tfs.set(r,{inv:[[1/p,0],[0,1/p]],off:[-p*z.W/2,-p*z.H/2],W:z.W,H:z.H,pix:p,model:'center'})}
-    const t0=G.tfs.get(null);G.src.tf=`변환 파일 없음 → 가운데 모델(목록 좌표 = 프레임 가운데, 픽셀 ${+t0.pix.toFixed(6)} µm${G.fpix.size?'(s_FrameData)':G.rpix.size?'(RecipesInfo.ini)':''} · ${t0.W}×${t0.H})`;G.tfNames.push('(가운데 모델)')}
+    const t0=G.tfs.get(null);G.src.tf=`변환 파일 없음 → 가운데 모델(목록 좌표 = 프레임 가운데, 픽셀 ${+t0.pix.toFixed(6)} µm${G.fpix.size?'(s_FrameData)':G.rpix.size?'(RecipesInfo.ini)':''}, ${t0.W}×${t0.H})`;G.tfNames.push('(가운데 모델)')}
   if(rec==='now')await geoLoadFd(G,d);else if(rec)G.recPending=true;
   geoPlan(G,pts);
   for(const a of G.tfAlt){a.hits=a.t.err?null:geoCount({...G,tfs:new Map([[null,a.t]]),pmemo:null},pts,G.mode)}   // 점검용: 다른 번호 파일이면 Defect 표본 몇 개가 맞는지
@@ -1750,9 +1750,9 @@ async function cgDiag(d,look){const nm=await d.names(),L=[...nm.values()].map(e=
   const like=L.filter(n=>/color|grab|imageinfo/i.test(n)&&!/\.(jpe?g|png|bmp)$/i.test(n)).slice(0,4),ini=L.filter(n=>/\.ini$/i.test(n)).slice(0,6);
   const full=pcBaseSet()?pcPath(d.path+'/'+CG.CI):'',len=full.length;
   return [nm.err?`Slot 폴더 목록 오류(${nm.err})`:`Slot 폴더 파일 ${L.length.toLocaleString()}개 중 이 이름(대소문자 무시) 없음`,
-    like.length?`비슷한 이름: ${like.join(', ')}`:ini.length?`.ini 파일: ${ini.join(', ')}`:'',er.length?`이름으로 묻기 오류: ${er.slice(0,2).join(' · ')}${er.some(t=>/not allowed/i.test(t))?' — 브라우저가 이 이름(.ini)을 막음: [폴더 추가]를 다시 눌러 파일 목록 방식으로 고르십시오':''}`:'',
-    `하위 폴더 ${look.subs}개${look.ups.length?` · 위쪽 폴더 ${look.ups.length}개`:''}도 찾아봄`,look.shared||'',
-    len?`전체 경로 ${len}자${len>=250?'(Windows 260자 제한에 가까움 — 더 짧은 경로로 옮겨 보십시오)':''}`:''].filter(Boolean).join(' · ')}
+    like.length?`비슷한 이름: ${like.join(', ')}`:ini.length?`.ini 파일: ${ini.join(', ')}`:'',er.length?`이름으로 묻기 오류: ${er.slice(0,2).join(', ')}${er.some(t=>/not allowed/i.test(t))?' — 브라우저가 이 이름(.ini)을 막음: [폴더 추가]를 다시 눌러 파일 목록 방식으로 고르십시오':''}`:'',
+    `하위 폴더 ${look.subs}개${look.ups.length?`, 위쪽 폴더 ${look.ups.length}개`:''}도 찾아봄`,look.shared||'',
+    len?`전체 경로 ${len}자${len>=250?'(Windows 260자 제한에 가까움 — 더 짧은 경로로 옮겨 보십시오)':''}`:''].filter(Boolean).join(', ')}
 const cgMiss=g=>!g?'안 읽음':g.err||('없음: '+g.missing.join(', ')+(g.diag?' — '+g.diag:''));
 async function cgLoad(s,root,up){const g=s.cg={missing:[],colors:[],frames:[],tfs:new Map(),tfNames:[],tfAlt:[],dir:null,path:root.path,src:{},at:'slot'};
   try{
@@ -1777,10 +1777,10 @@ async function cgLoad(s,root,up){const g=s.cg={missing:[],colors:[],frames:[],tf
     if(hit.ci){if(g.at==='up')s.warns.push(`${CG.CI} 가 Slot 폴더가 아니라 위쪽 폴더에 있어 그 폴더를 매칭 폴더로 씀: ${g.path} (그 아래 Slot 은 이것 하나)`);
       g.colors=cgColors(await readText(await hit.ci.file()))}
     else{g.missing.push(CG.CI);g.diag=await cgDiag(root,look);g.colors=await cgColorsFromNames(hit.d);colorSrc=g.colors.length?`Color 사진 이름 ${g.colors.length}장`:'없음';
-      s.warns.push(`${CG.CI} 없음 — ${g.colors.length?`Color 는 Slot 폴더의 Color 사진 ${g.colors.length}장 이름(X.Y.c.….jpeg)의 좌표로 연결`:'Color 연결 불가(사진 이름도 없음)'} · Gray 는 Defect 좌표로 찾음 (${g.path}) — ${g.diag}`)}
+      s.warns.push(`${CG.CI} 없음 — ${g.colors.length?`Color 는 Slot 폴더의 Color 사진 ${g.colors.length}장 이름(X.Y.c.….jpeg)의 좌표로 연결`:'Color 연결 불가(사진 이름도 없음)'}, Gray 는 Defect 좌표로 찾음 (${g.path}) — ${g.diag}`)}
     // Gray 위치 자료(두 모드 공통): 프레임 목록 · 변환 · 레시피별 프레임 크기 · 픽셀 크기 · 좌표 기준. 장비 프레임 기록은 5-2 에서(geoLoadFd)
     Object.assign(g,await geoLoad(hit.d,geoPtsCols(s.cols),geoHasRecCols(s.cols)?'later':false));g.src.color=colorSrc;
-    if(g.noGray){const why=/X\.Y\.t\.jpeg/.test(g.noGray)?`Gray 사진 없음 — 이 Slot 에는 Gray 프레임 사진(X.Y.t.jpeg) · ${CG.SL} 가 없음(Color 만)`:`Gray 위치를 못 구함 — ${CG.SL} 가 없고 대신할 것도 없음(${g.noGray}, Color 만)`;
+    if(g.noGray){const why=/X\.Y\.t\.jpeg/.test(g.noGray)?`Gray 사진 없음 — 이 Slot 에는 Gray 프레임 사진(X.Y.t.jpeg), ${CG.SL} 가 없음(Color 만)`:`Gray 위치를 못 구함 — ${CG.SL} 가 없고 대신할 것도 없음(${g.noGray}, Color 만)`;
       g.plan={mode:0,rect:null,hits:0,recs:g.colors.map(c=>{const [fx,fy]=cgFault(c);return {c,fx,fy,r:cgRecipe(c),why}})};cgLink(s);s.warns.push(why);return}
     g.plan=cgPlan(g);cgLink(s);
   }catch(e){const full=pcBaseSet()?pcPath(g.path+'/'+CG.CI):'';
@@ -1916,10 +1916,10 @@ function addMade(made,units,head){
   for(const w of made){applyUnit(w,units.get(w.name)||unitOfPath(w.name),known);BIG.scans.push(w)}
   const bad=made.filter(w=>w.errors.length),nd=made.reduce((a,w)=>a+w.cols.n,0);
   const lots=[...new Set(made.map(w=>w.lotPath))];
-  const msg=[[bad.length?'warn':'ok',`${head} → Lot ${lots.length}개(${lots.slice(0,6).map(p=>baseName(p)).join(', ')}${lots.length>6?' …':''}) · Slot ${made.length}개 · Defect ${nd.toLocaleString()}개`
+  const msg=[[bad.length?'warn':'ok',`${head} → Lot ${lots.length}개(${lots.slice(0,6).map(p=>baseName(p)).join(', ')}${lots.length>6?' …':''}), Slot ${made.length}개, Defect ${nd.toLocaleString()}개`
     +(bad.length?` — 제외한 Slot ${bad.length}개: `+bad.slice(0,6).map(w=>`${w.name}(${w.errors.join(' / ')})`).join(', ')+(bad.length>6?' …':''):'')]];
   const mc={slot:0,sub:0,up:0,none:0};for(const w of made)mc[w.mdAt||'none']++;
-  if(made.length&&mc.slot<made.length)msg.push([mc.none?'warn':'ok','Surface.flt.md 위치(Step 1 과 같은 순서로 찾음): '+Object.entries(mc).filter(([,v])=>v).map(([k,v])=>`${MD_AT[k]} ${v}`).join(' · ')
+  if(made.length&&mc.slot<made.length)msg.push([mc.none?'warn':'ok','Surface.flt.md 위치(Step 1 과 같은 순서로 찾음): '+Object.entries(mc).filter(([,v])=>v).map(([k,v])=>`${MD_AT[k]} ${v}`).join(', ')
     +(mc.none?' — md 가 없는 Slot 은 기본 필드 배치로 읽었습니다(5-2 에서 Step 1 방식으로 다시 읽어 값을 비교합니다)':'')]);
   // rev5: 5-1 에서 끝낸 Color · Gray 매칭(Para 프로그램 계산) 요약
   const cs={n:0,miss:[],col:0,hit:0,def:0,link:0,modes:[]};
@@ -1927,43 +1927,43 @@ function addMade(made,units,head){
     if(!g||!g.plan){cs.miss.push(`${w.slotName||w.name}(${cgMiss(g)})`);continue}
     cs.col+=g.colors.length;cs.hit+=g.plan.hits;cs.def+=w.cols.n;cs.link+=g.nIdx+g.nXY;if(g.plan.mode)cs.modes.push(`${w.slotName||w.name} ${CG.MODES[g.plan.mode]}`)}
   const altTf=g=>/모델/.test(g.src.tf||'')||!!g.usedHi;
-  const alt=made.filter(w=>w.cg&&w.cg.plan&&!w.cg.noGray&&w.cg.src&&(w.cg.src.frames!==CG.SL||altTf(w.cg))).map(w=>`${w.slotName||w.name}: ${[w.cg.src.frames!==CG.SL?w.cg.src.frames:'',altTf(w.cg)?w.cg.src.tf:''].filter(Boolean).join(' · ')}`);
+  const alt=made.filter(w=>w.cg&&w.cg.plan&&!w.cg.noGray&&w.cg.src&&(w.cg.src.frames!==CG.SL||altTf(w.cg))).map(w=>`${w.slotName||w.name}: ${[w.cg.src.frames!==CG.SL?w.cg.src.frames:'',altTf(w.cg)?w.cg.src.tf:''].filter(Boolean).join(', ')}`);
   const ng=made.filter(w=>w.cg&&w.cg.noGray).map(w=>w.slotName||w.name);
   const noCi=made.filter(w=>w.cg&&w.cg.plan&&w.cg.missing&&w.cg.missing.includes(CG.CI)).map(w=>w.slotName||w.name);   // v14.4.1(#89): Color 정보 파일 없이도 Gray 를 찾음
   if(noCi.length)msg.push(['warn',`${CG.CI} 가 없는 Slot ${noCi.length}개 — Color 는 Color 사진 이름(X.Y.c.….jpeg)의 좌표로 연결, Gray 는 Defect 좌표로 찾음: `+noCi.slice(0,6).join(', ')+(noCi.length>6?' …':'')]);
   if(ng.length)msg.push(['warn',`Gray 사진이 없는 Slot ${ng.length}개(Color 사진만 저장됨 — Color 는 보여 주고 Gray 는 '없음'): `+ng.slice(0,6).join(', ')+(ng.length>6?' …':'')]);
-  if(alt.length)msg.push(['warn',`프로그램 파일 대신 계산한 Slot ${alt.length}개(ScanResultImageList.txt 없음 → Gray 사진 이름 · 변환 파일 번호 여러 개 → 큰 번호 · 변환 파일 없음 → 가운데 모델): `+alt.slice(0,4).join(' / ')+(alt.length>4?' …':'')]);
-  if(cs.n)msg.push([cs.miss.length?'warn':'ok',`Color · Gray 매칭(사진은 아직 안 읽음): Color 항목 ${cs.col.toLocaleString()}개 중 Gray 위치 ${cs.hit.toLocaleString()}개 · Defect ${cs.def.toLocaleString()}개 중 Color 연결 ${cs.link.toLocaleString()}개`
-    +(cs.modes.length?` · 좌표 기준이 '그대로'가 아닌 Slot: ${cs.modes.slice(0,4).join(', ')}${cs.modes.length>4?' …':''}`:'')
+  if(alt.length)msg.push(['warn',`프로그램 파일 대신 계산한 Slot ${alt.length}개(ScanResultImageList.txt 없음 → Gray 사진 이름, 변환 파일 번호 여러 개 → 큰 번호, 변환 파일 없음 → 가운데 모델): `+alt.slice(0,4).join(' / ')+(alt.length>4?' …':'')]);
+  if(cs.n)msg.push([cs.miss.length?'warn':'ok',`Color, Gray 매칭(사진은 아직 안 읽음): Color 항목 ${cs.col.toLocaleString()}개 중 Gray 위치 ${cs.hit.toLocaleString()}개, Defect ${cs.def.toLocaleString()}개 중 Color 연결 ${cs.link.toLocaleString()}개`
+    +(cs.modes.length?`, 좌표 기준이 '그대로'가 아닌 Slot: ${cs.modes.slice(0,4).join(', ')}${cs.modes.length>4?' …':''}`:'')
     +(cs.miss.length?` — 매칭 파일이 없는 Slot ${cs.miss.length}개: ${cs.miss.slice(0,4).join(' / ')}${cs.miss.length>4?' …':''}`:'')]);
   BIG.pairs=null;THUMB.clear();bigLots();bigRefresh();b5tabs();return msg}
-const STEPS_A=['① 폴더 훑기 — Slot 폴더(= Surface.flt 가 있는 폴더) 찾기, Slot 안 사진 목록은 만들지 않음','② Slot 마다 Surface.flt + 매칭 파일 읽기 · Color · Gray 매칭 계산(사진은 안 읽음)','③ 목록 · 필터 만들기'];
+const STEPS_A=['① 폴더 훑기 — Slot 폴더(= Surface.flt 가 있는 폴더) 찾기, Slot 안 사진 목록은 만들지 않음','② Slot 마다 Surface.flt + 매칭 파일 읽기, Color, Gray 매칭 계산(사진은 안 읽음)','③ 목록, 필터 만들기'];
 /** 5-1: 폴더 핸들로(빠른 길). */
 async function bigPickHandle(root){
   BIG.stop=false;S.o=opts();MDSUB=0;const par=+$('#bigPar').value||4,t0=performance.now(),cancel=()=>{BIG.stop=true};
   let dirs=0,ns=0,cur=root.name;
   busy({title:'5-1 Contrast 모으기',steps:STEPS_A,step:0,indet:true,count:'폴더 0개',files:`동시에 ${par}개 폴더씩`,detail:root.name,cancel,reset:true});
-  const p1=throttle(()=>busy({title:'5-1 Contrast 모으기',steps:STEPS_A,step:0,indet:true,count:`폴더 ${dirs}개 훑음 · Slot ${ns}개 찾음`,files:`동시에 ${par}개 폴더씩`,detail:'훑는 중: '+cur,cancel}),100);
+  const p1=throttle(()=>busy({title:'5-1 Contrast 모으기',steps:STEPS_A,step:0,indet:true,count:`폴더 ${dirs}개 훑음, Slot ${ns}개 찾음`,files:`동시에 ${par}개 폴더씩`,detail:'훑는 중: '+cur,cancel}),100);
   let W;try{W=await walkFast(root,par,(d,n,p)=>{dirs=d;ns=n;cur=p;p1()})}catch(e){busy(null);bigMsg([['err','폴더를 읽지 못했습니다: '+e.message]]);return}
   {const cnt=new Map();for(const sl of W.slots)for(const h of sl.chain)cnt.set(h,(cnt.get(h)||0)+1);for(const sl of W.slots)sl.under=sl.chain.map(h=>cnt.get(h)||0)}   // 위쪽 폴더마다 그 아래 Slot 수
   if(W.slots.length&&!BIG.stop){   // #66: 이 브라우저가 폴더 핸들로 .ini 를 막는지 첫 Slot 에서 한 번 본다(막으면 매칭 파일 · ProductInfo.ini 를 못 읽어 모든 Slot 이 '매칭 파일 없음')
     const sl=W.slots[0];let blk='';try{await sl.h.getFileHandle(CG.CI)}catch(e){if(fsaBlocked(e))blk=`${CG.CI}: ${e.message}`}
     if(blk||FSA_BLOCK){bigToList(blk||FSA_BLOCK);return}}
-  if(!W.slots.length){busy(null);bigMsg([['err',`'${root.name}' 아래에서 Surface.flt 가 있는 폴더를 찾지 못했습니다(폴더 ${W.dirs}개 훑음)${BIG.stop?' — 중지됨':''}. 레시피 폴더(그 아래 Setup · Lot · Slot)를 고르십시오.`]]);return}
+  if(!W.slots.length){busy(null);bigMsg([['err',`'${root.name}' 아래에서 Surface.flt 가 있는 폴더를 찾지 못했습니다(폴더 ${W.dirs}개 훑음)${BIG.stop?' — 중지됨':''}. 레시피 폴더(그 아래 Setup, Lot, Slot)를 고르십시오.`]]);return}
   const made=[],errs=[...W.errs],total=W.slots.length;let done=0,nd=0,bytes=0;cur='';
-  const p2=throttle(()=>busy({title:'5-1 Contrast 모으기',steps:STEPS_A,step:1,done,total,unit:'Slot',files:`Defect ${nd.toLocaleString()}개 · Surface.flt ${kb(bytes)} 읽음 · 폴더 ${W.dirs}개 훑음${MDSUB?` · Surface.flt.md 가 Slot 바로 안에 없어 하위 폴더까지 찾은 Slot ${MDSUB}개`:''}`,detail:'읽는 중: '+cur,cancel}),80);
+  const p2=throttle(()=>busy({title:'5-1 Contrast 모으기',steps:STEPS_A,step:1,done,total,unit:'Slot',files:`Defect ${nd.toLocaleString()}개, Surface.flt ${kb(bytes)} 읽음, 폴더 ${W.dirs}개 훑음${MDSUB?`, Surface.flt.md 가 Slot 바로 안에 없어 하위 폴더까지 찾은 Slot ${MDSUB}개`:''}`,detail:'읽는 중: '+cur,cancel}),80);
   await pool(W.slots,par,async sl=>{cur=sl.path;p2();
     try{const s=await retryRead(()=>readLight(sl));made.push(s);nd+=s.cols.n;bytes+=s.fltBytes}catch(e){errs.push(`${sl.path}: ${e.message}`)}done++;p2()});
-  busy({title:'5-1 Contrast 모으기',steps:STEPS_A,step:2,indet:true,count:`Defect ${nd.toLocaleString()}개`,detail:'목록 · 필터 만드는 중'});await nextPaint();
+  busy({title:'5-1 Contrast 모으기',steps:STEPS_A,step:2,indet:true,count:`Defect ${nd.toLocaleString()}개`,detail:'목록, 필터 만드는 중'});await nextPaint();
   try{const msg=addMade(made,new Map(),`폴더 '${root.name}'`);msg[0][1]+=` (${((performance.now()-t0)/1000).toFixed(1)}초, 폴더 ${W.dirs}개 훑음, 사진은 읽지 않음)`;
     if(BIG.stop)msg.push(['warn',`중지했습니다 — Slot ${total}개 중 ${done}개만 읽었습니다.`]);
-    if(errs.length)msg.push(['err',`읽지 못한 폴더 ${errs.length}개: `+errs.slice(0,5).join(' · ')+(errs.length>5?' …':'')]);bigMsg(msg)}
+    if(errs.length)msg.push(['err',`읽지 못한 폴더 ${errs.length}개: `+errs.slice(0,5).join(', ')+(errs.length>5?' …':'')]);bigMsg(msg)}
   finally{busy(null)}
 }
 /** 5-1: 파일 목록으로(webkitdirectory · 시험). entries = [{path, file}]. */
 async function addBigEntries(entries){
   const {units,sum}=planUnits(entries);
-  if(!units.length){busy(null);bigMsg([['err','고른 폴더에 Surface.flt 가 없습니다. 레시피 폴더(그 아래 Setup · Lot · Slot)를 고르십시오.']]);return}
+  if(!units.length){busy(null);bigMsg([['err','고른 폴더에 Surface.flt 가 없습니다. 레시피 폴더(그 아래 Setup, Lot, Slot)를 고르십시오.']]);return}
   BIG.stop=false;S.o=opts();const total=units.length,t0=performance.now(),made=[],U=new Map(),cancel=()=>{BIG.stop=true};let done=0,nd=0,cur='';
   // 위쪽 폴더마다 그 아래 Slot 수 — 한 번에 센다(종전 Slot 마다 전체 Slot 을 다시 셈 = Slot 수의 제곱: 5,000개 3초 · 15,000개 29초)
   const under=new Map();for(const v of units){const sg=v.dir.split('/').filter(Boolean);for(let k=sg.length;k>=1;k--){const D=sg.slice(0,k).join('/');under.set(D,(under.get(D)||0)+1)}}
@@ -1975,7 +1975,7 @@ async function addBigEntries(entries){
       for(let k=seg.length-1;k>=1;k--){const D=seg.slice(0,k).join('/');up.push({path:D,files:byDir.get(D+'/')||[],n:under.get(D)||0})}
       try{const s=await retryRead(()=>buildLight(u.dir.replace(/\/$/,'')||'(선택 폴더)',{files:u.files,up}));made.push(s);U.set(s.name,u);nd+=s.cols.n}catch(e){}
       done++;p2()}
-    busy({title:'5-1 Contrast 모으기',steps:STEPS_A,step:2,indet:true,count:`Defect ${nd.toLocaleString()}개`,detail:'목록 · 필터 만드는 중'});await nextPaint();
+    busy({title:'5-1 Contrast 모으기',steps:STEPS_A,step:2,indet:true,count:`Defect ${nd.toLocaleString()}개`,detail:'목록, 필터 만드는 중'});await nextPaint();
     const msg=addMade(made,U,sum.replace(/ → Lot.*$/,''));msg[0][1]+=` (${((performance.now()-t0)/1000).toFixed(1)}초, 사진은 읽지 않음)`;bigMsg(msg)}
   finally{busy(null)}
 }
@@ -1984,7 +1984,7 @@ function bigSources(){return BIG.scans.filter(s=>!s.errors.length)}
 function bigLots(){
   const m=new Map();for(const w of BIG.scans){let L=m.get(w.lotPath);if(!L)m.set(w.lotPath,L={path:w.lotPath,step:w.step,contrast:w.contrast,ws:[]});L.ws.push(w)}
   const L=[...m.values()];
-  $('#bigSum').textContent=`등록한 Lot ${L.length}개 · Slot ${BIG.scans.length}개 · Defect ${BIG.scans.reduce((a,w)=>a+w.cols.n,0).toLocaleString()}개`;
+  $('#bigSum').textContent=`등록한 Lot ${L.length}개, Slot ${BIG.scans.length}개, Defect ${BIG.scans.reduce((a,w)=>a+w.cols.n,0).toLocaleString()}개`;
   $('#bigTbl tbody').innerHTML=L.map(l=>{const er=l.ws.filter(w=>w.errors.length),wr=l.ws.flatMap(w=>w.warns.map(t=>w.slotName+': '+t));
     return `<tr><td title="${esc(l.path)}">${esc(baseName(l.path))}</td><td class="muted" title="${esc(l.path)}">${esc(l.path)}</td><td class="num">${l.ws.length}</td><td class="num">${l.ws.reduce((a,w)=>a+w.cols.n,0).toLocaleString()}</td><td>${esc(rcpSum(l.ws.map(w=>[w.cols.n,i=>rcp5(w,i)])))}</td>
       <td title="${esc([...er.map(w=>w.slotName+': '+w.errors.join(' / ')),...wr].join('\n'))}">${er.length?`⛔ 오류 Slot ${er.length}`:wr.length?`⚠ ${wr.length}건`:'✔ 정상'}</td><td><button data-bigdel="${esc(l.path)}">빼기</button></td></tr>`}).join('')||'<tr><td colspan="7" class="muted">아직 없습니다.</td></tr>';
@@ -2085,7 +2085,7 @@ const sortClick=k=>{const [sk,sd]=BIG.sort?BIG.sort.split('-'):['',''];return k+
 
 // ── 5-1 목록 ───────────────────────────────────────────────────────────
 const VA=makeVT($('#bigList'),[['☑',46,'pk',null],['#',64,'num',null],['Lot',150,'','lot'],['Slot',120,'','slot'],['ID',66,'num','id'],['장비 스캔 분류',150,'','k1'],['리뷰 결과',150,'','k2'],['Recipe',130,'','r'],['Contrast(실제)',124,'num','c'],['Area (µm²)',92,'num','a','a'],['Width (µm)',68,'num','w','w'],['Length',68,'num','l'],
-  ['Box W×H',96,'',null],['Wafer X',100,'num','x'],['Wafer Y',100,'num','y'],['Die (맵 X, Y)',120,'',null],['Color · Gray 매칭',120,'',null]],{
+  ['Box W×H',96,'',null],['Wafer X',100,'num','x'],['Wafer Y',100,'num','y'],['Die (맵 X, Y)',120,'',null],['Color, Gray 매칭',120,'',null]],{
   sort:()=>BIG.sort,onSort:k=>{BIG.sort=sortClick(k);bigRefresh()},
   row:k=>{const o=S.o,act=o.coord==='actual',{s,i}=bigAt(k),C=s.cols,X=act?C.ax[i]:C.x[i],Y=act?C.ay[i]:C.y[i],die=dieOf(X,Y,s.product);
     return [s.pk[i]?'☑':'☐',k+1,s.lotName||baseName(s.lotPath),s.slotName||'',s.idByOrder?i:C.id[i],clsFirst(s,i),clsName(s,i),rcp5(s,i),fv(C.c[i]),...umCells(s,C,i),fv(C.l[i]),`${f1(C.bw[i])}×${f1(C.bh[i])}`,f1(X),f1(Y),dieTxt(mapDie(X,Y,s)),cgShort(s,i)]},
@@ -2095,15 +2095,15 @@ function bigPick(k){const V=BIG.view;if(!V||k<0||k>=V.m)return;const {s,i}=bigAt
 function bigPickAll(v){const V=BIG.view;if(!V)return;for(let k=0;k<V.m;k++){const j=V.ord[k];V.src[V.gs[j]].pk[V.gi[j]]=v?1:0}V.np=v?V.m:0;vtPaint(VA);bigPickInfo()}
 function bigPickInfo(){const V=BIG.view,n=V?V.np:0,m=V?V.m:0;LSA.set(n,m);$('#toB2').disabled=!n;$('#bigCsv').disabled=!n;
   $('#bigCsv').textContent=n?`목록 CSV (☑ ${n.toLocaleString()}개)`:'목록 CSV';
-  $('#toB2').textContent=n?`다음: ☑ ${n.toLocaleString()}개 결과 목록 · 사진 확인 →`:m?'다음: ☑ 한 Defect 가 없습니다':'다음: 결과 목록 · 사진 확인 →'}
+  $('#toB2').textContent=n?`다음: ☑ ${n.toLocaleString()}개 결과 목록, 사진 확인 →`:m?'다음: ☑ 한 Defect 가 없습니다':'다음: 결과 목록, 사진 확인 →'}
 const LSA=lsBind('bigLs',{onQ:T=>{BIG.q=T;bigRefresh()},onAll:bigPickAll,delay:()=>BIG.view&&BIG.view.total>100000?700:LS.delay});
 $('#bigList').addEventListener('click',e=>{const c=e.target.closest('.br>span.pk');if(c)bigPick(+c.parentNode.dataset.k)});
 function bigRefresh(){
   const t0=performance.now(),V=bigBuild();vtSet(VA,V.m);pixLineSet($('#bigPix'),V.src);
   bigRcpFill(V.rc);bigZnFill(V.zn);bigFacetFill(V);   // Para #75 · v14.1.4
   const sel=$('#bigFlt [data-f="sort"]');sel.value=BIG.sort;if(sel.value!==BIG.sort)sel.value='';
-  $('#bigCnt').textContent=V.total?`Defect ${V.m.toLocaleString()}개`+(V.m<V.total?` (전체 ${V.total.toLocaleString()}개 중 필터 · 검색 · Lot · Slot 에 맞는 것)`:'')+(V.q.length?` · 검색 '${V.q.join(' ')}'`:'')+` · Slot ${V.src.length}개 · ${Math.round(performance.now()-t0)} ms`
-    +(V.m>BIG_MAX?` · ⚠ 표에는 앞 ${BIG_MAX.toLocaleString()}줄만 그립니다(CSV · 매칭은 전부).`:''):'레시피 폴더를 고르면 Defect 목록이 여기에 나옵니다.';
+  $('#bigCnt').textContent=V.total?`Defect ${V.m.toLocaleString()}개`+(V.m<V.total?` (전체 ${V.total.toLocaleString()}개 중 필터, 검색, Lot, Slot 에 맞는 것)`:'')+(V.q.length?`, 검색 '${V.q.join(' ')}'`:'')+`, Slot ${V.src.length}개, ${Math.round(performance.now()-t0)} ms`
+    +(V.m>BIG_MAX?`, ⚠ 표에는 앞 ${BIG_MAX.toLocaleString()}줄만 그립니다(CSV, 매칭은 전부).`:''):'레시피 폴더를 고르면 Defect 목록이 여기에 나옵니다.';
   bigPickInfo();
   if(BIG.pairs){b5Refresh();if(BIG.stage===3)c5Refresh(true)}   // 소유자 2026-11-24: 필터는 5-1 · 5-2 · 5-3 같은 값 — 어느 단계에서 바꿔도 지금 목록에 바로
 }
@@ -2132,8 +2132,8 @@ async function saveCsv(parts,name,pick,handle){const blob=new Blob(parts,{type:'
 const stamp=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`};
 
 // ── 5-2: 사진 짝짓기 · CSV ──────────────────────────────────────────────
-const ST5={ok:'Color·Gray 매칭 완료',color:'Color 만 (Gray 없음)',gray:'Gray 만 (Color 없음)',none:'둘 다 없음',skip:'확인 안 함 (중지)'};
-const STEPS_B=['① Slot 마다 매칭 폴더의 파일 이름 목록 (사진 내용 · 다른 파일은 열지 않음)','② Defect 마다 Color · Gray 사진 파일이 있는지 이름으로 확인','③ 결과 목록 · CSV 만들기'];
+const ST5={ok:'Color-Gray 매칭 완료',color:'Color 만 (Gray 없음)',gray:'Gray 만 (Color 없음)',none:'둘 다 없음',skip:'확인 안 함 (중지)'};
+const STEPS_B=['① Slot 마다 매칭 폴더의 파일 이름 목록 (사진 내용, 다른 파일은 열지 않음)','② Defect 마다 Color, Gray 사진 파일이 있는지 이름으로 확인','③ 결과 목록, CSV 만들기'];
 /** [다음] · [짝짓기 다시 하기]: (자동 저장이면) 저장 위치를 먼저 고르고 — 고르기 창은 누른 직후에만 열린다 — 짝짓기를 돌린 뒤 그 파일에 쓴다. */
 async function b5Start(go2){const V=BIG.view;if(!V||!V.np)return;
   if(V.np>50000&&!confirm(`Defect ${V.np.toLocaleString()}개를 매칭합니다. 오래 걸릴 수 있습니다. 5-1 에서 필터로 더 줄이면 빠릅니다. 계속할까요?`))return;
@@ -2149,17 +2149,17 @@ async function b5Pair(save){
   const items=[];for(let k=0;k<V.m;k++){const j=V.ord[k],s=V.src[V.gs[j]],i=V.gi[j];if(s.pk[i])items.push({k,s,i,st:'skip',r:null,c:null,g:null,cerr:'중지로 확인 안 함',gerr:''})}   // v14.1.8: 보이는 ☑ 줄만
   const N=items.length;
   const bySlot=new Map();for(const p of items)(bySlot.get(p.s)||bySlot.set(p.s,[]).get(p.s)).push(p);const slots=[...bySlot.keys()];
-  const show=()=>busy({title:'5-2 결과 목록 · 사진 확인',steps:STEPS_B,step,done:step?di:ds,total:step?N:Math.max(1,slots.length),unit:step?'Defect':'Slot',
-    files:`Slot ${ds} / ${slots.length} · Color·Gray 매칭 완료 ${cnt.ok} · Color 만 ${cnt.color} · Gray 만 ${cnt.gray} · 둘 다 없음 ${cnt.none}`,detail:cur,cancel});
+  const show=()=>busy({title:'5-2 결과 목록, 사진 확인',steps:STEPS_B,step,done:step?di:ds,total:step?N:Math.max(1,slots.length),unit:step?'Defect':'Slot',
+    files:`Slot ${ds} / ${slots.length}, Color-Gray 매칭 완료 ${cnt.ok}, Color 만 ${cnt.color}, Gray 만 ${cnt.gray}, 둘 다 없음 ${cnt.none}`,detail:cur,cancel});
   const pr=throttle(show,80);
-  busy({title:'5-2 결과 목록 · 사진 확인',steps:STEPS_B,step:0,done:0,total:Math.max(1,slots.length),unit:'Slot',files:'',detail:'',cancel,reset:true});
+  busy({title:'5-2 결과 목록, 사진 확인',steps:STEPS_B,step:0,done:0,total:Math.max(1,slots.length),unit:'Slot',files:'',detail:'',cancel,reset:true});
   try{
     await pool(slots,par,async s=>{const g=s.cg,st=s.pst={n:0,cl:0,cf:0,gl:0,gf:0};let names=null;
       if(g&&g.dir){cur=`매칭 폴더 이름 목록(사진 내용은 안 읽음): ${g.path}`;pr();names=await g.dir.names()}
       if(g&&g.dir&&g.recPending){cur=`장비 프레임 기록(s_FrameData.dat) 읽는 중: ${g.path}`;pr();await geoLoadFd(g,g.dir)}   // v14.4.1(#89): frameIdx · xInFrame 이 있는 Defect = 장비가 적은 프레임 · 픽셀
       ds++;pr();
       const find=async n=>{const b=cleanName(n||'');if(!b||!g||!g.dir)return null;if(names&&!names.err)return names.get(lower(b))||null;return g.dir.get(b)};
-      for(const p of bySlot.get(s)){if(BIG.stop)return;step=1;const r=p.r=cgOf(s,p.i);cur=`사진 확인: ${s.name} · ID ${s.idByOrder?p.i:s.cols.id[p.i]}`;
+      for(const p of bySlot.get(s)){if(BIG.stop)return;step=1;const r=p.r=cgOf(s,p.i);cur=`사진 확인: ${s.name}, ID ${s.idByOrder?p.i:s.cols.id[p.i]}`;
         const cf=r.c?await find(r.c.file):null,gf=r.hit?await find(r.hit.frame.file):null;
         p.c=r.c&&cf?{file:cf.name,path:cf.path,how:CG_HOW[r.how]}:null;
         p.cerr=!g||!g.plan?r.why:!r.c?(g.missing&&g.missing.includes(CG.CI)?'Color 없음(ColorImageGrabingInfo.ini 가 없고 Color 사진 이름에도 이 Defect 가 없음)':'Color 항목 없음(ColorImageGrabingInfo.ini 에 이 Defect 가 없음)'):!cf?`Color 파일 없음: ${cleanName(r.c.file)} (${g.path})`:'';
@@ -2174,8 +2174,8 @@ async function b5Pair(save){
     {const old=new Map((BIG.pairs||[]).filter(p=>p.glp).map(p=>[p.s.id+'|'+p.i,p.glp]));if(old.size)for(const p of items){const g=old.get(p.s.id+'|'+p.i);if(g){p.glp=g;p.glv=glMean(p)}}}   // rev6 GL 측정값도 남김   // #68 최종 목록 ☑ 는 다시 확인해도 남김
     BIG.pairs=items;b5SlotTbl(slots);
     const sec=((performance.now()-t0)/1000).toFixed(1),skip=N-di;
-    $('#b5pairSt').innerHTML=`<div class="msg ${skip?'warn':'ok'}">${esc(`Defect ${N.toLocaleString()}개 확인 끝 (${sec}초): Color·Gray 매칭 완료 ${cnt.ok} · Color 만 ${cnt.color} · Gray 만 ${cnt.gray} · 둘 다 없음 ${cnt.none}`+(skip?` · 중지로 확인 안 함 ${skip}`:''))}</div>`;
-    if(hows.size)$('#b5pairSt').insertAdjacentHTML('beforeend',`<div class="msg ok">${esc('Color 연결: '+[...hows].map(([k,v])=>`${k} ${v.toLocaleString()}`).join(' · ')+' · Gray = frameToChuckPlane 변환')}</div>`);
+    $('#b5pairSt').innerHTML=`<div class="msg ${skip?'warn':'ok'}">${esc(`Defect ${N.toLocaleString()}개 확인 끝 (${sec}초): Color-Gray 매칭 완료 ${cnt.ok}, Color 만 ${cnt.color}, Gray 만 ${cnt.gray}, 둘 다 없음 ${cnt.none}`+(skip?`, 중지로 확인 안 함 ${skip}`:''))}</div>`;
+    if(hows.size)$('#b5pairSt').insertAdjacentHTML('beforeend',`<div class="msg ok">${esc('Color 연결: '+[...hows].map(([k,v])=>`${k} ${v.toLocaleString()}`).join(', ')+', Gray = frameToChuckPlane 변환')}</div>`);
     const modes=slots.filter(s=>s.cg&&s.cg.plan&&s.cg.plan.mode).map(s=>`${s.slotName||s.name}: ${CG.MODES[s.cg.plan.mode]}`);
     if(modes.length)$('#b5pairSt').insertAdjacentHTML('beforeend',`<div class="msg warn">${esc("좌표 기준이 '그대로'가 아닌 Slot(프로그램과 같이 가장 많이 맞는 기준을 씀): "+modes.slice(0,6).join(' / ')+(modes.length>6?' …':''))}</div>`);
     const miss=slots.filter(s=>!s.cg||!s.cg.plan).map(s=>`${s.slotName||s.name}(${cgMiss(s.cg)})`);
@@ -2188,7 +2188,7 @@ async function b5Pair(save){
 /** Slot 별 결과: 매칭 폴더 · 세 파일 · 연결 수 — 덜 붙은 Slot 은 노란 줄(상자 자동 펼침). */
 function b5SlotTbl(slots){const rows=slots.filter(s=>s.pst).sort((a,b)=>natCmp(a.lotPath,b.lotPath)||natCmp(a.slotName||'',b.slotName||'')).map(s=>{const st=s.pst,g=s.cg||{},pc=(a,b)=>b?`${a} (${Math.round(100*a/b)}%)`:'0',bad=!g.plan||st.cf<st.n||st.gf<st.n;
     return `<tr${bad?' style="background:var(--warnbg)"':''}><td>${esc(s.lotName||'')}</td><td>${esc(s.slotName||'')}</td><td class="num">${st.n}</td><td class="num">${(g.colors||[]).length}</td><td class="num">${pc(st.cl,st.n)}</td><td class="num">${pc(st.cf,st.n)}</td>
-      <td class="num">${(g.frames||[]).length}${g.src&&g.src.frames&&g.src.frames!==CG.SL?`<br><span class="muted">${esc(g.src.frames)}</span>`:''}</td><td>${esc((g.src&&g.src.tf)||(g.tfNames||[]).join(' · ')||'없음')}</td><td class="num">${pc(st.gl,st.n)}</td><td class="num">${pc(st.gf,st.n)}</td><td>${g.plan?esc(CG.MODES[g.plan.mode]):'-'}</td>
+      <td class="num">${(g.frames||[]).length}${g.src&&g.src.frames&&g.src.frames!==CG.SL?`<br><span class="muted">${esc(g.src.frames)}</span>`:''}</td><td>${esc((g.src&&g.src.tf)||(g.tfNames||[]).join(', ')||'없음')}</td><td class="num">${pc(st.gl,st.n)}</td><td class="num">${pc(st.gf,st.n)}</td><td>${g.plan?esc(CG.MODES[g.plan.mode]):'-'}</td>
       <td class="muted" style="white-space:normal;min-width:240px">${esc([g.path?`매칭 폴더 ${g.path}`:'',g.err||'',g.missing&&g.missing.length?'없음: '+g.missing.join(', '):'',...(g.noGray?[]:g.tfAlt||[]).map(a=>`${a.name} 이면 Gray 위치 ${a.hits==null?'계산 못 함':a.hits+' / '+(g.ptsN||0)}(Defect 표본)`),...s.warns.filter(w=>!/id 가 고유하지|frameIdx\/xInFrame|매칭 파일/.test(w))].filter(Boolean).join(' / '))}</td></tr>`});
   $('#b5slotTbl tbody').innerHTML=rows.join('')||'<tr><td colspan="12" class="muted">없음</td></tr>';
   $('#b5slotBox').open=slots.some(s=>s.pst&&(!s.cg||!s.cg.plan||s.pst.cf<s.pst.n||s.pst.gf<s.pst.n))}
@@ -2223,22 +2223,22 @@ const b5Text=p=>{if(!p.qt){const s=p.s,C=s.cols,i=p.i,o=S.o||{},u=sizePix(s).pix
 /** 5-3 으로 가는 줄 = 5-2 에서 보이는(보기 · 검색) ☑ 줄, 확인 안 함은 빼고. */
 const c5Pool=()=>BIG.pairs?B5.items.filter(p=>p.on2&&p.st!=='skip'):[];
 const VB=makeVT($('#b5list'),[['☑',46,'pk',null],['5-1 #',64,'num',null],['상태',150,'s',null],['Lot',140,'',null],['Slot',110,'',null],['ID',62,'num',null],['장비 스캔 분류',140,'',null],['리뷰 결과',140,'',null],['Recipe',120,'',null],['Contrast(실제)',112,'num',null],['Color 이미지',230,'',null],['Gray 프레임 (픽셀)',280,'',null],['Color 연결',150,'',null],['이유',360,'',null],['Color 전체 경로',520,'',null],['Gray 전체 경로',520,'',null]],{
-  row:k=>{const p=B5.items[k],s=p.s,C=s.cols,i=p.i;return [p.on2?'☑':'☐',p.k+1,ST5[p.st],s.lotName,s.slotName||'',s.idByOrder?i:C.id[i],clsFirst(s,i),clsName(s,i),rcp5(s,i),fv(C.c[i]),p.c?p.c.file:'-',p.g?`${p.g.file} (${f1(p.g.px)}, ${f1(p.g.py)})${p.g.from==='defect'?' · Defect 좌표':''}`:'-',p.c?p.c.how:'-',[p.cerr,p.gerr].filter(Boolean).join(' / '),
+  row:k=>{const p=B5.items[k],s=p.s,C=s.cols,i=p.i;return [p.on2?'☑':'☐',p.k+1,ST5[p.st],s.lotName,s.slotName||'',s.idByOrder?i:C.id[i],clsFirst(s,i),clsName(s,i),rcp5(s,i),fv(C.c[i]),p.c?p.c.file:'-',p.g?`${p.g.file} (${f1(p.g.px)}, ${f1(p.g.py)})${p.g.from==='defect'?', Defect 좌표':''}`:'-',p.c?p.c.how:'-',[p.cerr,p.gerr].filter(Boolean).join(' / '),
     p.c?pcPath(p.c.path):'-',p.g?pcPath(p.g.path):'-']},
   cls:k=>'st-'+B5.items[k].st+(B5.items[k].on2?'':' off'),onSel:()=>photoWinFollow(VB),onEnter:()=>photoWin(VB,B5.items),onSpace:k=>b5Pick(k)});
 function b5Pick(k){const p=B5.items[k];if(!p)return;p.on2=!p.on2;vtPaint(VB);b5PickInfo()}
 function b5PickAll(v){B5.items.forEach(p=>p.on2=v);vtPaint(VB);b5PickInfo()}
 function b5PickInfo(){const n=B5.items.reduce((a,p)=>a+(p.on2?1:0),0),f=c5Pool().length;LSB.set(n,B5.items.length);
-  $('#b5csv').disabled=!n;$('#b5csv').textContent=n?`CSV 저장 (☑ ${n.toLocaleString()}개 · 위치 고르기)`:'CSV 저장 (위치 고르기)';
+  $('#b5csv').disabled=!n;$('#b5csv').textContent=n?`CSV 저장 (☑ ${n.toLocaleString()}개, 위치 고르기)`:'CSV 저장 (위치 고르기)';
   $('#toB3').disabled=!f;$('#toB3').textContent=f?`다음: ☑ ${f.toLocaleString()}개 사진 정밀 조사 →`:'다음: 사진 정밀 조사 →';b5tabs()}
 const LSB=lsBind('b5Ls',{onQ:T=>{B5.q=T;b5Refresh()},onAll:b5PickAll});
 $('#b5list').addEventListener('click',e=>{const c=e.target.closest('.br>span.pk');if(c)b5Pick(+c.parentNode.dataset.k)});
 function b5Refresh(){const P=BIG.pairs||[],f=$('#b5show').value,T=B5.q,R=bigRankOf(),rk=p=>{const a=R&&R.get(p.s);return R?a?a[p.i]:-1:p.k};
   const F=[];for(const p of P){const r=rk(p);if(r>=0)F.push([r,p])}F.sort((a,b)=>a[0]-b[0]);   // 필터(5-1 과 같은 값) → 5-1 정렬 순서
-  const nt=$('#bigFltNote');nt.hidden=BIG.stage===1||!P.length;nt.textContent=`5-1 에서 넘어온 Defect ${P.length.toLocaleString()}개 중 필터에 맞는 것 ${F.length.toLocaleString()}개 · 범위를 넓혀 더하려면 5-1 에서 [다음]을 다시 누르십시오`;
+  const nt=$('#bigFltNote');nt.hidden=BIG.stage===1||!P.length;nt.textContent=`5-1 에서 넘어온 Defect ${P.length.toLocaleString()}개 중 필터에 맞는 것 ${F.length.toLocaleString()}개, 범위를 넓혀 더하려면 5-1 에서 [다음]을 다시 누르십시오`;
   B5.items=F.map(x=>x[1]).filter(p=>(!f||p.st===f)&&(!T.length||qAll(T,b5Text(p))));vtSet(VB,B5.items.length);pixLineSet($('#b5Pix'),B5.items.map(p=>p.s));
   const c={ok:0,color:0,gray:0,none:0,skip:0};for(const p of P)c[p.st]++;
-  $('#b5sum').innerHTML=P.length?[['ok','Color·Gray 매칭 완료','keep'],['color','Color 만','new'],['gray','Gray 만','new'],['none','둘 다 없음','gone']].concat(c.skip?[['skip','확인 안 함','']]:[])
+  $('#b5sum').innerHTML=P.length?[['ok','Color-Gray 매칭 완료','keep'],['color','Color 만','new'],['gray','Gray 만','new'],['none','둘 다 없음','gone']].concat(c.skip?[['skip','확인 안 함','']]:[])
     .map(([k,t,cl])=>`<div class="kpi ${cl}"><span class="muted">${t}</span><b>${c[k].toLocaleString()}</b></div>`).join(''):'';
   $('#b5win').disabled=!B5.items.length;b5PickInfo();
   if(PW.V===VB){PW.items=B5.items;photoWinFollow(VB)}}
@@ -2259,7 +2259,7 @@ function pwSet(el,z,ax,ay){const im=el.parentNode,doc=el.ownerDocument,fit=pwFit
   if(z<=1.0001){el._z=1;im.classList.remove('full');el.style.width=el.style.height=''}
   else{im.classList.add('full');el.style.width=Math.round(el.width*fit*z)+'px';el.style.height=Math.round(el.height*fit*z)+'px';
     const r1=el.getBoundingClientRect();im.scrollLeft+=r1.left+fxp*r1.width-ax;im.scrollTop+=r1.top+fyp*r1.height-ay}
-  const f=im.parentNode,zb=f&&f.querySelector('.zb');if(zb){const pct=Math.round(fit*el._z*100);zb.textContent=el._z>1?`확대 ×${el._z>=10?Math.round(el._z):+el._z.toFixed(1)} · 원래 크기의 ${pct}%`:'';zb.hidden=el._z<=1}
+  const f=im.parentNode,zb=f&&f.querySelector('.zb');if(zb){const pct=Math.round(fit*el._z*100);zb.textContent=el._z>1?`확대 ×${el._z>=10?Math.round(el._z):+el._z.toFixed(1)}, 원래 크기의 ${pct}%`:'';zb.hidden=el._z<=1}
   return el._z}
 /** 확대 · 위치 고정(소유자 "가운데만 크롭해서 볼 수 있게 — 확대 배율과 위치를 고정해 놓고 보면 될 것 같다, 고정 체크박스").
  *  켜면 칸마다(fc Color · fx Gray Crop · ff Gray 프레임) 배율 z 와 보는 곳(칸 가운데가 사진의 어디인지, 사진 비율 0 ~ 1)을 기억하고 다음 Defect 에 그대로 쓴다.
@@ -2269,11 +2269,11 @@ const PWL={on:false,v:{}};try{PWL.on=localStorage.getItem('cw.pwLock')==='1';PWL
 /** Para v14.1.5 새 창 [Defect 박스](v14.4.1 이름 — 종전 '빨간 네모')(소유자 "흑백 이미지의 빨간 네모 Defect 표시 on, off — 새 창으로 크게 보기에서"): Gray Crop · Gray 프레임의 Defect 박스만(노란 Crop 상자 · 측정 원은 그대로).
  *  끄고 켜면 지금 사진을 그 자리에서 다시 그린다(확대 · 보는 곳 그대로). 5-3 칸 · 격자 · 엑셀 사진은 늘 Defect 박스를 그린다. 이 PC 에 기억(cw.pwBox). */
 const PWB={on:true};try{PWB.on=localStorage.getItem('cw.pwBox')!=='0'}catch(e){}
-const pwLegend=ring=>`${PWB.on?'Defect 박스 = 장비가 잡은 Defect 범위(Box W×H)':'Defect 박스 끔'} · 노란 상자 = Crop 범위${(ring===undefined?(PW.ring?PW.ring():GLC.show):ring)?' · 하늘색 점선 = 측정 원':''}`;
+const pwLegend=ring=>`${PWB.on?'Defect 박스 = 장비가 잡은 Defect 범위(Box W×H)':'Defect 박스 끔'}, 노란 상자 = Crop 범위${(ring===undefined?(PW.ring?PW.ring():GLC.show):ring)?', 하늘색 점선 = 측정 원':''}`;
 /** 새 창 사진을 그 자리에서 다시 그림(Defect 박스 · 측정 원을 바꿨을 때) — 캔버스는 그대로라 확대 · 스크롤이 유지된다. */
 function pwRedraw(){const w=PW.w,doc=w&&!w.closed?pwDoc(w):null;if(!doc)return;
   doc.querySelectorAll('.im>canvas').forEach(c=>{try{c._redraw&&c._redraw()}catch(e){}});
-  const lg=doc.querySelector('#ff .lg');if(lg)lg.textContent='· '+pwLegend();const b=doc.getElementById('pwBox');if(b){b.checked=PWB.on;b.parentNode.classList.toggle('on',PWB.on)}}
+  const lg=doc.querySelector('#ff .lg');if(lg)lg.textContent=', '+pwLegend();const b=doc.getElementById('pwBox');if(b){b.checked=PWB.on;b.parentNode.classList.toggle('on',PWB.on)}}
 function pwBoxSet(on){PWB.on=!!on;try{localStorage.setItem('cw.pwBox',PWB.on?'1':'0')}catch(e){}pwRedraw()}
 function pwLockSave(){try{localStorage.setItem('cw.pwLock',PWL.on?'1':'0');localStorage.setItem('cw.pwLockV',JSON.stringify(PWL.v))}catch(e){}}
 /** 칸 가운데가 사진의 어디인지(사진 비율). */
@@ -2286,7 +2286,7 @@ function pwApply(el){const v=PWL.on&&PWL.v[el._pid];if(!v)return pwBadge(el);pwS
     im.scrollLeft+=r.left+fx*r.width-(b.left+b.width/2);im.scrollTop+=r.top+fy*r.height-(b.top+b.height/2)}
   pwBadge(el)}
 function pwBadge(el){const f=el.parentNode&&el.parentNode.parentNode,zb=f&&f.querySelector('.zb');if(!zb)return;
-  if(PWL.on&&!/고정/.test(zb.textContent)){zb.textContent=(el._z>1?zb.textContent+' · ':'')+'🔒 고정';zb.hidden=false}}
+  if(PWL.on&&!/고정/.test(zb.textContent)){zb.textContent=(el._z>1?zb.textContent+', ':'')+'🔒 고정';zb.hidden=false}}
 function pwZoom(el){el._z=1;let dn=null,moved=false;   // 끌기 = 포인터 잡기(setPointerCapture) — 창 문서에 이벤트를 쌓지 않는다
   el.addEventListener('pointerdown',e=>{if(e.button!==0)return;dn={x:e.clientX,y:e.clientY,sl:el.parentNode.scrollLeft,st:el.parentNode.scrollTop};moved=false;try{el.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()});
   el.addEventListener('pointermove',e=>{if(!dn)return;const dx=e.clientX-dn.x,dy=e.clientY-dn.y;if(Math.abs(dx)+Math.abs(dy)>4)moved=true;
@@ -2343,7 +2343,7 @@ function photoWin(V,items){if(!V||!items||!items.length)return;photoWinOpen(bigS
 function bigSrc(V,items){return {V,items,n:()=>V.n,sel:()=>V.sel,go:k=>vtGo(V,k),pick:k=>pickToggle(PW.items[k]),v:k=>bigView(PW.items[k],k,V.n),
   pre:k=>{for(let j=k+1;j<=k+2&&j<PW.items.length;j++){const q=PW.items[j],rq=q.r||cgOf(q.s,q.i);if(rq.c)cgBitmap(q.s,rq.c.file);if(rq.hit)cgBitmap(q.s,rq.hit.frame.file)}}}}
 function bigView(p,k,n){if(!p)return null;const s=p.s,C=s.cols,i=p.i,r=p.r||cgOf(s,i),dir=s.cg&&s.cg.path?s.cg.path+'/':'',cn=r.c?cleanName(r.c.file):'',gn=r.hit?cleanName(r.hit.frame.file):'';
-  return {hd:`${k+1} / ${n} · ${esc(s.lotName||'')} · ${esc(s.slotName||'')} · ID ${s.idByOrder?i:C.id[i]} · <b>${esc(clsText(s,i))}</b> · Recipe <b>${esc(rcp5(s,i))}</b> · Zone ${esc(rvInfo(bigDef(s,i)).zone)} · Region ${C.rg[i]} · Contrast ${fv(C.c[i])}${p.glv!=null?` · <b>GL ${f1(p.glv)}</b>`:''} ${pickBadge(p)}`,
+  return {hd:`${k+1} / ${n}, ${esc(s.lotName||'')}, ${esc(s.slotName||'')}, ID ${s.idByOrder?i:C.id[i]}, <b>${esc(clsText(s,i))}</b>, Recipe <b>${esc(rcp5(s,i))}</b>, Zone ${esc(rvInfo(bigDef(s,i)).zone)}, Region ${C.rg[i]}, Contrast ${fv(C.c[i])}${p.glv!=null?`, <b>GL ${f1(p.glv)}</b>`:''} ${pickBadge(p)}`,
     space:'Space = 최종 목록 ☑/☐',rel:!pcBaseSet(),ring:null,d:bigDef(s,i),
     c:r.c?{name:cn,path:cn?pcPath(p.c?p.c.path:dir+cn):'',bmp:()=>cgBitmap(s,r.c.file),px:pyFloat(cgGet(r.c,'PixelSizeX')),ow:pyFloat(cgGet(r.c,'ImageSizeX'))}:null,cwhy:p.cerr||r.why||'Color 항목 없음',
     g:r.hit?{hit:r.hit,name:gn,path:gn?pcPath(p.g?p.g.path:dir+gn):'',bmp:()=>cgBitmap(s,r.hit.frame.file),crop:r.crop||cgCropSize({}),d:bigDef(s,i)}:null,gwhy:p.gerr||`Gray: ${r.why||'위치 없음'}`}}
@@ -2358,12 +2358,12 @@ const basePre=(L,k)=>{for(let j=k+1;j<=k+2&&j<L.length;j++){const d=L[j]&&L[j].d
 function baseView(q,k,n,on){if(!q||!q.d)return null;const d=q.d,s=d.scan,x=info(q),c=linkColor(d,s,S.o.ctol),g=grayOf(d),G=s.geo;
   const cn=c?cleanName(c.c.file):'',gn=g.frame?cleanName(g.frame.file):'',pth=nm=>nm?`${s.name}/${nm}`:'';
   const raw=c?Object.fromEntries([['ImageSizeX',c.c.w],['ImageSizeY',c.c.h],['PixelSizeX',c.c.psx],['PixelSizeY',c.c.psy]].filter(e=>e[1]!=null)):{},cs=cgCropSize(raw,geoPix(G,d.recipe),G&&G.rcpix&&G.rcpix.get(d.recipe))||cgCropSize({});
-  return {hd:`${k+1} / ${n} · [${esc(x.st)}] ${esc(x.step)} · Slot ${esc(x.slot||'-')} · 호기 ${esc(x.tool||'-')} · ID ${esc(x.id)} · Recipe <b>${esc(rcpName(d))}</b> · Zone ${esc(zoneLbl(d.zone,s))} · Wafer ${f1(x.X)}, ${f1(x.Y)} µm · Die ${esc(x.die)} · Contrast ${fv(x.contrast)}`
+  return {hd:`${k+1} / ${n}, [${esc(x.st)}] ${esc(x.step)}, Slot ${esc(x.slot||'-')}, 호기 ${esc(x.tool||'-')}, ID ${esc(x.id)}, Recipe <b>${esc(rcpName(d))}</b>, Zone ${esc(zoneLbl(d.zone,s))}, Wafer ${f1(x.X)}, ${f1(x.Y)} µm, Die ${esc(x.die)}, Contrast ${fv(x.contrast)}`
       +(on==null?'':` <b class="pk ${on?'on':'off'}" id="pk">${on?'☑':'☐'}</b>`),space:on==null?'':'Space = ☑/☐',rel:true,ring:false,d,
     c:c?{name:cn,path:pth(cn),bmp:()=>grayBmp(s,{file:c.c.file}),px:c.c.psx,ow:c.c.w}:null,cwhy:colorWhy(d,s,S.o.ctol),
     g:g.frame?{hit:g,name:gn,path:pth(gn),bmp:()=>grayBmp(s,g.frame),crop:cs,d}:null,gwhy:`Gray: ${g.reason||'위치 없음'}`}}
 /** 새 창 화면 · 키(소유자 "큰 화면으로 볼 때 방향키로 다음 목록" — ↑↓ ←→ · PageUp/PageDown · Home/End · J/K, 꾹 누르면 계속 넘어감). 사진을 눌러 원래 크기로 봐도 키는 그대로. */
-function photoWinInit(w){const doc=w.document;doc.title='사진 · Color / Gray';MZ.on=false;   // 새 창은 늘 사진 3칸으로 시작
+function photoWinInit(w){const doc=w.document;doc.title='사진, Color / Gray';MZ.on=false;   // 새 창은 늘 사진 3칸으로 시작
   doc.head.insertAdjacentHTML('beforeend',`<meta charset="utf-8"><style>html,body{height:100%;margin:0}body{background:#0b0b0b;color:#ccc;font:12px "Malgun Gothic","Segoe UI",sans-serif;display:flex;flex-direction:column}
     .hd{flex:none;padding:3px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hd i{color:#888;font-style:normal}
     .pv{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,2.2fr) minmax(0,1fr);gap:6px;padding:0 6px 6px}
@@ -2382,8 +2382,8 @@ function photoWinInit(w){const doc=w.document;doc.title='사진 · Color / Gray'
     .hd .pk{padding:0 6px;border-radius:4px;font-weight:700}.hd .pk.on{background:#10b981;color:#04231a}.hd .pk.off{background:#333;color:#bbb}${MZ_CSS}</style>`);
   doc.body.tabIndex=-1;
   // 칸 = 제목(사진 파일명 + 전체 경로, 사진을 가리지 않게 위에) + 사진
-  doc.body.innerHTML=`<div class="tb"><label class="lk" id="lkL" title="켜면 지금 칸마다의 확대 배율과 보는 곳을 다음 Defect 에도 그대로 씁니다(Color · Gray Crop = 사진의 같은 자리, Gray 프레임 = Defect 를 따라감). 끄면 사진을 바꿀 때 창 맞춤."><input type="checkbox" id="pwLock"> 🔒 확대 · 위치 고정</label>`
-    +`<label class="lk" id="bxL" title="흑백 사진(Gray Crop · Gray 프레임)의 Defect 박스(빨간 상자 = 장비가 잡은 Defect 범위)를 켜고 끕니다(B). 확대 · 보는 곳은 그대로."><input type="checkbox" id="pwBox"> Defect 박스</label><button class="lk mzb" id="pwMz" title="사진을 원래 픽셀로 크게 띄워 직선 · 원 · 사각형으로 길이와 넓이를 잽니다(M). 보기만 하고 저장하지 않습니다">크기 측정 (M)</button><div class="hd" id="hd"></div></div><div class="pv"><figure id="fc"><figcaption>Color</figcaption><div class="im"></div><div class="zb" hidden></div></figure><figure id="fx"><figcaption>Gray Crop (Color 시야)</figcaption><div class="im"></div><div class="zb" hidden></div></figure>`
+  doc.body.innerHTML=`<div class="tb"><label class="lk" id="lkL" title="켜면 지금 칸마다의 확대 배율과 보는 곳을 다음 Defect 에도 그대로 씁니다(Color, Gray Crop = 사진의 같은 자리, Gray 프레임 = Defect 를 따라감). 끄면 사진을 바꿀 때 창 맞춤."><input type="checkbox" id="pwLock"> 🔒 확대, 위치 고정</label>`
+    +`<label class="lk" id="bxL" title="흑백 사진(Gray Crop, Gray 프레임)의 Defect 박스(빨간 상자 = 장비가 잡은 Defect 범위)를 켜고 끕니다(B). 확대, 보는 곳은 그대로."><input type="checkbox" id="pwBox"> Defect 박스</label><button class="lk mzb" id="pwMz" title="사진을 원래 픽셀로 크게 띄워 직선, 원, 사각형으로 길이와 넓이를 잽니다(M). 보기만 하고 저장하지 않습니다">크기 측정 (M)</button><div class="hd" id="hd"></div></div><div class="pv"><figure id="fc"><figcaption>Color</figcaption><div class="im"></div><div class="zb" hidden></div></figure><figure id="fx"><figcaption>Gray Crop (Color 시야)</figcaption><div class="im"></div><div class="zb" hidden></div></figure>`
     +`<figure id="ff" class="wide"><figcaption>Gray 프레임</figcaption><div class="im"></div><div class="zb" hidden></div></figure></div>`+MZ_HTML;
   doc.addEventListener('keydown',e=>{if(mzKey(doc,e))return;const src=PW.src,N=src?src.n():0;if(!N||e.ctrlKey||e.altKey||e.metaKey)return;const k=e.key.length===1?e.key.toLowerCase():e.key,
       mv={ArrowDown:1,ArrowRight:1,PageDown:1,j:1,ArrowUp:-1,ArrowLeft:-1,PageUp:-1,k:-1}[k];
@@ -2396,7 +2396,7 @@ function photoWinInit(w){const doc=w.document;doc.title='사진 · Color / Gray'
   {const b=doc.getElementById('pwLock'),L=doc.getElementById('lkL');b.checked=PWL.on;L.classList.toggle('on',PWL.on);
     // 켜는 순간 지금 보이는 배율 · 보는 곳을 기억, 끄면 기억을 지움(다음 사진부터 창 맞춤)
     b.addEventListener('change',()=>{PWL.on=b.checked;L.classList.toggle('on',PWL.on);PWL.v={};if(PWL.on)doc.querySelectorAll('.im>canvas').forEach(c=>pwRemember(c));pwLockSave();
-      doc.querySelectorAll('.im>canvas').forEach(c=>{const zb=c.parentNode.parentNode.querySelector('.zb');if(zb&&!PWL.on){zb.textContent=zb.textContent.replace(/( · )?🔒 고정$/,'');zb.hidden=!(c._z>1)}else pwBadge(c)});try{doc.body.focus()}catch(e){}})}
+      doc.querySelectorAll('.im>canvas').forEach(c=>{const zb=c.parentNode.parentNode.querySelector('.zb');if(zb&&!PWL.on){zb.textContent=zb.textContent.replace(/(, )?🔒 고정$/,'');zb.hidden=!(c._z>1)}else pwBadge(c)});try{doc.body.focus()}catch(e){}})}
   mzBind(doc);try{doc.body.focus()}catch(e){}}
 // ── 새 창 사진 크기 측정(소유자 2026-11-23 "사진 새 창에서 따로 버튼 — 확대해서 정확하게, 직선 · 원 · 사각형, 넓이도") ──────────
 //   사진 = 원본 픽셀 그대로(Gray 프레임 · Color 사진). µm = 사진 픽셀 × 그 사진의 픽셀 크기:
@@ -2429,8 +2429,8 @@ function mzPix(v){const d=v&&v.d,s=d&&d.scan,G=s&&(s.geo||s.cg),r=d?d.recipe:nul
   return {g,c}}
 function mzVal(sh,w){w=w||MZ.which;const p=MZ.px[w],sc=MZ.sc[w]||1,u=(p?p.pix:0)*sc,dx=sh.b[0]-sh.a[0],dy=sh.b[1]-sh.a[1],f=(v,n)=>v.toFixed(n);
   if(sh.t==='line'){const L=Math.hypot(dx,dy);return {px:`${f(L*sc,1)} px`,um:`${f(L*u,2)} µm`,lab:`${f(L*u,2)} µm`}}
-  if(sh.t==='circle'){const r=Math.hypot(dx,dy),A=Math.PI*r*r*u*u;return {px:`지름 ${f(2*r*sc,1)} px`,um:`지름 ${f(2*r*u,2)} µm · 넓이 ${f(A,2)} µm²`,lab:`⌀ ${f(2*r*u,2)} µm · ${f(A,1)} µm²`}}
-  const W=Math.abs(dx),H=Math.abs(dy);return {px:`${f(W*sc,1)} × ${f(H*sc,1)} px`,um:`${f(W*u,2)} × ${f(H*u,2)} µm · 넓이 ${f(W*H*u*u,2)} µm²`,lab:`${f(W*u,2)} × ${f(H*u,2)} µm · ${f(W*H*u*u,1)} µm²`}}
+  if(sh.t==='circle'){const r=Math.hypot(dx,dy),A=Math.PI*r*r*u*u;return {px:`지름 ${f(2*r*sc,1)} px`,um:`지름 ${f(2*r*u,2)} µm, 넓이 ${f(A,2)} µm²`,lab:`⌀ ${f(2*r*u,2)} µm, ${f(A,1)} µm²`}}
+  const W=Math.abs(dx),H=Math.abs(dy);return {px:`${f(W*sc,1)} × ${f(H*sc,1)} px`,um:`${f(W*u,2)} × ${f(H*u,2)} µm, 넓이 ${f(W*H*u*u,2)} µm²`,lab:`${f(W*u,2)} × ${f(H*u,2)} µm, ${f(W*H*u*u,1)} µm²`}}
 function mzToggle(doc,on){MZ.on=on==null?!MZ.on:!!on;doc.querySelector('.pv').hidden=MZ.on;doc.getElementById('mz').hidden=!MZ.on;doc.body.classList.toggle('mzon',MZ.on);
   const b=doc.getElementById('pwMz');b.classList.toggle('on',MZ.on);b.textContent=MZ.on?'측정 끝내기 (Esc)':'크기 측정 (M)';
   if(MZ.on){const src=PW.src;mzLoad(doc,src&&src.n()?src.v(src.sel()):null)}}
@@ -2473,11 +2473,11 @@ function mzDraw(doc){const box=doc.getElementById('mzCv'),cv=box.querySelector('
     c.fillStyle='rgba(8,12,18,.82)';c.fillRect(sx-4*dpr,sy-10*dpr,tw+8*dpr,20*dpr);c.fillStyle='#e9fff5';c.fillText(t,sx,sy)});
   mzZoomTxt(doc)}
 function mzSide(doc){const P=MZ.px,el=doc.getElementById('mzSide'),L=MZ.sh[MZ.which],d=MZ.v&&MZ.v.d,sp=d&&d.scan?sizePix(d.scan):null;
-  el.innerHTML=`<h4>사진 픽셀 크기</h4><div class="px">${P.g?`Gray 사진 · ${esc(P.g.lab)} · <b>${+P.g.pix.toFixed(6)} µm</b> (${esc(P.g.from)})`:'Gray 사진 없음'}<br>${P.c?`Color 사진 · <b>${+P.c.pix.toFixed(6)} µm</b> (${esc(P.c.from)})`:'Color 사진 없음'}</div>`
-    +`<h4>측정 · ${MZ.which==='g'?'Gray 사진':'Color 사진'} (${L.length}개)</h4>`
-    +(L.length?`<ol>${L.map((sh,i)=>{const m=mzVal(sh);return `<li><span class="n">${MZ_N[i]||i+1}</span><span class="v">${MZ_NM[sh.t]} · ${m.px}<br><b>${m.um}</b></span><button data-mzdel="${i}" title="지우기">✕</button></li>`}).join('')}</ol>`:'<div class="hp">사진 위에서 끌어 그리면 여기에 길이 · 넓이가 나옵니다.</div>')
-    +(d&&sp?`<div class="ref">참고 · 장비 값: Width ${um4(d.BlobBreadth*sp.pix)} µm · Area ${um4(d.area*sp.pix*sp.pix)} µm²</div>`:'')
-    +`<div class="hp">휠 = 확대 · 축소(사진 픽셀의 64배까지, 12배부터 픽셀 격자) · 오른쪽 끌기 또는 [옮기기] = 사진 옮기기 · 네모 점 끌기 = 고치기 · 1 2 3 4 = 도구 · Ctrl+Z = 되돌리기 · 0 = 사진 전체 · ↑↓ = 다음 Defect · Esc = 측정 끝</div>`}
+  el.innerHTML=`<h4>사진 픽셀 크기</h4><div class="px">${P.g?`Gray 사진, ${esc(P.g.lab)}, <b>${+P.g.pix.toFixed(6)} µm</b> (${esc(P.g.from)})`:'Gray 사진 없음'}<br>${P.c?`Color 사진, <b>${+P.c.pix.toFixed(6)} µm</b> (${esc(P.c.from)})`:'Color 사진 없음'}</div>`
+    +`<h4>측정, ${MZ.which==='g'?'Gray 사진':'Color 사진'} (${L.length}개)</h4>`
+    +(L.length?`<ol>${L.map((sh,i)=>{const m=mzVal(sh);return `<li><span class="n">${MZ_N[i]||i+1}</span><span class="v">${MZ_NM[sh.t]}, ${m.px}<br><b>${m.um}</b></span><button data-mzdel="${i}" title="지우기">✕</button></li>`}).join('')}</ol>`:'<div class="hp">사진 위에서 끌어 그리면 여기에 길이, 넓이가 나옵니다.</div>')
+    +(d&&sp?`<div class="ref">참고, 장비 값: Width ${um4(d.BlobBreadth*sp.pix)} µm, Area ${um4(d.area*sp.pix*sp.pix)} µm²</div>`:'')
+    +`<div class="hp">휠 = 확대, 축소(사진 픽셀의 64배까지, 12배부터 픽셀 격자), 오른쪽 끌기 또는 [옮기기] = 사진 옮기기, 네모 점 끌기 = 고치기, 1 2 3 4 = 도구, Ctrl+Z = 되돌리기, 0 = 사진 전체, ↑↓ = 다음 Defect, Esc = 측정 끝</div>`}
 function mzHit(p,V){const L=MZ.sh[MZ.which],tol=8/V.s;for(let i=L.length-1;i>=0;i--){const sh=L[i];for(const end of ['b','a'])if(Math.hypot(sh[end][0]-p[0],sh[end][1]-p[1])<=tol)return {sh,end}}return null}
 function mzRe(doc){mzBar(doc);mzDraw(doc);mzSide(doc)}
 function mzBind(doc){const w=doc.defaultView,cv=doc.querySelector('#mzCv canvas'),focus=()=>{try{doc.body.focus()}catch(e){}};
@@ -2519,18 +2519,18 @@ async function photoWinShow(){let w=PW.w;if(!w||w.closed)return;let doc=pwDoc(w)
   const cap=(f,h,title)=>{f.cap.innerHTML=h;f.cap.title=title||''};
   if(!v){if(MZ.on)mzToggle(doc,false);$w('hd').textContent='보여 줄 Defect 가 없습니다';cap(fc,'Color');cap(fx,'Gray Crop (Color 시야)');cap(ff,'Gray 프레임');return}
   const ms=(f,t)=>f.im.insertAdjacentHTML('beforeend',`<p class="ms">${esc(t)}</p>`),zoom=pwZoom,ring=()=>v.ring==null?GLC.show:v.ring;PW.ring=ring;
-  $w('hd').innerHTML=v.hd+` <i>(↑↓ ←→ 이전 · 다음${v.space?' · '+v.space:''} · F = 확대 · 위치 고정 · B = Defect 박스 켜기/끄기 · M = 크기 측정 · 사진 누르기 = 2배씩 확대(Shift · 오른쪽 = 축소, 휠 · 끌기) · Esc = 창 맞춤)</i>`
-    +(v.rel&&src.V?' <i style="color:#e0b060">· 전체 경로: 5-1 의 [원본 폴더 경로(PC)] 를 적으면 PC 경로로 나옵니다(지금은 고른 폴더부터)</i>':'');if(MZ.on)mzLoad(doc,v);
+  $w('hd').innerHTML=v.hd+` <i>(↑↓ ←→ 이전, 다음${v.space?', '+v.space:''}, F = 확대, 위치 고정, B = Defect 박스 켜기/끄기, M = 크기 측정, 사진 누르기 = 2배씩 확대(Shift, 오른쪽 = 축소, 휠, 끌기), Esc = 창 맞춤)</i>`
+    +(v.rel&&src.V?' <i style="color:#e0b060">, 전체 경로: 5-1 의 [원본 폴더 경로(PC)] 를 적으면 PC 경로로 나옵니다(지금은 고른 폴더부터)</i>':'');if(MZ.on)mzLoad(doc,v);
   // 사진 파일명 + 전체 경로(소유자 "사진 파일명뿐만 아니라 전체 경로도") — 경로는 사진을 실제로 찾은 곳(없으면 매칭 폴더 + 이름)
   const rel=v.rel?' rel':'',pl=x=>x?`<span class="pp${rel}">${esc(x)}</span>`:'',cp=v.c?v.c.path:'',gp=v.g?v.g.path:'',gn=v.g?v.g.name:'';
-  cap(fc,`Color · <b>${esc(v.c?v.c.name:'없음')}</b>${pl(cp)}`,cp);
-  cap(fx,`Gray Crop (Color 시야) · <b>${esc(gn||'없음')}</b>${pl(gp)}`,gp);
-  cap(ff,`Gray 프레임 · <b>${esc(gn||'없음')}</b>${v.g?` · 픽셀 (${f1(v.g.hit.px)}, ${f1(v.g.hit.py)}) · ${hitW(v.g.hit)}×${hitH(v.g.hit)}`:''} <i class="lg">· ${esc(pwLegend(ring()))}</i>${pl(gp)}`,gp);
+  cap(fc,`Color, <b>${esc(v.c?v.c.name:'없음')}</b>${pl(cp)}`,cp);
+  cap(fx,`Gray Crop (Color 시야), <b>${esc(gn||'없음')}</b>${pl(gp)}`,gp);
+  cap(ff,`Gray 프레임, <b>${esc(gn||'없음')}</b>${v.g?`, 픽셀 (${f1(v.g.hit.px)}, ${f1(v.g.hit.py)}), ${hitW(v.g.hit)}×${hitH(v.g.hit)}`:''} <i class="lg">, ${esc(pwLegend(ring()))}</i>${pl(gp)}`,gp);
   const draw=b=>{const cv=doc.createElement('canvas');cv.width=b.width;cv.height=b.height;cv.getContext('2d').drawImage(b,0,0);zoom(cv);return cv};
   const cb=v.c?await v.c.bmp():null;if(tk!==PW.tok)return;
   if(cb){const c=draw(cb);c._pid='fc';fc.im.append(c);pwApply(c)}else ms(fc,v.c?`Color 파일 없음: ${v.c.name}`:(v.cwhy||'Color 항목 없음'));
   // Gray 가 없으면(Color 사진만 저장된 Slot 등) Color 를 창 전체에 크게(소유자 "Color 이미지만 있을 경우에도 Color 이미지만이라도 띄워야")
-  const conly=why=>{if(!cb){ms(fx,why);return}pv.classList.add('conly');why=why.replace(/^Gray:\s*/,'');$w('hd').insertAdjacentHTML('beforeend',` <b class="ng" title="${esc(why)}">· Gray 없음 — Color 만 크게 (${esc(why)})</b>`)};
+  const conly=why=>{if(!cb){ms(fx,why);return}pv.classList.add('conly');why=why.replace(/^Gray:\s*/,'');$w('hd').insertAdjacentHTML('beforeend',` <b class="ng" title="${esc(why)}">, Gray 없음 — Color 만 크게 (${esc(why)})</b>`)};
   if(!v.g){conly(v.gwhy||'Gray: 위치 없음');return}
   const gb=await v.g.bmp();if(tk!==PW.tok)return;
   if(!gb){conly(`Gray 파일 없음: ${v.g.name}`);return}
@@ -2552,13 +2552,13 @@ $('#c5list').addEventListener('click',e=>{const c=e.target.closest('.br>span.pk'
 /** 5-3 목록: [사진 있는 것만] = Color 나 Gray 사진 중 하나라도 있는 것(소유자 "Color 이미지만 있을 경우에도 Color 이미지만이라도 띄워야") — 종전 'Color·Gray 매칭 완료만'은 Color 만인 Defect 를 숨겼다. */
 const hasPhoto=p=>p.st==='ok'||p.st==='color'||p.st==='gray';
 /** 5-3 사진 상태 필터(소유자: "Color 만 · 짝 매칭 · 흑백만 구분해서 볼 수 있게 체크박스"): 켠 상태만 보인다. 기본 = Color·Gray 매칭 완료 · Color 만 · Gray 만(종전 [사진 있는 것만]과 같음). */
-const ST5_LAB={ok:'Color·Gray 매칭 완료',color:'Color 만',gray:'Gray 만',none:'둘 다 없음'};
+const ST5_LAB={ok:'Color-Gray 매칭 완료',color:'Color 만',gray:'Gray 만',none:'둘 다 없음'};
 const c5StOn=()=>new Set([...document.querySelectorAll('#c5stF [data-st5]')].filter(x=>x.checked).map(x=>x.dataset.st5));
-function c5StText(on){const k=Object.keys(ST5_LAB).filter(x=>on.has(x));if(k.length===4)return '';if(k.length===3&&!on.has('none'))return ' (사진 있는 것만)';return ` (${k.length?k.map(x=>ST5_LAB[x]).join(' · '):'보기를 하나도 안 켬'})`}
+function c5StText(on){const k=Object.keys(ST5_LAB).filter(x=>on.has(x));if(k.length===4)return '';if(k.length===3&&!on.has('none'))return ' (사진 있는 것만)';return ` (${k.length?k.map(x=>ST5_LAB[x]).join(', '):'보기를 하나도 안 켬'})`}
 function c5Refresh(keep){const on=c5StOn(),T=C5.q||[],P=c5Pool().filter(p=>!T.length||qAll(T,b5Text(p))),n={};for(const p of P)n[p.st]=(n[p.st]||0)+1;   // v14.1.8: 5-2 의 ☑ 줄 · 검색
   document.querySelectorAll('#c5stF [data-n5]').forEach(x=>x.textContent=`(${(n[x.dataset.n5]||0).toLocaleString()})`);
   C5.base=P.filter(p=>on.has(p.st));C5.items=glApply(C5.base);vtSet(VC,C5.items.length,keep);pixLineSet($('#c5Pix'),C5.items.map(p=>p.s));   // #84: base = GL 범위 전(흑백 GL 측정 대상 고르기)
-  $('#c5cnt').textContent=`Defect ${C5.items.length.toLocaleString()}개${c5StText(on)}${glNote()}${T.length?` · 검색 '${T.join(' ')}'`:''} · 불러온 사진 ${C5.items.filter(p=>THUMB.has(p.k)).length}개`+(C5.note?' · '+C5.note:'');C5.note='';
+  $('#c5cnt').textContent=`Defect ${C5.items.length.toLocaleString()}개${c5StText(on)}${glNote()}${T.length?`, 검색 '${T.join(' ')}'`:''}, 불러온 사진 ${C5.items.filter(p=>THUMB.has(p.k)).length}개`+(C5.note?', '+C5.note:'');C5.note='';
   $('#c5one').hidden=C5.mode!=='one';$('#c5gridBox').hidden=C5.mode!=='grid';$$('[data-v5]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v5===C5.mode));
   if(C5.mode==='one')c5Show();else c5Grid();if(PW.V===VC)PW.items=C5.items;pickInfo()}
 /** 진행 기록 줄(5-3 사진 하나): 지금 무엇을 읽는지 · 끝난 것 · 걸린 시간. 진행 중인 줄은 0.2초마다 시간이 올라간다(멈추면 응답 기다리는 중). */
@@ -2577,18 +2577,18 @@ async function c5Show(){
   const s=p.s,log=stLog(st,tk),r=p.r||cgOf(s,p.i),d=bigDef(s,p.i),x=info({d,raw:true,label:s.lotPath});d.gl=p.gl||null;
   const cn=r.c?cleanName(r.c.file):'',gn=r.hit?cleanName(r.hit.frame.file):'';   // 사진 파일명(소유자) — 칸 제목에
   const dir=s.cg&&s.cg.path?s.cg.path+'/':'',cp=cn?pcPath(p.c?p.c.path:dir+cn):'',gp=gn?pcPath(p.g?p.g.path:dir+gn):'',pl=x=>x?`<span class="pp">${esc(x)}</span>`:'';   // 전체 경로(소유자)
-  cf.querySelector('figcaption').innerHTML=`Color 원본 · <b>${esc(cn||'없음')}</b>${pl(cp)}`;gf.querySelector('figcaption').innerHTML=`Gray Crop (Color 시야) · <b>${esc(gn||'없음')}</b>${pl(gp)}`;
-  const ct=r.c?`${cleanName(r.c.file)} · ${CG_HOW[r.how]}`:(p.cerr||r.why||'Color 항목 없음');
-  const gt=r.hit?`${cleanName(r.hit.frame.file)} · (${f1(r.hit.px)}, ${f1(r.hit.py)}) · 후보 ${r.hit.n} · 프레임 ${hitW(r.hit)}×${hitH(r.hit)} · 좌표 기준 ${CG.MODES[s.cg.plan.mode]} · ${geoModel(r.hit)}`:(p.gerr||`Gray: ${r.why}`);
+  cf.querySelector('figcaption').innerHTML=`Color 원본, <b>${esc(cn||'없음')}</b>${pl(cp)}`;gf.querySelector('figcaption').innerHTML=`Gray Crop (Color 시야), <b>${esc(gn||'없음')}</b>${pl(gp)}`;
+  const ct=r.c?`${cleanName(r.c.file)}, ${CG_HOW[r.how]}`:(p.cerr||r.why||'Color 항목 없음');
+  const gt=r.hit?`${cleanName(r.hit.frame.file)}, (${f1(r.hit.px)}, ${f1(r.hit.py)}), 후보 ${r.hit.n}, 프레임 ${hitW(r.hit)}×${hitH(r.hit)}, 좌표 기준 ${CG.MODES[s.cg.plan.mode]}, ${geoModel(r.hit)}`:(p.gerr||`Gray: ${r.why}`);
   const fill=()=>{$('#c5Info').innerHTML=kvHtml([['상태',ST5[p.st]],['순서',`${VC.sel+1} / ${C5.items.length}`],['장비 스캔 분류',clsFirst(s,p.i)],['리뷰 결과',clsName(s,p.i)],['Lot 폴더',s.lotPath],['흑백 GL 평균 (원)',glInfo(p)],...infoRows(d,x,ct,gt),['Color 경로',cp||'-'],['Gray 경로',gp||'-']])};fill();$('#c5Rv').textContent=rvText(d);
-  if(r.c){log.step(`Color 이미지 읽기 · 디코딩: ${cleanName(r.c.file)}`);const b=await cgBitmap(s,r.c.file);if(tk!==C5.tok)return;
+  if(r.c){log.step(`Color 이미지 읽기, 디코딩: ${cleanName(r.c.file)}`);const b=await cgBitmap(s,r.c.file);if(tk!==C5.tok)return;
     if(b){const cv=document.createElement('canvas');cv.width=b.width;cv.height=b.height;cv.getContext('2d').drawImage(b,0,0);cv.onclick=()=>photoWin(VC,C5.items);cf.append(cv);log.done(`${b.width}×${b.height}px`)}
     else{cf.insertAdjacentHTML('beforeend',`<div class="ph">Color 파일 없음: ${esc(cleanName(r.c.file))}</div>`);log.fail('Color 파일 없음')}}
   else{cf.insertAdjacentHTML('beforeend',`<div class="ph">${esc(ct)}</div>`);log.fail(ct)}
   const hasC=!!cf.querySelector('canvas');if(!r.hit&&hasC)rv.classList.add('conly');   // Gray 가 없으면 Color 를 칸 전체에(소유자)
-  if(r.hit){log.step(`Gray 프레임 읽기 · 디코딩: ${cleanName(r.hit.frame.file)}`);const b=await cgBitmap(s,r.hit.frame.file);if(tk!==C5.tok)return;if(!b&&hasC)rv.classList.add('conly');
-    if(b){log.step('Crop(Color 시야) · GL 계산');const k=cgCropCanvas(b,r.hit,r.crop||cgCropSize({}),document,d);d.gl=p.gl=cgGL(k,b,d);k.canvas.onclick=()=>photoWin(VC,C5.items);gf.append(k.canvas);
-      log.done(`픽셀 (${f1(r.hit.px)}, ${f1(r.hit.py)}) · Crop ${k.raw.width}×${k.raw.height} → ${k.canvas.width}×${k.canvas.height}`);fill()}
+  if(r.hit){log.step(`Gray 프레임 읽기, 디코딩: ${cleanName(r.hit.frame.file)}`);const b=await cgBitmap(s,r.hit.frame.file);if(tk!==C5.tok)return;if(!b&&hasC)rv.classList.add('conly');
+    if(b){log.step('Crop(Color 시야), GL 계산');const k=cgCropCanvas(b,r.hit,r.crop||cgCropSize({}),document,d);d.gl=p.gl=cgGL(k,b,d);k.canvas.onclick=()=>photoWin(VC,C5.items);gf.append(k.canvas);
+      log.done(`픽셀 (${f1(r.hit.px)}, ${f1(r.hit.py)}), Crop ${k.raw.width}×${k.raw.height} → ${k.canvas.width}×${k.canvas.height}`);fill()}
     else{gf.insertAdjacentHTML('beforeend',`<div class="ph">Gray 파일 없음: ${esc(cleanName(r.hit.frame.file))}</div>`);log.fail('Gray 파일 없음')}}
   else{gf.insertAdjacentHTML('beforeend',`<div class="ph">${esc(gt)}</div>`);log.fail(gt)}
   log.end();
@@ -2600,32 +2600,32 @@ async function prepThumb(p,note){
   let t=THUMB.get(p.k);if(t)return t;const s=p.s,r=p.r||cgOf(s,p.i),d=bigDef(s,p.i),err=[];let c=null,g=null,g0=null,gl=null;
   const small=src=>{const k=Math.min(1,TW/Math.max(src.width,src.height)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(src.width*k));cv.height=Math.max(1,Math.round(src.height*k));
     const x=cv.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,cv.width,cv.height);return cv};
-  if(r.c){note&&note(`Color 읽기 · 축소: ${s.slotName} / ${cleanName(r.c.file)}`,0);const b=await cgBitmap(s,r.c.file);if(b)c=small(b).toDataURL('image/jpeg',0.9);else err.push('Color 파일 없음')}
+  if(r.c){note&&note(`Color 읽기, 축소: ${s.slotName} / ${cleanName(r.c.file)}`,0);const b=await cgBitmap(s,r.c.file);if(b)c=small(b).toDataURL('image/jpeg',0.9);else err.push('Color 파일 없음')}
   else err.push('Color 없음');
-  if(r.hit){note&&note(`Gray 프레임 읽기 · Crop: ${s.slotName} / ${cleanName(r.hit.frame.file)}`,1);const b=await cgBitmap(s,r.hit.frame.file);
+  if(r.hit){note&&note(`Gray 프레임 읽기, Crop: ${s.slotName} / ${cleanName(r.hit.frame.file)}`,1);const b=await cgBitmap(s,r.hit.frame.file);
     if(b){const cs=r.crop||cgCropSize({}),k=cgCropCanvas(b,r.hit,cs,document,d,{ring:true});gl=p.gl=cgGL(k,b,d);g=small(k.canvas).toDataURL('image/jpeg',0.92);
       g0=small(cgCropCanvas(b,r.hit,cs,document,d,{ring:false}).canvas).toDataURL('image/jpeg',0.92)}else err.push('Gray 파일 없음')}
   else err.push(p.gerr||'Gray 위치 없음');
   t={c,g,g0,gl,err};THUMB.set(p.k,t);return t}
 function c5Card(p,k){const t=THUMB.get(p.k),s=p.s,C=s.cols,i=p.i,r=p.r||cgOf(s,i),cn=r.c?cleanName(r.c.file):'',gn=r.hit?cleanName(r.hit.frame.file):'',dir=s.cg&&s.cg.path?s.cg.path+'/':'';
   const cp=cn?pcPath(p.c?p.c.path:dir+cn):'',gp=gn?pcPath(p.g?p.g.path:dir+gn):'';   // 마우스를 올리면 전체 경로
-  return `<div class="g5 st-${p.st}${p.pick?' pk':''}" data-k="${k}" title="눌러서 크게 보기"><div class="gh">${p.pick?'☑ ':''}${k+1}. ${esc(s.lotName)} · ${esc(s.slotName||'')} · ID ${s.idByOrder?i:C.id[i]} · C ${fv(C.c[i])}</div>
+  return `<div class="g5 st-${p.st}${p.pick?' pk':''}" data-k="${k}" title="눌러서 크게 보기"><div class="gh">${p.pick?'☑ ':''}${k+1}. ${esc(s.lotName)}, ${esc(s.slotName||'')}, ID ${s.idByOrder?i:C.id[i]}, C ${fv(C.c[i])}</div>
     <div class="gi"><div data-l="Color" title="${esc(cp)}">${t?(t.c?`<img src="${t.c}" alt="Color">`:'<span class="ph">Color 없음</span>'):'<span class="ph">⏳</span>'}</div><div data-l="Gray Crop" title="${esc(gp)}">${t?(t.g?`<img src="${GLC.show||!t.g0?t.g:t.g0}" alt="Gray Crop">`:'<span class="ph">Gray 없음</span>'):'<span class="ph">⏳</span>'}</div></div>
     <div class="gn"><span title="${esc(cp)}">${esc(cn||'-')}</span><span title="${esc(gp)}">${esc(gn||'-')}</span></div>
-    ${t&&t.err.length?`<div class="ge">${esc(t.err.join(' · '))}</div>`:''}${t&&t.gl?`<div class="gm">ROI−local ${f1(t.gl.delta)} · ROI mean ${f1(t.gl.mean)}</div>`:''}</div>`}
+    ${t&&t.err.length?`<div class="ge">${esc(t.err.join(', '))}</div>`:''}${t&&t.gl?`<div class="gm">ROI−local ${f1(t.gl.delta)}, ROI mean ${f1(t.gl.mean)}</div>`:''}</div>`}
 function c5Grid(){const n=C5.items.length,pages=Math.max(1,Math.ceil(n/G5));C5.page=Math.max(0,Math.min(C5.page,pages-1));const a=C5.page*G5,b=Math.min(n,a+G5);
   $('#c5pg').textContent=`${C5.page+1} / ${pages} 쪽 (${n?a+1:0} ~ ${b} / ${n})`;
   $('#c5grid').innerHTML=C5.items.slice(a,b).map((p,j)=>c5Card(p,a+j)).join('')||'<p class="muted">보여 줄 Defect 가 없습니다.</p>';c5GridFill(++C5.gtok)}
 async function c5GridFill(tk){const els=[...$$('#c5grid .g5')].filter(el=>!THUMB.has(C5.items[+el.dataset.k].k)),m=els.length,st=$('#c5gst');let k=0;
   for(const el of els){if(tk!==C5.gtok)return;const p=C5.items[+el.dataset.k];
-    await prepThumb(p,t=>{if(tk===C5.gtok)st.textContent=`이 쪽 사진 준비 ${k} / ${m} · 지금: ${t}`});if(tk!==C5.gtok)return;
+    await prepThumb(p,t=>{if(tk===C5.gtok)st.textContent=`이 쪽 사진 준비 ${k} / ${m}, 지금: ${t}`});if(tk!==C5.gtok)return;
     const ne=document.createElement('div');ne.innerHTML=c5Card(p,+el.dataset.k);el.replaceWith(ne.firstElementChild);k++;st.textContent=`이 쪽 사진 준비 ${k} / ${m}`;await nextPaint()}
   st.textContent=m?`이 쪽 사진 ${m}개 준비 끝`:'이 쪽 사진은 모두 준비돼 있습니다';$('#c5cnt').textContent=$('#c5cnt').textContent.replace(/불러온 사진 \d+개/,`불러온 사진 ${C5.items.filter(p=>THUMB.has(p.k)).length}개`)}
 /** [사진 모두 불러오기](v14.1.6, 종전 이름 = 목록 사진 미리 준비): 목록 전체 사진(로딩창 · 중지 가능). 같은 Gray 프레임끼리 묶어 프레임을 한 번만 디코딩한다. */
 async function c5PrepAll(){const L=C5.items.filter(p=>!THUMB.has(p.k)).sort((a,b)=>a.s.id-b.s.id||natCmp(a.g?a.g.file:'',b.g?b.g.file:'')||a.k-b.k);if(!L.length)return;
   BIG.stop=false;const total=L.length,cancel=()=>{BIG.stop=true};let done=0,cur='',step=0;
-  const STEPS=['① Color 이미지 읽기 · 축소','② Gray 프레임 읽기 · 디코딩 · 크롭 · GL 계산'];
-  const pr=throttle(()=>busy({title:'사진 모두 불러오기',steps:STEPS,step,done,total,unit:'Defect',files:`불러온 사진 ${THUMB.size}개 · 같은 Gray 프레임끼리 묶어 한 번만 디코딩`,detail:cur,cancel}),80);
+  const STEPS=['① Color 이미지 읽기, 축소','② Gray 프레임 읽기, 디코딩, 크롭, GL 계산'];
+  const pr=throttle(()=>busy({title:'사진 모두 불러오기',steps:STEPS,step,done,total,unit:'Defect',files:`불러온 사진 ${THUMB.size}개, 같은 Gray 프레임끼리 묶어 한 번만 디코딩`,detail:cur,cancel}),80);
   busy({title:'사진 모두 불러오기',steps:STEPS,step:0,done:0,total,unit:'Defect',files:'',detail:'',cancel,reset:true});
   try{for(const p of L){if(BIG.stop)break;await prepThumb(p,(t,sp)=>{cur=t;step=sp;pr()});done++;pr()}}finally{busy(null)}
   c5Refresh(true)}
@@ -2635,7 +2635,7 @@ async function c5PrepAll(){const L=C5.items.filter(p=>!THUMB.has(p.k)).sort((a,b
 const pickBadge=p=>`<b class="pk ${p&&p.pick?'on':'off'}" id="pk">${p&&p.pick?'☑ 최종 목록':'☐ 최종 목록 아님'}</b>`;
 const pickList=()=>C5.items.filter(p=>p.pick);   // v14.1.8: 최종 목록 = 5-3 에 보이는 줄(보기 · GL 범위 · 검색) 중 ☑ — 다른 단계와 같은 규칙
 function pickInfo(){const n=pickList().length;$('#c5pickN').textContent=`☑ ${n.toLocaleString()} / ${C5.items.length.toLocaleString()}개`;$('#c5pickN').classList.toggle('on',n>0);$('#c5save').disabled=!n;$('#c5saveCsv').disabled=!n;$('#c5saveZip').disabled=!n;
-  $('#c5save').textContent=n?`💾 최종 목록 엑셀 저장 (☑ ${n.toLocaleString()}개 · 사진 포함)`:'💾 최종 목록 엑셀 저장 (사진 포함)'}
+  $('#c5save').textContent=n?`💾 최종 목록 엑셀 저장 (☑ ${n.toLocaleString()}개, 사진 포함)`:'💾 최종 목록 엑셀 저장 (사진 포함)'}
 function pickToggle(p,v){if(!p)return;p.pick=v==null?!p.pick:!!v;pickChanged()}
 function pickChanged(){vtPaint(VC);pickInfo();if(C5.mode==='grid')$$('#c5grid .g5').forEach(el=>{const p=C5.items[+el.dataset.k];if(!p)return;el.classList.toggle('pk',!!p.pick);const h=el.querySelector('.gh');h.textContent=h.textContent.replace(/^☑ /,'');if(p.pick)h.textContent='☑ '+h.textContent});
   const w=PW.w,doc=w&&!w.closed?pwDoc(w):null,b=doc&&doc.getElementById('pk');if(b&&PW.V)b.outerHTML=pickBadge(PW.items[PW.V.sel])}
@@ -2668,12 +2668,12 @@ async function xlOrig(s,file){const g=s.cg,b=cleanName(file||'');if(!g||!g.dir||
   catch(e){return null}}
 /** 엑셀 열: [제목, 폭 px, 사진 칸이면 'img' + 사진 상자 높이]. 사진 줄 높이 = XL_IMG_H + 여백. */
 const XL_IMG_H=180,XL_COLS=[['5-1 #',52],['Lot',130],['Slot',110],['ID',60],['장비 스캔 분류',130],['리뷰 결과',130],['Recipe',110],['Contrast(실제)',96],
-  ['Color',250,'c'],['Gray Crop (Defect 박스)',250,'g'],['Gray 프레임 (Defect 박스 · 노란 상자 = Crop 범위)',570,'f'],
+  ['Color',250,'c'],['Gray Crop (Defect 박스)',250,'g'],['Gray 프레임 (Defect 박스, 노란 상자 = Crop 범위)',570,'f'],
   ['상태',120],['Area µm²',80],['Width',64],['Length',64],['Box W×H',84],['Wafer X',84],['Wafer Y',84],['Die (장비 Col, Row)',110],['Die (맵 X, Y)',110],['ROI−local',80],['ROI mean',80],
-  ['Color 파일',190],['Color 전체 경로',380],['Gray 파일',190],['Gray 전체 경로',380],['사진 없음 이유',240],['Lot 경로',300],['흑백 GL 평균 (원)',110],['GL 원 반지름 px · 픽셀 수',150],['Zone',90],['Region',70],['판정 비트',110],['분류 코드',80],['Zone 이름',110],['판정 종류',150]];
+  ['Color 파일',190],['Color 전체 경로',380],['Gray 파일',190],['Gray 전체 경로',380],['사진 없음 이유',240],['Lot 경로',300],['흑백 GL 평균 (원)',110],['GL 원 반지름 px, 픽셀 수',150],['Zone',90],['Region',70],['판정 비트',110],['분류 코드',80],['Zone 이름',110],['판정 종류',150]];
 /** v14.3.17(#86) [원본 이미지로 저장] 을 켜면 Color 열 = Color 원본 파일(XL_CO 제목), 흑백 표시 열 2개는 그대로 두고 Gray 프레임 열 바로 뒤에 원본 2열(XL_ORIG)을 넣는다.
  *  끄면 종전 XL_COLS 그대로(Para colorgray.FINAL_COLS 와 같은 차례). v14.1.10(#78) 의 'Color 원본' 추가 열은 없앰(Color 열을 바꾸므로). */
-const XL_ORIG=[['Gray Crop 원본 (흑백 원본을 자른 그림 · 표시 없음)',250,'go'],['Gray 프레임 원본 (파일 그대로 · 표시 없음)',570,'fo']],XL_OI=XL_COLS.findIndex(c=>c[2]==='f')+1,
+const XL_ORIG=[['Gray Crop 원본 (흑백 원본을 자른 그림, 표시 없음)',250,'go'],['Gray 프레임 원본 (파일 그대로, 표시 없음)',570,'fo']],XL_OI=XL_COLS.findIndex(c=>c[2]==='f')+1,
   XL_CI=XL_COLS.findIndex(c=>c[2]==='c'),XL_CO=['Color 원본 (파일 그대로)',250,'c'];
 const xlCols=orig=>orig?[...XL_COLS.slice(0,XL_CI),XL_CO,...XL_COLS.slice(XL_CI+1,XL_OI),...XL_ORIG,...XL_COLS.slice(XL_OI)]:XL_COLS;
 function xlRow(p,o,orig){const R=xlRow0(p,o);if(orig){R.splice(XL_OI,0,o.go?null:'(원본 없음)',o.fo?null:'(원본 없음)')}return R}
@@ -2682,7 +2682,7 @@ function xlRow0(p,o){const s=p.s,C=s.cols,i=p.i,ob=S.o,px2=um2(s),act=ob.coord==
   return [p.k+1,s.lotName||'',s.slotName||'',s.idByOrder?i:C.id[i],clsFirst(s,i),clsName(s,i),rcp5(s,i),n(C.c[i]),
     o.c?null:'(Color 사진 없음)',o.g?null:'(Gray 사진 없음)',o.f?null:'(Gray 사진 없음)',
     ST5[p.st]||p.st,n(C.area[i]*px2),n(C.w[i]),n(C.l[i]),`${f1(C.bw[i])}×${f1(C.bh[i])}`,n(X),n(Y),die?`${die.col}, ${die.row}`:'-',(m=>m&&m.x!=null?`${m.x}, ${m.y}`:'-')(mapDie(X,Y,s)),o.gl?n(o.gl.delta):'',o.gl?n(o.gl.mean):'',
-    cn,cp,gn,gp,o.err.join(' · '),s.lotPath||'',p.glv!=null?+p.glv.toFixed(2):'',p.glp?`${GLC.r} px · ${glCount(p)}픽셀`:'',...rv5Cells(s,i).slice(1)]}
+    cn,cp,gn,gp,o.err.join(', '),s.lotPath||'',p.glv!=null?+p.glv.toFixed(2):'',p.glp?`${GLC.r} px, ${glCount(p)}픽셀`:'',...rv5Cells(s,i).slice(1)]}
 /** v14 [📄 최종 목록 CSV 저장](Para 최종 목록 CSV v1): ☑ Defect 마다 한 줄. Para 프로그램 [Defect 분석 › Color·Gray 매칭] 이 '매칭폴더' + 'Color 파일'로 그 Defect 를 찾아
  *  추출하고(프로그램 매칭에 필요한 파일이 없으면 이 줄의 Gray 프레임 · GrayPX/PY · CropW/H 를 씀), BoxW/BoxH(Slot 기준 픽셀 — 장비 값 그대로)로 Defect 박스를 그린다. 열 이름이 약속 — 바꾸면 Para colorgray.FINAL_REQUIRED 도. */
 const FL_HEAD=['5-1 #','Lot','Slot','ID','장비 스캔 분류','리뷰 결과','Recipe','Contrast(실제)','상태','Area µm²','Width','Length','BoxW','BoxH','Wafer X','Wafer Y','Die (장비 Col, Row)','Die (맵 X, Y)','흑백 GL 평균 (원)',
@@ -2698,17 +2698,17 @@ async function c5SaveCsv(){const L=pickList();if(!L.length)return alert('최종 
 /** [💾 최종 목록 엑셀 저장]: 저장 위치를 먼저 고르고(누른 직후에만 열림) → ☑ Defect 마다 사진 3장을 그려 → xlsx 한 파일(사진이 칸 안에). 원본 폴더에는 쓰지 않는다. */
 async function c5SaveXlsx(){const L=pickList();if(!L.length)return alert('최종 목록(☑)이 비어 있습니다. 5-3 목록에서 줄을 고르고 Space 를 누르십시오.');
   const name=`최종목록_${stamp()}.xlsx`,h=await pickSave(name,[{description:'Excel',accept:{'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':['.xlsx']}}]);if(h===false)return;
-  BIG.stop=false;const orig=XLO.on,COLS=xlCols(orig),cancel=()=>{BIG.stop=true},total=L.length,rows=[],pics=[],STEPS=[orig?'① Defect 마다 사진 읽기 · 그리기 — Color 원본(파일 그대로) · Gray Crop · Gray 프레임 + 흑백 원본 2장(Crop · 프레임)':'① Defect 마다 사진 3장 읽기 · 그리기(Color · Gray Crop · Gray 프레임)','② 엑셀 파일 만들기 · 저장'];let done=0,cur='';
+  BIG.stop=false;const orig=XLO.on,COLS=xlCols(orig),cancel=()=>{BIG.stop=true},total=L.length,rows=[],pics=[],STEPS=[orig?'① Defect 마다 사진 읽기, 그리기 — Color 원본(파일 그대로), Gray Crop, Gray 프레임 + 흑백 원본 2장(Crop, 프레임)':'① Defect 마다 사진 3장 읽기, 그리기(Color, Gray Crop, Gray 프레임)','② 엑셀 파일 만들기, 저장'];let done=0,cur='';
   const pr=throttle(()=>busy({title:'최종 목록 엑셀 저장',steps:STEPS,step:0,done,total,unit:'Defect',files:`사진 ${pics.length}장`,detail:cur,cancel}),80);
   busy({title:'최종 목록 엑셀 저장',steps:STEPS,step:0,done:0,total,unit:'Defect',files:'',detail:'',cancel,reset:true});let msg;
-  try{for(const p of L){if(BIG.stop)break;cur=`${p.s.lotName||''} · ${p.s.slotName||''} · 5-1 #${p.k+1}`;pr();
+  try{for(const p of L){if(BIG.stop)break;cur=`${p.s.lotName||''}, ${p.s.slotName||''}, 5-1 #${p.k+1}`;pr();
       const o=await xlPhotos(p,orig),ri=rows.length+1;rows.push(xlRow(p,o,orig));COLS.forEach(([,,k],ci)=>{if(k&&o[k])pics.push({row:ri,col:ci,...o[k]})});done++;pr()}
     if(BIG.stop){msg=`중지 — 저장하지 않았습니다 (${done} / ${total} 개 준비)`;return}
     busy({title:'최종 목록 엑셀 저장',steps:STEPS,step:1,done:total,total,unit:'Defect',files:`사진 ${pics.length}장`,detail:'xlsx 묶는 중',cancel});await nextPaint();
     const blob=xlsxBlob('최종 목록',COLS,rows,pics);
-    if(h){const w=await h.createWritable();await w.write(blob);await w.close();msg=`저장: ${h.name} (Defect ${rows.length}개 · 사진 ${pics.length}장${orig?` · 원본 ${pics.filter(x=>x.orig).length}장`:''} · ${(blob.size/1048576).toFixed(1)} MB)`}
+    if(h){const w=await h.createWritable();await w.write(blob);await w.close();msg=`저장: ${h.name} (Defect ${rows.length}개, 사진 ${pics.length}장${orig?`, 원본 ${pics.filter(x=>x.orig).length}장`:''}, ${(blob.size/1048576).toFixed(1)} MB)`}
     else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
-      msg=`다운로드 폴더에 저장: ${name} (Defect ${rows.length}개 · 사진 ${pics.length}장${orig?` · 원본 ${pics.filter(x=>x.orig).length}장`:''})`}
+      msg=`다운로드 폴더에 저장: ${name} (Defect ${rows.length}개, 사진 ${pics.length}장${orig?`, 원본 ${pics.filter(x=>x.orig).length}장`:''})`}
   }catch(e){msg=`저장 실패: ${(e&&e.message)||e}`}
   finally{busy(null);$('#c5saveSt').textContent=msg||''}
   return msg}
@@ -2722,10 +2722,10 @@ function zipName(U,dir,name,key){const k=dir+'\u0000'+key;if(U.keys.has(k))retur
  *  파일 이름 = 원본 파일 이름(gray crop 은 같은 이름 + .png). 여러 Defect 가 같은 원본을 쓰면 color · gray 는 한 번만, gray crop 은 Defect 마다(이름 겹치면 _2 …). 원본 폴더에는 쓰지 않는다. */
 async function c5SaveZip(){const L=pickList();if(!L.length)return alert('최종 목록(☑)이 비어 있습니다. 5-3 목록에서 줄을 고르고 Space 를 누르십시오.');
   const name=`최종목록_사진_${stamp()}.zip`,h=await pickSave(name,[{description:'ZIP',accept:{'application/zip':['.zip']}}]);if(h===false)return;
-  BIG.stop=false;const cancel=()=>{BIG.stop=true},total=L.length,files=[],U={keys:new Set(),names:new Set()},cnt={color:0,gray:0,crop:0},miss=[],STEPS=['① Defect 마다 원본 사진 읽기(color · gray 복사, gray crop 자르기)','② zip 파일 만들기 · 저장'];let done=0,cur='',msg;
+  BIG.stop=false;const cancel=()=>{BIG.stop=true},total=L.length,files=[],U={keys:new Set(),names:new Set()},cnt={color:0,gray:0,crop:0},miss=[],STEPS=['① Defect 마다 원본 사진 읽기(color, gray 복사, gray crop 자르기)','② zip 파일 만들기, 저장'];let done=0,cur='',msg;
   const pr=throttle(()=>busy({title:'최종 목록 사진 파일.zip 저장',steps:STEPS,step:0,done,total,unit:'Defect',files:`파일 ${files.length}개`,detail:cur,cancel}),80);
   busy({title:'최종 목록 사진 파일.zip 저장',steps:STEPS,step:0,done:0,total,unit:'Defect',files:'',detail:'',cancel,reset:true});
-  try{for(const p of L){if(BIG.stop)break;const s=p.s,r=p.r||cgOf(s,p.i),sk=s.cg&&s.cg.path||s.id;cur=`${s.lotName||''} · ${s.slotName||''} · 5-1 #${p.k+1}`;pr();
+  try{for(const p of L){if(BIG.stop)break;const s=p.s,r=p.r||cgOf(s,p.i),sk=s.cg&&s.cg.path||s.id;cur=`${s.lotName||''}, ${s.slotName||''}, 5-1 #${p.k+1}`;pr();
       if(r.c){const key=sk+'|'+lower(cleanName(r.c.file));if(!U.keys.has('color/\u0000'+key)){const b=await origBytes(s,r.c.file);if(b){files.push([zipName(U,'color/',b.name,key),b.data]);cnt.color++}else miss.push(`Color ${cleanName(r.c.file)}`)}}
       if(r.hit){const gf=cleanName(r.hit.frame.file),key=sk+'|'+lower(gf);
         if(!U.keys.has('gray/\u0000'+key)){const b=await origBytes(s,r.hit.frame.file);if(b){files.push([zipName(U,'gray/',b.name,key),b.data]);cnt.gray++}else miss.push(`Gray ${gf}`)}
@@ -2736,7 +2736,7 @@ async function c5SaveZip(){const L=pickList();if(!L.length)return alert('최종 
     if(BIG.stop){msg=`중지 — 저장하지 않았습니다 (${done} / ${total} 개 준비)`;return}
     if(!files.length){msg='저장할 사진 파일이 없습니다 (☑ Defect 의 원본 사진을 읽지 못함 — 매칭 폴더 확인)';return}
     busy({title:'최종 목록 사진 파일.zip 저장',steps:STEPS,step:1,done:total,total,unit:'Defect',files:`파일 ${files.length}개`,detail:'zip 묶는 중',cancel});await nextPaint();
-    const blob=zipStore(files,'application/zip'),sum=`Defect ${total}개 · color ${cnt.color} · gray ${cnt.gray} · gray crop ${cnt.crop}개 · ${(blob.size/1048576).toFixed(1)} MB${miss.length?` · 못 읽음 ${miss.length}개(${miss.slice(0,3).join(', ')}${miss.length>3?' …':''})`:''}`;
+    const blob=zipStore(files,'application/zip'),sum=`Defect ${total}개, color ${cnt.color}, gray ${cnt.gray}, gray crop ${cnt.crop}개, ${(blob.size/1048576).toFixed(1)} MB${miss.length?`, 못 읽음 ${miss.length}개(${miss.slice(0,3).join(', ')}${miss.length>3?' …':''})`:''}`;
     if(h){const w=await h.createWritable();await w.write(blob);await w.close();msg=`저장: ${h.name} (${sum})`}
     else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);msg=`다운로드 폴더에 저장: ${name} (${sum})`}
   }catch(e){msg=`저장 실패: ${(e&&e.message)||e}`}
@@ -2830,7 +2830,7 @@ const glCount=(p,r)=>p.glp?p.glp.N[glK(r==null?GLC.r:r)]:0;
 function glMean(p,r){const P=p.glp;if(!P)return null;const k=glK(r==null?GLC.r:r);return P.N[k]?P.S[k]/P.N[k]:null}
 const glCan=p=>p.st==='ok'||p.st==='gray';   // 흑백 사진이 있는 Defect(소유자 "흑백 이미지가 포함된 케이스는 다")
 const glCell=p=>p.glv!=null?f1(p.glv):p.glErr?'못 잼':glCan(p)?'측정 전':'흑백 없음';
-const glInfo=p=>p.glv!=null?`${f2(p.glv)} (반지름 ${GLC.r} px · 원 안 ${glCount(p)}픽셀 · 프레임 원본 픽셀)`:p.glErr||(glCan(p)?'측정 전 — [흑백 GL 측정]':'흑백 사진 없음');
+const glInfo=p=>p.glv!=null?`${f2(p.glv)} (반지름 ${GLC.r} px, 원 안 ${glCount(p)}픽셀, 프레임 원본 픽셀)`:p.glErr||(glCan(p)?'측정 전 — [흑백 GL 측정]':'흑백 사진 없음');
 /** 표시 그림에 측정 원(하늘색). (x, y) 가운데, rx · ry 반지름(그림 좌표), ref = 그림 긴 변(선 굵기). */
 function glRing(c,x,y,rx,ry,ref){c.save();c.strokeStyle='#22d3ee';c.lineWidth=Math.max(1,Math.round(ref/900));c.setLineDash([Math.max(3,ref/300),Math.max(2,ref/600)]);c.beginPath();c.ellipse(x,y,Math.max(.5,rx),Math.max(.5,ry),0,0,Math.PI*2);c.stroke();c.restore()}
 /** 원 크기를 바꿈 → 모든 측정값 다시 계산(사진 다시 안 읽음) · 표시 그림 다시. */
@@ -2840,7 +2840,7 @@ function glSetR(r){r=Math.round(Math.max(.5,Math.min(GL_MAX,+r||GLC.r))*2)/2;GLC
  *  5-3 하나씩 · 격자(준비한 작은 사진은 원 있는 · 없는 것 둘 다 둠 — 다시 읽지 않음) · 새 창(확대 그대로 다시 그림) · 최종 목록 엑셀 사진이 따른다. */
 function glShowSet(on){GLC.show=!!on;$('#glShow').checked=GLC.show;try{localStorage.setItem('cw.glShow',GLC.show?'1':'0')}catch(e){}
   if(BIG.stage===3)c5Refresh(true);pwRedraw()}
-function glRInfo(){$('#glR').value=GLC.r;$('#glRn').textContent=`(원 안 약 ${Math.round(Math.PI*GLC.r*GLC.r)}픽셀 · 지름 ${GLC.r*2} px)`}
+function glRInfo(){$('#glR').value=GLC.r;$('#glRn').textContent=`(원 안 약 ${Math.round(Math.PI*GLC.r*GLC.r)}픽셀, 지름 ${GLC.r*2} px)`}
 /** 범위 바(두 손잡이) · 분포 막대 · 정렬. base = 상태 필터를 지난 목록. */
 function glApply(base){const lo=Math.min(GLC.lo,GLC.hi),hi=Math.max(GLC.lo,GLC.hi),on=lo>0||hi<255;
   const H=new Uint32Array(256);let nv=0,nin=0;for(const p of base)if(p.glv!=null){nv++;const b=Math.max(0,Math.min(255,Math.round(p.glv)));H[b]++;if(p.glv>=lo&&p.glv<=hi+0.999)nin++}
@@ -2848,9 +2848,9 @@ function glApply(base){const lo=Math.min(GLC.lo,GLC.hi),hi=Math.max(GLC.lo,GLC.h
   if(GLC.sort){const sg=GLC.sort==='gl-d'?-1:1;L.sort((a,b)=>{const va=a.glv,vb=b.glv;if(va==null||vb==null)return (va==null)-(vb==null)||a.k-b.k;return sg*(va-vb)||a.k-b.k})}
   $('#glRngT').textContent=`GL ${lo} ~ ${hi}`;$('#glSort').value=GLC.sort;
   for(const [id,v] of [['glLoN',lo],['glHiN',hi],['glLo',lo],['glHi',hi]]){const e=$('#'+id);if(document.activeElement!==e)e.value=v}   // 바 · 숫자 칸 · 정렬 칸이 같은 값
-  $('#glRngN').textContent=` · 측정한 ${nv.toLocaleString()}개 중 범위 안 ${nin.toLocaleString()}개`+(on?` (범위를 정하면 측정 안 된 · 흑백 없는 ${(base.length-nv).toLocaleString()}개는 숨김)`:'');
+  $('#glRngN').textContent=`, 측정한 ${nv.toLocaleString()}개 중 범위 안 ${nin.toLocaleString()}개`+(on?` (범위를 정하면 측정 안 된, 흑백 없는 ${(base.length-nv).toLocaleString()}개는 숨김)`:'');
   C5.glOn=on;return L}
-const glNote=()=>C5.glOn?` · GL ${Math.min(GLC.lo,GLC.hi)} ~ ${Math.max(GLC.lo,GLC.hi)}`:'';
+const glNote=()=>C5.glOn?`, GL ${Math.min(GLC.lo,GLC.hi)} ~ ${Math.max(GLC.lo,GLC.hi)}`:'';
 function glHist(H,lo,hi){const cv=$('#glHist'),r=cv.getBoundingClientRect(),W=Math.max(200,Math.round(r.width||620)),Hh=46;if(cv.width!==W)cv.width=W;cv.height=Hh;const c=cv.getContext('2d');c.clearRect(0,0,W,Hh);
   const pad=7,bw=(W-2*pad)/256;let mx=0;for(const v of H)mx=Math.max(mx,v);const cs=getComputedStyle(document.documentElement),acc=cs.getPropertyValue('--acc').trim()||'#3b82f6',mu=cs.getPropertyValue('--line').trim()||'#ccc';
   for(let b=0;b<256;b++){if(!H[b])continue;const h=Math.max(1,Math.round((Hh-6)*Math.sqrt(H[b]/mx)));c.fillStyle=b>=lo&&b<=hi?acc:mu;c.fillRect(pad+b*bw,Hh-h,Math.max(1,bw-.2),h)}
@@ -2861,9 +2861,9 @@ const glTargets=()=>(C5.base||[]).filter(p=>p.pick&&glCan(p));
 async function glRun(){const T=glTargets(),L=T.filter(p=>!p.glp);
   if(!L.length){$('#glSt').textContent=T.length?'새로 잴 Defect 가 없습니다(최종 목록 ☑ 의 흑백 사진은 모두 잼).':'최종 목록(☑)에 흑백 사진이 있는 Defect 가 없습니다. 목록에서 잴 Defect 를 ☑ 로 고르십시오(Space).';return}
   const G=new Map();for(const p of L){const r=p.r||cgOf(p.s,p.i);if(!r.hit){p.glErr='흑백 위치 없음: '+(r.why||'');continue}const k=p.s.id+'|'+lower(cleanName(r.hit.frame.file));let g=G.get(k);if(!g)G.set(k,g={s:p.s,file:r.hit.frame.file,ps:[]});g.ps.push({p,hit:r.hit})}
-  const F=[...G.values()],total=L.length,t0=performance.now(),STEPS=['① Gray 프레임 읽기 · 디코딩(같은 프레임은 한 번)','② 원 안 픽셀 평균(반지름 0.5 px 단계마다 기억)'];
+  const F=[...G.values()],total=L.length,t0=performance.now(),STEPS=['① Gray 프레임 읽기, 디코딩(같은 프레임은 한 번)','② 원 안 픽셀 평균(반지름 0.5 px 단계마다 기억)'];
   BIG.stop=false;let done=0,bad=0,cur='';const cancel=()=>{BIG.stop=true};
-  const pr=throttle(()=>busy({title:'흑백 GL 측정',steps:STEPS,step:0,done,total,unit:'Defect',files:`Gray 프레임 ${F.length.toLocaleString()}장 · 못 잰 것 ${bad}`,detail:cur,cancel}),80);
+  const pr=throttle(()=>busy({title:'흑백 GL 측정',steps:STEPS,step:0,done,total,unit:'Defect',files:`Gray 프레임 ${F.length.toLocaleString()}장, 못 잰 것 ${bad}`,detail:cur,cancel}),80);
   busy({title:'흑백 GL 측정',steps:STEPS,step:0,done:0,total,unit:'Defect',files:'',detail:'',cancel,reset:true});
   try{for(let j=0;j<F.length;j++){if(BIG.stop)break;const f=F[j];cur=`${f.s.slotName||''} / ${cleanName(f.file)}`;pr();
       if(F[j+1])cgBitmap(F[j+1].s,F[j+1].file);   // 다음 프레임 미리 읽기
@@ -2871,12 +2871,12 @@ async function glRun(){const T=glTargets(),L=T.filter(p=>!p.glp);
       for(const {p,hit} of f.ps){if(b){p.glp=glProfile(b,hit);p.glv=glMean(p);p.glErr=null}else{p.glErr='흑백 사진 못 읽음: '+cleanName(f.file);bad++}done++}
       pr();if(j%8===7)await nextPaint()}}
   finally{busy(null)}
-  $('#glSt').textContent=`${BIG.stop?'중지 — ':''}최종 목록 ☑ 측정 ${done.toLocaleString()}/${total.toLocaleString()}개 · 못 잰 것 ${bad} · ${((performance.now()-t0)/1000).toFixed(1)}초`;
+  $('#glSt').textContent=`${BIG.stop?'중지 — ':''}최종 목록 ☑ 측정 ${done.toLocaleString()}/${total.toLocaleString()}개, 못 잰 것 ${bad}, ${((performance.now()-t0)/1000).toFixed(1)}초`;
   if(!GLC.sort)GLC.sort='gl-d';c5Refresh(true)}
 // ── 측정 원 그리기 창(소유자 "PPT 도형 그리기처럼 — 가: Defect 가운데에서 바깥으로 끌기"): 원본 픽셀을 각지게 크게, 원 안 픽셀을 칠함, 지금 Defect 의 평균 · 픽셀 수를 바로 보여 줌
 const GLD={p:null,b:null,hit:null,prof:null,r:5.5,z:8,drag:false,list:[],i:0,tok:0};
 /** 예시 후보 = 5-3 목록에서 흑백 사진이 있는 Defect, 처음 = 지금 고른 줄(없으면 맨 앞). 사진 양옆 ‹ › · ← → = 다른 예시(Para v14.1.7). */
-async function glDlgOpen(){const L=C5.items.filter(p=>p&&glCan(p));if(!L.length)return alert('흑백 사진이 있는 Defect 가 목록에 없습니다. 5-3 목록에서 Color·Gray 매칭 완료 · Gray 만 Defect 를 고르십시오.');
+async function glDlgOpen(){const L=C5.items.filter(p=>p&&glCan(p));if(!L.length)return alert('흑백 사진이 있는 Defect 가 목록에 없습니다. 5-3 목록에서 Color-Gray 매칭 완료, Gray 만 Defect 를 고르십시오.');
   Object.assign(GLD,{list:L,r:GLC.r,drag:false,z:+$('#glZ').value||8});
   if(!await glDlgShow(Math.max(0,L.indexOf(C5.items[VC.sel])),1))return alert('예시로 쓸 흑백 사진을 읽지 못했습니다.');
   $('#glDlg').hidden=false;glDlgDraw();$('#glCv').focus()}
@@ -2885,8 +2885,8 @@ async function glDlgShow(i,dir){const L=GLD.list,n=L.length,tk=++GLD.tok;
   for(let k=0;k<Math.min(n,20);k++){const j=((i+dir*k)%n+n)%n,p=L[j],r=p.r||cgOf(p.s,p.i);if(!r.hit)continue;
     const b=await cgBitmap(p.s,r.hit.frame.file);if(tk!==GLD.tok)return false;if(!b)continue;
     Object.assign(GLD,{i:j,p,b,hit:r.hit,prof:p.glp||glProfile(b,r.hit)});
-    $('#glDSrc').textContent=`예시: ${p.s.lotName||''} · ${p.s.slotName||''} · 5-1 #${p.k+1} · ${cleanName(r.hit.frame.file)} (원본 픽셀)`;
-    $('#glDPos').textContent=n>1?`예시 사진 ${j+1} / ${n} · ‹ › 또는 ← → 로 바꾸기`:'예시 사진 1 / 1';$('#glPrev').disabled=$('#glNext').disabled=n<2;return true}
+    $('#glDSrc').textContent=`예시: ${p.s.lotName||''}, ${p.s.slotName||''}, 5-1 #${p.k+1}, ${cleanName(r.hit.frame.file)} (원본 픽셀)`;
+    $('#glDPos').textContent=n>1?`예시 사진 ${j+1} / ${n}, ‹ › 또는 ← → 로 바꾸기`:'예시 사진 1 / 1';$('#glPrev').disabled=$('#glNext').disabled=n<2;return true}
   return false}
 async function glDlgStep(d){if(!GLD.b||GLD.list.length<2)return;if(await glDlgShow(GLD.i+d,d))glDlgDraw()}
 function glDlgDraw(){const cv=$('#glCv'),c=cv.getContext('2d'),W=cv.width,z=GLD.z,b=GLD.b,P=GLD.prof,cx=P.cx,cy=P.cy,vw=W/z,ox=cx-vw/2,oy=cy-vw/2,r=GLD.r;
@@ -2899,7 +2899,7 @@ function glDlgDraw(){const cv=$('#glCv'),c=cv.getContext('2d'),W=cv.width,z=GLD.
   c.strokeStyle='#22d3ee';c.lineWidth=2;c.beginPath();c.arc(W/2,W/2,r*z,0,Math.PI*2);c.stroke();
   c.strokeStyle='#ffd23f';c.lineWidth=2;c.beginPath();c.moveTo(W/2-8,W/2);c.lineTo(W/2+8,W/2);c.moveTo(W/2,W/2-8);c.lineTo(W/2,W/2+8);c.stroke();
   const k=glK(r),n=P.N[k],m=n?P.S[k]/n:null;$('#glDR').value=r;
-  $('#glDN').textContent=`원 안 ${n.toLocaleString()}픽셀 · 이 Defect 평균 GL ${m==null?'-':m.toFixed(1)}`+(r*z>W/2?' · 원이 화면보다 큼 — 확대를 줄이십시오':'')}
+  $('#glDN').textContent=`원 안 ${n.toLocaleString()}픽셀, 이 Defect 평균 GL ${m==null?'-':m.toFixed(1)}`+(r*z>W/2?', 원이 화면보다 큼 — 확대를 줄이십시오':'')}
 function glDlgAt(e){const cv=$('#glCv'),q=cv.getBoundingClientRect(),k=cv.width/q.width,mx=(e.clientX-q.left)*k,my=(e.clientY-q.top)*k,d=Math.hypot(mx-cv.width/2,my-cv.height/2)/GLD.z;
   GLD.r=Math.max(.5,Math.min(GL_MAX,Math.round(d*2)/2));glDlgDraw()}
 function glDlgClose(ok){if(ok)glSetR(GLD.r);$('#glDlg').hidden=true;GLD.b=null;try{$('#c5list').focus()}catch(e){}}
@@ -2966,7 +2966,7 @@ function bigOptsChanged(){S.o=S.cmp?S.o:opts();THUMB.clear();
 /** #66: 폴더 핸들로 .ini 가 막힌 브라우저 → 이 PC 에서는 앞으로 파일 목록 방식(Step 1 과 같음). 아직 누른 직후면 바로 폴더 고르기 창을 연다. */
 function bigToList(why){busy(null);try{localStorage.setItem('cw.bigList','1')}catch(e){}BIG.useList=true;
   // #72: 소유자가 이 알림을 '못 찾음' 버그로 읽었다 — 파일은 그대로 있고, 빠른 방식이 .ini 를 못 여는 것뿐. 읽는 방식만 바꾸고 같은 폴더를 다시 고르면 된다고 쓴다.
-  bigMsg([['warn',`안내: 파일이 없는 것이 아닙니다. 이 브라우저(Edge · Chrome)는 빠른 폴더 읽기(폴더 핸들)로 .ini 파일(ColorImageGrabingInfo.ini · ProductInfo.ini 등)을 열지 못하게 합니다(${why}). 그래서 이번에는 아무것도 읽지 않았습니다.`],
+  bigMsg([['warn',`안내: 파일이 없는 것이 아닙니다. 이 브라우저(Edge, Chrome)는 빠른 폴더 읽기(폴더 핸들)로 .ini 파일(ColorImageGrabingInfo.ini, ProductInfo.ini 등)을 열지 못하게 합니다(${why}). 그래서 이번에는 아무것도 읽지 않았습니다.`],
     ['warn','읽는 방식을 Step 1 ~ 4 와 같은 파일 목록 방식으로 바꿨습니다(이 PC 에 기억 — 다음부터는 이 알림이 나오지 않습니다). 아래 [같은 폴더 다시 고르기]를 누르고 같은 폴더를 고르십시오. 큰 폴더는 브라우저가 파일 목록을 만드는 데 시간이 더 걸립니다.']]);
   const b=document.createElement('button');b.className='pri';b.id='bigRepick';b.textContent='같은 폴더 다시 고르기';b.onclick=()=>$('#bigAdd').click();$('#bigMsg').appendChild(b);
   try{if(navigator.userActivation&&navigator.userActivation.isActive)$('#bigAdd').click()}catch(e){}}

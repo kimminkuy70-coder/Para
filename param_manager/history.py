@@ -121,7 +121,7 @@ def write_diff_excel(diff: HistoryDiff, dest_xlsx: str,
             for cc in ws[r]:
                 cc.fill = f
 
-    sm = wb.create_sheet("행 추가·삭제")
+    sm = wb.create_sheet("행 추가-삭제")
     sm.append(["구분", "레시피(시트)", "PI", "Recipe", "Zone", "Alg", "Parameter"])
     for r in diff.added_rows:
         sm.append(["추가", r["sheet"], r["PI"], r["Recipe"], r["Zone"], r["Alg"], r["Parameter"]])

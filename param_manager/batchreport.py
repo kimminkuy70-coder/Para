@@ -14,9 +14,9 @@ from statistics import mean, median
 from . import wph, wph_status
 
 METRICS = {
-    "M01": "WPH (유효 Lot만)", "M02": "스캔 가동률 · 유휴 gap",
+    "M01": "WPH (유효 Lot만)", "M02": "스캔 가동률, 유휴 gap",
     "M03": "오류 유형별 빈도", "M04": "오류 성격",
-    "M05": "Aborted 직접 · 연쇄 추정", "M06": "재시작 간격",
+    "M05": "Aborted 직접, 연쇄 추정", "M06": "재시작 간격",
     "M08": "Recipe별 정상 Bad Dice 분포",
     "M10": "Lot 스캔 이슈율",
     "M11": "미분류 상태",
@@ -213,10 +213,10 @@ def compute(records, selected=None, valid_wafers=25, now=None, **_retired):
             ratio = sec / window * 100 if window > 0 else None
             state = "진행 중" if partial else "완료"
             if ratio and ratio > 100:
-                state = ("진행 중" if partial else "완료") + " · 100% 초과(스캔시간>기간, 원문 확인)"
+                state = ("진행 중" if partial else "완료") + ", 100% 초과(스캔시간>기간, 원문 확인)"
             rows.append((machine, begin, started.get((machine, begin), 0), sec / 3600,
                          window / 3600, ratio, (window - sec) / 3600, state))
-        table("M02", f"스캔 가동률 · {unit}",
+        table("M02", f"스캔 가동률, {unit}",
               ["호기", "기간", "Batch 수", "스캔 시간 (h)", "기간 길이 (h)", "가동률 (%)", "비스캔 시간 (h)", "기간 상태"], rows)
     bymachine, byjob = defaultdict(list), defaultdict(list)
     for b in batches:
@@ -389,7 +389,7 @@ def compute(records, selected=None, valid_wafers=25, now=None, **_retired):
            ("재스캔(리포트≥2) Lot", rescan_lots, pct(rescan_lots))])
     table("M10", "문제 Lot 상세", ["Job/Setup", "Lot", "스캔 시도(리포트) 수", "포함 이슈 유형", "최초 스캔", "마지막 스캔"],
           sorted(lot_rows, key=lambda r: r[2], reverse=True))
-    table("M11", "미분류 · 누락 상태", ["호기", "Report", "Lot", "원본 순서", "Wafer ID", "유형", "분류 원문", "성격", "상태 원문", "Aborted 추정"],
+    table("M11", "미분류, 누락 상태", ["호기", "Report", "Lot", "원본 순서", "Wafer ID", "유형", "분류 원문", "성격", "상태 원문", "Aborted 추정"],
           [r for r in detail if r[5] in {"Unclassified", "상태 확인 불가"}])
     return {"tables": tables, "batches": batches, "wafers": wafers, "selected": selected,
             "summary": {"Batch(리포트) 수": len(batches), "Lot 수": len(lotmap),

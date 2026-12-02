@@ -50,7 +50,7 @@ GUIDE = """AOI Manager v{ver} 설치 (처음 한 번)
 1. 이 zip 을 다음 폴더에 푸십시오(폴더가 없으면 만드십시오):
    %LOCALAPPDATA%\\CamtekAOI\\app   (권장)
    그 폴더 바로 아래에 python 폴더, app 폴더, AOI_Manager.pyw, 실행 파일(.bat)이 있어야 합니다.
-   OneDrive 폴더(OneDrive 로 옮겨진 바탕화면 · 문서 포함)에는 풀지 마십시오(프로그램이 실행을 거부합니다).
+   OneDrive 폴더(OneDrive 로 옮겨진 바탕화면, 문서 포함)에는 풀지 마십시오(프로그램이 실행을 거부합니다).
 
 2. 그 폴더의 실행 파일(AOI_Manager.bat 또는 AOI_Manager_Mini.bat — 받은 zip 에 들어 있는 것)을 더블클릭하십시오.
 
@@ -59,7 +59,7 @@ GUIDE = """AOI Manager v{ver} 설치 (처음 한 번)
 
 업데이트: 새 버전이 나오면 프로그램을 켤 때 알림 창이 뜹니다. [지금 업데이트]를 누르면 됩니다.
 AOI Manager 와 AOI Manager Mini 는 같은 프로그램 파일을 쓰므로 한 번 업데이트하면 둘 다 새 버전이 됩니다.
-설정 · 캐시 · OneDrive 공유 자료는 v12 와 같은 것을 그대로 씁니다.
+설정, 캐시, OneDrive 공유 자료는 v12 와 같은 것을 그대로 씁니다.
 """
 
 
@@ -109,7 +109,7 @@ def label_text(label: str) -> str:
     """'디자인시험판_1127' → '디자인 시험판 · 11-27'(끝 4자리 = 월일). 그 밖의 꼴은 '_' 만 공백으로."""
     m = re.match(r"^(.*?)_?(\d{2})(\d{2})$", label)
     head = (m.group(1) if m else label).replace("_", " ").replace("시험판", " 시험판").replace("  ", " ").strip()
-    return f"{head} · {m.group(2)}-{m.group(3)}" if m else head
+    return f"{head}, {m.group(2)}-{m.group(3)}" if m else head
 
 
 def main(argv=None) -> int:

@@ -174,7 +174,7 @@ class Tb500(unittest.TestCase):
         self.assertEqual([x["layer"] for x in h["rows"]], ["PIDS3", "RDL3", "RDL1", "RDL1", "RDL2", "RDL2"])
         self.assertEqual([x["machine"] for x in h["rows"]], ["AOI-22", "AOI-21", "AOI-21", "AOI-22", "AOI-K2", "AOI-K6"])
         self.assertEqual(h["layers"], ["PIDS3", "RDL3", "RDL2", "RDL1"])
-        self.assertIn("Review 6324 · 슬롯 2개", h["rows"][-1]["what"])
+        self.assertIn("Review 6324, 슬롯 2개", h["rows"][-1]["what"])
         g = {x["name"]: x for x in h["groups"]}
         self.assertEqual(sorted(g), ["PIDS3", "RDL1", "RDL3"])
         rdl1 = g["RDL1"]

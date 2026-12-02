@@ -330,7 +330,7 @@ def test_multi_recipe_parsing():
         # 단일 레시피(파일 없음)면 None
         (d / "RecipesInfo.ini").unlink()
         assert ini_parser.read_recipes_info(d) is None
-    print("  ini_parser OK: 다중 레시피 RecipesInfo·접두 파일 분리 파싱")
+    print("  ini_parser OK: 다중 레시피 RecipesInfo-접두 파일 분리 파싱")
 
 
 def test_level_folder_match():
@@ -382,7 +382,7 @@ def test_collector_per_level_matching():
         assert (Path(smap["Enhanced PI4"]) / "PI" / "GlobalRTP.ini").is_file()
         # 다음 장비 재사용용 recipe_map = 레벨→Job명
         assert plan.recipe_map["Enhanced PI3"] == ["R_TB500_LIVE_PI3 - Enhanced"]
-    print("  collector OK: 레시피(레벨)별 Job 폴더 매칭·Job 안 Recipe 전부 복사")
+    print("  collector OK: 레시피(레벨)별 Job 폴더 매칭-Job 안 Recipe 전부 복사")
 
 
 def test_scale_param_per_variant():
@@ -489,7 +489,7 @@ def test_micron_transform_and_globalrtp_keep():
         assert zr["BrightDiameter"].value == 100                 # 변환 안 함
         assert zr["BrightLength"].transform.startswith("LINEAR") and zr["BrightLength"].value == 50.0
         assert zr["BrightArea"].transform.startswith("AREA") and zr["BrightArea"].value == 25.0
-    print("  transform OK: µ 있으면 변환(Length/Area)·없으면 RAW(Width) + GlobalRTP 2개만 Y")
+    print("  transform OK: µ 있으면 변환(Length/Area)-없으면 RAW(Width) + GlobalRTP 2개만 Y")
 
 
 def test_optic_keeps_all_keys_for_manual_pick():
@@ -637,7 +637,7 @@ def test_all_optics_excluded_is_safe():
         # 파일은 그대로 파싱된다(그냥 일반 ini 취급 — 행이 사라지지 않음)
         rows = ini_parser.parse_ini_file(d / "OpticPreset.ini")
         assert rows
-    print("  ini_parser OK: 전부 제외돼도 안전(target 없음·Mag 없음)")
+    print("  ini_parser OK: 전부 제외돼도 안전(target 없음-Mag 없음)")
 
 
 def test_non_target_optics_stay_visible():
@@ -685,7 +685,7 @@ def test_non_target_optics_stay_visible():
         raws = {r["alg"]: engine._s(list(r["raws"].values())[0]) for r in gl}
         assert raws[ini_parser.OPTIC_ALG] == "222", raws          # target 값
         assert raws["Scan2d" + ini_parser.OPTIC_OTHER_SUFFIX] == "500", raws
-    print("  ini_parser OK: 비선택 optic 도 목록 유지(사용=N)·Alg 충돌 회피")
+    print("  ini_parser OK: 비선택 optic 도 목록 유지(사용=N)-Alg 충돌 회피")
 
 
 if __name__ == "__main__":

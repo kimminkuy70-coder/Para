@@ -226,4 +226,4 @@ def describe(root: str) -> str:
                         except OSError:
                             pass
     mb = size / (1024 * 1024)
-    return f"임시 작업 폴더 {n}개 · {mb:.1f} MB"
+    return f"임시 작업 폴더 {n}개, {mb:.1f} MB"

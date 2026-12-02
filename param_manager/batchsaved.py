@@ -24,27 +24,27 @@ MACH_PAL = ['#1f77b4', '#2a9d8f', '#e07b39', '#7b5ea7', '#3a7d44', '#c44e7a', '#
             '#17859b', '#8c564b', '#4c6ef5', '#6b8e23', '#d1495b', '#31517c', '#9c6ade', '#00a676']
 C_PROC, C_LOSS, C_IDLE, C_ERR = '#10b981', '#c2410c', '#e6ebf0', '#c2410c'
 C_STOP, C_DEFECT, C_OK, C_WAIT = '#7a8798', '#455a64', '#10b981', '#e0a526'
-STOPK = {'d': '작업자 중단 · Defect 과다', 'o': '작업자 중단 · 그 외'}
+STOPK = {'d': '작업자 중단, Defect 과다', 'o': '작업자 중단, 그 외'}
 DONE, RE, OPEN = lm.LOT_DONE, lm.LOT_RESCANNED, lm.LOT_OPEN
 
 # 화면 ? 버튼(`metricHelp.ts`)의 정의를 줄여 옮긴 것 — 파일만 받은 사람도 숫자의 뜻을 알 수 있게.
 DEFS = [
     ('가동률', '웨이퍼 처리 시간 ÷ 달력 시간. 달력 시간 = 24시간 × 일수 × 호기 수(4조 3교대).'),
-    ('웨이퍼 처리', 'Error · 중단 없는 Batch Report는 Batch Time 전체, 있으면 Pass 장수 × 1장 처리 시간(Batch Time 이내). '
-                '점검 스캔(S/M 0 · FOCUS 등)도 여기에 넣고 레시피 WPH에서는 뺍니다.'),
-    ('Error · 중단 및 조치', 'Error · 작업자 중단이 있는 Batch Report의 나머지 시간 + 같은 호기에서 같은 Lot을 다시 스캔하기까지 '
-                       '장비가 아무것도 스캔하지 않은 시간. Error 원문별 · 중단 종류별로 나눕니다.'),
-    ('유휴', '달력 시간 − 웨이퍼 처리 − Error · 중단 및 조치. 물량 없음 · PM · 다운은 구분하지 못합니다.'),
-    ('1장 처리 시간', '정상 25매 Batch Report(Error · 중단 없이 25매 모두 Pass)의 Batch Time 합 ÷ 장수 합(로봇 이동 포함). '
+    ('웨이퍼 처리', 'Error, 중단 없는 Batch Report는 Batch Time 전체, 있으면 Pass 장수 × 1장 처리 시간(Batch Time 이내). '
+                '점검 스캔(S/M 0, FOCUS 등)도 여기에 넣고 레시피 WPH에서는 뺍니다.'),
+    ('Error, 중단 및 조치', 'Error, 작업자 중단이 있는 Batch Report의 나머지 시간 + 같은 호기에서 같은 Lot을 다시 스캔하기까지 '
+                       '장비가 아무것도 스캔하지 않은 시간. Error 원문별, 중단 종류별로 나눕니다.'),
+    ('유휴', '달력 시간 − 웨이퍼 처리 − Error, 중단 및 조치. 물량 없음, PM, 다운은 구분하지 못합니다.'),
+    ('1장 처리 시간', '정상 25매 Batch Report(Error, 중단 없이 25매 모두 Pass)의 Batch Time 합 ÷ 장수 합(로봇 이동 포함). '
                  'Avg. Scan Time은 Batch Report 원문 값(순수 스캔).'),
     ('정상 WPH', '정상 25매 Batch Report 장수 합 × 3,600 ÷ Batch Time 합.'),
-    ('실제 WPH', 'Pass 장수 × 3,600 ÷ (웨이퍼 처리 + Error · 중단 및 조치) — 장비가 놀던 시간만 뺍니다.'),
+    ('실제 WPH', 'Pass 장수 × 3,600 ÷ (웨이퍼 처리 + Error, 중단 및 조치) — 장비가 놀던 시간만 뺍니다.'),
     ('처리량 감소', '1 − 실제 WPH ÷ 정상 WPH.'),
     ('하루 생산능력', '24 × 실제 WPH. 레시피 합계 = 그 레시피를 돌린 호기들의 합(24시간 쉬지 않는다는 가정의 최대치).'),
     ('작업자 중단', '앞에 Error 없이 Aborted.로 멈춘 Batch Report — Error로 세지 않지만 시간은 손실로 셉니다. 멈출 때 wafer의 '
                'Faults가 그 레시피 정상 wafer Faults 상위 1%보다 많으면 Defect 과다 중단(정상 wafer 100장 미만인 레시피는 판정하지 않음).'),
     ('스캔 안 한 슬롯', '앞에 Error 없이 Skipped.인 행은 wafer로 세지 않습니다.'),
-    ('같은 wafer 다시 스캔', '이미 Pass한 wafer를 다시 스캔한 것도 처리 시간 · 장수에 넣습니다(투입 · 출하 정보가 없어 필요한 '
+    ('같은 wafer 다시 스캔', '이미 Pass한 wafer를 다시 스캔한 것도 처리 시간, 장수에 넣습니다(투입, 출하 정보가 없어 필요한 '
                         '재스캔인지 알 수 없음 — 재스캔 참고 비율로 따로 표시).'),
 ]
 
@@ -197,8 +197,8 @@ class Saved:
         lots, R = self.P['lots'], self.P['R']
         chk = len(self.P['excluded'])
         return [('조사 범위 내 Lot Scan 완료', len(lots), 'Lot', 'S/M 영문 3글자 + Lot ID 기준', ''),
-                ('조사 범위 내 Batch Report 존재', len(R), '개', f'Lot {len(R) - chk:,} · 점검 스캔 {chk:,}', ''),
-                ('재스캔으로 완료된 Lot', sum(l['state'] == RE for l in lots), 'Lot', 'Error · 작업자 중단 뒤 재스캔하여 Pass', 'a'),
+                ('조사 범위 내 Batch Report 존재', len(R), '개', f'Lot {len(R) - chk:,}, 점검 스캔 {chk:,}', ''),
+                ('재스캔으로 완료된 Lot', sum(l['state'] == RE for l in lots), 'Lot', 'Error, 작업자 중단 뒤 재스캔하여 Pass', 'a'),
                 ('Pass하지 못한 Lot', sum(l['state'] == OPEN for l in lots), 'Lot', '다른 호기에서 Scan되었는지 확인', 'r'),
                 ('중복 Scan한 wafer가 존재하는 Lot', sum(1 for l in lots if l['dup']), 'Lot', '취합은 가장 나중 Pass(+ 저장된 사람 선택)', 't')]
 
@@ -363,12 +363,12 @@ def _stack(c):
 
 
 def _tip(name, c):
-    return (f'{name}\n웨이퍼 처리 {hrs(c["proc"])}h · {pc(pct(c["proc"], c["cal"]))}\n'
-            f'Error · 중단 및 조치 {hrs(c["loss"])}h · {pc(pct(c["loss"], c["cal"]))}\n'
-            f'유휴 {hrs(c["idle"])}h · {pc(pct(c["idle"], c["cal"]))}\n달력 시간 {hrs(c["cal"])}h')
+    return (f'{name}\n웨이퍼 처리 {hrs(c["proc"])}h, {pc(pct(c["proc"], c["cal"]))}\n'
+            f'Error, 중단 및 조치 {hrs(c["loss"])}h, {pc(pct(c["loss"], c["cal"]))}\n'
+            f'유휴 {hrs(c["idle"])}h, {pc(pct(c["idle"], c["cal"]))}\n달력 시간 {hrs(c["cal"])}h')
 
 
-TIME_KEYS = ('<div class="keys"><span><i style="background:%s"></i>웨이퍼 처리</span><span><i style="background:%s"></i>Error · 중단 및 조치</span>'
+TIME_KEYS = ('<div class="keys"><span><i style="background:%s"></i>웨이퍼 처리</span><span><i style="background:%s"></i>Error, 중단 및 조치</span>'
              '<span><i style="background:%s"></i>유휴</span></div>') % (C_PROC, C_LOSS, C_IDLE)
 
 
@@ -377,10 +377,10 @@ def util_section(s):
     nm = max(1, len(s.ids))
     parts = ['<div id="utilapp">', _kpis([
         ('가동률', num(pct(a['proc'], a['cal']), 1), '%', f'웨이퍼 처리 {hrs(a["proc"])}시간', C_PROC, 't'),
-        ('Error · 중단 및 조치', num(pct(a['loss'], a['cal']), 1), '%',
+        ('Error, 중단 및 조치', num(pct(a['loss'], a['cal']), 1), '%',
          f'Error {hrs(a["a"]["e"])} + 작업자 중단 {hrs(a["a"]["sd"] + a["a"]["so"])}시간', C_LOSS, 'r'),
         ('유휴', num(pct(a['idle'], a['cal']), 1), '%', f'{hrs(a["idle"])}시간', C_IDLE, ''),
-        ('달력 시간', hrs(a['cal']), 'h', f'{len(s.days)}일 × {nm}대 · 하루 24시간', '', '')])]
+        ('달력 시간', hrs(a['cal']), 'h', f'{len(s.days)}일 × {nm}대, 하루 24시간', '', '')])]
     parts.append('<h2>호기별 시간 구성</h2><div class="sub">100% = 24시간 × 조사 일수. 막대에 마우스를 올리면 시간이 나옵니다.</div>' + TIME_KEYS)
     rows = [f'<div class="prows"><div class="prow ph"><span>호기</span><span>100% = 24시간 × {len(s.days)}일</span><span>가동률</span></div>']
     for m, c in s.util_machines():
@@ -402,10 +402,10 @@ def util_section(s):
     # 시간 구성 상세 · 손실 이유 (조사 범위 전체 요약 — 기간 · 호기별은 위 그래프의 기간 상세 창)
     A = a['a']
     det = [('웨이퍼 처리', a['proc'], C_PROC, False), ('그중 같은 wafer 다시 스캔', A['du'], C_OK, True),
-           ('그중 점검 스캔', A['ck'], '#94a3b8', True), ('Error · 중단 및 조치', a['loss'], C_LOSS, False),
+           ('그중 점검 스캔', A['ck'], '#94a3b8', True), ('Error, 중단 및 조치', a['loss'], C_LOSS, False),
            ('Error', A['e'], C_ERR, True), (STOPK['d'], A['sd'], C_DEFECT, True), (STOPK['o'], A['so'], C_STOP, True),
            ('유휴', a['idle'], C_IDLE, False)]
-    parts.append('<h2>시간 구성 상세 · 전체 호기</h2><table><thead><tr><th>항목</th><th class="num">시간(h)</th><th class="num">달력 시간 대비</th></tr></thead><tbody>'
+    parts.append('<h2>시간 구성 상세, 전체 호기</h2><table><thead><tr><th>항목</th><th class="num">시간(h)</th><th class="num">달력 시간 대비</th></tr></thead><tbody>'
                  + ''.join(f'<tr><td>{"&nbsp;&nbsp;└ " if sub else ""}<i class="msw" style="background:{col}"></i>{esc(n)}</td>'
                            f'<td class="num">{hrs(x)}</td><td class="num">{pc(pct(x, a["cal"]))}</td></tr>' for n, x, col, sub in det)
                  + '</tbody></table>')
@@ -415,14 +415,14 @@ def util_section(s):
                  '작업자 중단은 Error가 아니지만 결과를 내지 못한 시간이라 여기에 넣습니다.</div>')
     parts.append(''.join(f'<div class="hbar"><span class="lab" title="{esc(n)}">{esc(n)}</span><span class="track">'
                          f'<span style="width:{x / mx * 100:.1f}%;background:{col}"></span></span>'
-                         f'<span class="val">{hrs(x)}h · Lot {lots:,}</span></div>' for n, x, lots, col in rs)
+                         f'<span class="val">{hrs(x)}h, Lot {lots:,}</span></div>' for n, x, lots, col in rs)
                  or '<p class="info">잃은 시간이 없습니다.</p>')
     rec = sorted(A['rec'].items(), key=lambda x: -x[1])
     rt = sum(x for _, x in rec) or 1
-    parts.append('<h2>레시피(Job · Recipe(s))별 웨이퍼 처리 시간</h2>'
+    parts.append('<h2>레시피(Job, Recipe(s))별 웨이퍼 처리 시간</h2>'
                  + (''.join(f'<div class="hbar"><span class="lab" title="{esc(r)}">{esc(r)}</span><span class="track">'
                             f'<span style="width:{x / rt * 100:.1f}%;background:var(--navy)"></span></span>'
-                            f'<span class="val">{pc(x / rt * 100)} · {hrs(x)}h</span></div>' for r, x in rec)
+                            f'<span class="val">{pc(x / rt * 100)}, {hrs(x)}h</span></div>' for r, x in rec)
                     or '<p class="info">웨이퍼 처리 없음</p>'))
     return ''.join(parts)
 
@@ -460,9 +460,9 @@ def wph_section(s):
     wn, wa = wph_normal(A), wph_actual(A)
     parts = ['<div id="wphapp">', _job_filter(recipes, cells, rows_u), _kpis([
         ('정상 WPH', num(wn, 1), '', f'정상 25매 Batch Report {num(A["w25"] / 25)}장', '', ''),
-        ('실제 WPH', num(wa, 1), '', f'Pass {num(A["ps"])}장 · 유휴만 뺀 시간', '', 't'),
+        ('실제 WPH', num(wa, 1), '', f'Pass {num(A["ps"])}장, 유휴만 뺀 시간', '', 't'),
         ('처리량 감소', num(drop(wn, wa), 1), '%', '1 − 실제 ÷ 정상', '', 'r'),
-        ('레시피 · 호기', f'{len(recipes)} · {len({m for _, m in cells})}', '', '하루 생산능력은 아래 레시피 비교 · 표', '', 'a')],
+        ('레시피, 호기', f'{len(recipes)}, {len({m for _, m in cells})}', '', '하루 생산능력은 아래 레시피 비교, 표', '', 'a')],
         ids=('wk-wn', 'wk-wa', 'wk-dr', 'wk-rm'))]
     col = s.colors
     rows = []
@@ -485,13 +485,13 @@ def wph_section(s):
             jc = [(m, a) for (rr, m), a in cells.items() if _job(rr) == j]
             out.append(f'<div class="capgrp" data-job="{esc(j)}" role="group" aria-label="상위 레시피 {esc(j)}">'
                        f'<div class="capjob"><span class="lv up">상위 레시피</span><b title="{esc(j)}">{esc(j)}</b>'
-                       f'<small>하위 레시피 {len(sub)}개 · 호기 {len({m for m, _ in jc})}대 · Batch Report {sum(a["n"] for _, a in jc):,}개</small></div>')
+                       f'<small>하위 레시피 {len(sub)}개, 호기 {len({m for m, _ in jc})}대, Batch Report {sum(a["n"] for _, a in jc):,}개</small></div>')
             for r, cs, total, wn_r in sub:
                 segs = ''.join(f'<span data-cap="{cap(a):.4f}" data-m="{esc(m)}" style="width:{cap(a) / mx * 100:.2f}%;background:{col[m]}" '
-                               f'title="{esc(f"{m} · {_step(r)}{chr(10)}하루 생산능력 {num(cap(a))}장{chr(10)}실제 WPH {num(wph_actual(a), 1)} · 정상 WPH {num(wph_normal(a), 1)}{chr(10)}Batch Report {a[chr(110)]:,}개")}">'
+                               f'title="{esc(f"{m}, {_step(r)}{chr(10)}하루 생산능력 {num(cap(a))}장{chr(10)}실제 WPH {num(wph_actual(a), 1)}, 정상 WPH {num(wph_normal(a), 1)}{chr(10)}Batch Report {a[chr(110)]:,}개")}">'
                                f'{esc(m) if cap(a) / mx * 100 > 6 else ""}</span>' for m, a in cs)
                 segs = segs or '<span class="capnone">실제 WPH 자료 없음 (Pass한 Batch Report 없음)</span>'
-                capv = f'<b>{num(total)}</b>장/일 · {len(cs)}대' if cs else '—'
+                capv = f'<b>{num(total)}</b>장/일, {len(cs)}대' if cs else '—'
                 norm = '<small class="none">정상 WPH 없음</small>' if wn_r is None else f'<small>정상 WPH {num(wn_r, 1)}</small>'
                 out.append(f'<div class="caprow sub" data-sum="{total:.4f}"><span class="cl" title="{esc(r)}"><span class="lv dn">하위</span>{esc(_step(r))}</span>'
                            f'<span class="capbar">{segs}</span><span class="capv">{capv}{norm}</span></div>')
@@ -538,14 +538,14 @@ def _wph_tr(step, m, a, total, is_total, color='', job=None):
 
 def lot_section(s, lot_file=''):
     parts = [_kpis([(l, f'{n:,}', u, sub, '', tone) for l, n, u, sub, tone in s.lot_kpis()], 'k5'), '<div id="lotchart"></div>']
-    parts.append('<h2>멈춘 이유 요약 · Error</h2><div class="sub">wafer마다 Pass/Fail 원문의 첫 문구로 셉니다(앞 Error 뒤 따라온 Aborted. · Skipped.는 그 앞 Error 문구로). '
+    parts.append('<h2>멈춘 이유 요약, Error</h2><div class="sub">wafer마다 Pass/Fail 원문의 첫 문구로 셉니다(앞 Error 뒤 따라온 Aborted., Skipped.는 그 앞 Error 문구로). '
                  'Lot 판정: 그 Error 난 wafer가 모두 Pass면 재스캔하여 Pass, 하나라도 끝내 못 하면 Pass하지 못한 Lot.</div>')
     rows = ''.join(f'<tr><td>{esc(c)}</td><td class="num">{lots:,}</td><td class="num">{ok:,}</td><td class="num">{op:,}</td><td class="num">{w:,}</td></tr>'
                    for c, lots, ok, op, w in s.causes())
     parts.append('<div class="tscroll"><table><thead><tr><th>Error 원문(첫 문구)</th><th class="num">Lot</th><th class="num">재스캔하여 Pass한 Lot</th>'
                  '<th class="num">Pass하지 못한 Lot</th><th class="num">wafer</th></tr></thead><tbody>'
                  + (rows or '<tr><td colspan="5">Error 없음</td></tr>') + '</tbody></table></div>')
-    parts.append('<h2>멈춘 이유 요약 · 작업자 중단</h2><div class="sub">앞에 Error 없이 Aborted.로 멈춘 Batch Report — Error로 세지 않습니다.</div>')
+    parts.append('<h2>멈춘 이유 요약, 작업자 중단</h2><div class="sub">앞에 Error 없이 Aborted.로 멈춘 Batch Report — Error로 세지 않습니다.</div>')
     rows = ''.join(f'<tr><td>{esc(k)}</td><td class="num">{n:,}</td><td class="num">{lots:,}</td><td class="num">{ok:,}</td><td class="num">{op:,}</td><td class="num">{w:,}</td></tr>'
                    for k, lots, ok, op, w, n in s.stops())
     parts.append('<div class="tscroll"><table><thead><tr><th>중단 종류</th><th class="num">Batch Report</th><th class="num">Lot</th><th class="num">재스캔하여 Pass한 Lot</th>'
@@ -557,7 +557,7 @@ def lot_section(s, lot_file=''):
                      + ''.join(f'<tr><td>{esc(r)}</td><td class="num">{"판정 안 함" if b is None else num(b, 1)}</td><td class="num">{n:,}</td></tr>'
                                for r, (b, n) in sorted(base.items())) + '</tbody></table></details>')
     if lot_file:
-        parts.append(f'<div class="note navy"><span class="t">Lot별 상세</span>Lot 목록 · Lot History · wafer 오류 지도는 같은 폴더의 '
+        parts.append(f'<div class="note navy"><span class="t">Lot별 상세</span>Lot 목록, Lot History, wafer 오류 지도는 같은 폴더의 '
                      f'<b>{esc(lot_file)}</b>(Lot 추적 HTML)에서 봅니다.</div>')
     return ''.join(parts)
 
@@ -573,7 +573,7 @@ def build_html(s, dashboard=False, lot_file='', notices=()):
     """분석 HTML(dashboard=False: Lot 추적 · 가동률 · WPH · 정의) / 가동률 대시보드(가동률 · WPH, 30분 새로고침)."""
     title = '가동률 대시보드' if dashboard else 'Batch Report 분석'
     tabs = ([] if dashboard else [('lot', 'Lot 추적', lot_section(s, lot_file))]) + [
-        ('util', '가동률', util_section(s)), ('wph', 'WPH · 생산능력', wph_section(s)), ('defs', '📘 지표 정의', defs_section())]
+        ('util', '가동률', util_section(s)), ('wph', 'WPH, 생산능력', wph_section(s)), ('defs', '📘 지표 정의', defs_section())]
     nav = '<div class="metricnav">' + ''.join(
         f'<button class="mbtn{" on" if i == 0 else ""}{" help" if k == "defs" else ""}" data-sec="{k}" onclick="showMetric(\'{k}\')">{esc(t)}</button>'
         for i, (k, t, _) in enumerate(tabs)) + '</div>'
@@ -582,11 +582,11 @@ def build_html(s, dashboard=False, lot_file='', notices=()):
     basis = '추천(가장 나중 Pass)' + (f' + 저장된 사람 선택 {s.saved}건' if s.saved else '')
     top = page_top(
         title=title, sub='Batch Report 분석 결과' if not dashboard else '가동률 대시보드',
-        eyebrow='PROCESS INTELLIGENCE · BATCH REPORT 분석',
-        desc=('Lot 추적 · 가동률 · WPH 를 앱 화면(v12)과 같은 엔진 · 같은 식으로 계산한 결과입니다.' if not dashboard else
-              '가동률 · WPH 를 앱 화면과 같은 식으로 계산한 대시보드입니다. 하루 1회 자동 분석 또는 앱에서 다시 조사하면 새로 만들어집니다.'),
+        eyebrow='PROCESS INTELLIGENCE, BATCH REPORT 분석',
+        desc=('Lot 추적, 가동률, WPH 를 앱 화면(v12)과 같은 엔진, 같은 식으로 계산한 결과입니다.' if not dashboard else
+              '가동률, WPH 를 앱 화면과 같은 식으로 계산한 대시보드입니다. 하루 1회 자동 분석 또는 앱에서 다시 조사하면 새로 만들어집니다.'),
         badges=([('30분 자동 새로고침', 'connected')] if dashboard else []) + [(f'생성 {s.created:%Y-%m-%d %H:%M}', '')],
-        stamp=[('기간', f'{s.range[0] or "—"} ~ {s.range[1] or "—"}'), ('호기', f'{len(s.ids)}대 · {", ".join(s.ids) or "—"}'),
+        stamp=[('기간', f'{s.range[0] or "—"} ~ {s.range[1] or "—"}'), ('호기', f'{len(s.ids)}대, {", ".join(s.ids) or "—"}'),
                ('Lot', f'{len(s.P["lots"]):,}'), ('Batch Report', f'{len(s.P["R"]):,}'), ('중복 Pass 선택 기준', basis)],
         scope=s.scope or '')
     notes = ''.join(f'<li>{esc(n)}</li>' for n in notices)
@@ -599,13 +599,13 @@ def build_html(s, dashboard=False, lot_file='', notices=()):
         '<div class="note navy"><span class="t">자동 새로고침 안내</span>이 페이지는 로컬 파일입니다. 자동 새로고침은 파일만 다시 엽니다. '
         '새 데이터는 앱에서 조사를 다시 하거나 하루 1회 자동 분석으로 생성됩니다.</div>' if dashboard else '',
         nav, secs,
-        f'<aside><h2>읽기 오류 · 알림</h2><ul>{notes or "<li>이번 실행에서는 읽기 오류 · 알림이 없습니다.</li>"}</ul></aside>',
-        '<div class="foot">※ 숫자는 프로그램의 Batch Report 분석 화면(가동률 조사 및 분석)과 같은 엔진 · 같은 식으로 만든 것입니다. '
-        '원본 Batch Report는 읽기만 했습니다. 화면에서 기간 · 호기를 좁혀 보면 그 범위의 숫자가 나옵니다(이 파일은 조사 범위 전체).</div>',
+        f'<aside><h2>읽기 오류, 알림</h2><ul>{notes or "<li>이번 실행에서는 읽기 오류, 알림이 없습니다.</li>"}</ul></aside>',
+        '<div class="foot">※ 숫자는 프로그램의 Batch Report 분석 화면(가동률 조사 및 분석)과 같은 엔진, 같은 식으로 만든 것입니다. '
+        '원본 Batch Report는 읽기만 했습니다. 화면에서 기간, 호기를 좁혀 보면 그 범위의 숫자가 나옵니다(이 파일은 조사 범위 전체).</div>',
         f'</div></div>{page_foot(APP_FOOT, title)}{data_script("bvdata", chart_data(s, lot_file))}<script>{TAB_JS}</script><script>{CORE_JS}</script><script>{APP_JS}</script></body></html>'])
 
 
-APP_FOOT = 'AOI Manager · Batch Report 분석 결과 파일'
+APP_FOOT = 'AOI Manager, Batch Report 분석 결과 파일'
 
 
 _R_KEYS = ('f', 'm', 'sm', 'step', 'k', 's', 'e', 'sec', 'lot', 'n', 'ok', 'fe', 'o', 'sk', 'ff')
@@ -637,7 +637,7 @@ def write_excel(path, s, notices=()):
 
     def sheet(name, head, rows, widths=None):
         ws = wb.create_sheet(name)
-        ws.append([f'{name} · 기간 {s.range[0]} ~ {s.range[1]} · 호기 {len(s.ids)}대 · 앱 화면(v12)과 같은 계산'])
+        ws.append([f'{name}, 기간 {s.range[0]} ~ {s.range[1]}, 호기 {len(s.ids)}대, 앱 화면(v12)과 같은 계산'])
         ws.append(head)
         for row in rows:
             ws.append(list(row))
@@ -659,13 +659,13 @@ def write_excel(path, s, notices=()):
             ('Lot', len(s.P['lots'])), ('Batch Report', len(s.P['R'])), ('점검 스캔', len(s.P['excluded'])),
             ('중복 Pass 선택 기준', '추천(가장 나중 Pass)' + (f' + 저장된 사람 선택 {s.saved}건' if s.saved else '')),
             ('생성', s.created.strftime('%Y-%m-%d %H:%M')),
-            ('가동률(%)', r1(pct(a['proc'], a['cal']))), ('Error · 중단 및 조치(%)', r1(pct(a['loss'], a['cal']))),
+            ('가동률(%)', r1(pct(a['proc'], a['cal']))), ('Error, 중단 및 조치(%)', r1(pct(a['loss'], a['cal']))),
             ('유휴(%)', r1(pct(a['idle'], a['cal']))), ('달력 시간(h)', h1(a['cal']))]
     info += [(t, d) for t, d in DEFS] + [('알림', n) for n in notices]
-    sheet('조사 정보 · 정의', ['항목', '값'], info, {1: 28, 2: 110})
+    sheet('조사 정보, 정의', ['항목', '값'], info, {1: 28, 2: 110})
 
-    util_head = ['웨이퍼 처리(h)', '그중 다시 스캔(h)', '그중 점검(h)', 'Error · 중단 및 조치(h)', 'Error(h)', STOPK['d'] + '(h)',
-                 STOPK['o'] + '(h)', '유휴(h)', '달력 시간(h)', '가동률(%)', 'Error · 중단 및 조치(%)', '유휴(%)']
+    util_head = ['웨이퍼 처리(h)', '그중 다시 스캔(h)', '그중 점검(h)', 'Error, 중단 및 조치(h)', 'Error(h)', STOPK['d'] + '(h)',
+                 STOPK['o'] + '(h)', '유휴(h)', '달력 시간(h)', '가동률(%)', 'Error, 중단 및 조치(%)', '유휴(%)']
 
     def util_vals(c):
         A = c['a']
@@ -675,7 +675,7 @@ def write_excel(path, s, notices=()):
     for unit, name in (('d', '가동률 일별'), ('w', '가동률 주별'), ('m', '가동률 월별')):
         sheet(name, ['기간'] + util_head, [[period_name(k, unit)] + util_vals(c) for k, c in s.util_periods(unit)], {1: 26})
     sheet('가동률 날짜×호기', ['날짜', '호기'] + util_head, [[d, m] + util_vals(c) for d, m, c in s.util_days_machines()])
-    sheet('손실 이유', ['이유(Error 원문 · 중단 종류)', '시간(h)', 'Lot'],
+    sheet('손실 이유', ['이유(Error 원문, 중단 종류)', '시간(h)', 'Lot'],
           [[n, h1(x), lots] for n, x, lots, _ in s.loss_reasons(a['a'])], {1: 60})
 
     recipes, cells = s.wph_cells()
@@ -693,7 +693,7 @@ def write_excel(path, s, notices=()):
                          None if total is None else round(total), x['n'], x['ps'], x['dn'], h1(x['p']), h1(loss_of(x))])
     sheet('WPH 호기×레시피', ['Job', 'Recipe(s)', '호기', '1장 처리 시간(초)', 'Avg. Scan Time(초)', '정상 WPH', '실제 WPH',
                             '처리량 감소(%)', '하루 생산능력(장)', 'Batch Report', 'Pass 장수', '그중 다시 스캔 Pass', '웨이퍼 처리(h)',
-                            'Error · 중단 및 조치(h)'], rows, {1: 40, 2: 22})
+                            'Error, 중단 및 조치(h)'], rows, {1: 40, 2: 22})
     R, lots = s.P['R'], s.P['lots']
     sheet('정상 25매 Batch Report', ['시작', '호기', '레시피', 'Lot', 'Batch Time(초)', 'Avg. Scan Time(초)', 'WPH', '파일'],
           [[R[x['g']]['s'], x['m'], x['r'], lots[x['lot']]['label'], x['s'], x['a'], round(25 * 3600 / x['s'], 1) if x['s'] else None,
@@ -705,7 +705,7 @@ def write_excel(path, s, notices=()):
                       '재스캔 Pass wafer', '중복 Pass', '호기 이동', 'Error 원문(wafer)', '작업자 중단(wafer)'],
           [[l['label'], ', '.join(l['sms']), l['lot_id'], ', '.join(l['jobs']), ' → '.join(l['machines']), l['s'], l['e'], l['state'],
             l['n'], l['open'], l['re'], l['dup'], '예' if l['moved'] else '',
-            ' · '.join(f'{c} ×{w}' for c, w, _ in l['cz']), ' · '.join(f'{STOPK[k]} ×{w}' for k, w, _ in l['sz'])] for l in lots],
+            ', '.join(f'{c} ×{w}' for c, w, _ in l['cz']), ', '.join(f'{STOPK[k]} ×{w}' for k, w, _ in l['sz'])] for l in lots],
           {2: 24, 4: 40, 14: 60, 15: 40})
     sheet('Batch Report 목록', ['시작', '끝', '호기', 'Lot', 'S/M', 'Job', 'Recipe(s)', '결과', '행', 'Pass', 'Error', '연쇄',
                                '작업자 중단 행', '스캔 안 한 슬롯', '첫 Error 원문', 'Batch Time(초)', '파일'],

@@ -85,7 +85,7 @@ export function Settings(){
   async function saveSave(){
     if(!saveDir.trim())return;setBusy(true);
     try{const r=(await desktop.request('config_set_save_dir',{path:saveDir.trim()}).promise).config as {save_dir:string;chosen:string;created:string[]};
-      notify(`저장폴더 저장 완료 · 문서 폴더: ${r.save_dir}`+(r.created?.length?` · 초기 파일 생성: ${r.created.join(', ')}`:''),'ok');await load();}
+      notify(`저장폴더 저장 완료, 문서 폴더: ${r.save_dir}`+(r.created?.length?`, 초기 파일 생성: ${r.created.join(', ')}`:''),'ok');await load();}
     catch(e){fail(e);}finally{setBusy(false);}
   }
   async function req(method:string,params:object,ok:string,after?:()=>void){
@@ -117,18 +117,18 @@ export function Settings(){
   function editRow(key:string,cols:number){
     if(!edit)return null;
     if(edit.kind==='job')return <tr key={key} className="row-now"><td colSpan={cols}><div className="form-filter" style={{margin:0}}>
-      <b style={{alignSelf:'center'}}>{edit.machine} · Job 폴더</b>
+      <b style={{alignSelf:'center'}}>{edit.machine} , Job 폴더</b>
       <label className="field" style={{flex:1,minWidth:220}}>장비 PC 기준 Job 폴더 (비우면 기본 C:\Job)<input value={edit.path} maxLength={4096} placeholder="예: D:\Job" aria-label={`${edit.machine} Job 폴더`}
         onChange={e=>setEdit(o=>o&&{...o,path:e.target.value})} onKeyDown={e=>{if(e.key==='Enter')void saveEdit();}}/></label>
       <button className="primary" disabled={busy} onClick={saveEdit}>저장</button>
       <button disabled={busy||!edit.orig} onClick={()=>setEdit(o=>o&&{...o,path:''})} title="입력을 비우고 [저장]하면 기본 위치 C:\Job 으로 돌아갑니다">기본값</button>
       <button disabled={busy} onClick={()=>setEdit(undefined)}>취소</button></div>
       <div className="hint" style={{marginTop:4}}>장비 PC 에서 보이는 경로(예: <code>D:\Job</code> → <code>\\장비IP\d$\Job</code> 으로 읽음) 또는 네트워크 경로(<code>\\장비IP\d$\Job</code>)를 적으세요.
-        Recipe 업데이트 · 분석 및 취합 · 장비 연결 확인이 이 위치를 씁니다. 장비가 꺼져 있어도 저장됩니다.</div></td></tr>;
+        Recipe 업데이트, 분석 및 취합, 장비 연결 확인이 이 위치를 씁니다. 장비가 꺼져 있어도 저장됩니다.</div></td></tr>;
     return <tr key={key} className="row-now"><td colSpan={cols}><div className="form-filter" style={{margin:0}}>
       {edit.kind==='aoi'?<label className="field" style={{width:130}}>호기<input value={edit.newMachine} maxLength={64} aria-label={`${edit.machine} 새 호기 이름`}
         onChange={e=>setEdit(o=>o&&{...o,newMachine:e.target.value})}/></label>
-        :<b style={{alignSelf:'center'}}>{edit.machine} · {EXTRA_LABEL[edit.extraKind!]}</b>}
+        :<b style={{alignSelf:'center'}}>{edit.machine} , {EXTRA_LABEL[edit.extraKind!]}</b>}
       <label className="field" style={{flex:1,minWidth:220}}>폴더<input value={edit.path} maxLength={4096} aria-label={`${edit.machine} 새 폴더`}
         onChange={e=>setEdit(o=>o&&{...o,path:e.target.value})}/></label>
       <button onClick={()=>browse(v=>setEdit(o=>o&&{...o,path:v}))}>📁 찾기</button>
@@ -167,25 +167,25 @@ export function Settings(){
   return <section className="panel">
     <div className="section-heading"><div><span className="step">SETTINGS</span><h2>설정</h2></div>
       <button disabled={busy} onClick={load}>새로고침</button></div>
-    <div className="tour-entry" data-tour="settings:tour"><span className="tour-entry-ic" aria-hidden="true">🎓</span><div><b>튜토리얼</b><small>처음 쓰는 PC라면 초기 설정(저장 폴더 · 장비 연결)을 화면에서 따라 하세요. 안내만 하고 아무것도 바꾸지 않습니다.</small></div>
+    <div className="tour-entry" data-tour="settings:tour"><span className="tour-entry-ic" aria-hidden="true">🎓</span><div><b>튜토리얼</b><small>처음 쓰는 PC라면 초기 설정(저장 폴더, 장비 연결)을 화면에서 따라 하세요. 안내만 하고 아무것도 바꾸지 않습니다.</small></div>
       <span className="grow"/><button type="button" className="primary" onClick={()=>startTour('setup')}>초기 설정 튜토리얼</button><button type="button" onClick={()=>startTour('features')}>기능 둘러보기</button></div>
     <p className="hint">{isMini?<>{APP_NAME} 와 AOI Manager 는 <b>같은 설정 파일</b>을 씁니다.</>:<>웹 앱과 기존 프로그램은 <b>같은 설정 파일</b>을 공유합니다.</>} 경로는 [📁 찾기]로 고르거나 직접 붙여넣을 수 있습니다.</p>
 
     {loadError&&!st&&<LoadFailed message={loadError} onRetry={()=>void load()}/>}
     {st&&<details className="current-settings" aria-label="현재 설정" data-tour="settings:current">
-      <summary><h3>현재 설정</h3><span className="hint">{st.save_dir?'저장 폴더 지정됨':'⚠ 저장 폴더 미지정'} · AOI 호기 {aois.length}대{!isMini&&<> · 자동 분석 {st.batch_auto?'켜짐':'꺼짐'}</>}</span></summary>
+      <summary><h3>현재 설정</h3><span className="hint">{st.save_dir?'저장 폴더 지정됨':'⚠ 저장 폴더 미지정'} , AOI 호기 {aois.length}대{!isMini&&<> , 자동 분석 {st.batch_auto?'켜짐':'꺼짐'}</>}</span></summary>
       <table className="tbl"><tbody>
         <tr><th>저장 폴더</th><td>{st.save_dir?<code>{st.save_dir}</code>:<b className="warn">미지정 — [저장 폴더] 탭에서 지정하세요</b>}</td>
           <td>{st.save_dir&&<button className="linklike" onClick={()=>openPath(st.save_dir)}>폴더 열기</button>}</td></tr>
         <tr><th>로컬 작업 폴더</th><td><code>{st.local_root||st.local_dir||'—'}</code>{!st.local_dir&&<span className="hint"> (기본값)</span>}</td>
           <td>{st.local_root&&!st.local_root.startsWith('(')&&<button className="linklike" onClick={()=>openPath(st.local_root!)}>폴더 열기</button>}</td></tr>
-        <tr><th>AOI 장비 호기 루트 · CAMTEK</th><td>{aois.length?`${aois.length}개 호기 · ${aois.map(a=>a.machine).join(', ')}`:'없음'}
-          {extraCount>0&&<span className="hint"> · 추가 폴더 {extraCount}개</span>}</td>
+        <tr><th>AOI 장비 호기 루트, CAMTEK</th><td>{aois.length?`${aois.length}개 호기, ${aois.map(a=>a.machine).join(', ')}`:'없음'}
+          {extraCount>0&&<span className="hint"> , 추가 폴더 {extraCount}개</span>}</td>
           <td><button className="linklike" onClick={()=>{setSub('aoi');setAoiVendor('CAMTEK');}}>보기</button></td></tr>
-        <tr><th>AOI 장비 호기 루트 · KLA</th><td>{kla?(kla.roots.length?`${kla.roots.length}개 장비 · ${kla.roots.map(r=>r.name).join(', ')}`:'없음'):'—'}
-          {kla&&kla.roots.length>0&&<span className="hint"> · Defect 이미지 백업본 {kla.backup?`포함(백업 폴더 ${kla.roots.reduce((n,r)=>n+r.backups.length,0)}개)`:'제외'}</span>}</td>
+        <tr><th>AOI 장비 호기 루트, KLA</th><td>{kla?(kla.roots.length?`${kla.roots.length}개 장비, ${kla.roots.map(r=>r.name).join(', ')}`:'없음'):'—'}
+          {kla&&kla.roots.length>0&&<span className="hint"> , Defect 이미지 백업본 {kla.backup?`포함(백업 폴더 ${kla.roots.reduce((n,r)=>n+r.backups.length,0)}개)`:'제외'}</span>}</td>
           <td><button className="linklike" onClick={()=>{setSub('aoi');setAoiVendor('KLA');}}>보기</button></td></tr>
-        {!isMini&&<tr><th>Batch Report 자동 분석</th><td>{st.batch_auto?`켜짐 · ${periodLabel(st.batch?.interval_hours??24)}${st.batch?.time&&(st.batch.interval_hours??24)%24===0?` · ${st.batch.time}`:''}`:'꺼짐'}</td>
+        {!isMini&&<tr><th>Batch Report 자동 분석</th><td>{st.batch_auto?`켜짐, ${periodLabel(st.batch?.interval_hours??24)}${st.batch?.time&&(st.batch.interval_hours??24)%24===0?`, ${st.batch.time}`:''}`:'꺼짐'}</td>
           <td><button className="linklike" onClick={openBatchAutoSettings} title="CAMTEK › 자동 분석 및 취합 › Batch Report 자동 분석">보기</button></td></tr>}
         <tr><th>설정 파일</th><td><code>{st.config_file||'—'}</code></td><td/></tr>
       </tbody></table></details>}
@@ -198,18 +198,18 @@ export function Settings(){
       <h3>저장 폴더 지정 <span className="hint" style={{fontWeight:400}}>— 필수</span></h3>
       <p className="hint" data-tour="settings:onedrive"><b>다른 사람과 공유하는 산출물이 OneDrive 폴더에 저장됩니다. 팀이 함께 쓰는 OneDrive 공유 폴더(<code>docs</code> 의 상위 폴더)를 지정해 주세요.</b><br/>
         개발자가 보낸 OneDrive 공유 링크를 Edge 로 열고 [내 파일에 바로 가기 추가] → 파일 탐색기 › OneDrive - 회사이름 아래에 생긴 그 폴더를 고르면 됩니다.<br/>
-        예: <code>C:\Users\이름\OneDrive - 회사\0. Camtek AOI parameter 취합\</code> 를 고르면 그 안의 <code>docs</code>(공유 문서) · <code>프로그램</code>(새 버전) · <code>캐시공유</code>(Batch Report 캐시)를 알아서 찾습니다.
+        예: <code>C:\Users\이름\OneDrive - 회사\0. Camtek AOI parameter 취합\</code> 를 고르면 그 안의 <code>docs</code>(공유 문서), <code>프로그램</code>(새 버전), <code>캐시공유</code>(Batch Report 캐시)를 알아서 찾습니다.
         <code>docs</code> 폴더를 직접 골라도 됩니다(예전 설정 그대로).</p>
       <table className="tbl" style={{marginTop:8}}><tbody>
-        <tr><th style={{width:170}}>공유 문서</th><td>장비 IP 주소 · 참고자료 · 특이사항 · 변환계수 · 장비화면이름 (.xlsx) — 처음 지정하면 장비 IP·참고자료·특이사항이 자동 생성됩니다</td></tr>
-        {!isMini&&<><tr><th>Recipe 양식</th><td><code>양식\{'{레시피}'}\{'{생성시각}'}\</code> — 확정 양식 1개 + 관련파일(원본·수정본)</td></tr>
+        <tr><th style={{width:170}}>공유 문서</th><td>장비 IP 주소, 참고자료, 특이사항, 변환계수, 장비화면이름 (.xlsx) — 처음 지정하면 장비 IP-참고자료-특이사항이 자동 생성됩니다</td></tr>
+        {!isMini&&<><tr><th>Recipe 양식</th><td><code>양식\{'{레시피}'}\{'{생성시각}'}\</code> — 확정 양식 1개 + 관련파일(원본-수정본)</td></tr>
         <tr><th>파라미터 값 취합</th><td><code>파라미터 값 취합\파라미터 값 취합_{'{시각}'}.xlsx</code> — Recipe 업데이트 1회당 1개</td></tr>
-        <tr><th>자동 분석 및 취합</th><td><code>감시설정.json</code> · <code>자동감시\</code> 변경보고서(변경이 있을 때만)·감시로그</td></tr></>}
-        <tr><th>동시 접속 정보</th><td><code>_세션\</code> 접속자·작업 잠금, 편집 중인 문서 옆 <code>.editlock</code></td></tr>
+        <tr><th>자동 분석 및 취합</th><td><code>감시설정.json</code> , <code>자동감시\</code> 변경보고서(변경이 있을 때만)-감시로그</td></tr></>}
+        <tr><th>동시 접속 정보</th><td><code>_세션\</code> 접속자-작업 잠금, 편집 중인 문서 옆 <code>.editlock</code></td></tr>
         <tr><th>새 버전 게시</th><td>저장 폴더 <b>옆</b>의 <code>프로그램\</code> 폴더(개발자가 게시한 설치 파일)</td></tr>
-        <tr><th>Batch Report 캐시 공유</th><td>저장 폴더 <b>옆</b>의 <code>캐시공유\</code> 폴더 — 개발자가 올린 캐시 zip(최근 3개) · <code>캐시정보.json</code></td></tr>
+        <tr><th>Batch Report 캐시 공유</th><td>저장 폴더 <b>옆</b>의 <code>캐시공유\</code> 폴더 — 개발자가 올린 캐시 zip(최근 3개), <code>캐시정보.json</code></td></tr>
       </tbody></table>
-      <p className="hint">Commonality 조사 결과·Batch Report 분석 결과·장비 수집 임시 파일·로그는 OneDrive 가 아니라 <b>로컬 작업 폴더</b>에 저장됩니다(대량 동기화 방지).</p>
+      <p className="hint">Commonality 조사 결과-Batch Report 분석 결과-장비 수집 임시 파일-로그는 OneDrive 가 아니라 <b>로컬 작업 폴더</b>에 저장됩니다(대량 동기화 방지).</p>
       <div className="form-filter" style={{marginTop:14}}>
         <label className="field" style={{flex:1,minWidth:280}} data-tour="settings:save-path">OneDrive 공유 폴더 경로 (docs 의 상위 폴더)
           <input value={saveDir} placeholder="예: C:\Users\이름\OneDrive - 회사\0. Camtek AOI parameter 취합" maxLength={4096} onChange={e=>setSaveDir(e.target.value)}/></label>
@@ -228,9 +228,9 @@ export function Settings(){
     {sub==='aoi'&&aoiVendor==='CAMTEK'&&<>
       <h3>AOI 장비 호기 루트 등록</h3>
       <p className="hint">호기 폴더(예: <code>W:\AOI-9</code>) 하나만 등록하면 그 아래 <b>Reports</b> 폴더는 Batch Report 분석이,
-        <b> Scanresult</b> 폴더(<code>Scanresult_260402</code> 같은 백업본 포함)는 {isMini?'Batch Report 찾기':'Commonality 조사 · 분석 및 취합 · Batch Report 찾기'}가 읽습니다. 장비 폴더는 읽기만 합니다.{!isMini&&<><br/>
+        <b> Scanresult</b> 폴더(<code>Scanresult_260402</code> 같은 백업본 포함)는 {isMini?'Batch Report 찾기':'Commonality 조사, 분석 및 취합, Batch Report 찾기'}가 읽습니다. 장비 폴더는 읽기만 합니다.{!isMini&&<><br/>
         <b>Job 폴더</b> 열은 장비 PC 의 Recipe(Job) 폴더 위치입니다. 기본은 <code>C:\Job</code>(<code>\\장비IP\c$\Job</code>)이고, 장비의 Job 폴더가 다른 드라이브로 옮겨졌으면 [변경]으로 고치세요(예: <code>D:\Job</code>).</>}</p>
-      {aois.length>0&&<table className="tbl" data-tour="settings:aoi-table" style={{marginTop:12}}><thead><tr><th>호기</th><th>호기 루트</th><th>인식된 폴더</th>{!isMini&&<th title="장비 PC 의 Job 폴더 — Recipe 업데이트 · 분석 및 취합 · 장비 연결 확인이 읽는 곳">Job 폴더</th>}<th/></tr></thead>
+      {aois.length>0&&<table className="tbl" data-tour="settings:aoi-table" style={{marginTop:12}}><thead><tr><th>호기</th><th>호기 루트</th><th>인식된 폴더</th>{!isMini&&<th title="장비 PC 의 Job 폴더 — Recipe 업데이트, 분석 및 취합, 장비 연결 확인이 읽는 곳">Job 폴더</th>}<th/></tr></thead>
         <tbody>{aois.map(aoiRow)}</tbody></table>}
       <div className="form-filter" data-tour="settings:aoi-form" style={{marginTop:12}}>
         <MemoPick memo={st?.memo_machines} vendor="CAMTEK" registered={aois.map(a=>a.machine)} onPick={setAMachine} disabled={busy}/>
@@ -241,9 +241,9 @@ export function Settings(){
           onClick={()=>req('config_set_aoi_root',{machine:aMachine.trim(),path:aPath.trim()},`${aMachine.trim()} 등록`,()=>{setAMachine('');setAPath('');})}>추가</button></div>
       <AoiDriveScan<State> disabled={busy} onState={setSt}/>
 
-      <h3 style={{marginTop:24}}>호기별 추가 폴더 (백업·보관본)</h3>
-      <p className="hint">호기 루트 밖에 있는 백업·보관 폴더를 함께 읽게 합니다. <b>Batch Report</b> 는 Batch Report 분석이 기본 Reports 와 함께 조사하고,
-        <b> Scanresult</b> 는 Commonality 조사가 S/M 폴더를 찾을 때 함께 뒤집니다(그 아래 Scanresult* 폴더도 인식). 호기·종류당 최대 20개.</p>
+      <h3 style={{marginTop:24}}>호기별 추가 폴더 (백업-보관본)</h3>
+      <p className="hint">호기 루트 밖에 있는 백업-보관 폴더를 함께 읽게 합니다. <b>Batch Report</b> 는 Batch Report 분석이 기본 Reports 와 함께 조사하고,
+        <b> Scanresult</b> 는 Commonality 조사가 S/M 폴더를 찾을 때 함께 뒤집니다(그 아래 Scanresult* 폴더도 인식). 호기-종류당 최대 20개.</p>
       {aois.length===0?<p className="table-empty">먼저 위에서 AOI 장비 호기 루트를 등록하세요.</p>:<>
         {extraRows.length>0&&<table className="tbl" style={{marginTop:12}}><thead><tr><th>호기</th><th>종류</th><th>추가 폴더</th><th/></tr></thead><tbody>{extraRows}</tbody></table>}
         <div className="form-filter" style={{marginTop:12}}>
@@ -258,10 +258,10 @@ export function Settings(){
 
     {sub==='local'&&<>
       <h3>로컬 작업 폴더</h3>
-      <p className="hint">임시 수집물·로그·캐시·분석 결과가 쌓이는 이 PC의 폴더입니다. OneDrive·네트워크 공유는 지정할 수 없습니다(대량 동기화 방지). 고른 폴더 안에 CamtekAOI 폴더가 만들어집니다.</p>
+      <p className="hint">임시 수집물-로그-캐시-분석 결과가 쌓이는 이 PC의 폴더입니다. OneDrive-네트워크 공유는 지정할 수 없습니다(대량 동기화 방지). 고른 폴더 안에 CamtekAOI 폴더가 만들어집니다.</p>
       {!local&&subError&&<LoadFailed message={subError} onRetry={()=>setSubTry(n=>n+1)}/>}
       {local&&<><OpenPath label="현재 위치" path={local.root} folder/>
-        <p className="hint">{local.summary}{local.onedrive?' · ⚠ OneDrive 안입니다':''}</p></>}
+        <p className="hint">{local.summary}{local.onedrive?', ⚠ OneDrive 안입니다':''}</p></>}
       <div className="form-filter" style={{marginTop:12}}>
         <label className="field" style={{flex:1,minWidth:280}}>새 위치<input value={localPath} placeholder="예: D:\Work" maxLength={4096} onChange={e=>setLocalPath(e.target.value)}/></label>
         <button onClick={()=>browse(setLocalPath)}>📁 찾기</button>
@@ -273,7 +273,7 @@ export function Settings(){
     {sub==='about'&&<>
       <h3>프로그램 정보</h3>
       {about?<table className="tbl" style={{marginTop:12}}><tbody>
-        <tr><td style={{width:140,fontWeight:700}}>엔진 버전</td><td>{about.version}{about.build_label&&<b className="build-label"> · {about.build_label}</b>}</td></tr>
+        <tr><td style={{width:140,fontWeight:700}}>엔진 버전</td><td>{about.version}{about.build_label&&<b className="build-label"> , {about.build_label}</b>}</td></tr>
         <tr><td style={{fontWeight:700}}>사용자</td><td>{about.user}</td></tr>
         <tr><td style={{fontWeight:700}}>설정 파일</td><td><code>{about.config}</code></td></tr></tbody></table>:subError?<LoadFailed message={subError} onRetry={()=>setSubTry(n=>n+1)}/>:<p className="hint">불러오는 중…</p>}
       {about?.logs&&<OpenPath label="오류 로그 폴더" path={about.logs} folder/>}
@@ -291,9 +291,9 @@ export function Settings(){
         <DevHelp open={devHelp} onClose={()=>setDevHelp(false)}/>
       </div>
       <h3 style={{marginTop:24}}>진단 로그 (느림 원인 찾기)</h3>
-      <p className="hint">프로그램 시작·설정 읽기·각 작업이 <b>어느 단계에서 몇 초 걸렸는지</b> 자동으로 기록합니다
-        (실행파일 풀기·백신 검사 → 모듈 로딩 → 설정 파일 읽기 → 화면 요청 대기·처리, 부팅 후 경과시간·메모리).
-        파일 내용·비밀번호는 기록하지 않습니다. 느렸던 직후 <b>[진단 로그 묶기]</b>를 눌러 만들어진 zip 파일 하나를 전달하면 원인을 분석할 수 있습니다.</p>
+      <p className="hint">프로그램 시작-설정 읽기-각 작업이 <b>어느 단계에서 몇 초 걸렸는지</b> 자동으로 기록합니다
+        (실행파일 풀기-백신 검사 → 모듈 로딩 → 설정 파일 읽기 → 화면 요청 대기-처리, 부팅 후 경과시간-메모리).
+        파일 내용-비밀번호는 기록하지 않습니다. 느렸던 직후 <b>[진단 로그 묶기]</b>를 눌러 만들어진 zip 파일 하나를 전달하면 원인을 분석할 수 있습니다.</p>
       <div className="toolbar"><button className="primary" disabled={busy} onClick={async()=>{
         try{const r=await desktop.request('diag_bundle').promise;setDiagZip((r.diag as {path:string}).path);notify('진단 로그를 묶었습니다.','ok');}
         catch(e){notify(errorText(e),'error');}}}>진단 로그 묶기 (zip)</button></div>

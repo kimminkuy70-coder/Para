@@ -7,7 +7,7 @@ import {bucket,shortKey,weekRange,periodName,num,stepLabel,is3D,STATES,ST,DONE,R
    설명 글은 화면에 두지 않고 ? 버튼으로(사용자 지시 2026-10-05). */
 export function StPill({s}:{s:string}){return <span className={'st '+(ST[s]||'dup')}>{s}</span>;}
 type Mode='lots'|'reports'|'re'|'open'|'dup';
-const SUB:Record<Mode,string>={lots:'조사 범위 내 Scan된 Lot 전체',reports:'',re:'Error · 작업자 중단 뒤 재스캔하여 모든 wafer가 Pass한 Lot',
+const SUB:Record<Mode,string>={lots:'조사 범위 내 Scan된 Lot 전체',reports:'',re:'Error, 작업자 중단 뒤 재스캔하여 모든 wafer가 Pass한 Lot',
   open:'끝까지 Pass하지 못한 wafer가 있는 Lot — 다른 호기에서 Scan되었는지 확인하세요',dup:'같은 wafer를 Pass한 뒤 다시 스캔한 Lot — 취합은 가장 나중 Pass를 씁니다'};
 /* 목록 제목 — 지표를 누르면 아래 목록이 바뀐 것이 바로 보이게 목록 위에 크게 쓴다(사용자 요청 2026-10-05). */
 const TITLE:Record<Mode,string>={lots:'Lot 단위 Scan List — 전체 Lot',reports:'Batch Report 목록 — 전체 Batch Report',
@@ -51,7 +51,7 @@ function MultiPick({label,all,opts,sel,onChange,width}:{label:string;all:string;
       {list.map(([k,n])=><button type="button" role="option" key={k} aria-selected={on.has(k)} className={'mp-opt'+(on.has(k)?' on':'')} title={k} onClick={()=>toggle(k)}>
         <i aria-hidden="true">{on.has(k)?'✓':''}</i><span>{k}</span><small>({n})</small></button>)}
       {!list.length&&<p className="mp-none">고를 값 없음</p>}
-      <p className="mp-foot">누를 때마다 고름 / 해제 · 고른 것을 합쳐 봅니다</p></div>}
+      <p className="mp-foot">누를 때마다 고름 / 해제, 고른 것을 합쳐 봅니다</p></div>}
   </div>;}
 const inS=(a:string[],x:string)=>!a.length||a.includes(x);
 
@@ -81,7 +81,7 @@ export function LotTab({v,openLot,showRaw}:{v:View;openLot:(li:number)=>void;sho
       return {id:k,short:shortKey(k,unit),short2:unit==='w'?weekRange(k):undefined,v:x,
         tip:`${name}\nLot ${t}개 (처음 스캔 기준)\n${DONE} ${x.done}\n${RE} ${x.re}\n${OPEN} ${x.open}\n누르면 이 기간 Lot만 목록에`,
         tipx:{t:name,rows:[[C_OK,DONE,num(x.done),'Lot'],[C_WAIT,RE,num(x.re),'Lot'],[C_ERR,OPEN,num(x.open),'Lot'],['transparent','합계',num(t),'Lot']],
-          f:['처음 스캔한 날 기준 · 누르면 이 기간 Lot만 아래 목록에']}};});},[lots,unit]);
+          f:['처음 스캔한 날 기준, 누르면 이 기간 Lot만 아래 목록에']}};});},[lots,unit]);
   const rows=useMemo(()=>{const t=q.trim().toUpperCase();
     return lots.map((l,i)=>[l,i] as const).filter(([l])=>{
       if(t&&!(l.label+' '+l.sms.join(' ')+' '+l.lot_id+' '+l.jobs.join(' ')).toUpperCase().includes(t))return false;
@@ -117,14 +117,14 @@ export function LotTab({v,openLot,showRaw}:{v:View;openLot:(li:number)=>void;sho
   function toList(c:string,m:string[]=fMac){setMode('lots');setState('');setPeriod(null);setCause(c);setCxf({m,r:fRcp});listTop.current?.scrollIntoView({behavior:'smooth',block:'start'});}
   const K:[Mode,string,string,number,string,string,string][]=[
     ['lots','','조사 범위 내 Lot Scan 완료',lots.length,'Lot','S/M 영문 3글자 + Lot ID 기준','Lot 단위 Scan List 보기 →'],
-    ['reports','','조사 범위 내 Batch Report 존재',R.length,'개',`Lot ${R.length-chk} · 점검 스캔 ${chk}`,'Batch Report 목록 · 누르면 원문 →'],
-    ['re','k-re','재스캔으로 완료된 Lot',kpi.re,'Lot','Error · 작업자 중단 뒤 재스캔하여 Pass','목록 보기 →'],
+    ['reports','','조사 범위 내 Batch Report 존재',R.length,'개',`Lot ${R.length-chk}, 점검 스캔 ${chk}`,'Batch Report 목록, 누르면 원문 →'],
+    ['re','k-re','재스캔으로 완료된 Lot',kpi.re,'Lot','Error, 작업자 중단 뒤 재스캔하여 Pass','목록 보기 →'],
     ['open','k-open','Pass하지 못한 Lot',kpi.open,'Lot','다른 호기에서 Scan되었는지 확인 필요','목록 보기 →'],
     ['dup','k-dup','중복 Scan한 wafer가 존재하는 Lot',kpi.dup,'Lot','같은 wafer를 Pass 후 다시 스캔','목록 보기 →']];
   const chips:[string,string,()=>void][]=[];
   if(period)chips.push(['period','기간 '+period,()=>setPeriod(null)]);
   if(dupOnly)chips.push(['dup','중복 Scan한 wafer가 존재하는 Lot',()=>setMode('lots')]);
-  if(cause)chips.push(['cause',(cause.startsWith('__stop_')?STOPK[cause.slice(7)]:'Error '+cause)+(cxf.r.length?' · '+cxf.r.join(' + '):'')+(cxf.m.length?' · '+cxf.m.join(' + '):''),()=>{setCause(null);setCxf({m:[],r:[]});}]);
+  if(cause)chips.push(['cause',(cause.startsWith('__stop_')?STOPK[cause.slice(7)]:'Error '+cause)+(cxf.r.length?', '+cxf.r.join(' + '):'')+(cxf.m.length?', '+cxf.m.join(' + '):''),()=>{setCause(null);setCxf({m:[],r:[]});}]);
   const lotMode=mode!=='reports';
   return <section className="panel tabpanel" aria-label="Lot 추적">
     <div className="section-heading"><div><span className="step">Lot 추적</span><h2>Lot은 어떻게 스캔됐고, 모든 wafer가 Pass했나 <Q id="lot.about"/></h2></div></div>
@@ -140,25 +140,25 @@ export function LotTab({v,openLot,showRaw}:{v:View;openLot:(li:number)=>void;sho
       <header className="ll-head">
         <div className="ll-title"><span className="ll-eyebrow">지금 보는 목록</span>
           <h2 ref={listTop} key={on} className="listtitle"><i className="ll-dot" aria-hidden="true"/>{TITLE[on]}</h2>
-          <p className="sub">{lotMode?(SUB[on]||'조사 범위 내 Scan된 Lot 전체')+' · Lot을 누르면 새 창(Lot 창)에서 Lot History'
+          <p className="sub">{lotMode?(SUB[on]||'조사 범위 내 Scan된 Lot 전체')+', Lot을 누르면 새 창(Lot 창)에서 Lot History'
             :'행을 누르면 Batch Report 원문 창(그 1장의 표 그대로), Lot 이름을 누르면 Lot 창(그 Lot의 모든 Batch Report를 모은 Lot History)'}</p></div>
         <div className="ll-count" aria-live="polite"><strong>{num(lotMode?rows.length:reports.length)}</strong>
           <span>/ {lotMode?`${num(lots.length)} Lot`:`${num(R.length)}개`}</span></div>
       </header>
       {lotMode?<div className="ll-tools">
-        <label className="ll-search"><span aria-hidden="true">⌕</span><input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Lot 코드 · S/M · Lot ID · Job 검색" aria-label="Lot 검색"/></label>
+        <label className="ll-search"><span aria-hidden="true">⌕</span><input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder="Lot 코드, S/M, Lot ID, Job 검색" aria-label="Lot 검색"/></label>
         <div className="ll-seg" role="group" aria-label="상태">{([['','전체',lots.length],...STATES.map(x=>[x,x,stCount[x]])] as [string,string,number][]).map(([k,t,n])=>
           <button key={k||'all'} type="button" className={'ll-opt '+(k?ST[k]:'all')+(state===k?' on':'')} aria-pressed={state===k} onClick={()=>setState(k)}>{t}<b>{num(n)}</b></button>)}</div>
         <div className="ll-toggles" role="group" aria-label="조건">
-          <button type="button" className={'ll-tg'+(fRe?' on':'')} aria-pressed={fRe} title="같은 Lot을 2번 이상 이어서 스캔한 Lot (Error 재스캔 · 나눠 스캔)" onClick={()=>setFRe(x=>!x)}>재스캔</button>
+          <button type="button" className={'ll-tg'+(fRe?' on':'')} aria-pressed={fRe} title="같은 Lot을 2번 이상 이어서 스캔한 Lot (Error 재스캔, 나눠 스캔)" onClick={()=>setFRe(x=>!x)}>재스캔</button>
           <button type="button" className={'ll-tg'+(fMove?' on':'')} aria-pressed={fMove} title="다른 호기로 옮겨 이어서 스캔한 Lot" onClick={()=>setFMove(x=>!x)}>호기 이동</button></div>
         {chips.length>0&&<span className="chips">{chips.map(([k,t,clear])=><button key={k} type="button" className="chip" onClick={clear}>{t} <i aria-hidden="true">✕</i></button>)}</span>}</div>
       :<div className="ll-tools">
-        <label className="ll-search"><span aria-hidden="true">⌕</span><input type="search" value={repQ} onChange={e=>setRepQ(e.target.value)} placeholder="파일 이름 · S/M · Lot 검색" aria-label="Batch Report 검색"/></label>
+        <label className="ll-search"><span aria-hidden="true">⌕</span><input type="search" value={repQ} onChange={e=>setRepQ(e.target.value)} placeholder="파일 이름, S/M, Lot 검색" aria-label="Batch Report 검색"/></label>
         <select aria-label="결과" value={repRes} onChange={e=>setRepRes(e.target.value)}><option value="">전체 결과</option><option value="err">Error 있음</option><option value="stop">작업자 중단</option><option value="ok">모두 Pass</option></select>
         <select aria-label="종류" value={repKind} onChange={e=>setRepKind(e.target.value)}><option value="">Lot + 점검 스캔</option><option value="lot">Lot만</option><option value="chk">점검 스캔만</option></select></div>}
       <div className="table-scroll ll-table"><table className="t-compact">
-        {lotMode?<><thead><tr><th>Lot · S/M</th><th>호기</th><th className="num">Batch Report</th><th>스캔 기간</th><th>상태</th><th className="num">Pass하지 못한 wafer</th><th className="num">재스캔 Pass wafer</th><th className="num">중복 Scan wafer</th><th>주요 Error 원문(wafer 수)</th><th aria-hidden="true"/></tr></thead>
+        {lotMode?<><thead><tr><th>Lot, S/M</th><th>호기</th><th className="num">Batch Report</th><th>스캔 기간</th><th>상태</th><th className="num">Pass하지 못한 wafer</th><th className="num">재스캔 Pass wafer</th><th className="num">중복 Scan wafer</th><th>주요 Error 원문(wafer 수)</th><th aria-hidden="true"/></tr></thead>
           <tbody>{rows.slice(0,2000).map(([l,i])=><tr key={i} className="clickable" tabIndex={0} onClick={()=>openLot(i)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();openLot(i);}}}>
             <td><b className="ll-lot">{l.label}</b><small className="ll-sm">{l.sms.join(', ')}</small></td>
             <td><span className="ll-mach">{l.machines.map((m,j)=><Fragment key={j}>{j>0&&<i aria-hidden="true">→</i>}<span>{m}</span></Fragment>)}</span></td>
@@ -168,16 +168,16 @@ export function LotTab({v,openLot,showRaw}:{v:View;openLot:(li:number)=>void;sho
             <td className={'num'+(l.open?' v4':' ll-zero')}>{l.open||'—'}</td><td className={'num'+(l.re?' v2':' ll-zero')}>{l.re||'—'}</td><td className={'num'+(l.dup?' v3':' ll-zero')}>{l.dup||'—'}</td>
             <td>{l.causes.length?<span className="ll-errs">{l.causes.slice(0,2).map(c=><span key={c[0]} className="ll-err" title={c[0]}>{c[0]} <b>×{c[1]}</b></span>)}{l.causes.length>2&&<span className="ll-more" title={l.causes.slice(2).map(c=>c[0]+' ×'+c[1]).join('\n')}>+{l.causes.length-2}</span>}</span>:<span className="ll-zero">—</span>}</td>
             <td className="ll-go" aria-hidden="true">›</td></tr>)}
-            {!rows.length&&<tr className="ll-empty"><td colSpan={10}><b>조건에 맞는 Lot이 없습니다.</b><span>검색어나 상태 · 조건을 바꿔 보세요.</span></td></tr>}</tbody></>
-        :<><thead><tr><th>시작</th><th>끝</th><th>호기</th><th>S/M</th><th title="누르면 Lot 창">Lot</th><th>공정 단계(Recipe(s))</th><th className="num">Pass / 행</th><th>첫 Error 원문 · 중단</th><th>파일 이름</th><th/></tr></thead>
+            {!rows.length&&<tr className="ll-empty"><td colSpan={10}><b>조건에 맞는 Lot이 없습니다.</b><span>검색어나 상태, 조건을 바꿔 보세요.</span></td></tr>}</tbody></>
+        :<><thead><tr><th>시작</th><th>끝</th><th>호기</th><th>S/M</th><th title="누르면 Lot 창">Lot</th><th>공정 단계(Recipe(s))</th><th className="num">Pass / 행</th><th>첫 Error 원문, 중단</th><th>파일 이름</th><th/></tr></thead>
           <tbody>{reports.slice(0,2000).map(([r,i])=><tr key={i} className="clickable" onClick={()=>showRaw(i)}><td>{r.s}</td><td>{r.e.slice(11)}</td><td>{r.m}</td><td>{r.sm}</td>
             <td>{r.lot!=null?<button type="button" className="linklike" title="Lot 창 열기 — 이 Lot의 모든 Batch Report를 모은 Lot History" onClick={e=>{e.stopPropagation();openLot(r.lot!);}}>{lots[r.lot].label}</button>:<span className="st out">점검 스캔</span>}</td>
             <td>{stepLabel(r)}{is3D(r.k)&&<> <span className="st s3d">3D</span></>}</td><td className="num">{r.ok} / {r.n}{r.sp?<small className="muted"> (스캔 안 함 {r.sp})</small>:null}</td><td className={r.fe?'v4':''}>{r.fe||(r.o==='s'?<span className={'st '+(r.sk==='d'?'sd':'so')} title={`앞 Error 없이 Aborted. — 멈출 때 wafer Faults ${r.ff??'—'}`}>{STOPK[r.sk||'o']}</span>:'')}</td><td className="mono">{r.f}</td><td><button type="button" style={small} onClick={e=>{e.stopPropagation();showRaw(i);}}>원문 보기</button></td></tr>)}
-            {!reports.length&&<tr className="ll-empty"><td colSpan={10}><b>조건에 맞는 Batch Report가 없습니다.</b><span>검색어나 결과 · 종류를 바꿔 보세요.</span></td></tr>}</tbody></>}
+            {!reports.length&&<tr className="ll-empty"><td colSpan={10}><b>조건에 맞는 Batch Report가 없습니다.</b><span>검색어나 결과, 종류를 바꿔 보세요.</span></td></tr>}</tbody></>}
       </table></div>
-      {(lotMode?rows.length:reports.length)>2000&&<p className="ll-foot">처음 2,000행만 보여 줍니다. 검색 · 필터로 좁혀 보세요.</p>}
+      {(lotMode?rows.length:reports.length)>2000&&<p className="ll-foot">처음 2,000행만 보여 줍니다. 검색, 필터로 좁혀 보세요.</p>}
     </section>
-    <section className="card2"><div className="section-heading"><div><h2>멈춘 이유 요약 <Q id="lot.reasons"/></h2><p className="sub">개수는 모두 <b>Lot</b> 기준 · 행{why==='err'&&rv==='grid'?' · 칸':''}을 누르면 그 Lot만 위 목록에</p></div><span className="grow"/>
+    <section className="card2"><div className="section-heading"><div><h2>멈춘 이유 요약 <Q id="lot.reasons"/></h2><p className="sub">개수는 모두 <b>Lot</b> 기준, 행{why==='err'&&rv==='grid'?', 칸':''}을 누르면 그 Lot만 위 목록에</p></div><span className="grow"/>
         <Seg label="멈춘 이유" value={why} items={[['err',`Error ${fOn?causes.keys.length+' / '+allErr:allErr}종`],['stop',`작업자 중단 ${stops.m.d.n+stops.m.o.n}건`]]} onChange={setWhy}/></div>
       {/* 필터(이슈 #80) — 예: 레시피 하나 + Error 하나 → 호기별 표에서 호기마다 몇 Lot 인지 한눈에 */}
       <div className="ll-tools rz-filter" role="group" aria-label="멈춘 이유 필터">
@@ -186,12 +186,12 @@ export function LotTab({v,openLot,showRaw}:{v:View;openLot:(li:number)=>void;sho
         {why==='err'&&<MultiPick label="Error" all="전체 Error" opts={opts.e} sel={fErr} onChange={setFErr} width={320}/>}
         {why==='err'&&<Seg label="보기" value={rv} items={[['list','목록'],['grid','호기별 표']]} onChange={setRv}/>}
         {fOn&&<button type="button" className="chip" onClick={()=>{setFRcp([]);setFMac([]);setFErr([]);}}>필터 지우기 <i aria-hidden="true">✕</i></button>}
-        <span className="hint">여러 개 고르면 합쳐 봅니다 · ( ) 안 = 그 값이 있는 Lot 수</span></div>
+        <span className="hint">여러 개 고르면 합쳐 봅니다, ( ) 안 = 그 값이 있는 Lot 수</span></div>
       {!(why==='err'&&rv==='grid')&&<div className="keys"><span><i style={{background:C_OK}}>　</i> 재스캔하여 Pass한 Lot</span><span><i style={{background:C_ERR}}>　</i> Pass하지 못한 Lot</span></div>}
       {why==='err'&&rv==='grid'?<div className="table-scroll" style={{maxHeight:420}}><table className="t-compact rz-grid"><thead><tr><th>Error 원문(첫 문구)</th>
           {causes.cols.map(c=><th key={c} className="num">{c}</th>)}<th className="num">합계 Lot</th></tr></thead>
         <tbody>{causes.keys.map(k=>{const t=causes.m[k],r=causes.g[k]||{};return <tr key={k}><td><button type="button" className="linklike" title="이 Error Lot만 위 목록에" onClick={()=>toList(k)}><b>{k}</b></button></td>
-          {causes.cols.map(c=>{const x=r[c];return <td key={c} className={'num'+(x?' clickable':' ll-zero')} title={x?`${k}\n호기 ${c}${fRcp.length?'\n레시피 '+fRcp.join(' + '):''}\nLot ${x.lots}개 · wafer ${x.w}장\n재스캔하여 Pass한 Lot ${x.ok}\nPass하지 못한 Lot ${x.open}\n누르면 이 Lot들만 목록에`:undefined}
+          {causes.cols.map(c=>{const x=r[c];return <td key={c} className={'num'+(x?' clickable':' ll-zero')} title={x?`${k}\n호기 ${c}${fRcp.length?'\n레시피 '+fRcp.join(' + '):''}\nLot ${x.lots}개, wafer ${x.w}장\n재스캔하여 Pass한 Lot ${x.ok}\nPass하지 못한 Lot ${x.open}\n누르면 이 Lot들만 목록에`:undefined}
             onClick={x?()=>toList(k,[c]):undefined}>{x?<><b>{x.lots}</b>{x.open?<small className="v4"> ({x.open})</small>:null}</>:'—'}</td>;})}
           <td className="num"><b>{t.lots}</b></td></tr>;})}
           {!causes.keys.length&&<tr><td colSpan={causes.cols.length+2}>{fOn?'필터에 맞는 Error 없음':'Error 없음'}</td></tr>}</tbody></table>
@@ -207,7 +207,7 @@ export function LotTab({v,openLot,showRaw}:{v:View;openLot:(li:number)=>void;sho
           <td><i className="sw" style={{background:k==='d'?C_DEFECT:C_STOP}}/><b>{STOPK[k]}</b>{k==='d'&&<Q id="stop.defect"/>}</td><td className="num">{t.n}</td><td className="num"><b>{t.lots}</b></td>
           <td><span className="ebar"><span style={{width:(t.ok/stops.mx*100).toFixed(1)+'%',background:C_OK}}/><span style={{width:(t.open/stops.mx*100).toFixed(1)+'%',background:C_ERR}}/></span></td>
           <td className="num v1">{t.ok}</td><td className="num v4">{t.open||''}</td><td className="num">{t.w}</td></tr>;})}</tbody></table>
-        <p className="hint">작업자가 멈춘 것은 Error로 세지 않습니다. 멈춘 시간은 가동률 · WPH에서 'Error · 중단 및 조치'로 셉니다. <button type="button" className="linklike" onClick={openDefect}>Defect 과다 판정 기준 · 목록 보기</button></p></div>}</section>
+        <p className="hint">작업자가 멈춘 것은 Error로 세지 않습니다. 멈춘 시간은 가동률, WPH에서 'Error, 중단 및 조치'로 셉니다. <button type="button" className="linklike" onClick={openDefect}>Defect 과다 판정 기준, 목록 보기</button></p></div>}</section>
     <details className="more"><summary>점검 스캔 (Lot에서 제외) {chk}개</summary><div className="table-scroll" style={{maxHeight:260,marginTop:8}}><table className="t-compact">
       <thead><tr><th>호기</th><th>S/M</th><th>시작</th><th>파일 이름</th><th/></tr></thead>
       <tbody>{v.excluded.map(g=>{const r=R[g];return <tr key={g}><td>{r.m}</td><td>{r.sm}</td><td>{r.s}</td><td className="mono">{r.f}</td><td><button type="button" style={small} onClick={()=>showRaw(g)}>원문 보기</button></td></tr>;})}</tbody></table></div></details>

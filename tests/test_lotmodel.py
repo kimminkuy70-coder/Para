@@ -215,7 +215,7 @@ class Lots(unittest.TestCase):
                              ("AOI-1", report("BAH", full([], sc), "2026-05-20 20:09", recipe="2D")),
                              ("AOI-1", report("BAH", full([], sa), "2026-05-20 21:35", recipe="2D"))))
         labels = sorted(lot["label"] for lot in m["lots"])
-        self.assertEqual(labels, ["BAH · Lot ID 미확인", "BAH · SA78K", "BAH · SC93F"])
+        self.assertEqual(labels, ["BAH, Lot ID 미확인", "BAH, SA78K", "BAH, SC93F"])
         sc_lot = next(lot for lot in m["lots"] if lot["lot_id"] == "SC93F")
         self.assertEqual(sc_lot["duplicates"], 25)            # 같은 Lot 을 두 번 스캔
 
@@ -292,7 +292,7 @@ class Scan3D(unittest.TestCase):
         self.assertEqual(len(two), 1)
         self.assertEqual(len(two[0]["attempts"]), 2)                # 3D 가 끼어도 2D 재스캔은 이어짐
         self.assertEqual(wafer(two[0], 25)["verdict"], lm.RECOVERED)
-        self.assertEqual(lm.step_label("2D", "3D"), "2D · 3D 스캔")
+        self.assertEqual(lm.step_label("2D", "3D"), "2D, 3D 스캔")
 
 
 class RecipeMatch(unittest.TestCase):
@@ -342,8 +342,8 @@ class RealSample(unittest.TestCase):
         for lot in lots:
             for bunch in lot["bunches"]:
                 self.assertEqual(sum(bunch["counts"].values()), len(bunch["wafers"]))
-        print(f"\n실자료: Batch Report {len(recs)} · Lot {len(lots)} · 묶음 {sum(len(l['bunches']) for l in lots)} · "
-              f"점검 스캔 {len(m['excluded'])} · 미해결 Lot {sum(l['unresolved'] > 0 for l in lots)}")
+        print(f"\n실자료: Batch Report {len(recs)}, Lot {len(lots)}, 묶음 {sum(len(l['bunches']) for l in lots)}, "
+              f"점검 스캔 {len(m['excluded'])}, 미해결 Lot {sum(l['unresolved'] > 0 for l in lots)}")
 
 
 if __name__ == "__main__":

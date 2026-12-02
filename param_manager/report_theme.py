@@ -74,7 +74,7 @@ margin:0;background:var(--bg);color:var(--ink);font-family:'Pretendard','Malgun 
 .app-rpt .kpi .u{font-size:12px;font-weight:700;color:var(--soft);margin-left:5px;letter-spacing:0}
 .app-rpt .kpi .s{font-size:12px;color:var(--soft);margin:0}
 .app-rpt .kpi.t .n{color:#0b5e46}.app-rpt .kpi.a .n{color:#79471c}.app-rpt .kpi.r .n{color:#a33820}
-/* 그래프 카드 · 안내 상자 */
+/* 그래프 카드, 안내 상자 */
 .app-rpt .chartbox,.app-rpt .bvapp .chartcard,.app-rpt .chartcard{min-width:0;max-width:100%;overflow-x:auto}
 .app-rpt .chartscroll{overflow-x:auto;overflow-y:hidden;max-width:100%}
 .app-rpt .chartscroll>svg.wide{min-width:760px}
@@ -92,7 +92,7 @@ margin:0;background:var(--bg);color:var(--ink);font-family:'Pretendard','Malgun 
 .app-rpt aside h2{font-size:15px;margin:0 0 6px}
 .app-rpt aside li{font-size:13px;color:var(--soft)}
 .app-rpt .foot{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--soft)}
-/* 표(앱과 같은 머리 · 줄) */
+/* 표(앱과 같은 머리, 줄) */
 .app-rpt table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;margin:8px 0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .app-rpt th,.app-rpt td{border:0;border-bottom:1px solid #e6ebf0;border-right:1px solid #eef2f4;padding:8px 11px;vertical-align:top;line-height:1.55}
 .app-rpt th:last-child,.app-rpt td:last-child{border-right:0}
@@ -115,7 +115,7 @@ margin:0;background:var(--bg);color:var(--ink);font-family:'Pretendard','Malgun 
 .app-rpt .c-p{background:#eafaf3!important;color:#0b5e46}.app-rpt .c-e{background:#fdecea!important;color:#a33820;font-weight:700}
 .app-rpt .c-c{background:#fff4e7!important;color:#79471c}.app-rpt .c-s{background:#eef2f4!important;color:#425872;font-weight:700}
 .app-rpt .c-pick{box-shadow:inset 0 0 0 2px var(--blue)}
-/* 단추 · 칩 · 입력(앱과 같은 모양) */
+/* 단추, 칩, 입력(앱과 같은 모양) */
 .app-rpt button{font-family:inherit}
 .app-rpt .periodnav{display:inline-flex;gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
 .app-rpt .periodnav button{border:0;border-radius:0;background:#fff;color:var(--navy);padding:6px 14px;font-size:13px;font-weight:700}
@@ -143,7 +143,7 @@ margin:0;background:var(--bg);color:var(--ink);font-family:'Pretendard','Malgun 
 .app-rpt .modal .mhead{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px}
 .app-rpt .modal .mhead h3{flex:1;margin:0}.app-rpt .modal .mhead .x{cursor:pointer;line-height:1}
 .app-rpt th{text-align:left}.app-rpt .tscroll{overflow-x:auto}
-/* 창(앱의 edit-dialog · Lot 창) */
+/* 창(앱의 edit-dialog, Lot 창) */
 .app-rpt .ovl{background:#1f293766;backdrop-filter:blur(3px)}
 .app-rpt .modal{border-radius:16px;border:1px solid var(--line);box-shadow:var(--sh2)}
 .app-rpt .modal .mhead{background:var(--band);color:var(--ink);border-bottom:1px solid var(--line);border-radius:16px 16px 0 0;padding:16px 22px}
@@ -195,7 +195,7 @@ margin:0;background:var(--bg);color:var(--ink);font-family:'Pretendard','Malgun 
 .app-rpt .mbtn{padding:10px 14px;font-size:14px}.app-rpt section.metric,.app-rpt .panel{padding:16px}
 .app-rpt .rawgrid{grid-template-columns:1fr}.app-rpt .appfoot{flex-direction:column;padding:14px 16px}}
 @media print{.app-rpt .topbar,.app-rpt .metricnav{display:none}.app-rpt section.metric{box-shadow:none}}
-/* ===== 새 디자인(DESIGN.md 2026-11-24 소유자 결정 — 앱 styles.css 와 같은 부품): 카드 그림자 없음 · 탭 밑줄만 · 표 가로 선만 · 안내 상자 선 없음 ===== */
+/* ===== 새 디자인(DESIGN.md 2026-11-24 소유자 결정 — 앱 styles.css 와 같은 부품): 카드 그림자 없음, 탭 밑줄만, 표 가로 선만, 안내 상자 선 없음 ===== */
 .app-rpt .brand-icon{width:36px;height:36px;font-size:22px;box-shadow:none}.app-rpt .brand{font-size:18px}.app-rpt .brand small{color:#cfd8dc}.app-rpt .environment{color:#cfd8dc}
 .app-rpt .eyebrow{font-size:11px;letter-spacing:.14em;font-weight:700;color:#047857}
 .app-rpt .page-heading h1{font-size:28px;font-weight:700;letter-spacing:-.02em}.app-rpt .page-heading p.desc{font-size:14px}
@@ -250,7 +250,7 @@ def page_top(*, title, sub, eyebrow, desc='', badges=(), stamp=(), scope=''):
     stamp_html = ''.join(f'<span><b>{_esc(k)}</b>{_esc(v)}</span>' for k, v in stamp)
     scope_html = (f'<details class="scope"><summary>조사 범위 보기</summary><p>{_esc(scope)}</p></details>' if scope else '')
     return (f'<header class="topbar"><span class="brand"><span class="brand-icon">A</span><span><b>AOI Manager</b>'
-            f'<small>{_esc(sub)}</small></span></span><div class="environment"><span>●</span>오프라인 결과 파일 · 원본 Batch Report 읽기 전용</div></header>'
+            f'<small>{_esc(sub)}</small></span></span><div class="environment"><span>●</span>오프라인 결과 파일, 원본 Batch Report 읽기 전용</div></header>'
             f'<div class="apphead"><div class="page-heading"><div><p class="eyebrow">{_esc(eyebrow)}</p><h1>{_esc(title)}</h1>'
             + (f'<p class="desc">{_esc(desc)}</p>' if desc else '') + f'</div><div class="badges">{badge_html}</div></div>'
             + (f'<div class="stamp">{stamp_html}</div>' if stamp_html else '') + scope_html + '</div>')
@@ -295,7 +295,7 @@ function show(g){document.getElementById('rawf').textContent='원문을 여는 �
   document.getElementById('rawm').innerHTML='';document.getElementById('rawh').innerHTML='';document.getElementById('rawb').innerHTML='';ovl.classList.add('on');
   load().then(function(R){var r=R[g];if(!r){document.getElementById('rawf').textContent='Batch Report 를 찾지 못했습니다.';return;}
     var h=r[3],si=h.findIndex(function(x){return String(x).toLowerCase().replace(/[^a-z0-9]/g,'')==='passfail';});
-    document.getElementById('rawf').textContent=r[0];document.getElementById('raws').textContent=r[1]+' · 원문 그대로(이 결과 파일에 담아 둔 표). 장비 원본은 수정하지 않습니다.';
+    document.getElementById('rawf').textContent=r[0];document.getElementById('raws').textContent=r[1]+', 원문 그대로(이 결과 파일에 담아 둔 표). 장비 원본은 수정하지 않습니다.';
     document.getElementById('rawm').innerHTML=r[2].map(function(kv){return '<tr><th>'+esc(kv[0])+'</th><td>'+esc(kv[1])+'</td></tr>';}).join('');
     document.getElementById('rawh').innerHTML='<tr><th>#</th>'+h.map(function(x){return '<th>'+esc(x)+'</th>';}).join('')+'</tr>';
     document.getElementById('rawb').innerHTML=r[4].map(function(w,k){var ok=/^pass[.!]?$/i.test(String(w[si]||'').trim());

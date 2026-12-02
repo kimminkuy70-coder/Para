@@ -437,7 +437,7 @@ class DesktopConfig:
                      "Reports 폴더를 찾지 못했습니다 — Batch Report 분석 목록에는 나오지 않습니다")
         notes.append(f"Scanresult: {', '.join(scans)}" if scans else
                      "Scanresult 폴더를 찾지 못했습니다 — Commonality 조사 전에 폴더를 확인하세요")
-        return dict(self.state(), notice=f"{machine}: " + " · ".join(notes))
+        return dict(self.state(), notice=f"{machine}: " + ", ".join(notes))
 
     def set_aoi_root(self, params):
         if set(params) != {"machine", "path"}:
@@ -514,7 +514,7 @@ class DesktopConfig:
             notes.append("Reports 폴더를 찾지 못했습니다: " + ", ".join(no_report))
         if no_scan:
             notes.append("Scanresult 폴더를 찾지 못했습니다: " + ", ".join(no_scan))
-        return dict(self.state(), added=added, notice=" · ".join(notes))
+        return dict(self.state(), added=added, notice=", ".join(notes))
 
     def edit_aoi_root(self, params):
         if set(params) != {"machine", "new_machine", "path"}:

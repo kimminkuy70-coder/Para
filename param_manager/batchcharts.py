@@ -89,7 +89,7 @@ CHART_CSS = """
 CORE_JS = r"""
 var BV=(function(){
 var C={PROC:'#10b981',LOSS:'#c2410c',IDLE:'#e6ebf0',ERR:'#c2410c',OK:'#10b981',WAIT:'#e0a526',STOP:'#7a8798',DEFECT:'#455a64',CHECK:'#94a3b8'};
-var STOPK={d:'작업자 중단 · Defect 과다',o:'작업자 중단 · 그 외'};
+var STOPK={d:'작업자 중단, Defect 과다',o:'작업자 중단, 그 외'};
 var DONE='한 번에 완료',RE='재스캔으로 완료',OPEN='Pass하지 못한 wafer 존재',ST={};ST[DONE]='done';ST[RE]='re';ST[OPEN]='open';
 function num(v,d){return v==null||isNaN(v)?'—':Number(v).toLocaleString('ko-KR',{maximumFractionDigits:d||0});}
 function f1(x){return num(x,1);}
@@ -126,7 +126,7 @@ function unitSec(a){return a.w25?a.s25/a.w25:null;}
 function avgScan(a){return a.aw?a.asum/a.aw:null;}
 function pctOf(x,t){return t>0?x/t*100:null;}
 function cap(a){var w=wphActual(a);return w==null?null:w*24;}
-/* 툴팁 — data-tipx(JSON: 제목 · [색, 이름, 값, 단위] 줄 · 꼬리말) 가 있으면 표처럼, 없으면 data-tip 글자 */
+/* 툴팁 — data-tipx(JSON: 제목, [색, 이름, 값, 단위] 줄, 꼬리말) 가 있으면 표처럼, 없으면 data-tip 글자 */
 function tipText(x){return [x.t].concat(x.rows.map(function(r){return r[1]+' '+r[2]+(r[3]?' '+r[3]:'');}),x.f||[]).join('\n');}
 function tipAttr(x){return ' data-tip="'+esc(tipText(x))+'" data-tipx="'+esc(JSON.stringify(x))+'"';}
 var tip=null;
@@ -178,7 +178,7 @@ function scatter(pts,base,width,act){
   pts.forEach(function(p){s+='<circle class="pt" cx="'+X(p.t).toFixed(1)+'" cy="'+Y(p.y).toFixed(1)+'" r="5" fill="'+p.c+'" fill-opacity=".85" stroke="#fff" stroke-width="1.5" data-tip="'+esc(p.tip)+'"'+(act?' data-act="'+act+'" data-v="'+p.id+'"':'')+'/>';});
   if(base)s+='<text x="'+(W-pr-4)+'" y="'+(Y(base)-6)+'" text-anchor="end" fill="#37474f" font-weight="700" paint-order="stroke" stroke="#fff" stroke-width="5">정상 스캔 WPH '+num(base,1)+'</text>';
   return s+'</svg></div></div>';}
-/* 다시 그리기 — 검색칸 포커스 · 커서 위치 유지, 창 크기 · 탭 전환 때 폭 다시 맞춤 */
+/* 다시 그리기 — 검색칸 포커스, 커서 위치 유지, 창 크기, 탭 전환 때 폭 다시 맞춤 */
 var apps=[];
 function mount(el,render,onClick,onChange){var a={el:el,draw:function(){var ae=document.activeElement,id=ae&&ae.id&&el.contains(ae)?ae.id:null,pos=null;
     try{pos=id?ae.selectionStart:null;}catch(_){pos=null;}var cs=getComputedStyle(el);
@@ -190,7 +190,7 @@ function mount(el,render,onClick,onChange){var a={el:el,draw:function(){var ae=d
   apps.push(a);a.draw();return a;}
 function rerender(){apps.forEach(function(a){if(a.el.offsetParent!==null||a.el.closest('#bvovl'))a.draw();});}
 var rt=null;window.addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(rerender,150);});
-/* 모달(기간 상세 창 · 레시피 상세 창) */
+/* 모달(기간 상세 창, 레시피 상세 창) */
 var ovl=null,modalApp=null;
 function modal(title,render,onClick,onChange){
   if(!ovl){ovl=document.createElement('div');ovl.className='ovl';ovl.id='bvovl';ovl.setAttribute('role','dialog');ovl.setAttribute('aria-modal','true');
@@ -218,7 +218,7 @@ function lotItems(lots,unit){var B=BV,by={};
   return Object.keys(by).sort().map(function(k){var x=by[k],t=x.done+x.re+x.open,name=B.periodName(k,unit);
     return {id:k,short:B.shortKey(k,unit),short2:unit==='w'?B.weekRange(k):undefined,v:x,
       tipx:{t:name,rows:[[B.C.OK,B.DONE,B.num(x.done),'Lot'],[B.C.WAIT,B.RE,B.num(x.re),'Lot'],[B.C.ERR,B.OPEN,B.num(x.open),'Lot'],['transparent','합계',B.num(t),'Lot']],
-        f:['처음 스캔한 날 기준 · 누르면 이 기간 Lot만 아래 목록에']}};});}
+        f:['처음 스캔한 날 기준, 누르면 이 기간 Lot만 아래 목록에']}};});}
 var LOTKEYS=[['done',BV.DONE,BV.C.OK],['re',BV.RE,BV.C.WAIT],['open',BV.OPEN,BV.C.ERR]];
 """
 
@@ -241,7 +241,7 @@ if(lotEl){var LS={unit:'w',hid:{},period:null};
       B.legend(LOTKEYS,LS.hid,'lgd')+B.seg(LS.unit,[['d','일'],['w','주'],['m','월']],'unit','기간 단위')+'</div>'+
       B.colChart({items:items,keys:LOTKEYS,hidden:LS.hid,sel:LS.period,maxw:LS.unit==='w'?100:60,label:'기간별 Lot Scan 현황',width:w,act:'per'});
     if(LS.period){var list=lots.map(function(l,i){return [l,i];}).filter(function(x){return x[0].s&&B.bucket(x[0].s.slice(0,10),LS.unit)===LS.period;}).sort(function(a,b){return a[0].s<b[0].s?1:-1;});
-      h+='<div class="ch" style="margin-top:8px"><h3>'+esc(B.periodName(LS.period,LS.unit))+' · Lot '+list.length+'개</h3><span class="grow"></span><button type="button" class="linklike" data-act="per" data-v="'+esc(LS.period)+'">선택 해제</button></div>'+
+      h+='<div class="ch" style="margin-top:8px"><h3>'+esc(B.periodName(LS.period,LS.unit))+', Lot '+list.length+'개</h3><span class="grow"></span><button type="button" class="linklike" data-act="per" data-v="'+esc(LS.period)+'">선택 해제</button></div>'+
         '<div class="tbox"><table><thead><tr><th>Lot</th><th>처음 스캔</th><th>호기</th><th>상태</th></tr></thead><tbody>'+
         list.map(function(x){var l=x[0];return '<tr><td>'+lotBtn(x[1])+'</td><td>'+esc(l.s)+'</td><td>'+esc(l.m)+'</td><td><span class="st '+(B.ST[l.state]||'')+'">'+esc(l.state)+'</span></td></tr>';}).join('')+'</tbody></table></div>'+
         (D.lotHref?'<p class="hint">Lot을 누르면 Lot 추적 HTML 에서 그 Lot의 Lot History 가 열립니다.</p>':'');}
@@ -250,15 +250,15 @@ if(lotEl){var LS={unit:'w',hid:{},period:null};
     B.rerender();});}
 
 /* ---------------- 가동률 탭 (앱 BatchUtil) ---------------- */
-var KEYS=[['proc','웨이퍼 처리',C.PROC],['loss','Error · 중단 및 조치',C.LOSS],['idle','유휴',C.IDLE]];
+var KEYS=[['proc','웨이퍼 처리',C.PROC],['loss','Error, 중단 및 조치',C.LOSS],['idle','유휴',C.IDLE]];
 function comp(a,cal){var proc=a.p+a.ck,loss=B.lossOf(a);return {proc:proc,loss:loss,idle:Math.max(0,cal-proc-loss),cal:cal,a:a};}
-function tipOf(title,c,foot){return {t:title,rows:[[C.PROC,'웨이퍼 처리',hrs(c.proc),'h · '+pc(c.proc,c.cal)],[C.LOSS,'Error · 중단 및 조치',hrs(c.loss),'h · '+pc(c.loss,c.cal)],
-  [C.IDLE,'유휴',hrs(c.idle),'h · '+pc(c.idle,c.cal)],['transparent','달력 시간',hrs(c.cal),'h']],f:foot?[foot]:undefined};}
+function tipOf(title,c,foot){return {t:title,rows:[[C.PROC,'웨이퍼 처리',hrs(c.proc),'h, '+pc(c.proc,c.cal)],[C.LOSS,'Error, 중단 및 조치',hrs(c.loss),'h, '+pc(c.loss,c.cal)],
+  [C.IDLE,'유휴',hrs(c.idle),'h, '+pc(c.idle,c.cal)],['transparent','달력 시간',hrs(c.cal),'h']],f:foot?[foot]:undefined};}
 function stack(c,hid,big){return '<span class="stack'+(big?' big':'')+'">'+KEYS.map(function(k){var x=c[k[0]];return !hid[k[0]]&&x>0&&c.cal>0?'<span style="width:'+(x/c.cal*100).toFixed(2)+'%;background:'+k[2]+'"></span>':'';}).join('')+'</span>';}
 function dataDaysOf(use,from){var s={};D.R.forEach(function(r){if(r.s&&use.indexOf(r.m)>=0)s[r.s.slice(0,10)]=1;});return from.filter(function(d){return s[d];});}
 function kind(r){return r.lot==null?['점검 스캔',C.CHECK,'out']:r.o==='e'?['Error 포함',C.ERR,'open']:r.o==='s'?(r.sk==='d'?[B.STOPK.d,C.DEFECT,'sd']:[B.STOPK.o,C.STOP,'so']):['모두 Pass',C.OK,'done'];}
 var byMachine={};D.R.forEach(function(r,g){(byMachine[r.m]=byMachine[r.m]||[]).push(g);});
-/* 24시간 시간표 — 줄마다 (호기, 날짜). 막대 = Batch Report, 아래 줄 = Error · 중단 뒤 조치 대기(누르면 Lot) */
+/* 24시간 시간표 — 줄마다 (호기, 날짜). 막대 = Batch Report, 아래 줄 = Error, 중단 뒤 조치 대기(누르면 Lot) */
 function timeTable(rows,width){var R=D.R,W=Math.max(640,width-4),L=100,RH=30,top=24,H=top+rows.length*RH+8,pw=W-L-12,svg='',ev=[],seen={};
   function X(ms){return L+ms/864e5*pw;}
   for(var hh=0;hh<=24;hh+=2){var x=L+hh/24*pw;svg+='<line x1="'+x+'" x2="'+x+'" y1="'+(top-4)+'" y2="'+(H-4)+'" stroke="'+(hh%6?'#eef2f4':'#cfd8e3')+'"/><text x="'+x+'" y="'+(top-9)+'" text-anchor="middle">'+B.pad(hh)+'시</text>';}
@@ -266,12 +266,12 @@ function timeTable(rows,width){var R=D.R,W=Math.max(640,width-4),L=100,RH=30,top
     svg+='<rect x="'+L+'" y="'+(y+2)+'" width="'+pw+'" height="'+(RH-4)+'" fill="'+(ri%2?'#f7f9fb':'#fff')+'" stroke="#e6ebf0"/><text x="'+(L-8)+'" y="'+(y+RH/2+4)+'" text-anchor="end" font-weight="700">'+esc(rw.label)+'</text>';
     if(!rw.day)return;
     (byMachine[rw.m]||[]).forEach(function(g){var r=R[g];if(!r.s||!r.e)return;var a=B.ts(r.s),b=B.ts(r.e);if(b<=d0||a>=d1)return;var k=kind(r),x0=X(Math.max(a,d0)-d0),x1=X(Math.min(b,d1)-d0);
-      var t=r.s.slice(11)+' ~ '+r.e.slice(11)+' · '+r.m+' · '+k[0]+'\n'+(r.lot!=null&&lots[r.lot]?'Lot '+lots[r.lot].label+' · ':'')+'S/M '+r.sm+' · '+r.step+'\nPass '+r.ok+' / '+r.n+'행'+
-        (r.fe?'\n첫 Error: '+r.fe:'')+(r.o==='s'?'\n작업자 중단 · 멈출 때 Faults '+(r.ff==null?'—':r.ff):'')+'\n'+r.f;
+      var t=r.s.slice(11)+' ~ '+r.e.slice(11)+', '+r.m+', '+k[0]+'\n'+(r.lot!=null&&lots[r.lot]?'Lot '+lots[r.lot].label+', ':'')+'S/M '+r.sm+', '+r.step+'\nPass '+r.ok+' / '+r.n+'행'+
+        (r.fe?'\n첫 Error: '+r.fe:'')+(r.o==='s'?'\n작업자 중단, 멈출 때 Faults '+(r.ff==null?'—':r.ff):'')+'\n'+r.f;
       svg+='<rect class="ttb" x="'+x0.toFixed(1)+'" y="'+(y+5)+'" width="'+Math.max(2,x1-x0).toFixed(1)+'" height="'+(RH-17)+'" rx="2" fill="'+k[1]+'" data-tip="'+esc(t)+'"'+(r.lot!=null?' data-act="lot" data-v="'+r.lot+'"':'')+'/>';
       if(!seen['r'+g]){seen['r'+g]=1;ev.push({t:r.s,g:g});}});
     D.waits.forEach(function(w,wi){if(w.m!==rw.m)return;var a=B.ts(w.s),b=B.ts(w.e);if(b<=d0||a>=d1)return;var x0=X(Math.max(a,d0)-d0),x1=X(Math.min(b,d1)-d0);
-      var t=(w.t==='s'?'작업자 중단':'Error')+' 뒤 조치 대기 · Lot '+(lots[w.li]?lots[w.li].label:'')+'\n'+w.s.slice(5)+' → '+w.e.slice(5)+' ('+B.dur(B.mins(w.s,w.e))+')\n'+
+      var t=(w.t==='s'?'작업자 중단':'Error')+' 뒤 조치 대기, Lot '+(lots[w.li]?lots[w.li].label:'')+'\n'+w.s.slice(5)+' → '+w.e.slice(5)+' ('+B.dur(B.mins(w.s,w.e))+')\n'+
         (w.t==='s'?'중단: '+(R[w.g]&&R[w.g].sk==='d'?'Defect 과다':'그 외'):'앞 Batch Report 첫 Error: '+((R[w.g]&&R[w.g].fe)||'—'))+'\n그 사이 다른 스캔 시간은 빼고 셉니다'+(D.lotHref?'\n누르면 Lot History':'');
       svg+='<rect class="ttw" x="'+x0.toFixed(1)+'" y="'+(y+RH-11)+'" width="'+Math.max(2,x1-x0).toFixed(1)+'" height="5" rx="1" fill="'+(w.t==='s'?C.STOP:C.WAIT)+'" data-tip="'+esc(t)+'" data-act="lot" data-v="'+w.li+'"/>';
       if(!seen['w'+wi]){seen['w'+wi]=1;ev.push({t:w.s,w:wi});}});});
@@ -279,10 +279,10 @@ function timeTable(rows,width){var R=D.R,W=Math.max(640,width-4),L=100,RH=30,top
   var keys='<div class="keys" style="margin-top:0"><span><i style="background:'+C.OK+'"></i>모두 Pass</span><span><i style="background:'+C.ERR+'"></i>Error 포함</span><span><i style="background:'+C.DEFECT+'"></i>'+B.STOPK.d+'</span>'+
     '<span><i style="background:'+C.STOP+'"></i>'+B.STOPK.o+'</span><span><i style="background:'+C.CHECK+'"></i>점검 스캔</span><span><i style="background:'+C.WAIT+'"></i>아래 줄 = 조치 대기(Error 뒤)</span>'+
     '<span><i style="background:'+C.STOP+'"></i>아래 줄 = 조치 대기(중단 뒤)</span><span>빈칸 = 유휴</span></div>';
-  var tb='<details><summary>이 시간표의 Batch Report · 조치 대기 목록 ('+ev.length+'건)</summary><div class="tbox"><table><thead><tr><th>시작</th><th>끝</th><th>호기</th><th>한 일</th><th>Lot</th><th>S/M</th><th class="num">Pass / 행</th><th>첫 Error 원문 · 중단</th><th class="num">시간</th></tr></thead><tbody>'+
+  var tb='<details><summary>이 시간표의 Batch Report, 조치 대기 목록 ('+ev.length+'건)</summary><div class="tbox"><table><thead><tr><th>시작</th><th>끝</th><th>호기</th><th>한 일</th><th>Lot</th><th>S/M</th><th class="num">Pass / 행</th><th>첫 Error 원문, 중단</th><th class="num">시간</th></tr></thead><tbody>'+
     ev.map(function(x){if(x.w!=null){var w=D.waits[x.w];return '<tr><td>'+esc(w.s)+'</td><td>'+esc(w.e.slice(5))+'</td><td>'+esc(w.m)+'</td><td><span class="st re">조치 대기</span></td><td>'+lotBtn(w.li)+'</td><td></td><td></td><td>'+esc(w.t==='s'?'작업자 중단 뒤':(D.R[w.g]||{}).fe)+'</td><td class="num">'+B.dur(B.mins(w.s,w.e))+'</td></tr>';}
       var r=D.R[x.g],k=kind(r);return '<tr><td>'+esc(r.s)+'</td><td>'+esc(r.e.slice(5))+'</td><td>'+esc(r.m)+'</td><td><span class="st '+k[2]+'">'+esc(k[0])+'</span></td><td>'+(r.lot!=null?lotBtn(r.lot):'')+'</td><td>'+esc(r.sm)+'</td><td class="num">'+r.ok+' / '+r.n+'</td><td>'+
-        esc(r.fe||(r.o==='s'?'Aborted. · Faults '+(r.ff==null?'—':r.ff):''))+'</td><td class="num">'+B.dur(r.sec/60)+'</td></tr>';}).join('')+
+        esc(r.fe||(r.o==='s'?'Aborted., Faults '+(r.ff==null?'—':r.ff):''))+'</td><td class="num">'+B.dur(r.sec/60)+'</td></tr>';}).join('')+
     (ev.length?'':'<tr><td colspan="9">이 범위에 스캔 기록이 없습니다.</td></tr>')+'</tbody></table></div></details>';
   return keys+'<div class="chart"><div class="chartscroll"><svg width="'+W+'" height="'+H+'" role="img" aria-label="24시간 시간표">'+svg+'</svg></div></div>'+tb;}
 
@@ -296,24 +296,24 @@ if(utilEl){var S={unit:'w',hid:{},mach:'all',view:'comp',by:'m',tDay:null};
     var h='<div class="viewbar"><b style="color:var(--navy)">기간 단위</b>'+B.seg(S.unit,[['d','일'],['w','주'],['m','월']],'unit','기간 단위')+'</div>';
     h+='<div class="mtabs" role="tablist" aria-label="호기별 보기"><button type="button" class="'+(m==='all'?'on':'')+'" data-act="mach" data-v="all">전체 호기 <small>'+D.ids.length+'대</small></button>'+
       D.ids.map(function(id){return '<button type="button" class="'+(m===id?'on':'')+'" data-act="mach" data-v="'+esc(id)+'">'+esc(id)+'</button>';}).join('')+'</div>';
-    var K=[['가동률',num(B.pctOf(all.proc,all.cal),1),'%',hrs(all.proc)+'시간',C.PROC,'t'],['Error · 중단 및 조치',num(B.pctOf(all.loss,all.cal),1),'%','Error '+hrs(all.a.e)+' + 작업자 중단 '+hrs(all.a.sd+all.a.so)+'시간',C.LOSS,'r'],
-      ['유휴',num(B.pctOf(all.idle,all.cal),1),'%',hrs(all.idle)+'시간',C.IDLE,''],['달력 시간',hrs(all.cal),'h',days.length+'일 × '+nm+'대 · 하루 24시간','','']];
+    var K=[['가동률',num(B.pctOf(all.proc,all.cal),1),'%',hrs(all.proc)+'시간',C.PROC,'t'],['Error, 중단 및 조치',num(B.pctOf(all.loss,all.cal),1),'%','Error '+hrs(all.a.e)+' + 작업자 중단 '+hrs(all.a.sd+all.a.so)+'시간',C.LOSS,'r'],
+      ['유휴',num(B.pctOf(all.idle,all.cal),1),'%',hrs(all.idle)+'시간',C.IDLE,''],['달력 시간',hrs(all.cal),'h',days.length+'일 × '+nm+'대, 하루 24시간','','']];
     h+='<div class="kpis k4">'+K.map(function(k){return '<div class="kpi '+k[5]+'"><div class="n">'+esc(k[1])+'<span class="u">'+k[2]+'</span></div><div class="l">'+(k[4]?'<i class="sw" style="background:'+k[4]+'"></i>':'')+esc(k[0])+'</div><div class="s">'+esc(k[3])+'</div></div>';}).join('')+'</div>';
     h+='<div class="viewbar">'+B.seg(S.view,[['comp','시간 구성'],['time','24시간 시간표']],'view','보기')+(S.view==='comp'&&m==='all'?B.seg(S.by,[['m','호기별'],['p','기간별']],'by','나눠 보기'):'')+
       '<span class="grow"></span>'+(S.view==='comp'?B.legend(KEYS,S.hid,'lgd'):'')+'</div>';
     if(S.view==='comp'){
-      if(m==='all'&&S.by==='m'){h+='<div class="chartcard"><div class="ch"><h3>호기별 시간 구성 <small>'+esc(D.range[0])+' ~ '+esc(D.range[1])+'</small></h3><span class="hint">마우스 = 값 · 누르면 그 호기</span></div><div class="prows"><div class="prow ph"><span>호기</span><span>100% = 24시간 × '+days.length+'일</span><span>가동률</span></div>'+
+      if(m==='all'&&S.by==='m'){h+='<div class="chartcard"><div class="ch"><h3>호기별 시간 구성 <small>'+esc(D.range[0])+' ~ '+esc(D.range[1])+'</small></h3><span class="hint">마우스 = 값, 누르면 그 호기</span></div><div class="prows"><div class="prow ph"><span>호기</span><span>100% = 24시간 × '+days.length+'일</span><span>가동률</span></div>'+
         D.ids.map(function(id){var cc=comp(B.sumU(uRows.filter(function(u){return u.m===id;})),days.length*86400);
           return '<div class="prow"'+B.tipAttr(tipOf(id,cc,'누르면 이 호기 탭으로'))+' data-act="mach" data-v="'+esc(id)+'"><span class="pl">'+esc(id)+'</span>'+stack(cc,S.hid)+'<span class="pv">'+pc(cc.proc,cc.cal)+'</span></div>';}).join('')+'</div></div>';}
       else{var o={};days.forEach(function(d){var k=B.bucket(d,S.unit);(o[k]=o[k]||{days:0,a:B.emptyAgg()}).days++;});mine.forEach(function(u){var k=B.bucket(u.d,S.unit);if(o[k])B.addU(o[k].a,u);});
         var ks=Object.keys(o).sort().reverse();
-        h+='<div class="chartcard"><div class="ch"><h3>기간별 시간 구성 <small>'+U_+' · '+(m==='all'?'전체 호기':esc(m))+'</small></h3><span class="hint">마우스 = 값 · 누르면 그 기간 상세 창</span></div><div class="prows scroll"><div class="prow ph"><span>기간</span><span>100% = '+(nm>1?nm+'대 × ':'')+'24시간 × 일수</span><span>가동률</span></div>'+
+        h+='<div class="chartcard"><div class="ch"><h3>기간별 시간 구성 <small>'+U_+', '+(m==='all'?'전체 호기':esc(m))+'</small></h3><span class="hint">마우스 = 값, 누르면 그 기간 상세 창</span></div><div class="prows scroll"><div class="prow ph"><span>기간</span><span>100% = '+(nm>1?nm+'대 × ':'')+'24시간 × 일수</span><span>가동률</span></div>'+
           ks.map(function(k){var cc=comp(o[k].a,o[k].days*86400*nm);return '<div class="prow"'+B.tipAttr(tipOf(B.periodName(k,S.unit),cc,'누르면 이 기간 상세 창'))+' data-act="pwin" data-v="'+esc(k)+'"><span class="pl">'+esc(S.unit==='w'?B.shortKey(k,S.unit)+' '+k.slice(5,10):k)+'</span>'+stack(cc,S.hid)+'<span class="pv">'+pc(cc.proc,cc.cal)+'</span></div>';}).join('')+
           (ks.length?'':'<p class="hint">조사 범위에 자료가 없습니다.</p>')+'</div></div>';}}
     else{var dd=utilDay(use),day=dd.day,week=[];
       if(day){var dt=new Date(day+'T00:00:00'),st=B.addDays(day,-((dt.getDay()+6)%7));for(var i=0;i<7;i++){var x=B.addDays(st,i);if(x>=D.range[0]&&x<=D.range[1])week.push(x);}}
       var rows=m==='all'?D.ids.map(function(id){return {label:id,day:day,m:id};}):week.map(function(d){return {label:d.slice(5)+' ('+B.weekday(d)+')',day:d,m:m};});
-      h+='<div class="chartcard"><div class="ch"><h3>24시간 시간표 — '+(m==='all'?esc(day)+' ('+(day?B.weekday(day):'')+') · 호기별':esc(m)+' · '+esc((week[0]||'').slice(5))+' ~ '+esc((week[week.length-1]||'').slice(5)))+'</h3><span class="grow"></span>'+
+      h+='<div class="chartcard"><div class="ch"><h3>24시간 시간표 — '+(m==='all'?esc(day)+' ('+(day?B.weekday(day):'')+'), 호기별':esc(m)+', '+esc((week[0]||'').slice(5))+' ~ '+esc((week[week.length-1]||'').slice(5)))+'</h3><span class="grow"></span>'+
         '<span class="ttnav"><button type="button" data-act="step" data-v="-1" aria-label="'+(m==='all'?'전날':'전주')+'">◀</button><select data-chg="tday" aria-label="날짜">'+dd.dd.map(function(d){return '<option'+(d===day?' selected':'')+'>'+d+'</option>';}).join('')+'</select>'+
         '<button type="button" data-act="step" data-v="1" aria-label="'+(m==='all'?'다음날':'다음주')+'">▶</button></span></div>'+timeTable(rows,w-30)+'</div>';}
     return h;},
@@ -325,33 +325,33 @@ if(utilEl){var S={unit:'w',hid:{},mach:'all',view:'comp',by:'m',tDay:null};
     B.rerender();},
   function(key,val){if(key==='tday'){S.tDay=val;B.rerender();}});}
 
-/* 기간 상세 창 — 시간 구성 · 손실 이유 · 24시간 시간표 */
+/* 기간 상세 창 — 시간 구성, 손실 이유, 24시간 시간표 */
 function periodWindow(k,unit,use){var P={tab:'comp',sel:null,tDay:null},pd=days.filter(function(d){return B.bucket(d,unit)===k;}),nm=use.length,one=nm===1;
   var a=B.sumU(D.U.filter(function(u){return use.indexOf(u.m)>=0&&B.bucket(u.d,unit)===k;})),c=comp(a,pd.length*86400*nm);
-  B.modal('기간 상세 창 · '+B.periodName(k,unit)+' · '+(one?use[0]:'전체 호기 '+nm+'대'),function(w){
-    var h='<div class="lwmeta"><span>달력 시간 '+hrs(c.cal)+'h ('+pd.length+'일 × '+nm+'대)</span><span>가동률 <b>'+pc(c.proc,c.cal)+'</b></span><span>Error · 중단 및 조치 '+pc(c.loss,c.cal)+'</span><span>유휴 '+pc(c.idle,c.cal)+'</span></div>'+
+  B.modal('기간 상세 창, '+B.periodName(k,unit)+', '+(one?use[0]:'전체 호기 '+nm+'대'),function(w){
+    var h='<div class="lwmeta"><span>달력 시간 '+hrs(c.cal)+'h ('+pd.length+'일 × '+nm+'대)</span><span>가동률 <b>'+pc(c.proc,c.cal)+'</b></span><span>Error, 중단 및 조치 '+pc(c.loss,c.cal)+'</span><span>유휴 '+pc(c.idle,c.cal)+'</span></div>'+
       '<div class="pilltabs" role="tablist">'+[['comp','시간 구성'],['loss','손실 이유'],['time','24시간 시간표']].map(function(t){return '<button type="button" class="'+(P.tab===t[0]?'on':'')+'" data-act="tab" data-v="'+t[0]+'">'+t[1]+'</button>';}).join('')+'</div>';
     function line(col,label,x,sub){return '<div class="'+(sub?'sub':'')+'"><i style="background:'+col+'"></i><span>'+esc(label)+'</span><b>'+hrs(x)+'h</b><em>'+pc(x,c.cal)+'</em></div>';}
     if(P.tab==='comp'){var recs=Object.keys(a.rec).map(function(r){return [r,a.rec[r]];}).sort(function(x,y){return y[1]-x[1];}),rtot=recs.reduce(function(s,x){return s+x[1];},0)||1;
-      h+=stack(c,{},true)+'<div class="comp">'+line(C.PROC,'웨이퍼 처리',c.proc)+line(C.OK,'그중 같은 wafer 다시 스캔',a.du,1)+line(C.CHECK,'그중 점검 스캔',a.ck,1)+line(C.LOSS,'Error · 중단 및 조치',c.loss)+
-        line(C.ERR,'Error',a.e,1)+line(C.DEFECT,B.STOPK.d,a.sd,1)+line(C.STOP,B.STOPK.o,a.so,1)+line(C.IDLE,'유휴',c.idle)+'</div><h3>레시피(Job · Recipe(s))별 웨이퍼 처리 시간</h3>'+
-        (recs.length?recs.map(function(x){return '<div class="hbar" data-tip="'+esc(x[0]+'\n웨이퍼 처리 '+hrs(x[1])+'h · '+pc(x[1],rtot))+'"><span class="lab">'+esc(x[0])+'</span><span class="track"><span style="width:'+(x[1]/rtot*100).toFixed(1)+'%;background:var(--navy)"></span></span><span class="val">'+pc(x[1],rtot)+' · '+hrs(x[1])+'h</span></div>';}).join(''):'<p class="hint">웨이퍼 처리 없음</p>');}
+      h+=stack(c,{},true)+'<div class="comp">'+line(C.PROC,'웨이퍼 처리',c.proc)+line(C.OK,'그중 같은 wafer 다시 스캔',a.du,1)+line(C.CHECK,'그중 점검 스캔',a.ck,1)+line(C.LOSS,'Error, 중단 및 조치',c.loss)+
+        line(C.ERR,'Error',a.e,1)+line(C.DEFECT,B.STOPK.d,a.sd,1)+line(C.STOP,B.STOPK.o,a.so,1)+line(C.IDLE,'유휴',c.idle)+'</div><h3>레시피(Job, Recipe(s))별 웨이퍼 처리 시간</h3>'+
+        (recs.length?recs.map(function(x){return '<div class="hbar" data-tip="'+esc(x[0]+'\n웨이퍼 처리 '+hrs(x[1])+'h, '+pc(x[1],rtot))+'"><span class="lab">'+esc(x[0])+'</span><span class="track"><span style="width:'+(x[1]/rtot*100).toFixed(1)+'%;background:var(--navy)"></span></span><span class="val">'+pc(x[1],rtot)+', '+hrs(x[1])+'h</span></div>';}).join(''):'<p class="hint">웨이퍼 처리 없음</p>');}
     else if(P.tab==='loss'){var rs=Object.keys(a.err).map(function(e){var t=a.err[e];return [e,e,t[0],Object.keys(t[2]).map(Number),C.ERR];});
       rs.push(['__d',B.STOPK.d,a.sd,Object.keys(a.sdl).map(Number),C.DEFECT]);rs.push(['__o',B.STOPK.o,a.so,Object.keys(a.sol).map(Number),C.STOP]);
       rs=rs.filter(function(x){return x[2]>0;}).sort(function(x,y){return y[2]-x[2];});var rmx=rs.length?rs[0][2]:1,cr=rs.filter(function(x){return x[0]===P.sel;})[0];
-      h+='<h3>무엇으로 시간을 잃었나 <small>Batch Report의 남은 시간 + 다시 스캔하기까지 조치 · 막대를 누르면 그 Lot</small></h3>'+
-        (rs.length?rs.map(function(x){return '<div class="hbar clickable'+(P.sel===x[0]?' sel':'')+'" data-act="rsel" data-v="'+esc(x[0])+'" data-tip="'+esc(x[1]+'\n'+hrs(x[2])+'시간 · Lot '+x[3].length+'개\n누르면 Lot 목록')+'"><span class="lab">'+esc(x[1])+'</span><span class="track"><span style="width:'+(x[2]/rmx*100).toFixed(1)+'%;background:'+x[4]+'"></span></span><span class="val">'+hrs(x[2])+'h · Lot '+x[3].length+'</span></div>';}).join(''):'<p class="hint">잃은 시간이 없습니다.</p>');
+      h+='<h3>무엇으로 시간을 잃었나 <small>Batch Report의 남은 시간 + 다시 스캔하기까지 조치, 막대를 누르면 그 Lot</small></h3>'+
+        (rs.length?rs.map(function(x){return '<div class="hbar clickable'+(P.sel===x[0]?' sel':'')+'" data-act="rsel" data-v="'+esc(x[0])+'" data-tip="'+esc(x[1]+'\n'+hrs(x[2])+'시간, Lot '+x[3].length+'개\n누르면 Lot 목록')+'"><span class="lab">'+esc(x[1])+'</span><span class="track"><span style="width:'+(x[2]/rmx*100).toFixed(1)+'%;background:'+x[4]+'"></span></span><span class="val">'+hrs(x[2])+'h, Lot '+x[3].length+'</span></div>';}).join(''):'<p class="hint">잃은 시간이 없습니다.</p>');
       if(cr)h+='<p class="hint">'+esc(cr[1])+' — Lot '+cr[3].length+'개'+(D.lotHref?' (누르면 Lot 추적 HTML 의 Lot History)':'')+'</p><div class="chips">'+cr[3].slice(0,120).map(lotBtn).join('')+'</div>';
       h+='<p class="hint" style="margin-top:14px">작업자 중단(앞 Error 없는 Aborted.)은 Error가 아니지만 결과를 내지 못한 시간이라 여기에 넣습니다.</p>';}
     else{var dd=dataDaysOf(use,pd),day=P.tDay&&dd.indexOf(P.tDay)>=0?P.tDay:dd[dd.length-1]||'';
-      h+='<div class="ch"><h3 style="margin:0">24시간 시간표 — '+(one?esc(use[0])+' · 날마다 한 줄':esc(day)+' ('+(day?B.weekday(day):'')+') · 호기별')+'</h3><span class="grow"></span>'+
+      h+='<div class="ch"><h3 style="margin:0">24시간 시간표 — '+(one?esc(use[0])+', 날마다 한 줄':esc(day)+' ('+(day?B.weekday(day):'')+'), 호기별')+'</h3><span class="grow"></span>'+
         (one?'':'<span class="ttnav"><select data-chg="tday" aria-label="날짜">'+dd.map(function(d){return '<option'+(d===day?' selected':'')+'>'+d+'</option>';}).join('')+'</select></span>')+'</div>'+
         timeTable(one?pd.map(function(d){return {label:d.slice(5)+' ('+B.weekday(d)+')',day:d,m:use[0]};}):use.map(function(id){return {label:id,day:day,m:id};}),w);}
     return h;},
   function(act,v){if(act==='tab')P.tab=v;else if(act==='rsel')P.sel=v;else if(act==='lot'){openLot(v);return;}B.rerender();},
   function(key,val){if(key==='tday'){P.tDay=val;B.rerender();}});}
 
-/* ---------------- WPH · 생산능력 탭 (앱 BatchWph) ---------------- */
+/* ---------------- WPH, 생산능력 탭 (앱 BatchWph) ---------------- */
 function jobOf(r){return r.split(' · ')[0];}
 function stepOf(r){return r.slice(jobOf(r).length+3);}
 function capSum(us){var o={};us.forEach(function(u){(o[u.m]=o[u.m]||[]).push(u);});return Object.keys(o).reduce(function(s,m){return s+(B.cap(B.sumU(o[m]))||0);},0);}
@@ -376,14 +376,14 @@ if(wphEl){var W={recipe:'',mach:'',tab:'cmp',unit:'w',jobs:[],q:'',met:'wa',pick
       return {r:r,cs:cs,sum:cs.reduce(function(s,c){return s+(B.cap(c.a)||0);},0),wn:B.wphNormal(all.reduce(function(acc,c){return B.addAgg(acc,c.a);},B.emptyAgg()))};});
     if(!rows.length)return '<div class="chartcard"><p class="hint">조사 범위에 WPH 자료가 없습니다.</p></div>';
     var mx=Math.max.apply(null,[1].concat(rows.map(function(x){return x.sum;}))),cur=rows.filter(function(x){return x.r===sel;})[0];
-    var h='<div class="chartcard"><div class="ch"><h3>레시피별 하루 생산능력 <small>막대 한 칸 = 호기 1대 (24 × 실제 WPH)</small></h3><span class="grow"></span><span class="hint">마우스 = 호기별 값 · 누르면 레시피 상세 창</span></div>';
-    if(cur)h+='<p class="capsel'+(cur.wn==null?' none':'')+'">고른 레시피: <b>'+esc(stepOf(cur.r))+'</b> (상위 레시피 '+esc(jobOf(cur.r))+') — '+(cur.wn==null?'정상 WPH 없음 (정상 25매 Batch Report가 없습니다)':'정상 WPH '+f1(cur.wn))+(cur.cs.length?'':' · 실제 WPH 자료 없음')+'</p>';
+    var h='<div class="chartcard"><div class="ch"><h3>레시피별 하루 생산능력 <small>막대 한 칸 = 호기 1대 (24 × 실제 WPH)</small></h3><span class="grow"></span><span class="hint">마우스 = 호기별 값, 누르면 레시피 상세 창</span></div>';
+    if(cur)h+='<p class="capsel'+(cur.wn==null?' none':'')+'">고른 레시피: <b>'+esc(stepOf(cur.r))+'</b> (상위 레시피 '+esc(jobOf(cur.r))+') — '+(cur.wn==null?'정상 WPH 없음 (정상 25매 Batch Report가 없습니다)':'정상 WPH '+f1(cur.wn))+(cur.cs.length?'':', 실제 WPH 자료 없음')+'</p>';
     B.uniq(rows.map(function(x){return jobOf(x.r);})).forEach(function(j){var sub=rows.filter(function(x){return jobOf(x.r)===j;}),jc=cells.filter(function(c){return jobOf(c.r)===j;});
-      h+='<div class="capgrp" role="group" aria-label="상위 레시피 '+esc(j)+'"><div class="capjob"><span class="lv up">상위 레시피</span><b title="'+esc(j)+'">'+esc(j)+'</b><small>하위 레시피 '+sub.length+'개 · 호기 '+B.uniq(jc.map(function(c){return c.m;})).length+'대 · Batch Report '+num(jc.reduce(function(s,c){return s+c.a.n;},0))+'개</small></div>';
+      h+='<div class="capgrp" role="group" aria-label="상위 레시피 '+esc(j)+'"><div class="capjob"><span class="lv up">상위 레시피</span><b title="'+esc(j)+'">'+esc(j)+'</b><small>하위 레시피 '+sub.length+'개, 호기 '+B.uniq(jc.map(function(c){return c.m;})).length+'대, Batch Report '+num(jc.reduce(function(s,c){return s+c.a.n;},0))+'개</small></div>';
       sub.forEach(function(x){h+='<div class="caprow sub'+(x.r===sel?' sel':'')+'"><button type="button" class="linklike cl" title="'+esc(x.r)+'" data-act="rwin" data-v="'+esc(x.r)+'||"><span class="lv dn">하위</span>'+esc(stepOf(x.r))+'</button><span class="capbar">'+
-        x.cs.map(function(c){var cp=B.cap(c.a)||0,wd=cp/mx*100,t={t:c.m+' · '+stepOf(x.r),rows:[[D.colors[c.m],'하루 생산능력',num(cp),'장'],['transparent','실제 WPH',f1(B.wphActual(c.a)),''],['transparent','정상 WPH',f1(B.wphNormal(c.a)),''],['transparent','Batch Report',num(c.a.n),'개']],f:['누르면 이 호기의 레시피 상세 창']};
+        x.cs.map(function(c){var cp=B.cap(c.a)||0,wd=cp/mx*100,t={t:c.m+', '+stepOf(x.r),rows:[[D.colors[c.m],'하루 생산능력',num(cp),'장'],['transparent','실제 WPH',f1(B.wphActual(c.a)),''],['transparent','정상 WPH',f1(B.wphNormal(c.a)),''],['transparent','Batch Report',num(c.a.n),'개']],f:['누르면 이 호기의 레시피 상세 창']};
           return '<span style="width:'+wd.toFixed(2)+'%;background:'+D.colors[c.m]+'"'+B.tipAttr(t)+' data-act="rwin" data-v="'+esc(x.r+'||'+c.m)+'">'+(wd>6?esc(c.m):'')+'</span>';}).join('')+
-        (x.cs.length?'':'<span class="capnone">실제 WPH 자료 없음 (Pass한 Batch Report 없음)</span>')+'</span><span class="capv">'+(x.cs.length?'<b>'+num(x.sum)+'</b>장/일 · '+x.cs.length+'대':'—')+'<small class="'+(x.wn==null?'none':'')+'">'+(x.wn==null?'정상 WPH 없음':'정상 WPH '+f1(x.wn))+'</small></span></div>';});
+        (x.cs.length?'':'<span class="capnone">실제 WPH 자료 없음 (Pass한 Batch Report 없음)</span>')+'</span><span class="capv">'+(x.cs.length?'<b>'+num(x.sum)+'</b>장/일, '+x.cs.length+'대':'—')+'<small class="'+(x.wn==null?'none':'')+'">'+(x.wn==null?'정상 WPH 없음':'정상 WPH '+f1(x.wn))+'</small></span></div>';});
       h+='</div>';});
     var used=B.uniq([].concat.apply([],rows.map(function(x){return x.cs.map(function(c){return c.m;});}))).sort();
     return h+'<div class="keys">'+used.map(function(m){return '<span><i style="background:'+D.colors[m]+'"></i>'+esc(m)+'</span>';}).join('')+'<span>같은 호기 = 같은 색</span><span><span class="lv up">상위 레시피</span> Job</span><span><span class="lv dn">하위</span> Recipe(s)</span></div></div>';}
@@ -391,7 +391,7 @@ if(wphEl){var W={recipe:'',mach:'',tab:'cmp',unit:'w',jobs:[],q:'',met:'wa',pick
       return '<tr class="clickable'+(total?' total':'')+'" data-act="rwin" data-v="'+esc(r+'||'+(total?'':m))+'"><td class="'+(total?'subr':'')+'">'+(total?'<span class="lv dn">하위</span><b>'+esc(stepOf(r))+'</b>':'')+'</td><td>'+(total?'<b>합계 ('+esc(m)+')</b>':sw(D.colors[m])+esc(m))+'</td>'+
         '<td class="num">'+(u==null?'—':num(u)+'초')+'</td><td class="num">'+(sc==null?'—':num(sc)+'초')+'</td><td class="num">'+f1(n)+'</td><td class="num"><b>'+f1(w)+'</b></td><td class="num">'+pcv(drop(n,w))+'</td><td class="num"><b>'+(sum==null?'—':num(sum))+'</b></td><td class="num">'+num(a.n)+'</td></tr>';}
     var body='';shown.forEach(function(r,i){var cs=cells.filter(function(c){return c.r===r;});if(!cs.length)return;var newJob=!i||jobOf(shown[i-1])!==jobOf(r);
-      if(newJob){var jc=cells.filter(function(c){return jobOf(c.r)===jobOf(r);});body+='<tr class="grouphead job"><td colspan="9"><span class="lv up">상위 레시피</span><b>'+esc(jobOf(r))+'</b><small>하위 레시피 '+shown.filter(function(x){return jobOf(x)===jobOf(r)&&cells.some(function(c){return c.r===x;});}).length+'개 · 호기 '+B.uniq(jc.map(function(c){return c.m;})).length+'대 · Batch Report '+num(jc.reduce(function(s,c){return s+c.a.n;},0))+'개</small></td></tr>';}
+      if(newJob){var jc=cells.filter(function(c){return jobOf(c.r)===jobOf(r);});body+='<tr class="grouphead job"><td colspan="9"><span class="lv up">상위 레시피</span><b>'+esc(jobOf(r))+'</b><small>하위 레시피 '+shown.filter(function(x){return jobOf(x)===jobOf(r)&&cells.some(function(c){return c.r===x;});}).length+'개, 호기 '+B.uniq(jc.map(function(c){return c.m;})).length+'대, Batch Report '+num(jc.reduce(function(s,c){return s+c.a.n;},0))+'개</small></td></tr>';}
       body+=row(r,cs.length+'대',cs.reduce(function(acc,c){return B.addAgg(acc,c.a);},B.emptyAgg()),cs.reduce(function(s,c){return s+(B.cap(c.a)||0);},0),true)+cs.map(function(c){return row(r,c.m,c.a,B.cap(c.a),false);}).join('');});
     return '<div class="chartcard"><div class="tscroll tbox" style="max-height:560px"><table><thead><tr><th>레시피 (상위 › 하위)</th><th>호기</th><th class="num">1장 처리 시간</th><th class="num">Avg. Scan Time</th><th class="num">정상 WPH</th><th class="num">실제 WPH</th><th class="num">처리량 감소</th><th class="num">하루 생산능력</th><th class="num">Batch Report</th></tr></thead><tbody>'+
       (body||'<tr><td colspan="9">조사 범위에 WPH 자료가 없습니다.</td></tr>')+'</tbody></table></div><p class="hint">행을 누르면 레시피 상세 창</p></div>';}
@@ -403,28 +403,28 @@ if(wphEl){var W={recipe:'',mach:'',tab:'cmp',unit:'w',jobs:[],q:'',met:'wa',pick
     function val(x){return W.met==='wa'?x.wa:W.met==='wn'?x.wn:W.met==='cap'?x.cap:x.a.ps;}
     function per(x){return x.days.length?x.a.ps/x.days.length:null;}
     var items=list.map(function(x){var t={t:B.periodName(x.k,unit),rows:[[PK[0][2],'실제 WPH',f1(x.wa),''],[PK[1][2],'정상 WPH',f1(x.wn),''],['transparent','처리량 감소',pcv(drop(x.wn,x.wa)),''],
-        [PK[2][2],'하루 생산능력',x.cap==null?'—':num(x.cap),'장/일'+(x.machines>1?' · '+x.machines+'대':'')],[PK[3][2],'Pass 장수',num(x.a.ps),'장 · 하루 평균 '+num(per(x))],['transparent','Batch Report',num(x.a.n),'개']],f:r0&&x.a.n?['누르면 이 기간의 레시피 상세 창']:undefined};
+        [PK[2][2],'하루 생산능력',x.cap==null?'—':num(x.cap),'장/일'+(x.machines>1?', '+x.machines+'대':'')],[PK[3][2],'Pass 장수',num(x.a.ps),'장, 하루 평균 '+num(per(x))],['transparent','Batch Report',num(x.a.n),'개']],f:r0&&x.a.n?['누르면 이 기간의 레시피 상세 창']:undefined};
       return {id:x.k,short:B.shortKey(x.k,unit),short2:unit==='w'?B.weekRange(x.k):undefined,v:{y:val(x)||0},tipx:t};});
     var has=list.some(function(x){return x.a.n;});
-    var h='<div class="chartcard"><div class="ch"><h3>기간별 '+esc(label)+' <small>'+U_+' 단위 · 왼쪽이 오래된 기간</small></h3><span class="grow"></span>'+B.seg(W.met,PK.map(function(p){return [p[0],p[1]];}),'met','그래프 값')+'</div>';
+    var h='<div class="chartcard"><div class="ch"><h3>기간별 '+esc(label)+' <small>'+U_+' 단위, 왼쪽이 오래된 기간</small></h3><span class="grow"></span>'+B.seg(W.met,PK.map(function(p){return [p[0],p[1]];}),'met','그래프 값')+'</div>';
     if(!has)return h+'<p class="hint">조사 범위에 WPH 자료가 없습니다.</p></div>';
     h+=B.colChart({items:items,keys:[['y',label,color]],h:220,minw:unit==='d'?14:26,maxw:70,sel:W.pick,label:'기간별 '+label,fy:W.met==='wa'||W.met==='wn'?function(x){return num(x,1);}:num,width:w-30,act:'pper'});
     h+='<div class="tscroll tbox"><table><thead><tr><th>기간</th><th class="num">정상 WPH</th><th class="num">실제 WPH</th><th class="num">처리량 감소</th><th class="num">하루 생산능력</th><th class="num">Pass 장수</th><th class="num">하루 평균 Pass</th><th class="num">Batch Report</th></tr></thead><tbody>'+
-      list.slice().reverse().map(function(x){return '<tr class="'+(r0&&x.a.n?'clickable':'')+(W.pick===x.k?' sel':'')+'" data-act="pper" data-v="'+esc(x.k)+'"><td>'+esc(B.periodName(x.k,unit))+(unit==='d'?'':'<small> · '+x.days.length+'일</small>')+'</td><td class="num">'+f1(x.wn)+'</td><td class="num"><b>'+f1(x.wa)+'</b></td><td class="num">'+pcv(drop(x.wn,x.wa))+'</td>'+
-        '<td class="num"><b>'+(x.cap==null?'—':num(x.cap))+'</b>'+(x.machines>1?'<small> · '+x.machines+'대</small>':'')+'</td><td class="num">'+num(x.a.ps)+'</td><td class="num">'+(x.a.n?num(per(x)):'—')+'</td><td class="num">'+num(x.a.n)+'</td></tr>';}).join('')+'</tbody></table></div>'+
+      list.slice().reverse().map(function(x){return '<tr class="'+(r0&&x.a.n?'clickable':'')+(W.pick===x.k?' sel':'')+'" data-act="pper" data-v="'+esc(x.k)+'"><td>'+esc(B.periodName(x.k,unit))+(unit==='d'?'':'<small>, '+x.days.length+'일</small>')+'</td><td class="num">'+f1(x.wn)+'</td><td class="num"><b>'+f1(x.wa)+'</b></td><td class="num">'+pcv(drop(x.wn,x.wa))+'</td>'+
+        '<td class="num"><b>'+(x.cap==null?'—':num(x.cap))+'</b>'+(x.machines>1?'<small>, '+x.machines+'대</small>':'')+'</td><td class="num">'+num(x.a.ps)+'</td><td class="num">'+(x.a.n?num(per(x)):'—')+'</td><td class="num">'+num(x.a.n)+'</td></tr>';}).join('')+'</tbody></table></div>'+
       '<p class="hint">'+(r0?'기간을 누르면 그 기간의 레시피 상세 창이 열립니다.':'레시피를 고르면 기간을 눌러 그 기간의 레시피 상세 창을 볼 수 있습니다.')+' 하루 생산능력 = 호기마다 24 × 그 기간 실제 WPH 의 합'+(r0?'':'(레시피 통합)')+', 하루 평균 Pass = Pass 장수 ÷ 기간 일수(조사 범위 안).</p></div>';
     W._list=list;return h;}
   B.mount(wphEl,function(w){var s=state(),A=B.sumU(s.sel),wn=B.wphNormal(A),wa=B.wphActual(A),r0=s.r0;
     var total=r0?s.cells.filter(function(c){return c.r===r0;}).reduce(function(t,c){return t+(B.cap(c.a)||0);},0):W.mach?B.cap(A):null;
     var nMach=r0?s.cells.filter(function(c){return c.r===r0&&B.cap(c.a);}).length:0;
     var h='<div class="filters"><label class="field">하위 레시피(Recipe(s))<select data-chg="recipe"><option value="">'+(s.js.length?'고른 상위 레시피 '+s.js.length+'개 전체':'전체 레시피')+'</option>'+
-      jobs.filter(function(j){return !s.js.length||s.js.indexOf(j)>=0;}).map(function(j){return '<optgroup label="'+esc('상위 · '+j)+'">'+recipes.filter(function(r){return jobOf(r)===j;}).map(function(r){return '<option value="'+esc(r)+'"'+(r===r0?' selected':'')+'>'+esc(stepOf(r))+'</option>';}).join('')+'</optgroup>';}).join('')+'</select></label>'+
+      jobs.filter(function(j){return !s.js.length||s.js.indexOf(j)>=0;}).map(function(j){return '<optgroup label="'+esc('상위, '+j)+'">'+recipes.filter(function(r){return jobOf(r)===j;}).map(function(r){return '<option value="'+esc(r)+'"'+(r===r0?' selected':'')+'>'+esc(stepOf(r))+'</option>';}).join('')+'</optgroup>';}).join('')+'</select></label>'+
       '<label class="field">호기<select data-chg="mach"><option value="">전체 호기</option>'+D.ids.map(function(id){return '<option'+(id===W.mach?' selected':'')+'>'+esc(id)+'</option>';}).join('')+'</select></label></div>'+jobFilter(s.js);
-    var K=[['정상 WPH',f1(wn),'','정상 25매 Batch Report '+num(A.w25/25)+'장',''],['실제 WPH',f1(wa),'','Pass '+num(A.ps)+'장 · 유휴만 뺀 시간','t'],['처리량 감소',pcv(drop(wn,wa)).replace('%',''),'%','1 − 실제 ÷ 정상','r'],
-      [r0?'하루 생산능력 · 레시피 합계':'하루 생산능력',total==null?'—':num(total),total==null?'':'장/일',r0?nMach+'대 합계':W.mach?W.mach+' · 레시피 통합':'레시피 또는 호기를 고르세요','a']];
+    var K=[['정상 WPH',f1(wn),'','정상 25매 Batch Report '+num(A.w25/25)+'장',''],['실제 WPH',f1(wa),'','Pass '+num(A.ps)+'장, 유휴만 뺀 시간','t'],['처리량 감소',pcv(drop(wn,wa)).replace('%',''),'%','1 − 실제 ÷ 정상','r'],
+      [r0?'하루 생산능력, 레시피 합계':'하루 생산능력',total==null?'—':num(total),total==null?'':'장/일',r0?nMach+'대 합계':W.mach?W.mach+', 레시피 통합':'레시피 또는 호기를 고르세요','a']];
     h+='<div class="kpis k4">'+K.map(function(k){return '<div class="kpi '+k[4]+'"><div class="n">'+esc(k[1])+'<span class="u">'+k[2]+'</span></div><div class="l">'+esc(k[0])+'</div><div class="s">'+esc(k[3])+'</div></div>';}).join('')+'</div>';
     h+='<div class="viewbar">'+B.seg(W.tab,[['cmp','레시피 비교'],['tbl','호기 × 레시피 표'],['per','기간별 추이']],'tab','보기')+(W.tab==='per'?B.seg(W.unit,[['d','일'],['w','주'],['m','월']],'unit','기간 단위'):'')+'<span class="grow"></span><span class="hint">'+
-      esc(W.tab==='per'?(r0?stepOf(r0)+' · '+(W.mach||'전체 호기'):(s.js.length?'상위 레시피 '+s.js.length+'개':'전체 레시피')+' · '+(W.mach?W.mach+' · 레시피 통합':'전체 호기')+(s.js.length?'':' (레시피를 고르면 그 레시피만)'))
+      esc(W.tab==='per'?(r0?stepOf(r0)+', '+(W.mach||'전체 호기'):(s.js.length?'상위 레시피 '+s.js.length+'개':'전체 레시피')+', '+(W.mach?W.mach+', 레시피 통합':'전체 호기')+(s.js.length?'':' (레시피를 고르면 그 레시피만)'))
         :s.js.length?'상위 레시피 '+s.js.length+'개의 하위 레시피끼리 비교':r0?jobOf(r0)+'의 하위 레시피끼리 비교':'상위 레시피를 고르거나 하위 레시피를 고르면 같은 상위 레시피끼리 비교합니다')+'</span></div>';
     h+=W.tab==='cmp'?compare(s.cells,s.shown,r0,w):W.tab==='tbl'?table(s.cells,s.shown):periods(s.sel,r0,w);
     return h;},
@@ -439,17 +439,17 @@ if(wphEl){var W={recipe:'',mach:'',tab:'cmp',unit:'w',jobs:[],q:'',met:'wa',pick
     B.rerender();},
   function(key,val){if(key==='recipe')W.recipe=val;else if(key==='mach')W.mach=val;else if(key==='q')W.q=val;B.rerender();});}
 
-/* 레시피 상세 창 — WPH 분해 · 1장 처리 시간 · Lot별 실제 WPH. m = '' 이면 그 레시피를 돌린 호기 전체 */
+/* 레시피 상세 창 — WPH 분해, 1장 처리 시간, Lot별 실제 WPH. m = '' 이면 그 레시피를 돌린 호기 전체 */
 function recipeWindow(r,m,from,to){var P={tab:'split',bin:null};
   function inR(d){return d>=from&&d<=to;}function okM(x){return m?x===m:D.ids.indexOf(x)>=0;}
   var us=D.U.filter(function(u){return u.r===r&&okM(u.m)&&inR(u.d);}),A=B.sumU(us),wn=B.wphNormal(A),wa=B.wphActual(A),Dd=A.p+B.lossOf(A),wp=A.p?A.ps*3600/A.p:null;
   var machines=B.uniq(us.filter(function(u){return u.n;}).map(function(u){return u.m;})).sort();
   var perM=machines.map(function(x){return {m:x,a:B.sumU(us.filter(function(u){return u.m===x;}))};});
-  B.modal('레시피 상세 창 · '+stepOf(r)+' · '+(m||'호기 '+machines.length+'대'),function(w){
+  B.modal('레시피 상세 창, '+stepOf(r)+', '+(m||'호기 '+machines.length+'대'),function(w){
     var h='<div class="lwmeta"><span class="job">'+esc(jobOf(r))+'</span><span>정상 WPH <b>'+f1(wn)+'</b></span><span>실제 WPH <b>'+f1(wa)+'</b></span><span>처리량 감소 '+pcv(drop(wn,wa))+'</span>'+
       '<span>하루 생산능력 <b>'+(m?num(B.cap(A)):num(perM.reduce(function(s,x){return s+(B.cap(x.a)||0);},0)))+'</b>장'+(m?'':' ('+machines.length+'대 합계)')+'</span><span>'+esc(from)+' ~ '+esc(to)+'</span></div>'+
       '<div class="pilltabs" role="tablist">'+[['split','WPH 분해'],['unit','1장 처리 시간'],['lots','Lot별 실제 WPH']].map(function(t){return '<button type="button" class="'+(P.tab===t[0]?'on':'')+'" data-act="tab" data-v="'+t[0]+'">'+t[1]+'</button>';}).join('')+'</div>';
-    if(P.tab==='split'){var steps=[];if(wn!=null&&wp!=null)steps.push(['기타 차이 (25매가 아닌 Lot · 느렸던 스캔 · 다시 스캔)',wn-wp,C.IDLE]);
+    if(P.tab==='split'){var steps=[];if(wn!=null&&wp!=null)steps.push(['기타 차이 (25매가 아닌 Lot, 느렸던 스캔, 다시 스캔)',wn-wp,C.IDLE]);
       if(wp!=null&&Dd>0){steps.push(['Error',wp*A.e/Dd,C.ERR]);steps.push([B.STOPK.d,wp*A.sd/Dd,C.DEFECT]);steps.push([B.STOPK.o,wp*A.so/Dd,C.STOP]);}
       var top=Math.max(wn||0,wp||0,1),at=wn!=null?wn:wp!=null?wp:0;
       h+='<h3>정상 WPH에서 실제 WPH까지</h3><div class="wfall">'+(wn!=null?'<div class="wf"><span class="lab">정상 WPH</span><span class="track"><span style="left:0;width:'+(wn/top*100)+'%;background:#37474f"></span></span><b>'+f1(wn)+'</b></div>':'')+
@@ -458,14 +458,14 @@ function recipeWindow(r,m,from,to){var P={tab:'split',bin:null};
       function rate(x,n){return n?num(x/n*100,1)+'% ('+num(x)+' / '+num(n)+')':'—';}
       h+='<div class="two"><div><h3>시간 <small>유휴는 빼고 셉니다</small></h3><table><tbody><tr><td>웨이퍼 처리</td><td class="num">'+hrs(A.p)+'h</td><td class="num">'+pcv(B.pctOf(A.p,Dd))+'</td></tr><tr><td>Error</td><td class="num">'+hrs(A.e)+'h</td><td class="num">'+pcv(B.pctOf(A.e,Dd))+'</td></tr>'+
         '<tr><td>'+B.STOPK.d+'</td><td class="num">'+hrs(A.sd)+'h</td><td class="num">'+pcv(B.pctOf(A.sd,Dd))+'</td></tr><tr><td>'+B.STOPK.o+'</td><td class="num">'+hrs(A.so)+'h</td><td class="num">'+pcv(B.pctOf(A.so,Dd))+'</td></tr></tbody></table></div>'+
-        '<div><h3>얼마나 자주</h3><table><tbody><tr><td>Error 발생률</td><td class="num">'+rate(A.ne,A.n)+'</td></tr><tr><td>중단 발생률 · Defect 과다</td><td class="num">'+rate(A.nsd,A.n)+'</td></tr><tr><td>중단 발생률 · 그 외</td><td class="num">'+rate(A.nso,A.n)+'</td></tr><tr><td>재스캔 참고 비율</td><td class="num">'+rate(A.dn,A.ps)+'</td></tr></tbody></table></div></div>';
+        '<div><h3>얼마나 자주</h3><table><tbody><tr><td>Error 발생률</td><td class="num">'+rate(A.ne,A.n)+'</td></tr><tr><td>중단 발생률, Defect 과다</td><td class="num">'+rate(A.nsd,A.n)+'</td></tr><tr><td>중단 발생률, 그 외</td><td class="num">'+rate(A.nso,A.n)+'</td></tr><tr><td>재스캔 참고 비율</td><td class="num">'+rate(A.dn,A.ps)+'</td></tr></tbody></table></div></div>';
       var errs=Object.keys(A.err).map(function(e){return [e,A.err[e]];}).sort(function(a,b){return b[1][0]-a[1][0];}),emx=errs.length?errs[0][1][0]:1;
-      h+='<h3>Error 원문별 잃은 시간 <small>Batch Report 남은 시간 + 다시 스캔하기까지 조치</small></h3>'+(errs.length?errs.map(function(x){return '<div class="hbar"><span class="lab" title="'+esc(x[0])+'">'+esc(x[0])+'</span><span class="track"><span style="width:'+(x[1][0]/emx*100)+'%;background:'+C.ERR+'"></span></span><span class="val">'+hrs(x[1][0])+'h · wafer '+num(x[1][1])+'</span></div>';}).join(''):'<p class="hint">Error로 잃은 시간이 없습니다.</p>');}
+      h+='<h3>Error 원문별 잃은 시간 <small>Batch Report 남은 시간 + 다시 스캔하기까지 조치</small></h3>'+(errs.length?errs.map(function(x){return '<div class="hbar"><span class="lab" title="'+esc(x[0])+'">'+esc(x[0])+'</span><span class="track"><span style="width:'+(x[1][0]/emx*100)+'%;background:'+C.ERR+'"></span></span><span class="val">'+hrs(x[1][0])+'h, wafer '+num(x[1][1])+'</span></div>';}).join(''):'<p class="hint">Error로 잃은 시간이 없습니다.</p>');}
     else if(P.tab==='unit'){var umx=Math.max.apply(null,[1].concat(perM.map(function(x){return B.unitSec(x.a)||0;})));
-      h+='<h3>1장 처리 시간 = Avg. Scan Time + 로봇 이동 · 로딩 · 얼라인</h3>'+(perM.length?perM.map(function(x){var u=B.unitSec(x.a),s=B.avgScan(x.a);
+      h+='<h3>1장 처리 시간 = Avg. Scan Time + 로봇 이동, 로딩, 얼라인</h3>'+(perM.length?perM.map(function(x){var u=B.unitSec(x.a),s=B.avgScan(x.a);
         return '<div class="caprow" data-tip="'+esc(x.m+'\n1장 처리 시간 '+(u==null?'—':num(u,1)+'초')+'\nAvg. Scan Time '+(s==null?'—':num(s,1)+'초')+'\n로봇 이동 등 '+(u!=null&&s!=null?num(u-s,1)+'초':'—')+'\n정상 25매 Batch Report '+num(x.a.w25/25)+'장')+'"><span class="cl">'+esc(x.m)+'</span><span class="capbar">'+
           (u!=null&&s!=null?'<span style="width:'+(s/umx*100)+'%;background:#37474f">Avg. Scan '+num(s)+'초</span><span style="width:'+((u-s)/umx*100)+'%;background:#cfd8dc"></span>':u!=null?'<span style="width:'+(u/umx*100)+'%;background:#cfd8dc"></span>':'')+'</span><span class="capv"><b>'+(u==null?'—':num(u))+'</b>초</span></div>';}).join(''):'<p class="hint">자료가 없습니다.</p>')+
-        '<div class="keys"><span><i style="background:#37474f"></i>Avg. Scan Time(순수 스캔, 원문)</span><span><i style="background:#cfd8dc"></i>로봇 이동 · 로딩 · 얼라인</span><span>정상 25매 Batch Report 기준</span></div>';
+        '<div class="keys"><span><i style="background:#37474f"></i>Avg. Scan Time(순수 스캔, 원문)</span><span><i style="background:#cfd8dc"></i>로봇 이동, 로딩, 얼라인</span><span>정상 25매 Batch Report 기준</span></div>';
       var cl=D.N.filter(function(x){return x.r===r&&okM(x.m)&&inR(x.d);}).map(function(x){return {x:x,w:25*3600/x.s,bin:''};}),bins=[];
       if(cl.length){var vs=cl.map(function(c){return c.w;}),lo=Math.min.apply(null,vs),hi=Math.max.apply(null,vs),span=Math.max(hi-lo,1),st=[0.5,1,2,2.5,5,10,20].filter(function(s){return span/s<=14;})[0]||20,s0=Math.floor(lo/st)*st,nb=Math.floor((hi-s0)/st)+1;
         for(var i=0;i<nb;i++)bins.push({id:String(i),lo:s0+i*st,hi:s0+(i+1)*st,n:0});cl.forEach(function(c){var i=Math.min(nb-1,Math.floor((c.w-s0)/st));bins[i].n++;c.bin=String(i);});}
@@ -477,9 +477,9 @@ function recipeWindow(r,m,from,to){var P={tab:'split',bin:null};
         :'<p class="hint">정상 25매 Batch Report가 없습니다.</p>');}
     else{var L=D.L.filter(function(x){return x.r===r&&okM(x.m)&&inR(x.d);});
       var worst=L.filter(function(x){return x.n>1;}).map(function(x){return [x,x.ps*3600/x.s];}).sort(function(a,b){return a[1]-b[1];}).slice(0,40);
-      h+='<h3>Lot별 실제 WPH <small>점 하나 = Lot 한 번의 스캔(공정 단계)'+(D.lotHref?' · 누르면 Lot History':'')+'</small></h3><div class="keys"><span><i style="background:'+C.OK+'"></i>한 번에 스캔</span><span><i style="background:'+C.WAIT+'"></i>재스캔 포함</span><span>점선 = 정상 WPH</span></div>'+
+      h+='<h3>Lot별 실제 WPH <small>점 하나 = Lot 한 번의 스캔(공정 단계)'+(D.lotHref?', 누르면 Lot History':'')+'</small></h3><div class="keys"><span><i style="background:'+C.OK+'"></i>한 번에 스캔</span><span><i style="background:'+C.WAIT+'"></i>재스캔 포함</span><span>점선 = 정상 WPH</span></div>'+
         B.scatter(L.map(function(x){var y=x.ps*3600/x.s,lb=lots[x.lot]?lots[x.lot].label:'';return {t:new Date(x.d+'T12:00:00').getTime(),y:y,id:x.lot,c:x.n>1?C.WAIT:C.OK,
-          tip:'Lot '+lb+' · '+x.m+'\n'+x.d+'\nBatch Report '+x.n+'개 · Pass '+x.ps+'장'+(x.dn?' (다시 스캔해 또 Pass '+x.dn+')':'')+'\n쓴 시간 '+hrs(x.s)+'h (조치 대기 포함)\n실제 WPH '+num(y,1)+(D.lotHref?'\n누르면 Lot History':'')};}),wn,w,'lot')+
+          tip:'Lot '+lb+', '+x.m+'\n'+x.d+'\nBatch Report '+x.n+'개, Pass '+x.ps+'장'+(x.dn?' (다시 스캔해 또 Pass '+x.dn+')':'')+'\n쓴 시간 '+hrs(x.s)+'h (조치 대기 포함)\n실제 WPH '+num(y,1)+(D.lotHref?'\n누르면 Lot History':'')};}),wn,w,'lot')+
         '<h3>처리량이 많이 줄어든 Lot <small>재스캔이 있었던 Lot 중 실제 WPH가 낮은 순</small></h3><div class="tbox" style="max-height:330px"><table><thead><tr><th>Lot</th><th>시작</th><th>호기</th><th class="num">Batch Report</th><th class="num">쓴 시간(h)</th><th class="num">실제 WPH</th><th class="num">처리량 감소</th></tr></thead><tbody>'+
         worst.map(function(p){var x=p[0];return '<tr><td>'+lotBtn(x.lot)+'</td><td>'+esc(x.d)+'</td><td>'+esc(x.m)+'</td><td class="num">'+x.n+'</td><td class="num">'+hrs(x.s)+'</td><td class="num">'+num(p[1],1)+'</td><td class="num">'+pcv(drop(wn,p[1]))+'</td></tr>';}).join('')+
         (worst.length?'':'<tr><td colspan="7">재스캔한 Lot이 없습니다.</td></tr>')+'</tbody></table></div>';}

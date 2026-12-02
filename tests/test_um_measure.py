@@ -36,14 +36,14 @@ const dir=files=>{const m=new Map();for(const [n,d] of Object.entries(files))m.s
   const sp=sizePix(s);R.sp=[sp.pix,sp.r,sp.name,sp.from,pixTxt(sp)];
   R.k=boxK({scan:s,recipe:2});R.box=35.869*R.k;
   R.um=[746.5536*um2(s),10.6991*sp.pix];
-  // ② RecipesInfo 없음 → 변환 파일의 가장 작은 번호 레시피 픽셀 · ③ 자료 없음 → 0.7708(기본값)
+  // ② RecipesInfo 없음 → 변환 파일의 가장 작은 번호 레시피 픽셀, ③ 자료 없음 → 0.7708(기본값)
   const G2=await geoLoad(dir({'ScanResultImageList.txt':P.list,'frameToChuckPlane.2.ini':P.tf5}),[[100000,200000,2]],false);
   const s2=sizePix({geo:G2});R.noRi=[+s2.pix.toFixed(4),s2.r,s2.from];const s3=sizePix({});R.none=[s3.pix,s3.from];
   // ④ 목록 위 한 줄
   const sb={geo:{_sp:{pix:0.7708,r:1,name:'PI',from:''}}};R.line=[pixLine([s,s]),pixLine([s,sb,sb])];
   // ⑤ [µm 로 보기]: 켬 = [계수², 계수], 끔 = [1, 1]
   R.umOn=umK(s);UM.on=false;R.umOff=umK(s);UM.on=true;
-  // ⑥ 크기 측정: 사진 픽셀 1.5 µm · 원본 = 그림(sc 1)
+  // ⑥ 크기 측정: 사진 픽셀 1.5 µm, 원본 = 그림(sc 1)
   MZ.px={g:{pix:1.5},c:{pix:0.2}};MZ.sc={g:1,c:2};MZ.which='g';
   R.mz=[mzVal({t:'line',a:[0,0],b:[6,8]}),mzVal({t:'circle',a:[10,10],b:[15,10]}),mzVal({t:'rect',a:[0,0],b:[10,-6]}),mzVal({t:'line',a:[0,0],b:[10,0]},'c')];
   process.stdout.write(JSON.stringify(R));
@@ -68,7 +68,7 @@ class UmCalcTest(unittest.TestCase):
     def test_slot_pixel_is_first_recipe(self):
         pix, r, name, frm, txt = self.R["sp"]
         self.assertEqual([pix, r, name, frm], [0.3859, 1, "x20", ""])
-        self.assertEqual(txt, "0.3859 µm (Slot 기준 · Recipe 1 x20)")
+        self.assertEqual(txt, "0.3859 µm (Slot 기준, Recipe 1 x20)")
         a, w = self.R["um"]
         self.assertAlmostEqual(a, 746.5536 * 0.3859 ** 2, places=6)      # 실제 Slot 예: 111.18 µm²(종전 0.7708² → 443.55)
         self.assertAlmostEqual(w, 10.6991 * 0.3859, places=6)
@@ -82,7 +82,7 @@ class UmCalcTest(unittest.TestCase):
         self.assertEqual(self.R["none"], [0.7708, "기본값"])
 
     def test_list_line(self):
-        self.assertEqual(self.R["line"], ["µm 환산 픽셀 : 0.3859", "µm 환산 픽셀 : 0.3859 (Slot 1개) · 0.7708 (Slot 1개)"])
+        self.assertEqual(self.R["line"], ["µm 환산 픽셀 : 0.3859", "µm 환산 픽셀 : 0.3859 (Slot 1개), 0.7708 (Slot 1개)"])
 
     def test_um_toggle_factor(self):
         a, w = self.R["umOn"]
@@ -93,8 +93,8 @@ class UmCalcTest(unittest.TestCase):
     def test_measure_values(self):
         line, circle, rect, color = self.R["mz"]
         self.assertEqual([line["px"], line["um"]], ["10.0 px", "15.00 µm"])
-        self.assertEqual(circle["um"], "지름 15.00 µm · 넓이 176.71 µm²")   # π × (5 × 1.5)²
-        self.assertEqual([rect["px"], rect["um"]], ["10.0 × 6.0 px", "15.00 × 9.00 µm · 넓이 135.00 µm²"])
+        self.assertEqual(circle["um"], "지름 15.00 µm, 넓이 176.71 µm²")   # π × (5 × 1.5)²
+        self.assertEqual([rect["px"], rect["um"]], ["10.0 × 6.0 px", "15.00 × 9.00 µm, 넓이 135.00 µm²"])
         self.assertEqual([color["px"], color["um"]], ["20.0 px", "4.00 µm"])  # Color: 그림 1 픽셀 = 원본 2 픽셀(sc) × 0.2 µm
 
 

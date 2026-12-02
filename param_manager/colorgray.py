@@ -224,7 +224,7 @@ def parse_transform(path):
             data.setdefault(re.sub(r"[^a-z0-9]", "", key.lower()), nums)
     sx, sy = data.get("scanx"), data.get("scany")
     if not sx or not sy or len(sx) < 3 or len(sy) < 3:
-        raise ValueError(f"{Path(path).name} 에 Scan_X · Scan_Y(숫자 3개) 줄이 없습니다")
+        raise ValueError(f"{Path(path).name} 에 Scan_X, Scan_Y(숫자 3개) 줄이 없습니다")
     m = ((sx[0], sx[1]), (sy[0], sy[1]))
     offset = (sx[2], sy[2])
     det = m[0][0] * m[1][1] - m[0][1] * m[1][0]
@@ -241,7 +241,7 @@ def fault_xy(color):
 # Fault 좌표 해석(Para #49 후속). 소유자 설명: wafer map 을 꽉 채우는 가상의 직사각형을 그리면
 # 그 좌측 하단이 (0,0) 이다. Gray 프레임 위치(ScanResultImageList)는 장비 chuck 좌표일 수 있어,
 # 그대로 맞지 않으면 프레임들이 덮는 직사각형(= wafer map 직사각형)의 좌측 하단을 원점으로 옮겨 본다.
-COORD_MODES = ("그대로", "좌측 하단 원점", "좌측 하단 원점 · Y 반전", "Y 반전")
+COORD_MODES = ("그대로", "좌측 하단 원점", "좌측 하단 원점, Y 반전", "Y 반전")
 
 
 def _forward(inverse):
@@ -570,7 +570,7 @@ FINAL_COLS = [("5-1 #", 52, "5-1 #"), ("Lot", 130, "Lot"), ("Slot", 110, "Slot")
               ("장비 스캔 분류", 130, "장비 스캔 분류"), ("리뷰 결과", 130, "리뷰 결과"), ("Recipe", 110, "Recipe"),
               ("Contrast(실제)", 96, "Contrast(실제)"),
               ("Color", 250, "img:color_view"), ("Gray Crop (Defect 박스)", 250, "img:crop_mark"),
-              ("Gray 프레임 (Defect 박스 · 노란 상자 = Crop 범위)", 570, "img:frame_mark"),
+              ("Gray 프레임 (Defect 박스, 노란 상자 = Crop 범위)", 570, "img:frame_mark"),
               ("상태", 150, "#state"), ("Area µm²", 80, "Area µm²"), ("Width", 64, "Width"), ("Length", 64, "Length"),
               ("Box W×H", 84, "#box"), ("Wafer X", 84, "Wafer X"), ("Wafer Y", 84, "Wafer Y"),
               ("Die (장비 Col, Row)", 110, "Die (장비 Col, Row)"), ("Die (맵 X, Y)", 110, "Die (맵 X, Y)"),
@@ -595,7 +595,7 @@ def parse_final_csv(text: str) -> list[dict]:
     head = [h.strip() for h in rows[0]]
     if FINAL_COLOR_COL not in head or not any(c in head for c in FINAL_FOLDER_COLS):
         raise ValueError("최종 목록 CSV 가 아닙니다 — Defect 분석 › Defect 분석(대규모) 5-3 의 [📄 최종 목록 CSV 저장] 파일을 고르십시오"
-                         f"('{FINAL_COLOR_COL}' · '매칭폴더' 열이 있어야 함)")
+                         f"('{FINAL_COLOR_COL}', '매칭폴더' 열이 있어야 함)")
     if len(rows) - 1 > FINAL_MAX_ROWS:
         raise ValueError(f"줄이 너무 많습니다({len(rows) - 1}개 > {FINAL_MAX_ROWS})")
     return [{h: (r[i].strip() if i < len(r) else "") for i, h in enumerate(head)} for r in rows[1:]]

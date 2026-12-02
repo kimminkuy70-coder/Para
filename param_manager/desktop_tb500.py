@@ -405,7 +405,7 @@ def verdict_groups(scans):
     """Camtek 스캔(시간순)을 Layer(· 3D 스캔)마다 모아 wafer(슬롯)마다 판정한다. 스캔 안 한 슬롯(S)은 세지 않는다."""
     groups = {}
     for x in sorted(scans, key=lambda s: s["at"]):
-        name = (x.get("layer") or "?") + (" · 3D 스캔" if lotmodel.scan_kind(x["sm"]) == lotmodel.SCAN_3D else "")
+        name = (x.get("layer") or "?") + (", 3D 스캔" if lotmodel.scan_kind(x["sm"]) == lotmodel.SCAN_3D else "")
         groups.setdefault(name, []).append(x)
     out = []
     for name, items in groups.items():
@@ -653,13 +653,13 @@ class DesktopTb500:
             d = camtek.detail(ref)
             st = stage_of(d["job"])
             rows.append(dict(vendor="Camtek", id=d["id"], machine=d["machine"], at=d["at"], layer=st["key"] if st else "?",
-                             what=f"{d['job']} / {d['setup']} · S/M {d['sm']}", sm=d["sm"], scan=d["scan"], src=d["file"],
+                             what=f"{d['job']} / {d['setup']}, S/M {d['sm']}", sm=d["sm"], scan=d["scan"], src=d["file"],
                              cells=d["cells"]))
         for k in kla.by_lot.get(r["lot"].lower(), []):
             st = PROC.get(k["proc"])
             kind = (("Review " if k["proc"] == st["rev"] else "AOI ") + k["proc"]) if st else "공정 " + (k["proc"] or "?")
             rows.append(dict(vendor="KLA", machine=k["machine"], at=k["at"] if st else k["day"], layer=st["key"] if st else "?",
-                             what=f"{k['lot']} · {kind} · 슬롯 {k['slots']}개", src=k["path"]))
+                             what=f"{k['lot']}, {kind}, 슬롯 {k['slots']}개", src=k["path"]))
         rows.sort(key=lambda h: h["at"])
         groups = verdict_groups([h for h in rows if h["vendor"] == "Camtek"])
         for h in rows:

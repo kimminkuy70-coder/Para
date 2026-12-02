@@ -196,7 +196,7 @@ def test_watch_settings_are_cleaned():
         assert watcher.machine_recipes(s2) == {}
         # 없는 레시피를 빼도 조용히 아무 일 없음
         assert watcher.drop_recipe(s2, "없는레시피")["machines"] == []
-    print("  감시 설정 자동 정리(호기별 지정·목록·plan) OK")
+    print("  감시 설정 자동 정리(호기별 지정-목록-plan) OK")
 
 
 if __name__ == "__main__":

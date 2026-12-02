@@ -62,7 +62,7 @@ def test_value_parsers():
     assert wph.parse_batch_datetime("30-Aug-26 12:00:00 AM").hour == 0   # 자정
     assert wph.parse_batch_datetime("30-Aug-26 12:30:00 PM").hour == 12  # 정오
     assert wph.parse_batch_datetime("깨진값") is None
-    print("  wph OK: 시간→초·Batch End→datetime(AM/PM·자정·정오·오류)")
+    print("  wph OK: 시간→초-Batch End→datetime(AM/PM-자정-정오-오류)")
 
 
 def test_report_parse_and_extract():
@@ -77,7 +77,7 @@ def test_report_parse_and_extract():
         assert row["avg_scan_sec"] == 104
         assert row["batch_sec"] == 3203
         assert row["batch_end"].hour == 21
-    print("  wph OK: 리포트 파싱 + BATCH_INFO 추출(매수·초·생성일자)")
+    print("  wph OK: 리포트 파싱 + BATCH_INFO 추출(매수-초-생성일자)")
 
 
 def test_recipe_search_contains():
@@ -104,7 +104,7 @@ def test_recipe_search_contains():
         rows, errs = wph.collect_rows(d, q, names=pick)
         assert not errs and len(rows) == 2
         assert {r["source_file"] for r in rows} == set(pick)
-    print("  wph OK: recipe 포함 검색·카운트(중간토큰·다단어AND·names 선택 조사)")
+    print("  wph OK: recipe 포함 검색-카운트(중간토큰-다단어AND-names 선택 조사)")
 
 
 def test_query_extension_htm_html():
@@ -130,7 +130,7 @@ def test_period_filter():
         # 파일명 날짜 파서
         dt = wph.parse_filename_datetime(aug[0])
         assert (dt.year, dt.month, dt.day) == (2026, 8, 30)
-    print("  wph OK: 기간 필터(파일명 날짜)·검색어+기간 교집합")
+    print("  wph OK: 기간 필터(파일명 날짜)-검색어+기간 교집합")
 
 
 def test_collect_rows_readonly():
@@ -144,7 +144,7 @@ def test_collect_rows_readonly():
         # 원본 무변경(read-only)
         after = {n: os.path.getmtime(os.path.join(d, n)) for n in os.listdir(d)}
         assert before == after, "원본 파일이 변경되면 안 됨"
-    print("  wph OK: 접두 수집(원본 read-only·오류없음)")
+    print("  wph OK: 접두 수집(원본 read-only-오류없음)")
 
 
 def test_combined_text():
@@ -156,7 +156,7 @@ def test_combined_text():
         assert "MACHINE: AOI-21" in text and "RECIPE: 2D@RE-GA285ABB" in text
         assert "[BATCH_INFO]" in text and "[WAFER_RESULTS]" in text
         assert "REPORT_FILE_COUNT: 3" in text
-    print("  wph OK: 취합 텍스트(호기·recipe 헤더·리포트 수)")
+    print("  wph OK: 취합 텍스트(호기-recipe 헤더-리포트 수)")
 
 
 def test_excel_structure_and_valid_wafers():
@@ -205,7 +205,7 @@ def test_excel_structure_and_valid_wafers():
         assert ws2["L2"].value == '=IF(AND(C2=13,D2>0,E2>0),"Y","")'
         assert ws2["L1"].value == "Valid 13"
         assert "'02_13매_통계'!" in ws2["N2"].value
-    print("  wph OK: 엑셀 6시트·입력/수식·생성일자(U)·유효매수 변경 반영")
+    print("  wph OK: 엑셀 6시트-입력/수식-생성일자(U)-유효매수 변경 반영")
 
 
 def test_investigate_single_parse_progress():
@@ -226,7 +226,7 @@ def test_investigate_single_parse_progress():
         pick = wph.list_reports(d, q)[:1]
         rows2, _t2, _e2 = wph.investigate(d, q, "AOI-21", q, names=pick)
         assert len(rows2) == 1
-    print("  wph OK: investigate(한번 파싱·행+텍스트·진행콜백·names 선택)")
+    print("  wph OK: investigate(한번 파싱-행+텍스트-진행콜백-names 선택)")
 
 
 def test_combined_multi_machine():
@@ -257,7 +257,7 @@ def test_combined_multi_machine():
     assert "AOI-21" in wph.text_filename("AOI-21", "2D@R")
     assert wph.combined_excel_filename(["AOI-21", "AOI-22"]) == "WPH_AOI-21_AOI-22_통합.xlsx"
     assert wph.combined_excel_filename(["A", "B", "C", "D", "E"]) == "WPH_A외4_통합.xlsx"
-    print("  wph OK: 통합 엑셀(호기 열·연속 Report) + 파일명 헬퍼(텍스트 호기별·통합)")
+    print("  wph OK: 통합 엑셀(호기 열-연속 Report) + 파일명 헬퍼(텍스트 호기별-통합)")
 
 
 if __name__ == "__main__":

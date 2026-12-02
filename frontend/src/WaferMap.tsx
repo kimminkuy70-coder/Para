@@ -173,7 +173,7 @@ function renderPng(m:MapModel,t:Table,wafer:string,label:Label){
   const cc=m.cc,rc=m.rc,cell=Math.max(1,Math.min(22,Math.round(1100/Math.max(cc,rc))));
   const padL=54,padT=78,padB=108,gap=30;
   const present=m.palette.map((c,k)=>({c,k})).filter(e=>e.c!==OUT&&m.counts[e.k]>0).sort((a,b)=>a.c==='000'?-1:b.c==='000'?1:a.c<b.c?-1:1);
-  const entries=present.map(e=>({color:'#'+m.colorHex(e.c),count:m.counts[e.k],text:label==='code'?`Bin ${e.c}`:`Bin ${e.c} · ${name(t,e.c)}`}));
+  const entries=present.map(e=>({color:'#'+m.colorHex(e.c),count:m.counts[e.k],text:label==='code'?`Bin ${e.c}`:`Bin ${e.c}, ${name(t,e.c)}`}));
   const probe=document.createElement('canvas').getContext('2d')!;probe.font=`14px ${MAP_FONT}`;
   let lw=160;for(const e of entries)lw=Math.max(lw,Math.ceil(probe.measureText(`${e.text} (${e.count})`).width)+66);
   const gw=cc*cell,gh=rc*cell,W=padL+gw+gap+lw+16,H=Math.max(padT+gh+padB,padT+(entries.length+2)*26+40);
@@ -225,7 +225,7 @@ function Editor({opened,table,onBack,onSaved}:{opened:Opened;table:Table;onBack:
     window.addEventListener('pointerup',up);return()=>window.removeEventListener('pointerup',up);},[sel]);
   const clearSel=()=>{sel.fill(0);base.current=[];setSelN(0);setSelV(v=>v+1);};
   function apply(code:string){
-    if(!selN)return notify('먼저 맵에서 Die 를 고르세요 (편집 모드 · 클릭 / 끌기 / 사각형).','info');
+    if(!selN)return notify('먼저 맵에서 Die 를 고르세요 (편집 모드, 클릭 / 끌기 / 사각형).','info');
     const k=model.index(code),ids:number[]=[];for(let i=0;i<sel.length;i++)if(sel[i]&&model.grid[i]!==k&&!model.locked(i))ids.push(i);
     if(ids.length){const st:Step={idx:Int32Array.from(ids),from:Uint16Array.from(ids,i=>model.grid[i]),to:new Uint16Array(ids.length).fill(k)};
       for(const i of ids)model.set(i,k);undo.current.push(st);if(undo.current.length>300)undo.current.shift();redo.current=[];setVersion(v=>v+1);}
@@ -241,7 +241,7 @@ function Editor({opened,table,onBack,onSaved}:{opened:Opened;table:Table;onBack:
     else if(k==='escape')clearSel();};
     window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);});
   function addCode(){let c=newCode.trim().toUpperCase();if(/^\d{1,2}$/.test(c))c=c.padStart(3,'0');
-    if(!/^[0-9A-Z]{1,8}$/.test(c))return notify('새 코드는 영문 · 숫자 1 ~ 8 자로 쓰세요 (숫자 1 ~ 2 자리는 앞에 0 을 붙입니다).','error');
+    if(!/^[0-9A-Z]{1,8}$/.test(c))return notify('새 코드는 영문, 숫자 1 ~ 8 자로 쓰세요 (숫자 1 ~ 2 자리는 앞에 0 을 붙입니다).','error');
     if(c===OUT)return notify('___ 는 웨이퍼 밖 표시라 쓸 수 없습니다.','error');
     if(!list.some(x=>x.code===c))setExtra(x=>[...x,c]);setNewCode('');setFilter('');setLast(`Bin ${c} 를 리스트에 넣음`);}
   const list=useMemo(()=>{const known=table.codes.map(c=>({code:c.code,name:c.name,color:c.color}));
@@ -267,7 +267,7 @@ function Editor({opened,table,onBack,onSaved}:{opened:Opened;table:Table;onBack:
 
   return <div className="wme">
     <header className="wme-head">
-      <div className="wme-title"><h3>{opened.wafer}</h3><p>{opened.name} · {opened.col_count} × {opened.row_count} · Die {(model.grid.length-model.count(OUT)).toLocaleString()}개</p></div>
+      <div className="wme-title"><h3>{opened.wafer}</h3><p>{opened.name} , {opened.col_count} × {opened.row_count} , Die {(model.grid.length-model.count(OUT)).toLocaleString()}개</p></div>
       <div className="wme-actions">
         <button type="button" onClick={leave}>◀ 목록으로</button>
         <button type="button" className="primary" disabled={saving} onClick={()=>setShowSave(true)}>💾 저장</button>
@@ -279,7 +279,7 @@ function Editor({opened,table,onBack,onSaved}:{opened:Opened;table:Table;onBack:
         <button type="button" role="radio" aria-checked={mode==='move'} className={mode==='move'?'on':''} title="이동 모드: 끌어서 이동, 휠로 확대 (Die 는 안 눌림)" onClick={()=>setMode('move')}>✋ 이동</button>
       </div>
       <div className="wme-seg" role="radiogroup" aria-label="고르기 방식">
-        <button type="button" role="radio" aria-checked={tool==='brush'} className={tool==='brush'?'on':''} disabled={mode!=='edit'} title="클릭 = Die 하나, 끌기 = 지나간 Die 모두" onClick={()=>setTool('brush')}>🖌 클릭 · 끌기</button>
+        <button type="button" role="radio" aria-checked={tool==='brush'} className={tool==='brush'?'on':''} disabled={mode!=='edit'} title="클릭 = Die 하나, 끌기 = 지나간 Die 모두" onClick={()=>setTool('brush')}>🖌 클릭, 끌기</button>
         <button type="button" role="radio" aria-checked={tool==='rect'} className={tool==='rect'?'on':''} disabled={mode!=='edit'} title="끌어서 사각형 안 Die 모두" onClick={()=>setTool('rect')}>⬚ 사각형</button>
       </div>
       <span className="wme-sep" aria-hidden="true"/>
@@ -294,7 +294,7 @@ function Editor({opened,table,onBack,onSaved}:{opened:Opened;table:Table;onBack:
         onPick={pick} onHover={setHover} label="Wafer Map 편집"/>
       <aside className="wme-side" aria-label="Bin Code 리스트">
         <div className="wme-side-head"><b>Bin Code</b><span>{selN?`선택 Die ${selN.toLocaleString()}개${selCode?` (지금 ${selCode})`:''} → 코드를 누르세요`:'맵에서 Die 를 고르세요'}</span></div>
-        <input className="wme-find" aria-label="코드 찾기" placeholder="🔍 코드 · 이름 찾기" value={filter} onChange={e=>setFilter(e.target.value)}/>
+        <input className="wme-find" aria-label="코드 찾기" placeholder="🔍 코드, 이름 찾기" value={filter} onChange={e=>setFilter(e.target.value)}/>
         <ul className="wme-codes">{shown.map(c=><li key={c.code}>
           <button type="button" className={(c.code===selCode||c.code===hcode)?'cur':''} disabled={!selN} onClick={()=>apply(c.code)} title={`선택한 Die 를 Bin ${c.code} 로`}>
             <i className="wm-sw" style={{background:'#'+c.color}} aria-hidden="true"/><b>{c.code}</b><span>{c.name}</span><em>{model.count(c.code).toLocaleString()}</em></button></li>)}</ul>
@@ -303,18 +303,18 @@ function Editor({opened,table,onBack,onSaved}:{opened:Opened;table:Table;onBack:
       </aside>
     </div>
     <div className="wme-status" role="status" aria-label="Die 정보">
-      <span className="wme-hover">{hover?<>Col <b>{hover.col}</b> · Row <b>{model.rc-1-hover.row}</b> · Bin <b>{hcode}</b> ({name(table,hcode)}){model.locked(hover.i)?' — 편집 안 됨':''}</>:'맵 위에 마우스를 올리면 Die 좌표 · Bin Code 가 보입니다.'}</span>
-      <span className="wme-counts">{last&&<em>{last}</em>}선택 {selN.toLocaleString()} · 바뀐 Die <b>{model.changed.toLocaleString()}</b></span>
+      <span className="wme-hover">{hover?<>Col <b>{hover.col}</b> , Row <b>{model.rc-1-hover.row}</b> , Bin <b>{hcode}</b> ({name(table,hcode)}){model.locked(hover.i)?' — 편집 안 됨':''}</>:'맵 위에 마우스를 올리면 Die 좌표, Bin Code 가 보입니다.'}</span>
+      <span className="wme-counts">{last&&<em>{last}</em>}선택 {selN.toLocaleString()} , 바뀐 Die <b>{model.changed.toLocaleString()}</b></span>
     </div>
     {showSave&&<div className="wm-viewer" role="dialog" aria-label="저장" onClick={()=>!saving&&setShowSave(false)}>
       <div className="wm-viewer-box wme-save" onClick={e=>e.stopPropagation()}>
-        <div className="wme-dlg-h"><div><h3>수정한 맵 저장</h3><p>원본 TXT 는 바뀌지 않습니다 · 바뀐 Die <b>{model.changed.toLocaleString()}</b>개</p></div>
+        <div className="wme-dlg-h"><div><h3>수정한 맵 저장</h3><p>원본 TXT 는 바뀌지 않습니다, 바뀐 Die <b>{model.changed.toLocaleString()}</b>개</p></div>
           <button type="button" className="wme-x" aria-label="닫기" disabled={saving} onClick={()=>setShowSave(false)}>✕</button></div>
         <div className="wme-dlg-b">
-          <div className="wme-group"><span className="wme-label">맵 그림 범례 <small>(하나 이상 · 둘 다 고르면 그림 2장)</small></span>
+          <div className="wme-group"><span className="wme-label">맵 그림 범례 <small>(하나 이상, 둘 다 고르면 그림 2장)</small></span>
             {(['code','meaning'] as Label[]).map(k=><label key={k} className={'wme-opt'+(labels.includes(k)?' on':'')}>
               <input type="checkbox" checked={labels.includes(k)} onChange={e=>setLabels(x=>e.target.checked?(['code','meaning'] as Label[]).filter(y=>y===k||x.includes(y)):x.filter(y=>y!==k))}/>
-              <span><b>{LABEL_TEXT[k]}</b><small>{k==='code'?'예: Bin 003':'예: Bin 003 · Metal Residue'}</small></span></label>)}</div>
+              <span><b>{LABEL_TEXT[k]}</b><small>{k==='code'?'예: Bin 003':'예: Bin 003, Metal Residue'}</small></span></label>)}</div>
           <label className="field wme-group"><span className="wme-label">저장 이름 <small>(.txt 없이)</small></span><input aria-label="저장 이름" value={fname} onChange={e=>setFname(e.target.value)}/></label>
           <div className="wme-group"><span className="wme-label">저장 위치</span>
             <label className={'wme-opt'+(where==='source'?' on':'')}><input type="radio" name="wme-where" checked={where==='source'} onChange={()=>setWhere('source')}/>
@@ -339,10 +339,10 @@ function Compare({edited,opened,saved,table,onHome}:{edited:MapModel;opened:Open
   const mark=useMemo(()=>{const a:number[]=[];for(let i=0;i<edited.grid.length;i++)if(edited.grid[i]!==edited.orig[i])a.push(i);return Int32Array.from(a);},[edited]);
   const pairs=useMemo(()=>{const m=new Map<string,number>();for(const i of mark){const k=`${edited.palette[edited.orig[i]]} → ${edited.palette[edited.grid[i]]}`;m.set(k,(m.get(k)||0)+1);}
     return [...m.entries()].sort((a,b)=>b[1]-a[1]);},[edited,mark]);
-  const info=(m:MapModel)=>hover?<>Col <b>{hover.col}</b> · Row <b>{m.rc-1-hover.row}</b> · Bin <b>{m.code(hover.i)}</b> ({name(table,m.code(hover.i))})</>:'\u00a0';
+  const info=(m:MapModel)=>hover?<>Col <b>{hover.col}</b> , Row <b>{m.rc-1-hover.row}</b> , Bin <b>{m.code(hover.i)}</b> ({name(table,m.code(hover.i))})</>:'\u00a0';
   return <div className="wme">
     <header className="wme-head">
-      <div className="wme-title"><h3>{opened.wafer} — 저장 완료</h3><p>바뀐 Die {mark.length.toLocaleString()}개 · 두 맵은 확대 · 이동이 같이 움직입니다</p></div>
+      <div className="wme-title"><h3>{opened.wafer} — 저장 완료</h3><p>바뀐 Die {mark.length.toLocaleString()}개, 두 맵은 확대, 이동이 같이 움직입니다</p></div>
       <div className="wme-actions"><button type="button" className="wme-tb" onClick={()=>setView(null)}>⤢ 전체 보기</button>
         <button type="button" onClick={()=>void openPath(saved.folder)}>📂 저장 폴더 열기</button>
         <button type="button" className="primary" onClick={onHome}>처음 화면으로</button></div>
@@ -410,7 +410,7 @@ export function WaferMap(){
     {screen==='list'&&scan&&<>
       <div className="wme-listbar">
         <p className="hint" title={scan.root}>폴더 <code>{scan.root}</code></p>
-        <input className="wme-search" aria-label="맵 찾기" placeholder="🔍 Wafer · 위치 찾기" value={find} onChange={e=>setFind(e.target.value)}/>
+        <input className="wme-search" aria-label="맵 찾기" placeholder="🔍 Wafer, 위치 찾기" value={find} onChange={e=>setFind(e.target.value)}/>
         <button type="button" onClick={restart}>⟲ 새로 시작하기</button>
       </div>
       <p className="hint wme-listhint">고칠 맵의 [열기] 를 누르거나 줄을 두 번 누르세요. 저장한 맵은 ✓ 로 표시됩니다.</p>

@@ -318,7 +318,7 @@ def collect_equipment(ip: str, staging_root: Path, chooser,
                         recipes_root = cands[0][1]
                     else:
                         picked = chooser(
-                            "setup", f"'{lvl}' · {job.name} — Setup/Recipes 선택",
+                            "setup", f"'{lvl}', {job.name} — Setup/Recipes 선택",
                             [s for s, _ in cands], False)
                         if not picked:
                             raise UserCancelled("Setup 선택이 취소되었습니다.")

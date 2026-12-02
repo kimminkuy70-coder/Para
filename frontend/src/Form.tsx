@@ -137,7 +137,7 @@ export function Form({mode}:{mode:'edit'|'new'}){
 
   return <section className="panel">
     <div className="section-heading"><div><span className="step">{mode==='new'?'NEW RECIPE':'EDIT RECIPE'}</span>
-      <h2>{mode==='new'?'신규 Recipe 만들기 — 장비·로컬에서 읽어 새 양식':'Recipe 양식 편집하기 — 저장된 원본 편집·확정'}</h2></div>
+      <h2>{mode==='new'?'신규 Recipe 만들기 — 장비-로컬에서 읽어 새 양식':'Recipe 양식 편집하기 — 저장된 원본 편집-확정'}</h2></div>
       {mode==='edit'&&<button disabled={loading||busy} onClick={loadCatalog}>목록 새로고침</button>}</div>
     <Stepper labels={steps} current={step} onJump={i=>{if(i===0)setStep(0);else if(mode==='new'&&i===1&&newScales)setStep(1);else if(i===EDIT&&opened)setStep(EDIT);}}/>
 
@@ -151,7 +151,7 @@ export function Form({mode}:{mode:'edit'|'new'}){
             <label className="field">레시피<select value={recipe} onChange={e=>{setRecipe(e.target.value);setStamp('');}}>
               <option value="">레시피 선택…</option>{editable.map(r=><option key={r.recipe} value={r.recipe}>{r.recipe}</option>)}</select></label>
             <label className="field">버전<select value={stamp} disabled={!recipe} onChange={e=>setStamp(e.target.value)}>
-              <option value="">최신(원본 있는 버전)</option>{versions.map(v=><option key={v.stamp} value={v.stamp}>{v.stamp} · {v.kind||'원본'}</option>)}</select></label>
+              <option value="">최신(원본 있는 버전)</option>{versions.map(v=><option key={v.stamp} value={v.stamp}>{v.stamp} , {v.kind||'원본'}</option>)}</select></label>
             <p className="hint" style={{gridColumn:'1 / -1',margin:0}}>[📊 엑셀 원본 열기]는 원본 파일을 Excel 로 엽니다(보기용). 화면에서 항목을 편집하려면 아래 [원본 열기 ▶]를 누르세요.</p>
             {noCandidate&&<p className="warn">이 레시피는 항목을 추가할 원본(초안)이 없습니다. [신규 Recipe 만들기] 탭에서 다시 읽어 만드세요.</p>}
             <button disabled={!excelOriginal||busy||listing} title={excelOriginal||'이 버전에는 Excel 원본이 없습니다'}
@@ -175,7 +175,7 @@ export function Form({mode}:{mode:'edit'|'new'}){
             return {id:m.id,disabled:!where,title:where||(newSource==='equipment'?'IP 없음':'폴더 없음'),
               cells:[<b key="m">{m.id}</b>,where?<code key="w">{where}</code>:<span key="w" className="warn">{newSource==='equipment'?'IP 없음':'폴더 없음'}</span>,m.type||'—']};})}
           empty={<p className="table-empty">[장비 IP] 문서에 호기가 없습니다.</p>}/>
-        {newMachines.length>1&&<p className="hint">여러 호기를 고르면 항목은 모두 합쳐 만들고, 확정 양식의 기준 호기(계수·파일 이름)는 먼저 고른 {newMachines[0]} 입니다.</p>}
+        {newMachines.length>1&&<p className="hint">여러 호기를 고르면 항목은 모두 합쳐 만들고, 확정 양식의 기준 호기(계수-파일 이름)는 먼저 고른 {newMachines[0]} 입니다.</p>}
         <div className="toolbar"><button className="primary" disabled={busy||!newName.trim()||!newMachines.length} onClick={()=>{const a=noAnswers();setAnswers(a);void newCollect(a);}}>{busy&&!newScales?'수집 중…':'수집 시작'}</button>
           {newScales&&<button onClick={()=>setStep(1)}>하위 레시피 선택 ▶</button>}</div>
       </>}
@@ -183,9 +183,9 @@ export function Form({mode}:{mode:'edit'|'new'}){
     </>}
 
     {mode==='new'&&step===1&&newScales&&<>
-      <h3>{newName.trim()} · 하위 레시피 선택</h3>
+      <h3>{newName.trim()} , 하위 레시피 선택</h3>
       <p className="hint">수집한 하위 레시피 {newScales.length}개 중 양식에 넣을 것을 고르세요. 같은 상위 레시피라도 호기마다 하위 레시피가 다를 수 있으니,
-        값을 비교할 <b>공통 하위 레시피</b>만 고르면 그것만 항목 편집 · 확정 · 값 확인에 나옵니다. 계수는 RTP.txt 로 추정한 값을 미리 채웠습니다. 확인하고 필요하면 고치세요.</p>
+        값을 비교할 <b>공통 하위 레시피</b>만 고르면 그것만 항목 편집, 확정, 값 확인에 나옵니다. 계수는 RTP.txt 로 추정한 값을 미리 채웠습니다. 확인하고 필요하면 고치세요.</p>
       {newCollected.length>1&&<div className="toolbar"><button disabled={!newCommon.length} onClick={()=>setNewPick(newCommon)}>
         모든 호기에 있는 것만 고르기 ({newCommon.length}개)</button>{!newCommon.length&&<span className="hint">고른 호기 {newCollected.length}대 모두에 있는 하위 레시피가 없습니다.</span>}</div>}
       <RowPick label="양식에 넣을 하위 레시피" columns={['하위 레시피','읽힌 호기','변환계수','출처','추정 신뢰도']} value={newPick} onChange={setNewPick}
@@ -200,7 +200,7 @@ export function Form({mode}:{mode:'edit'|'new'}){
     </>}
 
     {step===EDIT&&opened&&<>
-      <div className="section-heading"><div><h3>{opened.recipe} · {opened.level}</h3></div>
+      <div className="section-heading"><div><h3>{opened.recipe} , {opened.level}</h3></div>
         <span className="count">사용 {opened.used} / 전체 {opened.total}</span></div>
       {mode==='new'&&similar.length>0&&<div className="form-filter"><label className="field">기존 레시피 양식 활용(사용 항목 맞추기)<select value={baseForm} disabled={busy} onChange={e=>void newParse(e.target.value)}>
         <option value="">새로 만들기(파서 추천)</option>{similar.map(x=><option key={x.recipe} value={x.recipe}>{x.recipe} — 일치 {x.match}/{x.total}</option>)}</select></label></div>}
@@ -213,7 +213,7 @@ export function Form({mode}:{mode:'edit'|'new'}){
       <h3>확정</h3>
       <div className="runbar"><div><strong>사용 {opened.used}개 항목으로 확정</strong>
         <p>확정하면 저장폴더에 새 회차의 확정 양식과 편집용 원본이 함께 저장됩니다.</p></div>
-        <div className="actions">{result?<button onClick={()=>setShowResult(true)}>✅ 확정 완료 · 결과 보기</button>
+        <div className="actions">{result?<button onClick={()=>setShowResult(true)}>✅ 확정 완료, 결과 보기</button>
           :<button className="primary" disabled={busy||opened.used===0||scaleInvalid} onClick={confirm}>양식 확정 ▶</button>}</div></div>
       <p className="hint">기준 호기: <b>{confirmMachine}</b> — {mode==='new'?'수집한 호기':'이 양식을 처음 만든 호기'}입니다(따로 고르지 않습니다).
         변환계수를 찾고 파일 이름({opened.recipe}_{confirmMachine}호기_참조_…)을 붙이는 데만 씁니다.</p>
@@ -225,7 +225,7 @@ export function Form({mode}:{mode:'edit'|'new'}){
             onChange={e=>setScaleEdits(old=>{const next={...old};if(e.target.value===String(x.coef))delete next[x.variant];else next[x.variant]=e.target.value;return next;})}/></td>
           <td className={x.source==='기본값'&&scaleEdits[x.variant]===undefined?'warn':''}>{scaleEdits[x.variant]!==undefined?'직접 입력':x.source}</td></tr>)}</tbody></table>
         {scaleInvalid&&<p role="alert">변환계수는 0보다 큰 숫자여야 합니다.</p>}</div>}
-      {result&&<p className="hint">확정 완료 · {result.kept}개 항목 — 같은 양식을 다시 확정하려면 항목 편집 단계로 돌아가 고친 뒤 확정하세요.</p>}
+      {result&&<p className="hint">확정 완료, {result.kept}개 항목 — 같은 양식을 다시 확정하려면 항목 편집 단계로 돌아가 고친 뒤 확정하세요.</p>}
     </>}
     {step===CONFIRM&&!opened&&<p className="table-empty">먼저 원본을 열고 항목을 편집하세요.</p>}
     </div>

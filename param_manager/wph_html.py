@@ -31,7 +31,7 @@ from . import wph_status
 # 섹션 키 → 화면/HTML 제목. 순서가 곧 표시 순서.
 SECTION_TITLES = OrderedDict([
     ("wph_summary", "WPH 요약 (전체 합산)"),
-    ("wph_by_recipe", "호기 · 레시피별 WPH"),
+    ("wph_by_recipe", "호기, 레시피별 WPH"),
     ("scan_status", "Wafer scan 상태 요약"),
     ("err_overall", "에러 ① 전체 에러 분류"),
     ("err_by_machine", "에러 ② 호기별 에러 분류"),
@@ -233,7 +233,7 @@ def preview_tables(computed, sections, *, by_recipe=True) -> list:
             k = r["key"]
             base = list(k) if by_recipe else [k]
             body.append(base + [r["lots"], r["wafer"], _f1(r["cum_wph"]), _f1(r["avg_wph"])])
-        out.append(("호기 · 레시피별 WPH" if by_recipe else "호기별 WPH", hdr, body))
+        out.append(("호기, 레시피별 WPH" if by_recipe else "호기별 WPH", hdr, body))
     if sections.get("scan_status"):
         ss = c["scan_status"]
         out.append(("Wafer scan 상태 요약", ["상태", "Report 수"], [
@@ -338,8 +338,8 @@ def build_html(computed, *, title, meta=None, sections=None, by_recipe=True) -> 
     parts = [f'<!doctype html><html lang="ko"><head><meta charset="utf-8">',
              '<meta name="viewport" content="width=device-width, initial-scale=1">',
              f"<title>{_esc(title)}</title><style>{_CSS}{THEME_CSS}</style></head><body class='app-rpt wph'>",
-             page_top(title=title, sub='WPH 통합 결과', eyebrow='PROCESS INTELLIGENCE · WPH',
-                      desc='Wafers Per Hour · Batch Report 취합 결과', stamp=[(k, v) for k, v in meta.items()]),
+             page_top(title=title, sub='WPH 통합 결과', eyebrow='PROCESS INTELLIGENCE, WPH',
+                      desc='Wafers Per Hour, Batch Report 취합 결과', stamp=[(k, v) for k, v in meta.items()]),
              "<div class='wrap'>"]
 
     if sections.get("wph_summary"):
@@ -366,7 +366,7 @@ def build_html(computed, *, title, meta=None, sections=None, by_recipe=True) -> 
                     for r in grp]
             left = 1
         parts.append("<section><h2><span class='tag'>요약</span> "
-                     + ("호기 · 레시피별 WPH" if by_recipe else "호기별 WPH") + "</h2>"
+                     + ("호기, 레시피별 WPH" if by_recipe else "호기별 WPH") + "</h2>"
                      + _table(hdr, body, firstcols_left=left)
                      + ("<div class='note'>여러 호기 선택 시 호기로 먼저 묶고 그 안에서 "
                         "recipe별로 나눕니다.</div>" if by_recipe else "") + "</section>")
@@ -385,7 +385,7 @@ def build_html(computed, *, title, meta=None, sections=None, by_recipe=True) -> 
                      + _table(["에러 분류", "상태 원문", "Report 수", "Wafer 수"], body,
                               foot=["이슈 Report 합계(중복 제외)", "",
                                     computed["issue_report_total"], ""], firstcols_left=2)
-                     + "<div class='note'>분류·원문은 07_상태요약/09_상태상세와 동일. "
+                     + "<div class='note'>분류-원문은 07_상태요약/09_상태상세와 동일. "
                        "유형별 Report는 중복 허용, 이슈 Report 합계는 중복 제외.</div></section>")
 
     if sections.get("err_by_machine"):
@@ -421,9 +421,9 @@ def build_html(computed, *, title, meta=None, sections=None, by_recipe=True) -> 
                      + _table(["파일", "사유"], [[n, m] for n, m in computed["errors"]],
                               firstcols_left=2) + "</section>")
 
-    parts.append("<footer>같은 조사 폴더의 WPH_통합.xlsx · 호기별 취합.txt 와 함께 생성. "
+    parts.append("<footer>같은 조사 폴더의 WPH_통합.xlsx, 호기별 취합.txt 와 함께 생성. "
                  "원본 Batch Report는 읽기 전용.</footer></div>"
-                 + page_foot("같은 조사 폴더의 WPH_통합.xlsx · 호기별 취합.txt 와 함께 생성", "원본 Batch Report는 읽기 전용")
+                 + page_foot("같은 조사 폴더의 WPH_통합.xlsx, 호기별 취합.txt 와 함께 생성", "원본 Batch Report는 읽기 전용")
                  + "</body></html>")
     return "".join(parts)
 

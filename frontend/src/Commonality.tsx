@@ -51,14 +51,14 @@ export function Commonality() {
     <div className="step-body">
     {step===0&&<>
       <p className="hint">기존 수동 조사와 자동 분석 및 취합에서 저장한 로컬 결과를 선택하세요(최근 저장한 것이 위). 원본 장비 파일은 변경하지 않습니다.</p>
-      <div className="cm-files">{catalog?.files.length?catalog.files.map(f=><label key={f.id} className="cm-file"><input type="checkbox" disabled={busy} checked={selected.includes(f.id)} onChange={e=>setSelected(s=>e.target.checked?[...s,f.id]:s.filter(i=>i!==f.id))}/><span>{f.name}<small>{f.modified?`${f.modified} · `:''}{f.folder}</small></span></label>):<p className="table-empty">저장된 조사 결과가 없습니다.</p>}</div>
+      <div className="cm-files">{catalog?.files.length?catalog.files.map(f=><label key={f.id} className="cm-file"><input type="checkbox" disabled={busy} checked={selected.includes(f.id)} onChange={e=>setSelected(s=>e.target.checked?[...s,f.id]:s.filter(i=>i!==f.id))}/><span>{f.name}<small>{f.modified?`${f.modified}, `:''}{f.folder}</small></span></label>):<p className="table-empty">저장된 조사 결과가 없습니다.</p>}</div>
       <p className="hint">{selected.length}개 선택</p>
     </>}
     {step===1&&result&&<>
       <div className="recipe-controls"><label className="field">파라미터 검색<input maxLength={256} value={query} disabled={busy} onChange={e=>setQuery(e.target.value)}/></label><label className="field checkbox"><input type="checkbox" disabled={busy} checked={changed} onChange={e=>setChanged(e.target.checked)}/> 값이 다른 파라미터만</label><button disabled={busy} onClick={save}>비교 Excel 저장</button></div>
-      <p className="hint">{result.total}개 S/M · 전체 {result.parameters}개 파라미터 · 값 차이 {result.changed}개. 주황 셀: 최빈값 이탈 · 이슈 Lot/낮은 매칭은 상태로 표시.</p>
+      <p className="hint">{result.total}개 S/M, 전체 {result.parameters}개 파라미터, 값 차이 {result.changed}개. 주황 셀: 최빈값 이탈, 이슈 Lot/낮은 매칭은 상태로 표시.</p>
       <div className="pagination"><span>파라미터 {page?.parameter_total?column+1:0}–{Math.min(column+12,page?.parameter_total||0)} / {page?.parameter_total||0}</span><div><button disabled={busy||column===0} onClick={()=>setColumn(n=>Math.max(0,n-12))}>이전 파라미터</button><button disabled={busy||column+12>=(page?.parameter_total||0)} onClick={()=>setColumn(n=>n+12)}>다음 파라미터</button></div></div>
-      <div className="table-scroll" aria-busy={busy}><table><thead><tr><th>상태</th>{page?.headers.map((h,i)=><th key={i}>{h}</th>)}</tr></thead><tbody>{page?.rows.map(row=><tr key={row.id}><td>{[row.fail?'이슈 Lot':'',row.low_match?'낮은 매칭':''].filter(Boolean).join(' · ')||'—'}</td>{row.values.map((value,i)=><td key={i} className={row.outliers.includes(i)?'cm-outlier':''} title={value}>{value||'—'}</td>)}</tr>)}</tbody></table></div>
+      <div className="table-scroll" aria-busy={busy}><table><thead><tr><th>상태</th>{page?.headers.map((h,i)=><th key={i}>{h}</th>)}</tr></thead><tbody>{page?.rows.map(row=><tr key={row.id}><td>{[row.fail?'이슈 Lot':'',row.low_match?'낮은 매칭':''].filter(Boolean).join(', ')||'—'}</td>{row.values.map((value,i)=><td key={i} className={row.outliers.includes(i)?'cm-outlier':''} title={value}>{value||'—'}</td>)}</tr>)}</tbody></table></div>
       <div className="pagination"><span>{result.total?offset+1:0}–{Math.min(offset+100,result.total)} / {result.total}행</span><div><button disabled={busy||offset===0} onClick={()=>setOffset(n=>Math.max(0,n-100))}>이전</button><button disabled={busy||offset+100>=result.total} onClick={()=>setOffset(n=>n+100)}>다음</button></div></div>
       {output&&<OpenPath label="저장된 Excel" path={output}/>}
     </>}

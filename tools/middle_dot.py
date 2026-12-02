@@ -4,10 +4,19 @@
 import io, re, sys, tokenize
 WRITE = '--fix' in sys.argv
 files = [a for a in sys.argv[1:] if a != '--fix']
-KEEP = [re.compile(r"split\(['\"] · ['\"]\)"), re.compile(r'step_label\('), re.compile(r'JOB · R1')]   # 레시피 이름 구분 기호 = 예외(소유자 12-02)
-fix_one = lambda t: re.sub(r'([ \t]*)·([ \t]*)', lambda m: (', ' if m.group(2) else ',') if (m.group(1) or m.group(2)) else '-', t)
-def fix(text):
-    return ''.join(l if any(k.search(l) for k in KEEP) else fix_one(l) for l in text.splitlines(True))
+# 레시피 이름 구분 기호(Job 과 Recipe(s) 사이) = 예외(소유자 12-02). 그 중간점 하나만 남긴다:
+#   jobOf 의 split(' · '), 엔진의 f"{job} · {step_label(…)}", 시험의 f'{pi} · 2D' 처럼 '}' 바로 뒤, 화면 시험의 'JOB · R1'
+KEY_LINE = re.compile(r"step_label\(|\{(pi|rdl|bub|job|JOB)\} ·|\['job'\]\} ·")
+def keep(line, i, ctx):
+    # ctx = 그 문자열이 있는 소스 줄 전체(문자열 조각만 보면 split(' · ') 의 ' · ' 를 못 알아봄)
+    return (re.search(r"split\(['\"] · ['\"]\)", ctx) is not None or line[max(0, i - 3):i + 5].find('JOB · R1') >= 0
+            or (line[max(0, i - 2):i] == '} ' and KEY_LINE.search(ctx) is not None))
+def fix_line(line, ctx=None):
+    return re.sub(r'([ \t]*)·([ \t]*)', lambda m: m.group(0) if keep(line, m.start() + len(m.group(1)), ctx or line)
+                  else ((', ' if m.group(2) else ',') if (m.group(1) or m.group(2)) else '-'), line)
+def fix(text, ctx=None):
+    ls = text.splitlines(True)
+    return ''.join(fix_line(l, ctx if len(ls) == 1 else None) for l in ls)
 total, where = 0, []
 for f in files:
     src = open(f, encoding='utf-8').read()
@@ -43,12 +52,8 @@ for f in files:
                     continue
             a, b = pos(t.start), pos(t.end)
             seg = src[a:b]
-            # 줄마다 KEEP 확인: 그 줄 전체를 봄(토큰이 여러 줄이면 토큰 안의 줄)
-            ls = src.rfind('\n', 0, a) + 1
-            first_line = src[ls:src.find('\n', a) if src.find('\n', a) >= 0 else len(src)]
-            if '\n' not in seg and any(k.search(first_line) for k in KEEP):
-                continue
-            new = fix(seg)
+            ls_ = src.rfind('\n', 0, a) + 1; le_ = src.find('\n', b)
+            new = fix(seg, src[ls_:le_ if le_ >= 0 else len(src)])
             if new != seg:
                 total += seg.count('·') - new.count('·')
                 where.append(f'{f}:{t.start[0]}  ' + seg[:70].replace(chr(10), ' '))

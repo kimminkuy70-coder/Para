@@ -51,7 +51,7 @@ class CmRunTests(unittest.TestCase):
         self.assertEqual(det["title"], "PI3")
         scales = {s["variant"]: s["coef"] for s in det["scales"]}
         parsed = self.run.parse({"unit": 0, "scales": scales, "base_form": ""})
-        self.assertEqual(sorted(parsed["labels"]), ["HPG·CX01", "HPG·CX02", "TVS"])
+        self.assertEqual(sorted(parsed["labels"]), ["HPG-CX01", "HPG-CX02", "TVS"])
         snap = parsed["form"]["version"]
         page = self.run.form.page({"snapshot": snap, "used_only": False, "limit": 100})
         self.assertGreater(page["total"], 0)

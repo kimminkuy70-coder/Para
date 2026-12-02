@@ -20,8 +20,8 @@ from . import engine, formbuilder, ini_parser
 TRANSFORM_KINDS = ["RAW", "LINEAR", "AREA", "BOOL", "REGION", "CLASSIFY"]
 TRANSFORM_LABELS = [
     ("RAW", "RAW (원본값 그대로)"),
-    ("LINEAR", "LINEAR (선형 · 값×계수)"),
-    ("AREA", "AREA (면적 · 값×계수²)"),
+    ("LINEAR", "LINEAR (선형, 값×계수)"),
+    ("AREA", "AREA (면적, 값×계수²)"),
     ("BOOL", "BOOL (1→체크 / 0→해제)"),
     ("REGION", "REGION (영역 표시)"),
     ("CLASSIFY", "CLASSIFY (분류 코드)"),

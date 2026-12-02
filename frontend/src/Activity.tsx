@@ -5,7 +5,7 @@ import {desktop,type Activity} from './desktop';
 const LABEL:Record<string,string>={
   connect:'분석 엔진 시작',configuration:'기존 설정 읽기',config_state:'설정 읽기',config_set_save_dir:'저장폴더 확인',
   config_local_state:'로컬 작업 폴더 확인',config_about:'프로그램 정보 읽기',
-  recipe_open:'Recipe 값 확인 — 최신 취합 불러오기',recipe_edit:'비고·색상 저장',recipe_export:'Excel 내보내기',recipe_paint:'셀 색칠 저장',
+  recipe_open:'Recipe 값 확인 — 최신 취합 불러오기',recipe_edit:'비고-색상 저장',recipe_export:'Excel 내보내기',recipe_paint:'셀 색칠 저장',
   recipe_delete:'레시피 삭제',recipe_delete_preview:'레시피 삭제 미리보기',
   document_open:'공유 문서 불러오기',document_edit:'문서 저장',document_append:'행 추가 저장',document_delete:'행 삭제 저장',
   form_catalog:'Recipe 양식 목록 읽기',form_versions:'양식 버전 읽기',form_open:'Recipe 양식 불러오기',form_scales:'변환계수 읽기',form_confirm:'Recipe 양식 확정 저장',
@@ -20,7 +20,7 @@ const LABEL:Record<string,string>={
   pwatch_state:'자동 분석 및 취합 설정 읽기',pwatch_save:'자동 분석 및 취합 설정 저장',pwatch_jobs:'장비 Job 폴더 읽기',pwatch_run:'파라미터 자동 분석 및 취합 실행',
   cmwatch_state:'Commonality 분석 및 취합 설정 읽기',cmwatch_save:'Commonality 분석 및 취합 설정 저장',cmwatch_run:'Commonality 자동 분석 및 취합 실행',
   cmwatch_candidates:'대표 S/M 후보 찾기',cmwatch_begin:'대표 S/M 복사',cmwatch_confirm:'분석 및 취합 양식 저장',
-  cgm_scan:'Color·Gray — Wafer 찾기',cgm_start:'Color·Gray — 좌표 매칭',cgm_finish:'Color·Gray — Excel 만들기',
+  cgm_scan:'Color-Gray — Wafer 찾기',cgm_start:'Color-Gray — 좌표 매칭',cgm_finish:'Color-Gray — Excel 만들기',
   appupdate_check:'업데이트 확인',appupdate_apply:'업데이트 준비',appupdate_publish:'새 버전 게시',
 };
 // Background housekeeping that should never pop the panel up on its own.

@@ -338,7 +338,7 @@ def test_variant_match_table_and_auto_map():
     out = collate.apply_variant_map(rows, amap)
     assert [r["mag"] for r in out] == ["2D+3D_CAMTEK", "DUMMY", "SPECIAL X20"], out
     assert rows[0]["mag"] == "2d+3d camtek", "원본 리스트는 안 바뀐다"
-    print("  collate OK: 하위 레시피 자동매칭·확인창 표·이름 교체")
+    print("  collate OK: 하위 레시피 자동매칭-확인창 표-이름 교체")
 
 
 def test_variant_orig_annotated_in_result():
@@ -431,7 +431,7 @@ def test_long_recipe_name_keeps_full_name():
         legacy, _ = collate.load_collation(old)
         assert list(legacy) == [long_a, "PI3"], list(legacy)
         assert legacy[long_a][0]["AOI-1"] == "new"
-    print("  collate OK: 긴 레시피 이름 = 원래 이름 · 재확정 중복 없음 · 옛 취합본 정리")
+    print("  collate OK: 긴 레시피 이름 = 원래 이름, 재확정 중복 없음, 옛 취합본 정리")
 
 if __name__ == "__main__":
     fails = 0

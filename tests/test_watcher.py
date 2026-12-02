@@ -133,7 +133,7 @@ def test_record_run_updates_state():
         assert st.fail_count == 0, "성공하면 backoff 초기화"
         _, reloaded = watcher.load_settings(tmp)
         assert reloaded.fail_count == 0 and reloaded.last_result == "정상"
-    print("  회차 상태 기록/복원(실패 누적·성공 초기화) OK")
+    print("  회차 상태 기록/복원(실패 누적-성공 초기화) OK")
 
 
 def test_unstable_file_detection():
@@ -271,7 +271,7 @@ def test_selected_targets_persist():
         targets = [(m, f"10.255.255.{i+1}") for i, m in enumerate(s2.machines)]
         chk = watcher.check_connections(targets, timeout=0.2)
         assert len(chk["ok"]) + len(chk["missing"]) == 2, chk
-    print("  감시 대상 장비·레시피 선택 저장/복원 + 선택분만 점검 OK")
+    print("  감시 대상 장비-레시피 선택 저장/복원 + 선택분만 점검 OK")
 
 
 def test_stale_selection_is_filtered():
@@ -288,7 +288,7 @@ def test_stale_selection_is_filtered():
         recipes = [r for r in s2.recipes if r in avail_r]
         assert machines == ["AOI-6"], machines
         assert recipes == ["PI3"], recipes
-    print("  삭제된 장비·레시피 선택 자동 제외 OK")
+    print("  삭제된 장비-레시피 선택 자동 제외 OK")
 
 
 def test_unselected_machines_keep_values():
@@ -377,7 +377,7 @@ def test_report_listing_newest_first():
         assert len(reports) == 2, reports
         assert os.path.basename(reports[0]) == "변경보고서_20260804_120000.xlsx"
         assert watcher.latest_report(tmp) == reports[0]
-    print("  변경 보고서 목록(최신순·비보고서 제외) OK")
+    print("  변경 보고서 목록(최신순-비보고서 제외) OK")
 
 
 def test_shared_state_carries_result_for_others():
@@ -391,7 +391,7 @@ def test_shared_state_carries_result_for_others():
         assert s2.enabled is True, "설정은 공유 — 모두에게 ON 으로 보여야 함"
         assert st2.last_result == "값변경 3건"
         assert st2.last_run == st.last_run and st2.last_run != ""
-    print("  공유 상태로 다른 사용자도 ON·결과 인지 OK")
+    print("  공유 상태로 다른 사용자도 ON-결과 인지 OK")
 
 
 def test_job_matching_is_per_level_tolerant():
@@ -435,7 +435,7 @@ def test_job_matching_is_per_level_tolerant():
         # 없는 레벨은 조용히 제외(추측하지 않음)
         got2 = auto_match(jobs, ["PI3", "PI9"])
         assert set(got2) == {"PI3"}, got2
-    print("  Job 폴더 레벨별 매칭(계획→레벨명 폴백·애매하면 제외) OK")
+    print("  Job 폴더 레벨별 매칭(계획→레벨명 폴백-애매하면 제외) OK")
 
 
 def test_job_relative_and_machine_path():

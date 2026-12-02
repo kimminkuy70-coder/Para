@@ -66,7 +66,7 @@ class BuildInstallTest(unittest.TestCase):
             path = build_install.build(py, Path(d) / "b", "디자인시험판_1127")
             self.assertEqual(path.name, f"AOI_Manager_v{__version__}_디자인시험판_1127_install.zip")
             with zipfile.ZipFile(path) as z:
-                self.assertEqual(z.read("app/build_label.txt").decode("utf-8").strip(), "디자인 시험판 · 11-27")
+                self.assertEqual(z.read("app/build_label.txt").decode("utf-8").strip(), "디자인 시험판, 11-27")
                 self.assertIn("정식 판이 아닙니다", z.read("설치_안내.txt").decode("utf-8-sig"))
             with self.assertRaises(SystemExit):
                 build_install.build(py, Path(d) / "c", "../x")

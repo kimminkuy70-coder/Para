@@ -27,14 +27,14 @@ export function YieldTab({v,groups,choice,openLot,states,show}:{v:View;groups:Ag
   const sum=picked.reduce((a,x)=>({wafers:a.wafers+x.wafers,pass:a.pass+x.pass,sc:a.sc+x.sc,bad:a.bad+x.bad,good:a.good+x.good,fl:a.fl+x.fl}),{wafers:0,pass:0,sc:0,bad:0,good:0,fl:0});
   const mean=(f:(x:Row)=>number|null)=>avg(picked.map(f).filter((n):n is number=>n!=null));
   return <div aria-label="Lot별 Yield">
-    <details className="logic"><summary>로직 · Lot별 Yield</summary><ol>
-      <li>한 줄 = <b>Lot · 레시피</b>(상위 레시피 Job · Recipe(s)). 같은 Lot 이름이라도 레시피가 다르면(PI · RDL을 이어서 스캔) 따로 봅니다.</li>
-      <li>같은 wafer를 여러 번 스캔했으면 <b>하나로 합칩니다</b> — 취합 결과와 같은 선택(최신 스캔: Pass가 있으면 가장 나중 Pass). 며칠 뒤 · 다른 호기에서 다시 스캔한 것도 같은 Lot · 레시피면 한 줄이라, 정상이면 Lot 하나 = wafer 25장만 계산합니다.</li>
+    <details className="logic"><summary>로직, Lot별 Yield</summary><ol>
+      <li>한 줄 = <b>Lot, 레시피</b>(상위 레시피 Job, Recipe(s)). 같은 Lot 이름이라도 레시피가 다르면(PI, RDL을 이어서 스캔) 따로 봅니다.</li>
+      <li>같은 wafer를 여러 번 스캔했으면 <b>하나로 합칩니다</b> — 취합 결과와 같은 선택(최신 스캔: Pass가 있으면 가장 나중 Pass). 며칠 뒤, 다른 호기에서 다시 스캔한 것도 같은 Lot, 레시피면 한 줄이라, 정상이면 Lot 하나 = wafer 25장만 계산합니다.</li>
       <li>숫자는 그 선택이 Pass인 wafer만 더합니다. <b>Yield</b> = Good Die ÷ Scanned Die. <b>Defect</b> = Batch Report의 Faults 합(값이 없는 wafer는 빼고 셈). <b>Reject Die</b> = Bad Die.</li>
       <li>Lot을 체크하면 아래에 <b>선택 합계</b>(Yield = 합계 Good ÷ 합계 Scanned)와 <b>선택 Lot 평균</b>(Lot마다 값을 똑같은 무게로 평균)이 나옵니다.</li></ol></details>
     <div className="jobfilter" role="group" aria-label="레시피 필터">
       <div className="jf-head"><b>레시피</b><span className="jf-state">{rsel.length?`${rsel.length}개 고름 / ${recipes.length}개`:`전체 ${recipes.length}개 (고르지 않으면 전체)`}</span><span className="grow"/>
-        <input type="search" placeholder="Lot · 레시피 · 호기 검색" aria-label="Yield 키워드 검색" value={q} onChange={e=>setQ(e.target.value)}/>
+        <input type="search" placeholder="Lot, 레시피, 호기 검색" aria-label="Yield 키워드 검색" value={q} onChange={e=>setQ(e.target.value)}/>
         <button type="button" className="linklike" disabled={!rsel.length} onClick={()=>setRsel([])}>전체 보기</button></div>
       <div className="jf-chips">{recipes.map(r=>{const on=rsel.includes(r);return <button key={r} type="button" className={'jf-chip'+(on?' on':'')} aria-pressed={on} title={r} onClick={()=>flip(r)}>
         <i aria-hidden="true">{on?'✓':''}</i><span>{r}</span><small>Lot {rows.filter(x=>x.r===r).length}</small></button>;})}</div></div>
@@ -50,7 +50,7 @@ export function YieldTab({v,groups,choice,openLot,states,show}:{v:View;groups:Ag
           <td className="num">{x.wafers}</td><td className="num">{x.pass}</td><td className="num"><b>{pct(x.yld)}</b></td>
           <td className="num">{x.flN?num(x.fl):'—'}</td><td className="num">{num(x.sc)}</td><td className="num">{num(x.good)}</td><td className="num">{num(x.bad)}</td></tr>)}</tbody>
       {picked.length>0&&<tfoot>
-        <tr><th/><th colSpan={4}>선택 합계 · Lot {picked.length}개</th><td className="num">{sum.wafers}</td><td className="num">{sum.pass}</td>
+        <tr><th/><th colSpan={4}>선택 합계, Lot {picked.length}개</th><td className="num">{sum.wafers}</td><td className="num">{sum.pass}</td>
           <td className="num"><b>{pct(sum.sc?sum.good/sum.sc*100:null)}</b></td><td className="num">{num(sum.fl)}</td><td className="num">{num(sum.sc)}</td><td className="num">{num(sum.good)}</td><td className="num">{num(sum.bad)}</td></tr>
         <tr><th/><th colSpan={4}>선택 Lot 평균</th><td className="num">{num(mean(x=>x.wafers),1)}</td><td className="num">{num(mean(x=>x.pass),1)}</td>
           <td className="num"><b>{pct(mean(x=>x.yld))}</b></td><td className="num">{num(mean(x=>x.flN?x.fl:null),1)}</td><td className="num">{num(mean(x=>x.sc),1)}</td>

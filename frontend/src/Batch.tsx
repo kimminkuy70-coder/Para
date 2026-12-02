@@ -122,7 +122,7 @@ export function Batch({active}:{active:boolean}){
       for(const [view,changes] of Object.entries(by)){const r=await batchCall<{saved:number;views:Record<string,ViewMeta>}>('batch_choices',{view,changes});metas=r.views;saved=r.saved;}
       await reloadViews(metas);setDrafts({});
       const open=lotRef.current;if(open)setDetail(await batchCall<LotDetail>('batch_lot',{view:open.view,lot:open.li}));
-      notify(`선택을 저장했습니다 — 개발자 기능을 꺼도 이 선택이 적용됩니다(저장된 사람 선택 ${saved}건). 가동률 · WPH도 다시 계산했습니다.`,'ok');return true;}
+      notify(`선택을 저장했습니다 — 개발자 기능을 꺼도 이 선택이 적용됩니다(저장된 사람 선택 ${saved}건). 가동률, WPH도 다시 계산했습니다.`,'ok');return true;}
     catch(e){fail(e);return false;}finally{setBusy(false);}
   }
   const setDraft=(k:string,p:number|null)=>setDrafts(o=>{const n={...o};if(p==null)delete n[k];else n[k]=p;return n;});
@@ -147,7 +147,7 @@ export function Batch({active}:{active:boolean}){
     try{
       const r=(await desktop.request('kla_cache_build',record?{record:true}:{},(v:Reply)=>{if(v.message)setProgress({message:'KLA 캐시: '+v.message});}).promise).kla as KlaCache&{failed?:{machine:string}[]};
       setKlaCache(r);
-      notify(`KLA 캐시 자동 갱신: 장비 ${r.machines.length}대 · Lot 폴더 ${r.lots.toLocaleString()}개${r.failed?.length?` · 읽지 못한 장비 ${r.failed.map(f=>f.machine).join(', ')}`:''}`,r.failed?.length?'info':'ok');
+      notify(`KLA 캐시 자동 갱신: 장비 ${r.machines.length}대, Lot 폴더 ${r.lots.toLocaleString()}개${r.failed?.length?`, 읽지 못한 장비 ${r.failed.map(f=>f.machine).join(', ')}`:''}`,r.failed?.length?'info':'ok');
       if(publish){
         setProgress({message:'KLA 캐시를 OneDrive 에 올리는 중…'});
         try{const p=(await desktop.request('kla_cache_publish',{}).promise).kla as {size:number};notify(`자동 분석 뒤 KLA 캐시를 OneDrive 에 올렸습니다 — ${mb(p.size)}.`,'ok');}
@@ -197,7 +197,7 @@ export function Batch({active}:{active:boolean}){
     const kla=data.auto?.kla?{publish:!!data.auto.kla_publish}:undefined;
     if(!payload.length){
       if(kla){if(now){autoBlocked.current=0;notify('Camtek 지난 조사 조건이 없어 KLA 캐시만 갱신합니다.','info');}await launchKlaOnly(!now,kla.publish);return;}
-      if(now)notify('지난 조사 조건이 없습니다. 먼저 호기 · 기간을 고르고 [조사 시작]을 한 번 누르세요.','error');return;}
+      if(now)notify('지난 조사 조건이 없습니다. 먼저 호기, 기간을 고르고 [조사 시작]을 한 번 누르세요.','error');return;}
     const metrics=(data.metrics?.map(m=>m.id)||defaults.metrics) as Options['metrics'];
     if(now){autoBlocked.current=0;notify(`Batch Report 분석${kla?'과 KLA 캐시 갱신':''}을 지금 실행합니다(지난 조사 조건).`,'info');}
     await launch(payload,{...defaults,...data.last?.options,metrics,reuse:true,cache_only:false},!now,!!data.auto?.publish,kla);   // 자동 분석 · 즉시 실행은 늘 장비에서
@@ -308,7 +308,7 @@ export function Batch({active}:{active:boolean}){
   async function publishCache(automatic=false){
     setPublishing(true);
     try{const r=await batchCall<CachePublish>('batch_cache_publish',{});setPublished(r);setShare(undefined);
-      notify(`${automatic?'자동 분석 뒤 ':''}Batch Report 캐시를 OneDrive 에 올렸습니다 — 호기 ${r.machines.length}대 · Batch Report ${r.reports}개 · ${mb(r.size)}.`,'ok');}
+      notify(`${automatic?'자동 분석 뒤 ':''}Batch Report 캐시를 OneDrive 에 올렸습니다 — 호기 ${r.machines.length}대, Batch Report ${r.reports}개, ${mb(r.size)}.`,'ok');}
     catch(e){if(automatic)notify('Batch Report 캐시 OneDrive 게시 실패: '+errorText(e),'error');else fail(e);}
     finally{setPublishing(false);}
   }
@@ -340,8 +340,8 @@ export function Batch({active}:{active:boolean}){
       setMachines(o=>[...new Set([...o,...r.machines.filter(m=>known.has(m))])]);
       setCacheMs(undefined);   // v14.1.9: [캐시에서만 찾기] 호기 격자를 새로 읽는다
       const un=r.unregistered||[];
-      notify(`Batch Report 캐시를 가져왔습니다 — 호기 ${r.machines.length}대 · 새 Batch Report ${r.added}개${r.kept?` (이미 있던 ${r.kept}개는 그대로)`:''}.`+
-        (un.length?` 이 PC 에 등록하지 않은 호기 ${un.length}대는 [Batch Report 찾기 · 취합]의 [캐시에서만 찾기]로 찾을 수 있습니다.`:''),'ok');}
+      notify(`Batch Report 캐시를 가져왔습니다 — 호기 ${r.machines.length}대, 새 Batch Report ${r.added}개${r.kept?` (이미 있던 ${r.kept}개는 그대로)`:''}.`+
+        (un.length?` 이 PC 에 등록하지 않은 호기 ${un.length}대는 [Batch Report 찾기, 취합]의 [캐시에서만 찾기]로 찾을 수 있습니다.`:''),'ok');}
     catch(e){fail(e);}
     finally{importRef.current=false;setImporting(false);}
   }
@@ -360,28 +360,28 @@ export function Batch({active}:{active:boolean}){
   const sameDates=!!applied&&(allDates?!applied.start&&!applied.end:applied.start===from&&applied.end===to);
   const changed=!!applied&&!(sameMachines&&sameDates);
   const mstat=(id:string)=>{const s=v?.mstat?.[id];if(!s)return applied?.machines.includes(id)?'—':'조사 전';
-    return s.offline?`연결 안 됨 · 캐시 ${s.records}`:s.cached?`캐시 ${s.records}개`:`새로 ${s.parsed} · 캐시 ${s.reused}`;};
+    return s.offline?`연결 안 됨, 캐시 ${s.records}`:s.cached?`캐시 ${s.records}개`:`새로 ${s.parsed}, 캐시 ${s.reused}`;};
   const pct=progress?.total?Math.round((progress.current||0)/progress.total*100):undefined;
   const status=restoring&&!running?'지난 조사 결과를 로컬 캐시에서 불러오는 중… (장비 접근 없음)':running?(cancelSent?'안전한 중단 지점을 기다리는 중…':progress?.message||(autoRun?'자동 분석 진행 중…':'장비 기록을 순차적으로 확인합니다.'))
-    :v?`${v.restored?'지난 조사 결과(로컬 캐시 · 장비 접근 없음)':'조사 완료'} · ${range.from||'처음'} ~ ${range.to||'끝'} · 호기 ${ids.length}대 · Batch Report ${v.R.length}개`+
-      (!v.restored&&v.collection?` (새로 읽음 ${v.collection.parsed} · 캐시 사용 ${v.collection.reused} · 읽기 오류 ${v.collection.errors})`:'')+(applied?.at?` · ${applied.at}`:'')
+    :v?`${v.restored?'지난 조사 결과(로컬 캐시, 장비 접근 없음)':'조사 완료'}, ${range.from||'처음'} ~ ${range.to||'끝'}, 호기 ${ids.length}대, Batch Report ${v.R.length}개`+
+      (!v.restored&&v.collection?` (새로 읽음 ${v.collection.parsed}, 캐시 사용 ${v.collection.reused}, 읽기 오류 ${v.collection.errors})`:'')+(applied?.at?`, ${applied.at}`:'')
     :'조사할 호기와 기간을 고르고 [조사 시작]을 누르세요.';
   const lotView=lot?views[lot.view]:undefined;
   return <div className={'bv'+(dev.on?' dev':'')}>
     <TipLayer/>
     {(dev.on||(v?.saved||0)>0)&&<div className={'devbar '+(dev.on?'on':'info')} role="status">{dev.on?<>
         <b>개발자 기능 켜짐</b><button type="button" className="help-btn" aria-label="개발자 기능 설명" onClick={()=>setHelp(true)}>?</button>
-        <span>중복 Pass를 Lot 창 [Lot · wafer 취합]에서 직접 고칠 수 있습니다 · 저장된 사람 선택 {v?.saved||0}건 적용 중{nDrafts>0&&<> · <b>저장 안 한 선택 {nDrafts}건</b>(저장 전에는 결과에 반영 안 됨)</>} · 끄기는 설정 › 정보</span><span className="grow"/>
+        <span>중복 Pass를 Lot 창 [Lot, wafer 취합]에서 직접 고칠 수 있습니다, 저장된 사람 선택 {v?.saved||0}건 적용 중{nDrafts>0&&<> , <b>저장 안 한 선택 {nDrafts}건</b>(저장 전에는 결과에 반영 안 됨)</>} , 끄기는 설정 › 정보</span><span className="grow"/>
         {nDrafts>0&&<><button type="button" className="primary" style={{minWidth:0}} disabled={busy} onClick={()=>void saveDrafts()}>저장</button><button type="button" onClick={()=>{setDrafts({});notify('저장 안 한 선택을 버렸습니다.','info');}}>버리기</button></>}</>
       :<><span>ⓘ 저장된 사람 선택 <b>{v?.saved}건</b>이 결과에 적용 중입니다(개발자 기능에서 저장). 나머지 wafer는 추천(가장 나중 Pass).</span>
         <button type="button" className="help-btn" aria-label="개발자 기능 설명" onClick={()=>setHelp(true)}>?</button></>}</div>}
     {!findOnly&&<><div className="maintabs" role="tablist" aria-label="Batch Report 기능">
-      <button role="tab" type="button" className={main==='analysis'?'active':''} aria-selected={main==='analysis'} onClick={()=>setMain('analysis')}>가동률 조사 및 분석<small>Lot 추적 · 가동률 · WPH — 조사 범위 공통</small></button>
-      <button role="tab" type="button" className={main==='find'?'active':''} aria-selected={main==='find'} onClick={()=>setMain('find')}>Batch Report 찾기 · 취합<small>파일 이름으로 찾아 Lot별 Dice 취합</small></button></div>
+      <button role="tab" type="button" className={main==='analysis'?'active':''} aria-selected={main==='analysis'} onClick={()=>setMain('analysis')}>가동률 조사 및 분석<small>Lot 추적, 가동률, WPH — 조사 범위 공통</small></button>
+      <button role="tab" type="button" className={main==='find'?'active':''} aria-selected={main==='find'} onClick={()=>setMain('find')}>Batch Report 찾기, 취합<small>파일 이름으로 찾아 Lot별 Dice 취합</small></button></div>
     <div hidden={main!=='analysis'}>
       <section className="panel" aria-label="조사 범위">
-        <div className="section-heading"><div><span className="step">조사 범위 · Lot 추적 · 가동률 · WPH 공통</span><h2>어느 호기의 어느 기간을 조사할까요?</h2></div>
-          <span className="count">{machines.length}개 호기 · {allDates?'모든 기간':`${from||'처음'} ~ ${to||'끝'}`}</span></div>
+        <div className="section-heading"><div><span className="step">조사 범위, Lot 추적, 가동률, WPH 공통</span><h2>어느 호기의 어느 기간을 조사할까요?</h2></div>
+          <span className="count">{machines.length}개 호기, {allDates?'모든 기간':`${from||'처음'} ~ ${to||'끝'}`}</span></div>
         <div className="mhead"><span className="lbl">호기</span><span className="count">선택 {machines.length} / {allIds.length}</span><span className="grow"/>
           <label className="tgl2"><input type="checkbox" aria-label="모든 호기" disabled={running} checked={!!allIds.length&&machines.length===allIds.length}
             ref={el=>{if(el)el.indeterminate=machines.length>0&&machines.length<allIds.length;}} onChange={e=>setMachines(e.target.checked?allIds:[])}/> 모든 호기</label>
@@ -401,13 +401,13 @@ export function Batch({active}:{active:boolean}){
             :<button className="primary" data-tour="batch:start" disabled={!config||!machines.length||restoring} onClick={start}>조사 시작 →</button>}
             <button type="button" className="help-btn lg" aria-label="Lot 판정 기준" title="어떤 기준으로 Lot을 조사하는지 보기" onClick={()=>critRef.current?.showModal()}>?</button></div></div>
         <p className="scope-status" role="status" aria-live="polite">{status}</p>
-        {changed&&!running&&<p className="hint" style={{color:'var(--amber-800)'}}>조사 범위를 바꿨습니다 — [조사 시작]을 눌러야 아래 결과에 반영됩니다. 지금 결과는 {applied?.machines.length}대 · {applied?.start||'처음'} ~ {applied?.end||'끝'} 기준입니다.</p>}
+        {changed&&!running&&<p className="hint" style={{color:'var(--amber-800)'}}>조사 범위를 바꿨습니다 — [조사 시작]을 눌러야 아래 결과에 반영됩니다. 지금 결과는 {applied?.machines.length}대, {applied?.start||'처음'} ~ {applied?.end||'끝'} 기준입니다.</p>}
         {running&&<div className="progress3" role="progressbar" aria-label="조사 중" aria-valuenow={pct}><span style={{width:(pct??35)+'%'}}/></div>}
-        <p className="hint">조사 범위는 어떻게 읽나요? <Q id="scope.logic"/> · 자동 분석: <b>{config?.auto?.enabled?'켜짐':'꺼짐'}</b>{config?.auto?.last_run?` · 마지막 실행 ${config.auto.last_run} (${config.auto.last_result||'—'})`:''} — <button type="button" className="linklike" onClick={openBatchAutoSettings}>[자동 분석 및 취합 › Batch Report 자동 분석]</button>에서 바꿀 수 있습니다. <button type="button" disabled={!config||running||restoring} onClick={()=>void runNow()} title="자동 분석이 꺼져 있어도 지난 조사 조건으로 바로 한 번 실행">▶ 즉시 실행</button></p>
+        <p className="hint">조사 범위는 어떻게 읽나요? <Q id="scope.logic"/> , 자동 분석: <b>{config?.auto?.enabled?'켜짐':'꺼짐'}</b>{config?.auto?.last_run?`, 마지막 실행 ${config.auto.last_run} (${config.auto.last_result||'—'})`:''} — <button type="button" className="linklike" onClick={openBatchAutoSettings}>[자동 분석 및 취합 › Batch Report 자동 분석]</button>에서 바꿀 수 있습니다. <button type="button" disabled={!config||running||restoring} onClick={()=>void runNow()} title="자동 분석이 꺼져 있어도 지난 조사 조건으로 바로 한 번 실행">▶ 즉시 실행</button></p>
 
         {v?.errors&&v.errors.length>0&&<details className="more"><summary>읽기 오류 {v.errors.length}건</summary><div className="table-scroll" style={{maxHeight:240,marginTop:8}}><table className="t-compact">
           <thead><tr><th>호기</th><th>Report</th><th>오류</th></tr></thead><tbody>{v.errors.map((e,i)=><tr key={i}><td>{e[0]}</td><td>{e[1]}</td><td>{e[2]}</td></tr>)}</tbody></table></div></details>}
-        {v?.artifacts&&Object.values(v.artifacts).some(Boolean)&&<details className="more"><summary>저장된 결과 파일 (Lot 추적 HTML · Excel · HTML · 가동률 대시보드)</summary><div className="outputs">
+        {v?.artifacts&&Object.values(v.artifacts).some(Boolean)&&<details className="more"><summary>저장된 결과 파일 (Lot 추적 HTML, Excel, HTML, 가동률 대시보드)</summary><div className="outputs">
           {v.artifacts.lots&&<OpenPath label="Lot 추적 HTML" path={v.artifacts.lots}/>}{v.artifacts.xlsx&&<OpenPath label="Excel" path={v.artifacts.xlsx}/>}
           {v.artifacts.html&&<OpenPath label="HTML" path={v.artifacts.html}/>}{v.artifacts.dashboard&&<OpenPath label="가동률 대시보드" path={v.artifacts.dashboard}/>}
           {v.artifacts.outdir&&<OpenPath label="결과 폴더" path={v.artifacts.outdir} folder/>}</div></details>}
@@ -416,14 +416,14 @@ export function Batch({active}:{active:boolean}){
             <div className="toolbar"><button type="button" className="primary" disabled={running||publishing||restoring} onClick={()=>void publishCache()}>{publishing?'올리는 중…':'OneDrive 에 게시'}</button>
               {published&&<button type="button" onClick={()=>void openPath(published.path,true)}>폴더 열기</button>}</div>
             <p className="hint">지금까지 조사해 이 PC 로컬 캐시에 모인 모든 호기의 Batch Report 데이터를 zip 파일 하나로 만들어 OneDrive 캐시 공유 폴더(저장 폴더 옆 <code>캐시공유</code>)에 올립니다.
-              zip 은 이 PC 의 로컬 임시 폴더에서 만든 뒤 한 번만 복사합니다(장비 접근 없음 · 최근 3개만 보관). 자동 분석이 끝날 때마다 올리려면 <button type="button" className="linklike" onClick={openBatchAutoSettings}>[자동 분석 및 취합 › Batch Report 자동 분석]</button>에서 체크하세요.</p>
-            {published&&<p className="hint" role="status">게시함: <code>{published.path}</code> — 호기 {published.machines.length}대 · Batch Report {published.reports}개 · {mb(published.size)} (보관 {published.kept}개)</p>}</div>}
+              zip 은 이 PC 의 로컬 임시 폴더에서 만든 뒤 한 번만 복사합니다(장비 접근 없음, 최근 3개만 보관). 자동 분석이 끝날 때마다 올리려면 <button type="button" className="linklike" onClick={openBatchAutoSettings}>[자동 분석 및 취합 › Batch Report 자동 분석]</button>에서 체크하세요.</p>
+            {published&&<p className="hint" role="status">게시함: <code>{published.path}</code> — 호기 {published.machines.length}대, Batch Report {published.reports}개, {mb(published.size)} (보관 {published.kept}개)</p>}</div>}
       </section>
-      <div className="pilltabs" role="tablist" aria-label="분석 화면" data-tour="batch:tabs">{([['lot','Lot 추적'],['util','가동률'],['wph','WPH · 생산능력'],['cmp','레시피 비교']] as const).map(([k,t])=>
+      <div className="pilltabs" role="tablist" aria-label="분석 화면" data-tour="batch:tabs">{([['lot','Lot 추적'],['util','가동률'],['wph','WPH, 생산능력'],['cmp','레시피 비교']] as const).map(([k,t])=>
         <button key={k} role="tab" type="button" className={sub===k?'active':''} aria-selected={sub===k} onClick={()=>setSub(k)}>{t}</button>)}</div>
       {sub==='cmp'?<CompareTab v={v} showRaw={g=>void showRaw('scope',g)}/>
         :!v?<section className="panel"><div className="empty-state"><span className="empty-symbol" aria-hidden="true">▤</span><h3>{running?'결과를 준비하고 있습니다.':'아직 조사 결과가 없습니다.'}</h3>
-          <p>위에서 호기와 기간을 고르고 [조사 시작]을 누르면 Lot 추적 · 가동률 · WPH를 볼 수 있습니다.</p></div></section>
+          <p>위에서 호기와 기간을 고르고 [조사 시작]을 누르면 Lot 추적, 가동률, WPH를 볼 수 있습니다.</p></div></section>
         :sub==='lot'?<LotTab v={v} openLot={li=>void openLot('scope',li)} showRaw={g=>void showRaw('scope',g)}/>
         :sub==='util'?<UtilTab v={v} ids={ids} range={range} openLot={li=>void openLot('scope',li)} showRaw={g=>void showRaw('scope',g)}/>
         :<WphTab v={v} ids={ids} range={range} openLot={li=>void openLot('scope',li)} showRaw={g=>void showRaw('scope',g)}/>}
@@ -446,7 +446,7 @@ export function Batch({active}:{active:boolean}){
     <dialog className="edit-dialog wide" ref={rawRef} aria-labelledby="rawTitle" onClose={()=>setRaw(undefined)}>{raw&&<>
       <span className="step">Batch Report 원문 창</span><h3 id="rawTitle">Batch Report 원문 — 스캔 1번(Batch Report 1장)의 표 그대로</h3>
       <p className="rawfile mono">{raw.f}</p>
-      <p className="sub">{raw.m} · Reports 폴더 원문 그대로(앱 캐시에 읽어 둔 표). 장비 원본은 수정하지 않습니다. 이 Lot의 다른 Batch Report까지 모아 보려면 Lot 이름을 눌러 Lot 창을 여세요.</p>
+      <p className="sub">{raw.m} , Reports 폴더 원문 그대로(앱 캐시에 읽어 둔 표). 장비 원본은 수정하지 않습니다. 이 Lot의 다른 Batch Report까지 모아 보려면 Lot 이름을 눌러 Lot 창을 여세요.</p>
       <div className="two" style={{gridTemplateColumns:'minmax(0,330px) minmax(0,1fr)',marginTop:0}}>
         <div className="table-scroll" style={{maxHeight:'60vh'}}><table className="t-compact"><tbody>{raw.meta.map((kv,i)=><tr key={i}><th style={{position:'static'}}>{kv[0]}</th><td>{kv[1]}</td></tr>)}</tbody></table></div>
         <div className="mapscroll" style={{maxHeight:'60vh'}}><table className="map"><thead><tr><th>#</th>{raw.h.map(x=><th key={x}>{x}</th>)}</tr></thead>

@@ -162,10 +162,10 @@ class MapRulesJs(unittest.TestCase):
 
     def test_flat_pos_tag(self):
         t = self.r["tags"]
-        self.assertEqual((t[0]["txt"], t[0]["down"]), ("Flat Pos 3 · Notch ↓ 아래", True))
-        self.assertEqual((t[1]["txt"], t[1]["down"]), ("Flat Pos 1 · Notch 미확인", False))
+        self.assertEqual((t[0]["txt"], t[0]["down"]), ("Flat Pos 3, Notch ↓ 아래", True))
+        self.assertEqual((t[1]["txt"], t[1]["down"]), ("Flat Pos 1, Notch 미확인", False))
         self.assertIn("섞임", t[2]["txt"])
-        self.assertEqual(t[3]["txt"], "Flat Pos ? · Notch 미확인")
+        self.assertEqual(t[3]["txt"], "Flat Pos ?, Notch 미확인")
 
     def test_wafer2table_center_with_rotation(self):
         self.assertAlmostEqual(self.r["rot"]["x"], 123456, places=3)

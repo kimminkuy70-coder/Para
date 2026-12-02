@@ -205,7 +205,7 @@ try{
   await page.locator('dialog.lotwin[open] svg[aria-label="시간순 Batch Report 요약"]').waitFor();
   assert.equal(await page.locator('dialog.lotwin').getByRole('tab',{name:'Lot History',exact:true}).getAttribute('aria-selected'),'true');
   assert.equal(await page.locator('dialog.lotwin .lw-sec h3.boxed').count(),3);
-  await page.locator('dialog.lotwin').getByRole('tab',{name:'Lot · wafer 취합'}).click();
+  await page.locator('dialog.lotwin').getByRole('tab',{name:'Lot, wafer 취합'}).click();
   await page.locator('dialog.lotwin').getByRole('button',{name:'Excel로 저장',exact:true}).click();
   assert((await page.locator('dialog.lotwin').getByLabel('저장된 Excel').inputValue()).includes('취합'));
   await page.locator('dialog.lotwin').getByRole('button',{name:'닫기',exact:true}).click();
@@ -234,7 +234,7 @@ try{
   await page.getByRole('button',{name:'24시간 시간표',exact:true}).click();
   await page.locator('svg[aria-label="24시간 시간표"]').waitFor();
   // WPH · 생산능력: 레시피 비교(호기별로 쌓은 하루 생산능력) → 레시피 상세 창, 표에 레시피 합계 줄.
-  await page.getByRole('tab',{name:'WPH · 생산능력',exact:true}).click();
+  await page.getByRole('tab',{name:'WPH, 생산능력',exact:true}).click();
   await page.locator('.caprow').first().waitFor();
   // 이슈 #7: 호기 색 범례(같은 호기 = 같은 색) · 레시피를 고르면 그 줄 강조 + 정상 WPH 유무 문장(하위 레시피끼리 바꿔도 바뀐 게 보임).
   await page.getByText('같은 호기 = 같은 색').waitFor();
@@ -280,7 +280,7 @@ try{
   // Defect 과다 판정 설명 창(기준값 · 판정 목록)은 Lot 추적 › 멈춘 이유 요약에서도 열린다.
   await page.getByRole('tab',{name:'Lot 추적',exact:true}).click();
   await page.getByRole('button',{name:/작업자 중단 \d+건/}).click();
-  await page.locator('.card2').getByRole('button',{name:'Defect 과다 판정 기준 · 목록 보기'}).click();
+  await page.locator('.card2').getByRole('button',{name:'Defect 과다 판정 기준, 목록 보기'}).click();
   await page.locator('#defTitle').waitFor();
   await page.locator('dialog[open]').filter({has:page.locator('#defTitle')}).getByRole('button',{name:'닫기',exact:true}).click();
   // 멈춘 이유 요약 필터(이슈 #80): 레시피 · 호기 · Error 고르기, 호기별 표, 칸 누르면 그 Lot만 목록에.
@@ -331,7 +331,7 @@ try{
   assert.match(await page.getByRole('group',{name:'찾을 호기'}).locator('label.mbox').first().getAttribute('data-tip'),/^AOI-01\n캐시 Batch Report \d+개\n/);
   assert.equal(await page.getByRole('checkbox',{name:'AOI-05 찾기'}).count(),0);           // 캐시에 없는 등록 호기는 안 보임
   await page.getByRole('button',{name:'OneDrive 에서 최신 캐시 받기',exact:true}).click();
-  await page.locator('.toast').filter({hasText:/Batch Report 캐시를 가져왔습니다 — 호기 \d+대 · 새 Batch Report 0개 \(이미 있던 \d+개는 그대로\)/}).waitFor();
+  await page.locator('.toast').filter({hasText:/Batch Report 캐시를 가져왔습니다 — 호기 \d+대, 새 Batch Report 0개 \(이미 있던 \d+개는 그대로\)/}).waitFor();
   await page.getByLabel('Batch Report 키워드').fill('BatchReport_00');
   await page.getByRole('button',{name:'검색 →'}).click();
   await page.getByRole('table',{name:'찾은 Batch Report 목록'}).waitFor({timeout:60000});
@@ -361,7 +361,7 @@ try{
   await page.locator('.groups .group').first().waitFor({timeout:60000});
   const nGroups=await page.locator('.groups .group').count();
   await page.getByLabel('Lot 목록 키워드 검색').fill('없는-키워드-xyz');
-  await page.getByText('검색 · 태그에 맞는 Lot이 없습니다.').waitFor();
+  await page.getByText('검색, 태그에 맞는 Lot이 없습니다.').waitFor();
   await page.getByLabel('Lot 목록 키워드 검색').fill('');
   // #26: Lot 태그별 보기(③) — 고른 태그의 Lot만, '태그 전체'로 되돌림.
   const gtags=page.getByRole('group',{name:'Lot 태그별 보기'});
@@ -408,7 +408,7 @@ try{
   await page.getByLabel('Yield 키워드 검색').fill('없는-키워드-xyz');
   await ytable.getByText('조건에 맞는 Lot이 없습니다.').waitFor();
   await page.getByLabel('Yield 키워드 검색').fill('');
-  await page.getByRole('tab',{name:'Lot 취합 · wafer',exact:true}).click();
+  await page.getByRole('tab',{name:'Lot 취합, wafer',exact:true}).click();
   await page.getByRole('button',{name:'Excel로 저장',exact:true}).click();
   assert((await page.locator('.kept-screen:not([hidden])').getByLabel('저장된 Excel').inputValue()).includes('BatchReport_취합_'));
   await page.getByRole('tab',{name:/가동률 조사 및 분석/}).click();
@@ -511,8 +511,8 @@ try{
   await page.getByLabel('분석 주기').selectOption('24');
   await page.getByLabel('실행 시각 (시)').selectOption('07');
   await page.getByLabel('분 (5분 단위)').selectOption('35');
-  await saveBtn.click();await page.getByText('자동 분석 주기를 저장했습니다: 하루 1회 (24시간) · 07:35').waitFor();
-  await page.getByText('하루 1회 (24시간) · 07:35 에 실행합니다',{exact:false}).waitFor();
+  await saveBtn.click();await page.getByText('자동 분석 주기를 저장했습니다: 하루 1회 (24시간), 07:35').waitFor();
+  await page.getByText('하루 1회 (24시간), 07:35 에 실행합니다',{exact:false}).waitFor();
   // Para #43: 켜거나 시각을 바꾸면 그때부터 센다 — 다음 실행 = 오늘 또는 내일 07:35(예전 마지막 실행 + 주기 · backoff 아님).
   {const p=n=>String(n).padStart(2,'0'),day=d=>`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} 07:35`;
     const now=new Date(),tomorrow=new Date(now.getTime()+86400000);
@@ -538,7 +538,7 @@ try{
   await page.getByText('OneDrive 게시를 껐습니다').waitFor();
   // v14.3.18: 자동 분석 호기 현황(지난 [조사 시작] 호기 = ✓ 포함) + [⚙ 자동 분석 호기 설정] → 가동률 조사 및 분석의 조사 범위
   {const box=page.getByLabel('자동 분석 호기 현황');await box.getByText('✓ 포함').first().waitFor();
-    assert.match(await box.locator('.count').innerText(),/^\d+ \/ \d+대 · /);
+    assert.match(await box.locator('.count').innerText(),/^\d+ \/ \d+대, /);
     await box.getByRole('button',{name:'⚙ 자동 분석 호기 설정'}).click();
     await page.getByRole('heading',{name:'Batch Report 분석',exact:true}).waitFor();
     await page.getByRole('heading',{name:'어느 호기의 어느 기간을 조사할까요?'}).waitFor();
@@ -632,19 +632,19 @@ try{
   await page.getByLabel('1행 S/M').fill('HPG');
   await page.getByLabel('1행 이슈 Lot').check();
   await page.getByRole('button',{name:'S/M 폴더 찾기 ▶',exact:true}).click();
-  await page.getByText('HPG · 이슈 Lot',{exact:true}).waitFor();
+  await page.getByText('HPG, 이슈 Lot',{exact:true}).waitFor();
   await page.getByLabel('HPG 슬롯 CX02').check();
   await page.getByRole('button',{name:'안전 복사 ▶',exact:true}).click();
   await page.getByLabel('안전 복사 위치').waitFor();
   // [S/M] cell → which Lot folders this unit covers.
   await page.getByRole('button',{name:/1번 조사 단위 S\/M 2개 보기/}).click();
-  await page.locator('dialog[open]').getByText('HPG·CX02',{exact:true}).waitFor();
+  await page.locator('dialog[open]').getByText('HPG-CX02',{exact:true}).waitFor();
   await page.locator('dialog[open]').getByRole('button',{name:'닫기',exact:true}).click();
   await page.getByLabel(/조사 제목/).fill('PI3');
   await page.getByRole('button',{name:'변환계수 확인 ▶',exact:true}).click();
   await page.getByText('[PI3] 변형별 변환계수').waitFor();
   await page.getByRole('button',{name:'양식 편집 ▶',exact:true}).click();
-  await page.getByText('PI3 · 조사 양식').waitFor();
+  await page.getByText('PI3, 조사 양식').waitFor();
   // Zone-grouped editor with keyboard: Enter toggles 사용 of the cursor row.
   await page.locator('.zone-tabs [role=tab]').first().waitFor();
   await page.locator('.form-editor:not([hidden] *)').screenshot({path:join(root,'docs/screenshots/rev1-cm-editor.png')});
@@ -694,7 +694,7 @@ try{
   await page.locator('dialog[open]').getByRole('heading',{name:'✅ 양식 확정 완료'}).waitFor();
   await page.locator('dialog[open]').getByRole('button',{name:'닫기',exact:true}).click();
   assert.equal(await page.locator('.runbar:not([hidden] *)').getByRole('button',{name:'양식 확정 ▶'}).count(),0);
-  await page.locator('.runbar:not([hidden] *)').getByRole('button',{name:'✅ 확정 완료 · 결과 보기'}).waitFor();
+  await page.locator('.runbar:not([hidden] *)').getByRole('button',{name:'✅ 확정 완료, 결과 보기'}).waitFor();
   // B: 값 업데이트 — equipment collection asks for the Job folder, then variants → preview → write.
   await recipeTab('Recipe 업데이트');
   // Row lists with a real '전체 선택' checkbox; clicking a row toggles it.
@@ -715,7 +715,7 @@ try{
   await upConn.getByLabel('AOI-01 선택').check();
   await page.getByRole('button',{name:'이 호기들로 수집 시작 ▶',exact:true}).click();
   const ask=page.locator('dialog[open]');
-  await ask.getByText('AOI-01 · 레시피 ↔ Job 폴더').waitFor();
+  await ask.getByText('AOI-01, 레시피 ↔ Job 폴더').waitFor();
   assert(await ask.locator('.pick-item').filter({hasText:'R_TB500_PI2 - Enhanced'}).locator('input').isChecked());
   await ask.getByText('직접 찾아 고르세요',{exact:false}).waitFor();
   await ask.getByRole('button',{name:'이 호기 건너뛰기',exact:true}).waitFor();
@@ -748,7 +748,7 @@ try{
   await page.locator('.cm-file:not([hidden] *) input').nth(0).uncheck();
   await page.locator('.cm-file:not([hidden] *) input').nth(2).check();
   await page.getByRole('button',{name:'비교 ▶',exact:true}).click();
-  await page.getByText(/값변경 \d+ · 추가행 \d+ · 삭제행 \d+/).waitFor();
+  await page.getByText(/값변경 \d+, 추가행 \d+, 삭제행 \d+/).waitFor();
   await page.getByRole('combobox',{name:/^종류/}).selectOption('행 삭제');
   await page.waitForFunction(()=>document.querySelector('.table-scroll:not([hidden] *) tbody tr td:last-child')?.textContent==='행 삭제');
   await page.getByRole('button',{name:'변경내역 Excel 저장',exact:true}).click();
@@ -833,14 +833,14 @@ try{
   // v14.1 Defect 분석: 하위 탭 3개 = Color·Gray 매칭 · Defect 분류 · Defect Map — 다이어그램 체크 없음, 처음 = Color·Gray 매칭
   await feature('Defect 분석');
   await page.locator('.defect-tabs [role=tab]').first().waitFor();   // allInnerTexts 는 기다리지 않음 — 화면이 그려진 뒤
-  assert.deepEqual(await page.locator('.defect-tabs [role=tab]').allInnerTexts(),['Color·Gray 매칭','Defect 분류','Defect Map']);
-  assert.equal(await page.locator('.defect-tabs [role=tab][aria-selected=true]').innerText(),'Color·Gray 매칭');
+  assert.deepEqual(await page.locator('.defect-tabs [role=tab]').allInnerTexts(),['Color-Gray 매칭','Defect 분류','Defect Map']);
+  assert.equal(await page.locator('.defect-tabs [role=tab][aria-selected=true]').innerText(),'Color-Gray 매칭');
   assert.equal(await page.locator('.defect-opt').count(),0);
   // 소유자 2026-11-25: 탭마다 맨 위 제목 · 설명글(PROCESS INTELLIGENCE …)은 없앰 — 제목은 화면 읽기용(sr-only)으로만
   assert.equal(await page.locator('.page-heading').count(),0);assert.equal(await page.locator('#main > h1').innerText(),'Defect 분석');
   // Color·Gray 매칭: scan a Lot folder, process both wafers (canvas crop/thumbnails), Excel per wafer.
-  await page.getByRole('tab',{name:'Color·Gray 매칭',exact:true}).click();
-  const cg=page.locator('section.panel',{has:page.getByRole('heading',{name:'Color · Gray 매칭'})});
+  await page.getByRole('tab',{name:'Color-Gray 매칭',exact:true}).click();
+  const cg=page.locator('section.panel',{has:page.getByRole('heading',{name:'Color, Gray 매칭'})});
   await cg.getByLabel('Lot 또는 Wafer 폴더').fill(join(fixture,'cglot'));
   await cg.getByRole('button',{name:'Wafer 찾기'}).click();
   await cg.locator('[role=group][aria-label="처리할 Wafer"]').getByText('2개 선택').waitFor();
@@ -900,7 +900,7 @@ try{
   assert.equal(await wzf.evaluate(()=>window.__cw.pcPath('RCP/SETUP1/LOT_A/W01/C1.jpg')),join(slotDir,'C1.jpg'));   // 전체 경로 = 엔진이 아는 고른 폴더
   assert.equal(await wz.locator('#bigBase').isVisible(),false);                                                      // [원본 폴더 경로] 칸 없음
   // v14.1.5 5-1 필터 = 줄마다 제목 · 내용(Lot 제외 · 분류 따로 줄), 값 범위 4개는 한 줄, 분류 이름 = 장비 스캔 분류 · 리뷰 결과
-  assert.deepEqual(await wz.locator('#bigFlt .frow>.fh').allInnerTexts(),['Lot · Slot','Lot 제외','장비 스캔 분류','리뷰 결과','값 범위','Recipe','Zone','정렬']);
+  assert.deepEqual(await wz.locator('#bigFlt .frow>.fh').allInnerTexts(),['Lot, Slot','Lot 제외','장비 스캔 분류','리뷰 결과','값 범위','Recipe','Zone','정렬']);
   const rngY=await wz.locator('#bigFltIn label.rng').evaluateAll(l=>l.map(x=>Math.round(x.getBoundingClientRect().top)));
   assert.equal(rngY.length,4);assert.equal(new Set(rngY).size,4,'값 범위 = 한 줄에 하나(막대 + 숫자 칸, 소유자 2026-11-24): '+rngY);
   assert.equal(await wz.locator('#bigFltIn label.rng .prs .prs-th[role=slider]').count(),8);
@@ -931,7 +931,7 @@ try{
   // 스크롤 한 겹: 칸 높이 = 내용 높이(칸 안 스크롤 없음 — 페이지만 스크롤)
   assert(await wz.evaluate(h=>{const b=h.shadowRoot.querySelector('.dfx-body').getBoundingClientRect().height,r=h.getBoundingClientRect().height;return b>400&&Math.abs(r-b)<=1&&h.scrollHeight<=h.clientHeight+1}),'host grows with content');
   await wz.locator('[data-b5="2"]').click();
-  await wz.locator('#b5list .br',{hasText:'Color·Gray 매칭 완료'}).first().waitFor();                                // 종전 '짝 완료'
+  await wz.locator('#b5list .br',{hasText:'Color-Gray 매칭 완료'}).first().waitFor();                                // 종전 '짝 완료'
   // 소유자 2026-11-24: 대규모 필터 = 5-1 · 5-2 · 5-3 모두 — 필터 카드 한 벌이 지금 단계 목록 위로 따라가고 값은 그대로, 5-2 · 5-3 목록 = 넘어온 Defect 중 필터에 맞는 것
   {const rows=n=>wzf.waitForFunction(k=>document.querySelectorAll('#b5list .br').length===k,n);
     assert.equal(await wz.locator('#b5p2 #bigFlt').count(),1);assert.equal(await wz.locator('#bigCsv').isVisible(),false);
@@ -943,7 +943,7 @@ try{
     await wz.locator('#bigFlt [data-f="clear"]').click();await rows(2)}
   assert.deepEqual([await q('b5Ls','b5list','f1.t.1'),await q('b5Ls','b5list','zzz')],[1,0]);await q('b5Ls','b5list','');   // Gray 프레임 이름
   assert.equal(await wz.locator('#b5Ls .lsn').innerText(),'☑ 2 / 2개');
-  await wz.locator('#b5list .br',{hasText:'Color·Gray 매칭 완료'}).locator('span.pk').click();assert.match(await wz.locator('#toB3').innerText(),/☑ 1개/);   // 5-3 으로 = 보이는 ☑ 줄
+  await wz.locator('#b5list .br',{hasText:'Color-Gray 매칭 완료'}).locator('span.pk').click();assert.match(await wz.locator('#toB3').innerText(),/☑ 1개/);   // 5-3 으로 = 보이는 ☑ 줄
   await wz.locator('#b5Ls [data-ls="all"]').click();assert.match(await wz.locator('#toB3').innerText(),/☑ 2개/);
   await wz.locator('#toB3').click();await wz.locator('#c5Color canvas').waitFor({timeout:30000});   // 사진 = 엔진에서
   {const rows=n=>wzf.waitForFunction(k=>document.querySelectorAll('#c5list .br').length===k,n);   // 5-3 도 같은 필터(값 유지)
@@ -1028,7 +1028,7 @@ print('ok' if not bad else 'bad '+','.join(bad))`,zipPath,slotDir],{encoding:'ut
   const finalCsv=join(fixture,'final_list_test.csv');await writeFile(finalCsv,'\ufeff'+await wzf.evaluate(()=>window.__flc),'utf-8');
   assert((await readFile(finalCsv,'utf-8')).includes(slotDir),'final list CSV carries the absolute matching folder');
   // 기존 Color·Gray 매칭이 최종 목록 CSV 를 인식 → 그 Defect 만 + 최종 목록 엑셀(사진 3장)
-  await page.getByRole('tab',{name:'Color·Gray 매칭',exact:true}).click();
+  await page.getByRole('tab',{name:'Color-Gray 매칭',exact:true}).click();
   await cg.getByRole('button',{name:'새 작업'}).click();
   await cg.getByLabel('Lot 또는 Wafer 폴더').fill('');
   // 사람처럼: 단추 → 파일 고르기 창(이 시험 Playwright 는 한글 파일 이름을 못 넣어 영문 이름). 앞에서 켠 Batch Report 자동 분석이 장비 접근 자리를
@@ -1037,7 +1037,7 @@ print('ok' if not bad else 'bad '+','.join(bad))`,zipPath,slotDir],{encoding:'ut
   let csvOk=false;
   for(let k=0;k<10&&!csvOk;k++){const [fc]=await Promise.all([page.waitForEvent('filechooser'),cg.getByRole('button',{name:'📄 최종 목록 CSV 고르기…'}).click()]);await fc.setFiles(finalCsv);
     csvOk=await wafersShown();if(!csvOk)await page.waitForTimeout(3000);}
-  assert(csvOk,'final list CSV recognised by Color·Gray 매칭');
+  assert(csvOk,'final list CSV recognised by Color-Gray 매칭');
   await cg.getByRole('button',{name:'다음 ▶',exact:true}).click();
   await cg.getByRole('button',{name:'다음 ▶',exact:true}).click();
   await cg.getByLabel('실행 전 검토').getByText('final_list_test.csv').waitFor();
@@ -1102,22 +1102,22 @@ z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state
   const [bp]=await Promise.all([page.waitForEvent('popup'),dg.locator('#p3List .br').nth(0).dblclick()]);   // 첫 줄 = C1(Color · Gray 있음, ☐)
   await bp.locator('#ff canvas').waitFor();await bp.locator('#fx canvas').waitFor();await bp.locator('#fc canvas').waitFor();
   assert.deepEqual(await bp.evaluate(()=>['pwBox','pwLock'].map(i=>!!document.getElementById(i))),[true,true]);
-  assert.match(await bp.locator('#hd').innerText(),/^1 \/ 2 · /);
+  assert.match(await bp.locator('#hd').innerText(),/^1 \/ 2, /);
   assert.doesNotMatch(await bp.locator('#ff figcaption .lg').innerText(),/측정 원/);
   await bp.locator('#pwBox').uncheck();assert.match(await bp.locator('#ff figcaption .lg').innerText(),/Defect 박스 끔/);
   await bp.keyboard.press('b');await bp.waitForFunction(()=>document.getElementById('pwBox').checked);
   // v14.4.1 크기 측정(소유자): [크기 측정 (M)] → 사진 원래 픽셀 + 직선 · 원 · 사각형(µm · µm²), 사진 픽셀 크기는 이 화면에만, 보기만(저장 없음), Esc = 끝
   await bp.locator('#pwMz').click();await bp.locator('#mz').waitFor();assert.equal(await bp.locator('.pv').isVisible(),false);
-  await bp.locator('#mzSide',{hasText:'사진 픽셀 크기'}).waitFor();assert.match(await bp.locator('#mzSide').innerText(),/Gray 사진 · Recipe/);
+  await bp.locator('#mzSide',{hasText:'사진 픽셀 크기'}).waitFor();assert.match(await bp.locator('#mzSide').innerText(),/Gray 사진, Recipe/);
   {const bb=await bp.locator('#mzCv canvas').boundingBox();await bp.mouse.move(bb.x+bb.width/2-60,bb.y+bb.height/2);await bp.mouse.down();
     await bp.mouse.move(bb.x+bb.width/2+60,bb.y+bb.height/2,{steps:5});await bp.mouse.up()}
-  await bp.locator('#mzSide',{hasText:'(1개)'}).waitFor();assert.match(await bp.locator('#mzSide li').first().innerText(),/직선 · [\d.]+ px\s+[\d.]+ µm/);
+  await bp.locator('#mzSide',{hasText:'(1개)'}).waitFor();assert.match(await bp.locator('#mzSide li').first().innerText(),/직선, [\d.]+ px\s+[\d.]+ µm/);
   await bp.keyboard.press('2');assert.equal(await bp.locator('[data-mzt="circle"]').getAttribute('class'),'on');
   await bp.keyboard.press('Control+z');await bp.locator('#mzSide',{hasText:'(0개)'}).waitFor();
   await bp.keyboard.press('Escape');await bp.locator('.pv').waitFor();assert.equal(await bp.locator('#mz').isVisible(),false);
   await bp.keyboard.press(' ');await dg.locator('#p3Ls .lsn',{hasText:'☑ 2 / 2개'}).waitFor();            // Space = ☑/☐(목록과 같음)
   await bp.keyboard.press(' ');await dg.locator('#p3Ls .lsn',{hasText:'☑ 1 / 2개'}).waitFor();
-  await bp.keyboard.press('ArrowDown');await bp.locator('#hd',{hasText:/^2 \/ 2 · /}).waitFor();          // 새 창 ↓ = 목록도 따라감
+  await bp.keyboard.press('ArrowDown');await bp.locator('#hd',{hasText:/^2 \/ 2, /}).waitFor();          // 새 창 ↓ = 목록도 따라감
   assert.equal(await dgf.evaluate(()=>window.__cw.PANELS.p3.sel),1);
   await bp.locator('#fx .ms',{hasText:'Gray'}).waitFor();                                                // C2 = 어느 프레임에도 없음 · Color 사진도 없음(시험 자료) → 칸에 이유
   await bp.keyboard.press('ArrowUp');await bp.waitForTimeout(200);                                       // 첫 줄은 ☐ → 건너뜀(목록 ↑↓ 와 같음)
@@ -1128,7 +1128,7 @@ z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state
   // 2026-11-25(소유자 "Defect Map 에도 5-3 기능 넣어"): 최종 목록(☑) CSV · 엑셀 · 사진 zip + 흑백 GL 측정(☑ 중 흑백 있는 것) — 대규모 5-3 과 같은 형식
   assert.match(await dg.locator('#p3FinN').innerText(),/^☑ 1 \/ 2개$/);
   await dg.locator('#p3List .br').first().locator('span.pk').click();await dg.locator('#p3FinN',{hasText:'☑ 2 / 2개'}).waitFor();
-  assert.match(await dg.locator('#p3Gl').innerText(),/☑ 만 · 1개/);                                             // C1 만 흑백 사진 있음
+  assert.match(await dg.locator('#p3Gl').innerText(),/☑ 만, 1개/);                                             // C1 만 흑백 사진 있음
   await dg.locator('#p3Gl').click();await dg.locator('#p3GlSt',{hasText:/측정 1\/1개/}).waitFor();
   assert.notEqual(await dgf.evaluate(()=>{const P=window.__cw.PANELS.p3;return P.items.find(it=>it.d.glv!=null)?.d.glv??null}),null);
   assert.match(await dg.locator('#p3List .bh').innerText(),/흑백 GL \(원\)/);
@@ -1136,7 +1136,7 @@ z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state
   await dg.locator('#p3FlCsv').click();await dgf.waitForFunction(()=>typeof window.__flc==='string');
   {const L=(await dgf.evaluate(()=>window.__flc)).replace(/^\ufeff/,'').trim().split(/\r\n/);
     assert.equal(L.length,3,'header + ☑ 2 rows');assert(L[0].startsWith('5-1 #,Lot,Slot,ID,장비 스캔 분류,리뷰 결과,Recipe,Contrast(실제),상태'),L[0]);
-    assert(L[0].includes('매칭폴더'),'Para Color·Gray 매칭이 읽는 최종 목록 CSV 열')}
+    assert(L[0].includes('매칭폴더'),'Para Color-Gray 매칭이 읽는 최종 목록 CSV 열')}
   await dgf.evaluate(()=>{window.__bin=null;window.showSaveFilePicker=async o=>({name:o.suggestedName,createWritable:async()=>({write:async b=>{window.__bin=Array.from(new Uint8Array(await b.arrayBuffer()))},close:async()=>{}})})});
   await dg.locator('#p3Xlsx').click();await dgf.waitForFunction(()=>Array.isArray(window.__bin),null,{timeout:30000});
   {const b=Buffer.from(await dgf.evaluate(()=>window.__bin));assert.equal(b.subarray(0,2).toString(),'PK');const xp=join(fixture,'defectmap_final.xlsx');await writeFile(xp,b);
@@ -1148,10 +1148,10 @@ z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state
       +"print(ws.max_row,ws.max_column,len(img(1)),ws.cell(1,1).value,ws.cell(1,9).value)\n"
       +"print(json.dumps({'sheets':wb.sheetnames,'map':m,'png':png[:8]==b'\\x89PNG\\r\\n\\x1a\\n','wh':list(struct.unpack('>II',png[16:24])) if png else None,'a1':wb.worksheets[1]['A1'].value,'a2':wb.worksheets[1]['A2'].value},ensure_ascii=False))";
     const [out,mapOut]=execFileSync(process.env.CODEX_PRIMARY_RUNTIME_PYTHON||'python',['-c',py,xp],{env:{...process.env,PYTHONPATH:join(root,'vendor')}}).toString().trim().split(/\r?\n/);
-    assert.match(out,/^3 36 \d+ 5-1 # Color$/,out);assert(+out.split(' ')[2]>=3,'C1 = Color · Gray Crop · Gray 프레임 사진: '+out);
+    assert.match(out,/^3 36 \d+ 5-1 # Color$/,out);assert(+out.split(' ')[2]>=3,'C1 = Color, Gray Crop, Gray 프레임 사진: '+out);
     const mp=JSON.parse(mapOut);assert.deepEqual(mp.sheets,['최종 목록','Wafer Map'],mapOut);assert.equal(mp.map.length,1,mapOut);assert(mp.png,mapOut);
-    assert(mp.wh[0]>=1000&&mp.wh[1]>=mp.wh[0],'지도 1100 × (1100 + 범례) 이상: '+mapOut);assert.match(mp.a1,/^Wafer Map · Defect Map Step 3 · /,mapOut);assert.equal(mp.a2,await dg.locator('#p3Cnt').innerText(),mapOut);
-    assert.match(await dg.locator('#p3FinSt').innerText(),/· Wafer Map 시트/)}
+    assert(mp.wh[0]>=1000&&mp.wh[1]>=mp.wh[0],'지도 1100 × (1100 + 범례) 이상: '+mapOut);assert.match(mp.a1,/^Wafer Map, Defect Map Step 3, /,mapOut);assert.equal(mp.a2,await dg.locator('#p3Cnt').innerText(),mapOut);
+    assert.match(await dg.locator('#p3FinSt').innerText(),/, Wafer Map 시트/)}
   await dgf.evaluate(()=>{window.__bin=null});await dg.locator('#p3Zip').click();await dgf.waitForFunction(()=>Array.isArray(window.__bin),null,{timeout:30000});
   assert.equal(Buffer.from(await dgf.evaluate(()=>window.__bin)).subarray(0,2).toString(),'PK');
   await dg.locator('#step3 details.card summary').click();
@@ -1219,23 +1219,23 @@ z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state
   await rm(join(fixture,'pick_folder.txt'));
   await t5.getByLabel('Lot 목록').fill('TB500.INT1041\nTB500.INT948\ntb500.int1041');
   await t5.getByRole('button',{name:'조회 (2)',exact:true}).click();               // 같은 Lot 은 한 번만(대소문자 무시)
-  await page.locator('.toast').filter({hasText:'조회 완료: Lot 2개 · 재리뷰 필요 Layer 1개'}).waitFor();
+  await page.locator('.toast').filter({hasText:'조회 완료: Lot 2개, 재리뷰 필요 Layer 1개'}).waitFor();
   const t5rows=(await t5.locator('table.tb5-table tbody tr').allInnerTexts()).map(x=>x.replace(/\s+/g,' ').trim());
   assert.equal(t5rows.length,5,t5rows.join('\n'));
   assert.match(t5rows[0],/^TB500\.INT1041 ?복사 ?복사됨 976\. TB500\.INT1041 \(CMS\) S\/M CMS Lot History ★ 메모$/);   // ★ 폴더 = 이름만(경로 버튼도 없음), 맨 위(이름 순)
   assert.match(t5rows[1],/^1-1\. RDL4_재리뷰 재리뷰 RDL4 6305 AOI 6412 2D\/RE 재리뷰 결과 맵\(\.txt\) 1개 경로 복사/);
   assert.match(t5rows[2],/^1\. RDL4 RDL4 .* 재리뷰 완료 Camtek 캐시에 없음 경로 복사/);
-  assert.match(t5rows[3],/^7\. RDL1 RDL1 6316 AOI7 6326 2D\/R7 재리뷰 필요 Camtek Pass하지 못한 wafer 존재 wafer 25 · 한 번에 Pass 22 · Pass 없음 3 AOI-21 ?2026-10-20 ?TB500_RDL1-Multi ?Error Pass 22 · Error 3 Lot History/);   // 머리 = 호기 + 스캔 일자, 몸 = Job(스캔한 레시피), 아래 = 결과
+  assert.match(t5rows[3],/^7\. RDL1 RDL1 6316 AOI7 6326 2D\/R7 재리뷰 필요 Camtek Pass하지 못한 wafer 존재 wafer 25, 한 번에 Pass 22, Pass 없음 3 AOI-21 ?2026-10-20 ?TB500_RDL1-Multi ?Error Pass 22, Error 3 Lot History/);   // 머리 = 호기 + 스캔 일자, 몸 = Job(스캔한 레시피), 아래 = 결과
   assert.match(t5rows[4],/^TB500\.INT948 ?복사 ?복사됨 Conder Scan 에서 Lot 폴더를 찾지 못했습니다$/);
   assert.equal(await t5.getByRole('button',{name:'Lot 이름 복사: TB500.INT1041 "CMS"',exact:true}).count(),1);   // 첫 열 Lot 복사 = Lot "S/M"
   assert.equal(await t5.getByRole('button',{name:'Lot 이름 복사: TB500.INT948',exact:true}).count(),1);         // 못 찾은 Lot = Lot 만
   assert.equal(await t5.locator('tr.tb5-rowneed').count(),1);
   await t5.locator('tr',{hasText:'7. RDL1'}).getByRole('button',{name:'Lot History',exact:true}).click();
   const t5h=page.locator('dialog.tb5-win[open]');
-  await t5h.getByRole('heading',{name:'TB500.INT1041 · Lot History'}).waitFor();
+  await t5h.getByRole('heading',{name:'TB500.INT1041, Lot History'}).waitFor();
   assert.equal(await t5h.locator('.tb5-chip.on').innerText(),'RDL1 1');
   assert.equal(await t5h.locator('li.tb5-hrow').count(),1);
-  assert.match(await t5h.locator('.tb5-kpi').innerText(),/1\s*스캔\s*1\s*호기 · AOI-21\s*0\s*호기 이동/);
+  assert.match(await t5h.locator('.tb5-kpi').innerText(),/1\s*스캔\s*1\s*호기, AOI-21\s*0\s*호기 이동/);
   await t5h.locator('details.tb5-vgrp > summary').click();
   const t5v=await t5h.locator('table.tb5-vtab tbody tr').allInnerTexts();
   assert.equal(t5v.length,25);
@@ -1264,7 +1264,7 @@ z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state
   assert.match(await klaRow.nth(1).innerText(),/2\.K2\t2025-04-01\tRINT63@5555\s*백업본\t▸ 3/);
   // 백업본 끄기 → 원본만
   await kla.getByRole('switch',{name:'Defect 이미지 백업본 포함'}).click();        // 엔진 저장 뒤에 바뀜
-  await kla.getByText('KLA 찾기 범위 · 원본만').waitFor();
+  await kla.getByText('KLA 찾기 범위, 원본만').waitFor();
   await kla.getByRole('button',{name:'검색 →',exact:true}).click();
   await kla.getByText(/Lot 폴더 1개\(Lot 1개\)/).waitFor();
   assert.equal(await klaRow.count(),1);
@@ -1281,7 +1281,7 @@ z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state
   assert.equal(await klaCache.evaluate(d=>d.open),true);
   await kla.getByRole('button',{name:'🛠 개발자 기능',exact:true}).click();
   await kla.getByRole('button',{name:'캐시 갱신 (장비 폴더 이름 읽기)',exact:true}).click();
-  await kla.getByText(/갱신함: 장비 1대 · Lot 폴더 2개/).waitFor();
+  await kla.getByText(/갱신함: 장비 1대, Lot 폴더 2개/).waitFor();
   await kla.getByRole('button',{name:'OneDrive 에 게시',exact:true}).click();
   await kla.getByText(/게시함: .*KLA_캐시_\d{8}_\d{6}\.zip/).waitFor();
   await kla.getByRole('button',{name:'OneDrive 에서 불러오기',exact:true}).click();
@@ -1297,16 +1297,16 @@ z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state
   await page.getByRole('button',{name:'CAMTEK',exact:true}).click();
   await feature('자동 분석 및 취합');
   await page.getByRole('tab',{name:'Batch Report 자동 분석'}).click();
-  await page.getByRole('tab',{name:/^KLA · KLA 캐시/}).click();
+  await page.getByRole('tab',{name:/^KLA, KLA 캐시/}).click();
   await page.getByLabel('자동 분석에 KLA 캐시 갱신 넣기').click();
   await page.getByText('자동 분석에 KLA 캐시 갱신을 넣었습니다').waitFor();
   await page.getByRole('button',{name:'▶ 즉시 실행',exact:true}).click();
   await page.getByText(/KLA 캐시 자동 갱신: 장비 1대/).waitFor({timeout:120000});
   await feature('자동 분석 및 취합');
-  await page.getByRole('tab',{name:/^KLA · KLA 캐시/}).click();
+  await page.getByRole('tab',{name:/^KLA, KLA 캐시/}).click();
   await page.getByLabel('자동 분석에 KLA 캐시 갱신 넣기').click();
   await page.getByText('자동 분석에서 KLA 캐시 갱신을 뺐습니다').waitFor();
-  await page.getByRole('tab',{name:/^CAMTEK · Batch Report/}).click();
+  await page.getByRole('tab',{name:/^CAMTEK, Batch Report/}).click();
   await page.getByRole('button',{name:'CAMTEK',exact:true}).click();
   assert.equal(await page.locator('.navigation button').first().innerText(),'Recipe 관리');
   // 기능 둘러보기: 주요 탭을 차례로 옮겨 다니며 끝까지(오류 없이) — 마지막은 설정 탭.
@@ -1337,7 +1337,7 @@ z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state
   const miniErrors=[];mini.on('pageerror',e=>miniErrors.push(e.message));
   await mini.route('**/*',async route=>{assert.equal(new URL(route.request().url()).origin,appOrigin,'External request must never occur');await route.continue();});
   await mini.goto(appUrl+'&e=mini');
-  assert.equal(new URL(mini.url()).search,'','token · edition must be removed from the address');
+  assert.equal(new URL(mini.url()).search,'','token, edition must be removed from the address');
   await mini.getByText('로컬 엔진 연결됨',{exact:true}).waitFor();
   await mini.locator('dialog.update-banner').getByText('새 버전 14.9.0이 있습니다').waitFor();
   await mini.locator('dialog.update-banner').getByRole('button',{name:'나중에'}).click();
@@ -1347,15 +1347,15 @@ z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state
   assert.match(await mini.locator('footer').innerText(),/^AOI Manager Mini/);
   assert.deepEqual(await mini.locator('.vendor-tabs button').allInnerTexts(),['CAMTEK','KLA','TB500 Review 조회','설정']);   // v14.4.2: Mini 에도
   await mini.getByRole('button',{name:'CAMTEK',exact:true}).click();
-  assert.deepEqual(await mini.locator('.navigation button').allInnerTexts(),['Batch Report 찾기 · 취합','Defect 분석','Wafer Map 수정하기']);
-  assert.equal(await mini.locator('#main > h1').innerText(),'Batch Report 찾기 · 취합');
+  assert.deepEqual(await mini.locator('.navigation button').allInnerTexts(),['Batch Report 찾기, 취합','Defect 분석','Wafer Map 수정하기']);
+  assert.equal(await mini.locator('#main > h1').innerText(),'Batch Report 찾기, 취합');
   // Batch Report = 찾기 · 취합만: 가동률 조사 및 분석 탭 · 조사 범위 · 즉시 실행이 없다.
   await mini.getByLabel('캐시에서만 찾기').waitFor();
   assert.equal(await mini.getByRole('tab',{name:/가동률 조사 및 분석/}).count(),0);
   assert.equal(await mini.locator('[aria-label="조사 범위"]').count(),0);
   assert.equal(await mini.getByRole('button',{name:'▶ 즉시 실행'}).count(),0);
   await mini.locator('.navigation').getByRole('button',{name:'Defect 분석',exact:true}).click();
-  await mini.getByRole('tab',{name:/Color·Gray 매칭/}).waitFor();
+  await mini.getByRole('tab',{name:/Color-Gray 매칭/}).waitFor();
   await mini.locator('.navigation').getByRole('button',{name:'Wafer Map 수정하기',exact:true}).click();
   assert.equal(await mini.locator('#main > h1').innerText(),'Wafer Map 수정하기');
   await mini.getByRole('button',{name:'KLA',exact:true}).click();
@@ -1385,7 +1385,7 @@ z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state
   const seen=[];
   for(let k=1;k<=mtotal;k++){seen.push(await mb.locator('h3').innerText());if(k<mtotal){await mb.getByRole('button',{name:'다음 →'}).click();await mb.locator('.tour-count').filter({hasText:new RegExp('^'+(k+1)+' /')}).waitFor();}}
   assert(!seen.some(t=>/Recipe 관리|Commonality|자동 분석 및 취합|메모|\[조사 시작\]/.test(t)),'Mini tour shows a full-only step: '+seen.join(' | '));
-  assert(seen.includes('Batch Report 찾기 · 취합'));
+  assert(seen.includes('Batch Report 찾기, 취합'));
   await mb.getByRole('button',{name:'완료',exact:true}).click();
   assert.deepEqual(miniErrors,[]);
   await mini.close();

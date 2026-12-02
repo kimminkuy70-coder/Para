@@ -589,7 +589,7 @@ class BatchViews:
                                        x["sc"], x["bad"], x["good"], yld(x["sc"], x["good"]), source(x["g"])])
                 lot_rows.append([lot["label"], grp["r"], f"{grp['s']} ~ {grp['e']}", " → ".join(grp["machines"]), len(grp["att"]),
                                  len(grp["keys"]), t["ok"], t["no"], t["sc"], t["bad"], t["good"], yld(t["sc"], t["good"])])
-            name, title = f"BatchReport_취합_{now}.xlsx", "Batch Report 찾기 · 취합"
+            name, title = f"BatchReport_취합_{now}.xlsx", "Batch Report 찾기, 취합"
         elif params.get("kind") == "lot":
             detail = view.lot(params.get("lot"))
             drafts = params.get("drafts") or {}

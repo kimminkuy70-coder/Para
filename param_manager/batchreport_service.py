@@ -63,7 +63,7 @@ def run(root, targets, options, progress=None, host_gap=2.0, cancel=None, overri
             collection = store.load_cached(root, targets)
         else:
             collection = store.collect(root, targets, progress, host_gap, cancel=cancel, reuse=options.get('reuse', True))
-        collection['scope'] = ' / '.join(f"{t['machine']} · {t.get('query') or '(전체 검색어)'} · {t.get('start') or '처음'}~{t.get('end') or '끝'} · "
+        collection['scope'] = ' / '.join(f"{t['machine']}, {t.get('query') or '(전체 검색어)'}, {t.get('start') or '처음'}~{t.get('end') or '끝'}, "
                                        + (f"선택 {len(t['names'])}개" if t.get('names') is not None else '전체/신규 포함') for t in targets)
         if progress:
             progress('배치 분석 지표를 계산하는 중…')
@@ -72,7 +72,7 @@ def run(root, targets, options, progress=None, host_gap=2.0, cancel=None, overri
                                      valid_wafers=options['valid_wafers'])
         store.checkpoint(cancel)
         if progress:
-            progress('화면용 Lot · 가동률 · WPH 를 계산하는 중…')
+            progress('화면용 Lot, 가동률, WPH 를 계산하는 중…')
         view = batchview.View(collection['records'], overrides=overrides)
         machines = list(dict.fromkeys(t['machine'] for t in targets))
         rows = []

@@ -80,7 +80,7 @@ class DesktopColorGray:
 
         def progress(stage, current, scanned, found, queued):
             if stage == "scanning" and scanned % 5 == 1:
-                desktop_progress.report(f"하위 폴더 검색 중 — 확인 {scanned} · Wafer {found} · 대기 {queued}  ({current.name})")
+                desktop_progress.report(f"하위 폴더 검색 중 — 확인 {scanned}, Wafer {found}, 대기 {queued}  ({current.name})")
         wafers = colorgray.discover(path, progress, self.cancel)
         self.root, self.wafers, self.final = path, [str(w) for w in wafers], None
         out = dict(root=str(path), wafers=[dict(name=Path(w).name, path=w) for w in self.wafers],

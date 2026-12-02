@@ -23,7 +23,7 @@ type ShareList={folder:string;exists:boolean;items:ShareItem[]};
 type Built=KlaCache&{read_dates:number;reused_dates:number;failed:{machine:string;path:string;reason:string}[];path:string};
 type Published={name:string;path:string;folder:string;size:number;machines:string[];lots:number;kept:number};
 const mb=(n:number)=>(n/1048576).toFixed(1)+'MB';
-const cacheText=(c?:KlaCache)=>!c||!c.lots?'없음':`${c.updated_at||'시각 모름'} 갱신 · 장비 ${c.machines.length}대 · Lot 폴더 ${c.lots.toLocaleString()}개 · ${c.first||'?'} ~ ${c.last||'?'}`;
+const cacheText=(c?:KlaCache)=>!c||!c.lots?'없음':`${c.updated_at||'시각 모름'} 갱신, 장비 ${c.machines.length}대, Lot 폴더 ${c.lots.toLocaleString()}개, ${c.first||'?'} ~ ${c.last||'?'}`;
 
 export function Kla(){
   const [kla,loadError,load]=useKlaState();
@@ -59,11 +59,11 @@ export function Kla(){
   }
   async function buildCache(){
     const r=await klaCall<Built>('kla_cache_build',{},'build');
-    if(r){setBuilt(r);setKlaCache(r);notify(`KLA 캐시를 갱신했습니다 — 장비 ${r.machines.length}대 · Lot 폴더 ${r.lots}개 (다시 읽은 날짜 ${r.read_dates}개)`,'ok');}
+    if(r){setBuilt(r);setKlaCache(r);notify(`KLA 캐시를 갱신했습니다 — 장비 ${r.machines.length}대, Lot 폴더 ${r.lots}개 (다시 읽은 날짜 ${r.read_dates}개)`,'ok');}
   }
   async function publishCache(){
     const r=await klaCall<Published>('kla_cache_publish',{},'publish');
-    if(r){setPublished(r);setShare(undefined);notify(`KLA 캐시를 OneDrive 에 올렸습니다 — 장비 ${r.machines.length}대 · Lot 폴더 ${r.lots}개 · ${mb(r.size)}`,'ok');}
+    if(r){setPublished(r);setShare(undefined);notify(`KLA 캐시를 OneDrive 에 올렸습니다 — 장비 ${r.machines.length}대, Lot 폴더 ${r.lots}개, ${mb(r.size)}`,'ok');}
   }
   async function loadShare(){
     const r=await klaCall<ShareList>('kla_cache_share_list',{},'list');
@@ -72,7 +72,7 @@ export function Kla(){
   }
   async function importShare(name=sharePick){
     const r=await klaCall<KlaCache&{source:string}>('kla_cache_share_import',{name},'import');
-    if(r){setKlaCache(r);setCacheOnly(true);setCachePicked(undefined);notify(`KLA 캐시를 불러왔습니다 — 장비 ${r.machines.length}대 · Lot 폴더 ${r.lots}개. [KLA 캐시에서만 찾기]를 켰습니다.`,'ok');}
+    if(r){setKlaCache(r);setCacheOnly(true);setCachePicked(undefined);notify(`KLA 캐시를 불러왔습니다 — 장비 ${r.machines.length}대, Lot 폴더 ${r.lots}개. [KLA 캐시에서만 찾기]를 켰습니다.`,'ok');}
   }
   // v14.1.9 찾기 칸 [OneDrive 에서 최신 캐시 받기]: 목록에서 받을 수 있는 가장 최근 KLA 캐시를 골라 바로 불러온다(누를 때만).
   async function latestShare(){
@@ -116,7 +116,7 @@ export function Kla(){
 
   return <section className="panel kla">
     <div className="section-heading"><div><span className="step">KLA</span><h2>KLA 자재 찾기</h2></div></div>
-    <p className="hint kla-intro">Lot 키워드로 KLA 장비의 Lot · 슬롯 폴더 경로를 찾습니다. 폴더 이름만 읽습니다.
+    <p className="hint kla-intro">Lot 키워드로 KLA 장비의 Lot, 슬롯 폴더 경로를 찾습니다. 폴더 이름만 읽습니다.
       <span className="kla-path">구조 <code>{'{장비}\\{날짜}\\{Lot}\\{스캔 시각}_{슬롯}'}</code></span></p>
 
     {loadError&&<p className="warn">{loadError} <button className="linklike" onClick={()=>void load()}>다시 시도</button></p>}
@@ -127,7 +127,7 @@ export function Kla(){
       <div className="kc-body">
         <div className="kc-actions">
           <button type="button" className="primary" disabled={!!cacheBusy||busy} onClick={()=>void loadShare()}>{cacheBusy==='list'?'목록 읽는 중…':'OneDrive 에서 불러오기'}</button>
-          <button type="button" className={devTools?'active':''} aria-expanded={devTools} onClick={()=>setDevTools(o=>!o)} title="KLA 캐시 갱신 · OneDrive 게시(개발자용)">🛠 개발자 기능</button>
+          <button type="button" className={devTools?'active':''} aria-expanded={devTools} onClick={()=>setDevTools(o=>!o)} title="KLA 캐시 갱신, OneDrive 게시(개발자용)">🛠 개발자 기능</button>
         </div>
         {share&&<div className="kc-part" aria-label="OneDrive KLA 캐시 목록">
           <p className="kc-line">공유 폴더 <code>{share.folder}</code>{share.exists?'':' — 아직 없음'}</p>
@@ -138,19 +138,19 @@ export function Kla(){
               <td>{!i.compatible?<b className="warn">형식이 다름</b>:i.present?'받을 수 있음':<b className="warn">동기화 대기</b>}</td></tr>;})}</tbody></table></div>
             <div className="kc-actions"><button type="button" className="primary" disabled={!sharePick||!!cacheBusy||busy} onClick={()=>void importShare()}>{cacheBusy==='import'?'받는 중…':'고른 캐시 받아서 불러오기'}</button>
               <button type="button" disabled={!!cacheBusy} onClick={()=>void loadShare()}>목록 새로고침</button>
-              <span className="kc-note">크기 · SHA-256 이 맞을 때만 불러옵니다.</span></div></>
+              <span className="kc-note">크기, SHA-256 이 맞을 때만 불러옵니다.</span></div></>
             :<p className="kc-line">게시된 KLA 캐시가 없습니다.</p>}</div>}
-        {devTools&&<div className="kc-part" aria-label="KLA 캐시 갱신 · OneDrive 게시">
+        {devTools&&<div className="kc-part" aria-label="KLA 캐시 갱신, OneDrive 게시">
           <div className="kc-actions"><button type="button" disabled={!!cacheBusy||busy||!roots?.length} onClick={()=>void buildCache()}>{cacheBusy==='build'?'갱신 중…':'캐시 갱신 (장비 폴더 이름 읽기)'}</button>
             <button type="button" className="primary" disabled={!!cacheBusy||busy||!cache?.lots} onClick={()=>void publishCache()}>{cacheBusy==='publish'?'올리는 중…':'OneDrive 에 게시'}</button>
             {published&&<button type="button" onClick={()=>void openPath(published.path,true)}>폴더 열기</button>}</div>
           <ul className="kc-list">
-            <li>갱신: 폴더 이름만 읽음 · 최근 3일과 바뀐 날짜만 다시 읽음</li>
-            <li>게시: <code>캐시공유\KLA_캐시_날짜.zip</code> · 최근 3개 보관</li>
+            <li>갱신: 폴더 이름만 읽음, 최근 3일과 바뀐 날짜만 다시 읽음</li>
+            <li>게시: <code>캐시공유\KLA_캐시_날짜.zip</code> , 최근 3개 보관</li>
           </ul>
-          {built&&<p className="kc-line" role="status">갱신함: 장비 {built.machines.length}대 · Lot 폴더 {built.lots}개 · 다시 읽은 날짜 {built.read_dates}개 · 그대로 쓴 날짜 {built.reused_dates}개
-            {built.failed.map(f=><span key={f.machine+f.path} className="warn"> · {f.machine} 읽지 못함({f.reason}) — 예전 캐시 유지</span>)}</p>}
-          {published&&<p className="kc-line" role="status">게시함: <code>{published.path}</code> · {mb(published.size)}</p>}</div>}
+          {built&&<p className="kc-line" role="status">갱신함: 장비 {built.machines.length}대, Lot 폴더 {built.lots}개, 다시 읽은 날짜 {built.read_dates}개, 그대로 쓴 날짜 {built.reused_dates}개
+            {built.failed.map(f=><span key={f.machine+f.path} className="warn"> , {f.machine} 읽지 못함({f.reason}) — 예전 캐시 유지</span>)}</p>}
+          {published&&<p className="kc-line" role="status">게시함: <code>{published.path}</code> , {mb(published.size)}</p>}</div>}
         {cacheBusy&&progress&&<p className="kc-line"><span className="spinner" aria-hidden="true"/> {progress}</p>}
       </div>
     </details>
@@ -170,7 +170,7 @@ export function Kla(){
           onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!busy)void search();}}/></label>
         <div className="dates"><label className="field" title="비우면 처음부터">시작일<input type="date" aria-label="KLA 찾기 시작일" value={start} onChange={e=>setStart(e.target.value)}/></label>
           <label className="field" title="비우면 끝까지">종료일<input type="date" aria-label="KLA 찾기 종료일" value={end} onChange={e=>setEnd(e.target.value)}/></label></div>
-        <label className="tgl2" title={cache?.lots?`로컬 KLA 캐시(${cache.updated_at||'시각 모름'} 갱신)에서만 찾습니다(장비에 접속하지 않음 · 이 PC 에 등록하지 않은 장비도)`:'이 PC 에 KLA 캐시가 아직 없습니다 — 켜고 [OneDrive 에서 최신 캐시 받기]를 누르세요'}>
+        <label className="tgl2" title={cache?.lots?`로컬 KLA 캐시(${cache.updated_at||'시각 모름'} 갱신)에서만 찾습니다(장비에 접속하지 않음, 이 PC 에 등록하지 않은 장비도)`:'이 PC 에 KLA 캐시가 아직 없습니다 — 켜고 [OneDrive 에서 최신 캐시 받기]를 누르세요'}>
           <input type="checkbox" aria-label="KLA 캐시에서만 찾기" checked={src==='cache'} onChange={e=>setCacheOnly(e.target.checked)}/> KLA 캐시에서만 찾기</label>
         <div className="go"><button className="primary" disabled={busy||!!cacheBusy||!query.trim()||!chosen.length} onClick={()=>void search()}>{busy?'찾는 중…':'검색 →'}</button></div></div>
       <p className="hint">{src==='cache'?(cache?.lots?`KLA 캐시(${cache.updated_at||'시각 모름'} 기준)에서만 찾습니다 — 장비에 접속하지 않습니다. `:''):'장비 폴더 이름만 읽습니다(파일은 열지 않음). '}기간을 비우면 모든 날짜를 찾습니다.
@@ -181,15 +181,15 @@ export function Kla(){
 
     {result&&<div className="kla-result">
       <div className="kla-sum">
-        <p className="kla-sumtext"><b>'{result.query}'</b> · Lot 폴더 {result.hits.length}개(Lot {new Set(result.hits.map(h=>h.lot)).size}개) · 장비 {result.machines.length}대
-          {result.start||result.end?` · ${result.start||'처음'} ~ ${result.end||'끝'}`:''}
-          {' · '}{result.source==='cache'?<b>KLA 캐시에서 찾음 ({result.cache_at||'시각 모름'} 기준)</b>:result.backup?`백업 폴더 ${result.backup_folders||0}개 포함`:'원본만'}</p>
-        {result.hits.length>0&&<label className="field kla-filter">결과 안에서 거르기<input value={filter} placeholder="장비 · 날짜 · Lot · 백업본" onChange={e=>setFilter(e.target.value)}/></label>}
+        <p className="kla-sumtext"><b>'{result.query}'</b> , Lot 폴더 {result.hits.length}개(Lot {new Set(result.hits.map(h=>h.lot)).size}개), 장비 {result.machines.length}대
+          {result.start||result.end?`, ${result.start||'처음'} ~ ${result.end||'끝'}`:''}
+          {', '}{result.source==='cache'?<b>KLA 캐시에서 찾음 ({result.cache_at||'시각 모름'} 기준)</b>:result.backup?`백업 폴더 ${result.backup_folders||0}개 포함`:'원본만'}</p>
+        {result.hits.length>0&&<label className="field kla-filter">결과 안에서 거르기<input value={filter} placeholder="장비, 날짜, Lot, 백업본" onChange={e=>setFilter(e.target.value)}/></label>}
       </div>
       {result.truncated&&<p className="warn">결과가 많아 앞의 {result.max_hits}개만 보여 줍니다. 키워드를 더 길게 하거나 기간을 좁혀 다시 찾으세요.</p>}
       {result.failed.map(f=><p key={f.machine+f.path} className="warn">{f.machine}{f.backup?' 백업 폴더':''}: 폴더를 읽지 못했습니다({f.reason}) — <code>{f.path}</code> 연결을 확인하세요.</p>)}
       {shown.length>0?<>
-        <p className="kc-note">보이는 Lot 폴더 {shown.length}개 · Lot {lots}개 · 슬롯 {slotCount}개 · 행을 누르면 슬롯이 펼쳐집니다.</p>
+        <p className="kc-note">보이는 Lot 폴더 {shown.length}개, Lot {lots}개, 슬롯 {slotCount}개, 행을 누르면 슬롯이 펼쳐집니다.</p>
         <div className="table-scroll"><table className="kla-table"><thead><tr><th>장비</th><th>날짜</th><th>Lot</th><th>슬롯</th><th>경로</th><th/></tr></thead><tbody>
           {shown.map(h=>{const key=h.path;const isOpen=!!open[key];return [
             <tr key={key} className="kla-row" onClick={()=>setOpen(o=>({...o,[key]:!o[key]}))}>
@@ -203,7 +203,7 @@ export function Kla(){
               <td className="kla-acts"><button onClick={()=>void openPath(s.path)}>폴더 열기</button><button onClick={()=>void copy(s.path)}>경로 복사</button></td></tr>):[])];})}
         </tbody></table></div></>
         :<div className="empty-state"><h3>{result.hits.length?'거르기에 맞는 결과가 없습니다':'맞는 Lot 폴더가 없습니다'}</h3>
-          <p>{result.hits.length?'결과 안에서 거르기 칸을 비워 보세요.':'키워드 철자 · 기간 · 등록한 장비 폴더(설정)를 확인하세요.'}</p></div>}
+          <p>{result.hits.length?'결과 안에서 거르기 칸을 비워 보세요.':'키워드 철자, 기간, 등록한 장비 폴더(설정)를 확인하세요.'}</p></div>}
     </div>}
   </section>;
 }

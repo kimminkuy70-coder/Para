@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FE = ROOT / 'frontend'
-PY = sorted((ROOT / 'param_manager').glob('*.py')) + [ROOT / 'Camtek_AOI_manager.pyw']
+PY = sorted((ROOT / 'param_manager').glob('*.py')) + [ROOT / 'Camtek_AOI_manager.pyw', ROOT / 'tools/build_install.py']
 JS = (sorted((FE / 'src').glob('*.ts')) + sorted((FE / 'src').glob('*.tsx'))
       + [FE / 'public/defect/para-skin.js', FE / 'public/defect/AOI_Contrast_Wizard_rev6.html', FE / 'index.html'])
 

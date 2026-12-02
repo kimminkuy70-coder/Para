@@ -41,7 +41,7 @@ BUSY_LABEL = {'batch': 'Batch Report 분석', 'recipe': 'Recipe 값 확인', 'do
               'commonality': 'Commonality 결과', 'cmsurvey': 'Commonality 계획 확인', 'history': '레시피 날짜별 비교하기',
               'update': '레시피 업데이트', 'cmrun': 'Commonality 조사', 'appupdate': '업데이트', 'config': '설정',
               'pwatch': '파라미터 분석 및 취합 설정', 'cmwatch': 'Commonality 분석 및 취합', 'equipment': '장비(원본 폴더) 읽기',
-              'watch': '자동 분석 및 취합 회차', 'colorgray': 'Color·Gray 매칭', 'wafermap': 'Wafer Map 수정하기',
+              'watch': '자동 분석 및 취합 회차', 'colorgray': 'Color-Gray 매칭', 'wafermap': 'Wafer Map 수정하기',
               'batchexport': 'Batch Report Excel 저장', 'batchshare': 'OneDrive 캐시 목록 읽기', 'kla': 'KLA 자재 찾기', 'klashare': 'OneDrive KLA 캐시 목록 읽기',
               'batchcache': 'Batch Report 캐시 호기 목록 읽기', 'tb500': 'TB500 Review 조회'}
 METHODS = {"contract", "configuration", "batch_reports", "investigate", "batch_restore", "batch_view", "batch_lot", "batch_raw", "batch_choices", "batch_find", "batch_find_load", "batch_cache_machines", "batch_aggregate", "batch_export", "batch_compare_recipes", "batch_compare", "batch_compare_export", "batch_cache_publish", "batch_cache_share_list", "batch_cache_share_import", "batch_cache_import", "analyze", "table_page", "cancel", "release", "shutdown", "recipe_open", "recipe_page", "recipe_edit", "recipe_export", "recipe_delete_preview", "recipe_delete", "recipe_paint", "recipe_close", "form_catalog", "form_versions", "form_open", "form_page", "form_edit", "form_scales", "form_confirm", "form_bulk", "cmrun_bulk", "cmwatch_bulk", "formnew_page", "formnew_edit", "formnew_bulk", "formnew_scales", "formnew_confirm", "document_open", "document_page", "document_edit", "document_append", "document_delete", "document_close", "commonality_catalog", "commonality_compare", "commonality_page", "commonality_export", "cmsurvey_config", "cmsurvey_preflight", "cmsurvey_plan_template", "cmsurvey_read_plan", "history_files", "history_diff", "history_page", "history_export", "config_state", "config_set_save_dir", "config_set_report_path", "config_set_scanresult_root", "config_remove", "config_edit_root", "config_set_batch_auto", "config_set_extra_paths", "config_set_aoi_root", "config_scan_aoi_drive", "config_add_aoi_roots", "config_edit_aoi_root", "config_remove_aoi", "config_set_aoi_extra", "config_set_aoi_job_dir", "config_set_hide_kla", "config_set_scan_backup", "config_local_state", "config_set_local_dir", "config_purge_temp", "config_about", "update_prepare", "update_set_local_source", "update_connections", "update_collect", "update_preview", "update_commit", "update_cancel", "cmrun_plan", "cmrun_copy", "cmrun_units", "cmrun_detect", "cmrun_parse", "cmrun_page", "cmrun_edit", "cmrun_confirm", "cmrun_collate", "cmrun_reset", "formnew_prepare", "formnew_collect", "formnew_parse", "formnew_cancel", "appupdate_check", "appupdate_apply", "appupdate_publish", "appupdate_open_dir", "open_path", "kla_state", "kla_set_roots", "kla_set_backup", "kla_search", "kla_cache_build", "kla_cache_publish", "kla_cache_share_list", "kla_cache_share_import", "tb500_state", "tb500_set_conder", "tb500_lookup", "tb500_stop", "tb500_history", "tb500_report", "tb500_cache_update", "watch_status", "pwatch_state", "pwatch_save", "pwatch_set_path", "pwatch_copy_paths", "pwatch_jobs", "pwatch_connections", "pwatch_run", "diag_client", "diag_bundle", "cgm_scan", "cgm_csv", "cgm_final", "cgm_start", "cgm_state", "cgm_read", "cgm_put", "cgm_fail", "cgm_finish", "cgm_reset", "wm_scan", "wm_start", "wm_state", "wm_convert", "wm_image", "wm_reset", "wm_open", "wm_edit_save", "wm_edit_image", "cmwatch_state", "cmwatch_save", "cmwatch_run", "cmwatch_candidates", "cmwatch_begin", "cmwatch_recipes", "cmwatch_page", "cmwatch_edit", "cmwatch_confirm", "cmwatch_cancel"}
@@ -138,14 +138,14 @@ def failure_code(exc, request):
 def investigation_message(exc):
     """Batch Report 조사 실패 → 화면 문장(원인별). 경로 · 자격 증명은 넣지 않는다."""
     if isinstance(exc, MemoryError):
-        return ('메모리가 부족해 조사를 끝내지 못했습니다. 한 번에 조사한 호기 · 기간이 너무 많습니다. '
+        return ('메모리가 부족해 조사를 끝내지 못했습니다. 한 번에 조사한 호기, 기간이 너무 많습니다. '
                 '다른 프로그램을 닫고 앱을 다시 시작하거나, 호기를 나눠(예: 9대씩) 조사하세요.')
     if isinstance(exc, (ValueError, RuntimeError)) and str(exc):
         return str(exc)[:300]                    # 엔진이 만든 한국어 안내(폴더 설정 · 이미 실행 중 등)
     if isinstance(exc, OSError):
         reason = exc.strerror or type(exc).__name__
         code = getattr(exc, 'winerror', None) or exc.errno
-        return (f'결과 파일을 읽거나 쓰지 못했습니다({reason}{f" · 코드 {code}" if code else ""}). '
+        return (f'결과 파일을 읽거나 쓰지 못했습니다({reason}{f", 코드 {code}" if code else ""}). '
                 '로컬 작업 폴더의 디스크 공간과 접근 권한을 확인하세요.')
     return (f'조사 중 예상하지 못한 오류({type(exc).__name__})로 끝내지 못했습니다. '
             '설정 › 정보의 [진단 로그 묶기] 파일을 담당자에게 전달하세요.')
@@ -617,7 +617,7 @@ class Session:
                       'cgm_csv': lambda: cg.final_csv(params), 'cgm_final': lambda: cg.final_finish(params)}
             if method in action:
                 # Folder search / source reads (maybe an equipment share) / Excel build: worker.
-                bg(rid, 'colorgray', action[method], 'Color·Gray 매칭 작업을 완료하지 못했습니다. 폴더 연결과 로컬 저장 공간을 확인하세요.',
+                bg(rid, 'colorgray', action[method], 'Color-Gray 매칭 작업을 완료하지 못했습니다. 폴더 연결과 로컬 저장 공간을 확인하세요.',
                    ('colorgray', 'equipment') if method in ('cgm_scan', 'cgm_start', 'cgm_csv') else ('colorgray',))
             else:
                 quick = {'cgm_state': lambda: cg.view(), 'cgm_put': lambda: cg.put(params),
@@ -735,7 +735,7 @@ class Session:
         elif method == "batch_cache_publish":
             # 개발자(이슈 #39): 로컬 캐시 → 로컬 Temp 에서 zip → OneDrive 캐시공유/ 에 1개 복사 + 캐시정보.json. 장비 접근 없음.
             # 조사가 캐시 파일을 쓰는 동안 압축하지 않게 'batch' 슬롯.
-            bg(rid, 'batch', lambda: self.batch.cache_publish(params), '캐시를 OneDrive 에 게시하지 못했습니다. 저장 폴더(OneDrive)와 로컬 작업 폴더 · 저장 공간을 확인하세요.',
+            bg(rid, 'batch', lambda: self.batch.cache_publish(params), '캐시를 OneDrive 에 게시하지 못했습니다. 저장 폴더(OneDrive)와 로컬 작업 폴더, 저장 공간을 확인하세요.',
                ('batch',))
         elif method == "batch_cache_share_list":
             # 사용자: 캐시공유/ 의 캐시정보.json 만 읽는다(쓰기 없음). OneDrive 파일이라 멈출 수 있어 작업 스레드.
@@ -847,7 +847,7 @@ class Session:
             result, collection = output["result"], output["collection"]
             view = None
             try:
-                progress("화면용 Lot · 가동률 · WPH 를 계산하는 중…")
+                progress("화면용 Lot, 가동률, WPH 를 계산하는 중…")
                 view = self.batch.set_view("scope", collection["records"], extra=self.batch.scope_extra(prepared, output),
                                          view=output.get("view"))
             except Exception as exc:  # noqa: BLE001 - the saved outputs are still valid
@@ -974,7 +974,7 @@ class Session:
                 else:
                     # Nothing new: still say the cycle ran and what it saw (list only).
                     extra = value.get('skipped') if kind == 'param' else value.get('notes')
-                    detail = f" · 건너뜀/메모: {', '.join(map(str, extra[:5]))}" if extra else ''
+                    detail = f", 건너뜀/메모: {', '.join(map(str, extra[:5]))}" if extra else ''
                     self.notify(dict(kind=f'{key}_done', watch=key, quiet=True, title=f'{label} — 완료',
                                      summary=f"{value.get('summary') or '변경 없음'}{detail}"))
         self.watch_thread = threading.Thread(target=work, daemon=True)

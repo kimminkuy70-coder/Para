@@ -177,7 +177,7 @@ class ViewNumbers(unittest.TestCase):
         self.assertEqual([b["k"] for b in lot["bunches"]], ["3D", "2D"])
         self.assertEqual([r["k"] for r in data["R"]], ["3D", "2D"])
         self.assertEqual(sorted(x["r"] for x in data["N"]), [f"{lm.attempt(view.records[1])['job']} · 2D_WBG",
-                                                             f"{lm.attempt(view.records[1])['job']} · 2D_WBG · 3D 스캔"])
+                                                             f"{lm.attempt(view.records[1])['job']} · 2D_WBG, 3D 스캔"])
 
     def test_day_parts(self):
         from datetime import datetime
@@ -349,7 +349,7 @@ class DesktopFlow(unittest.TestCase):
         self.assertTrue(path.is_file())
         from openpyxl import load_workbook
         wb = load_workbook(path)
-        self.assertEqual(wb['Lot 취합']['A1'].value, 'Batch Report 찾기 · 취합 · 선택 기준: 최신 스캔 자동')
+        self.assertEqual(wb['Lot 취합']['A1'].value, 'Batch Report 찾기, 취합, 선택 기준: 최신 스캔 자동')
         self.assertEqual(wb['Lot 취합'].max_row, 3)
         self.assertEqual(wb['wafer'].max_row, 27)
         li = p['R'][p['hits'][0]]['lot']

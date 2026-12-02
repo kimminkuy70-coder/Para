@@ -107,7 +107,7 @@ function App(){
       setNotices(w.notices);
       // Batch Report 자동 분석(CAMTEK · KLA)도 창을 닫으면 트레이에 남아야 예약 시각에 돈다(Para #54).
       const on=w.param||w.commonality||!!w.batch;
-      await setBackground(on,on?`Para 자동 분석 및 취합 실행 중 — 장비 ${w.param?'✓':'✗'} · Commonality ${w.commonality?'✓':'✗'} · Batch Report ${w.batch?'✓':'✗'}${lastNotice.current?` · 최근: ${lastNotice.current}`:''}`:'');
+      await setBackground(on,on?`Para 자동 분석 및 취합 실행 중 — 장비 ${w.param?'✓':'✗'}, Commonality ${w.commonality?'✓':'✗'}, Batch Report ${w.batch?'✓':'✗'}${lastNotice.current?`, 최근: ${lastNotice.current}`:''}`:'');
     }catch{/* engine not ready: the next change or reconnect syncs again */}
   }
   useEffect(()=>{
@@ -125,10 +125,10 @@ function App(){
     <Toaster/>
     <TourLayer/>
     <ActivityPanel/>
-    <header className="topbar"><a className="brand" href="#main"><span className="brand-icon" aria-hidden="true">A</span><span className="brand-name"><b>AOI Manager</b>{isMini&&<em className="edition-pill" title="AOI Manager 의 간단판 — 고른 기능만 보입니다">Mini</em>}<small>장비 데이터 작업공간</small></span></a><span className="topbar-right"><span className="environment"><span aria-hidden="true">●</span> 오프라인 · 원본 읽기 전용</span><span className="connection-box"><span className={'connection '+(config&&!engineDown?'connected':'')}>{engineDown?'엔진 연결 끊김':connection}</span>
+    <header className="topbar"><a className="brand" href="#main"><span className="brand-icon" aria-hidden="true">A</span><span className="brand-name"><b>AOI Manager</b>{isMini&&<em className="edition-pill" title="AOI Manager 의 간단판 — 고른 기능만 보입니다">Mini</em>}<small>장비 데이터 작업공간</small></span></a><span className="topbar-right"><span className="environment"><span aria-hidden="true">●</span> 오프라인, 원본 읽기 전용</span><span className="connection-box"><span className={'connection '+(config&&!engineDown?'connected':'')}>{engineDown?'엔진 연결 끊김':connection}</span>
         {engineDown&&<button onClick={reconnect}>다시 연결</button>}</span></span></header>
     <UpdateBanner busy={batchRunning}/>
-    <nav className="vendor-tabs" aria-label="장비 회사 · 공통">{TOPS.map(t=><button key={t} data-tour={(t in VENDORS?'vendor:':'nav:')+t}
+    <nav className="vendor-tabs" aria-label="장비 회사, 공통">{TOPS.map(t=><button key={t} data-tour={(t in VENDORS?'vendor:':'nav:')+t}
       className={(top===t?'active':'')+(t in VENDORS?'':' common')} aria-current={top===t?'page':undefined}
       onClick={()=>setTab(t==='CAMTEK'||t==='KLA'?lastTab.current[t]:t)}>{t}</button>)}</nav>
     {navigation.length>0&&<nav className="navigation" aria-label="주요 기능">{navigation.map(name=><button key={name} data-tour={'nav:'+name} className={tab===name?'active':''} aria-current={tab===name?'page':undefined} onClick={()=>setTab(name)}>{tabLabel(name)}</button>)}</nav>}

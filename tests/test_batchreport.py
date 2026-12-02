@@ -92,16 +92,16 @@ class Metrics(unittest.TestCase):
         r = report(start='31-Aug-26 11:30:00 PM', end='01-Sep-26 12:30:00 AM')
         c = br.compute(records(r), now=datetime(2026, 9, 2))
         # 자정 넘긴 1h 배치 → 08-31 에 0.5h, 09-01 에 0.5h 배분(139% 버그 방지).
-        days = table(c, '스캔 가동률 · 일')
+        days = table(c, '스캔 가동률, 일')
         day = days[0]
         self.assertEqual(day[1], datetime(2026, 8, 31))
         self.assertAlmostEqual(day[3], 0.5)             # 스캔 시간(h)
         self.assertAlmostEqual(day[5], 0.5 / 24 * 100)  # 가동률(%)
         self.assertAlmostEqual(days[1][3], 0.5)         # 09-01 에도 0.5h
-        week = table(c, '스캔 가동률 · 주')[0]
+        week = table(c, '스캔 가동률, 주')[0]
         self.assertEqual(week[4], 48)                   # 기간 길이(h) = 시작~현재
         self.assertEqual(week[-1], '진행 중')
-        month = table(c, '스캔 가동률 · 월')[0]
+        month = table(c, '스캔 가동률, 월')[0]
         self.assertEqual(month[4], 31 * 24)
 
     def test_gaps_use_same_full_job_and_exclusions(self):
@@ -133,11 +133,11 @@ class Metrics(unittest.TestCase):
         with self.assertRaises(ValueError):
             br.compute([], selected=[])
         c = br.compute(records(report(start='', end='')))
-        self.assertEqual(table(c, '스캔 가동률 · 일'), [])
+        self.assertEqual(table(c, '스캔 가동률, 일'), [])
 
     def test_percent_over_100_is_visible(self):
         c = br.compute(records(report(seconds='30:00:00')), now=datetime(2026, 9, 21))
-        day = table(c, '스캔 가동률 · 일')[0]
+        day = table(c, '스캔 가동률, 일')[0]
         self.assertEqual(day[5], 125)       # 가동률(%): 스캔시간(30h) > 기간(24h)
         self.assertLess(day[6], 0)          # 비스캔 시간(h) 음수
         self.assertIn('100%', day[-1])      # 기간 상태에 100% 초과 표시
@@ -271,7 +271,7 @@ class Collection(unittest.TestCase):
         # 저장된 결과 파일은 앱 화면(v12)과 같은 계산(이슈 #7): 탭 · 기간 단위 · 지표 정의 · 대시보드 새로고침.
         self.assertIn('2026-09-19', page)
         self.assertIn('data-period="w"', page)
-        self.assertIn('WPH · 생산능력', page)
+        self.assertIn('WPH, 생산능력', page)
         self.assertIn('지표 정의', page)
         self.assertIn('content="1800"', Path(result['dashboard']).read_text())
         self.assertIn('가동률 대시보드', Path(result['dashboard']).read_text())

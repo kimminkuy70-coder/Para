@@ -108,7 +108,7 @@ class DefectViewToggles(unittest.TestCase):
             self.assertIn("bigFlt", p[i], i)
         self.assertIn("fgrid", self.ids.classes["bigFlt"])
         heads = re.findall(r'<span class="fh">([^<]+)</span>', self.t[self.t.index('id="bigFlt"'):self.t.index('id="bigCnt"')])
-        self.assertEqual(heads, ["Lot · Slot", "Lot 제외", "값 범위", "Recipe", "Zone", "정렬"])   # 분류 두 줄은 bigFacetFill 이 그림
+        self.assertEqual(heads, ["Lot, Slot", "Lot 제외", "값 범위", "Recipe", "Zone", "정렬"])   # 분류 두 줄은 bigFacetFill 이 그림
         self.assertIn("grp(1,'장비 스캔 분류',", self.t)
         self.assertIn("grp(2,'리뷰 결과',", self.t)
         self.assertIn(".fgrid .chipgrid{", self.t)
@@ -267,7 +267,7 @@ class ExcelOriginalImages(unittest.TestCase):
     def test_columns(self):
         # Color 열은 원본으로 바꾸고(추가 열 아님), 흑백 표시 열은 두고 원본 2열을 Gray 프레임 뒤에
         self.assertIn("const xlCols=orig=>orig?[...XL_COLS.slice(0,XL_CI),XL_CO,...XL_COLS.slice(XL_CI+1,XL_OI),...XL_ORIG,...XL_COLS.slice(XL_OI)]:XL_COLS;", self.t)
-        self.assertIn("XL_ORIG=[['Gray Crop 원본 (흑백 원본을 자른 그림 · 표시 없음)',250,'go'],['Gray 프레임 원본 (파일 그대로 · 표시 없음)',570,'fo']]", self.t)
+        self.assertIn("XL_ORIG=[['Gray Crop 원본 (흑백 원본을 자른 그림, 표시 없음)',250,'go'],['Gray 프레임 원본 (파일 그대로, 표시 없음)',570,'fo']]", self.t)
         self.assertIn("XL_CO=['Color 원본 (파일 그대로)',250,'c']", self.t)
         self.assertNotIn("'co'],", self.t)
         self.assertIn("if(o.co)o.c=o.co", self.t)                                 # Color 칸 그림 = 원본
