@@ -19,11 +19,17 @@ import {pathToFileURL} from 'node:url';
 
 const require=createRequire(import.meta.url);
 const {chromium}=require(require.resolve('playwright',{paths:[process.env.PARA_TEST_NODE_MODULES||process.cwd()]}));
+const axePath=CONTRAST?require.resolve('axe-core/axe.min.js',{paths:[process.env.PARA_TEST_NODE_MODULES||process.cwd()]}):null;
+const axeSrc=axePath?readFileSync(axePath,'utf8'):null,axeVer=axePath?JSON.parse(readFileSync(join(dirname(axePath),'package.json'),'utf8')).version:'';
 const root=resolve(new URL('..',import.meta.url).pathname);
 const outMd=resolve(process.argv[2]||join(root,'docs','design','audit.md'));
 const outJson=process.env.AUDIT_JSON?resolve(process.env.AUDIT_JSON):null;
 const shotDir=process.env.AUDIT_SHOTS?resolve(process.env.AUDIT_SHOTS):null;   // 화면 × 폭 스크린샷(전 · 후 비교용, 저장소 밖에)
 const shotList=[];
+// AUDIT_CONTRAST=1 = 색 대비도 잰다(axe-core color-contrast 규칙만, 폭 1280 에서 한 번 — 소유자 12-02 작업 2). 끄면 감사는 종전과 같다.
+//   axe-core 는 시험 도구 폴더(PARA_TEST_NODE_MODULES)에만 둔다 — 프로그램 · 저장소에는 넣지 않음. 결과 = docs/design/contrast.md(AUDIT_CONTRAST_MD 로 바꿀 수 있음)
+const CONTRAST=process.env.AUDIT_CONTRAST==='1';
+const outContrast=resolve(process.env.AUDIT_CONTRAST_MD||join(root,'docs','design','contrast.md'));
 const WIDTHS=[1100,1280,1920],HEIGHT=1000;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const log=s=>process.stdout.write(s+'\n');
@@ -137,6 +143,21 @@ async function settle(page,ms=450){
   await page.waitForFunction(()=>[...document.querySelectorAll('.dfx-host')].every(h=>!h.checkVisibility()||h.classList.contains('ready')),null,{timeout:30000}).catch(()=>{});
   await wait(ms);
 }
+/** 색 대비 — axe color-contrast. 화면 CSP 와 상관없이 CDP 로 axe 를 넣는다(page.evaluate). 제외 = Recipe 비교표 · canvas · 화면 읽기 전용 */
+async function contrastOf(page,scope){
+  if(!(await page.evaluate(()=>!!window.axe)))await page.evaluate(axeSrc);
+  return page.evaluate(async scope=>{
+    const EX=[['.comparison-viewport'],['canvas'],['.sr-only']],ctx=scope?{include:[[scope]],exclude:EX}:{exclude:EX};
+    const r=await window.axe.run(ctx,{runOnly:{type:'rule',values:['color-contrast']},elementRef:true,resultTypes:['violations','incomplete']});
+    const sel=el=>{const parts=[];let cur=el;for(let i=0;i<3&&cur&&cur.nodeType===1;i++){if(cur.id&&/^[A-Za-z][\w-]*$/.test(cur.id)){parts.unshift('#'+cur.id);break}
+        const cls=[...cur.classList].filter(c=>/^[A-Za-z_][\w-]*$/.test(c)).slice(0,2);parts.unshift(cur.tagName.toLowerCase()+(cls.length?'.'+cls.join('.'):''));cur=cur.parentElement}
+      const h=el.getRootNode&&el.getRootNode().host;return (h?`[${h.dataset&&h.dataset.title||h.tagName.toLowerCase()}] `:'')+parts.join(' > ')};
+    const out={v:[],inc:{}};
+    for(const v of r.violations)for(const n of v.nodes){const d=(n.any[0]||{}).data||{};
+      out.v.push({sel:sel(n.element),fg:d.fgColor,bg:d.bgColor,ratio:d.contrastRatio,exp:+String(d.expectedContrastRatio||'').replace(':1',''),px:d.fontSize,w:d.fontWeight,text:(n.element.textContent||'').trim().replace(/\s+/g,' ').slice(0,24)})}
+    for(const v of r.incomplete)for(const n of v.nodes){const k=((n.any[0]||{}).data||{}).messageKey||'기타';out.inc[k]=(out.inc[k]||0)+1}
+    return out},scope||'');
+}
 async function audit(page,name,edition,scope='',allMain=false){
   const rec={name,edition,widths:{}};
   for(const w of WIDTHS){
@@ -145,6 +166,7 @@ async function audit(page,name,edition,scope='',allMain=false){
     await page.evaluate(()=>{let a=document.activeElement;while(a&&a.shadowRoot&&a.shadowRoot.activeElement)a=a.shadowRoot.activeElement;a&&a.blur&&a.blur()});
     await wait(260);
     rec.widths[w]=await page.evaluate(collect,{palette:TK.palette,overlays:TK.overlays,sizes:Object.values(TK.sizes),radii:Object.values(TK.radii),mach:TK.mach,scope,allMain});
+    if(CONTRAST&&w===1280){try{rec.contrast=await contrastOf(page,scope)}catch(e){rec.contrast={err:String(e.message).split('\n')[0],v:[],inc:{}}}}
     if(shotDir){const n=String(screens.length+1).padStart(2,'0'),file=`${n}_${(edition==='mini'?'Mini_':'')+name.replace(/[^\w가-힣]+/g,'_').replace(/^_|_$/g,'')}_${w}.jpg`;
       await mkdir(shotDir,{recursive:true});const tgt=scope?page.locator(scope).first():null;
       try{if(tgt&&await tgt.count())await tgt.screenshot({path:join(shotDir,file),type:'jpeg',quality:80});
@@ -574,3 +596,26 @@ await writeFile(outMd,L.join('\n')+'\n');
 if(outJson)await writeFile(outJson,JSON.stringify({tokens:TK,widths:WIDTHS,screens},null,1));
 if(shotDir)await writeFile(join(shotDir,'shots.json'),JSON.stringify(shotList,null,1));
 log(`→ ${relative(process.cwd(),outMd)} (화면 ${screens.length}개)`);
+if(CONTRAST){
+  const C=[],withC=screens.filter(x=>x.contrast),allV=withC.flatMap(x=>x.contrast.v.map(v=>({...v,screen:screenTitle(x)})));
+  const key=v=>`${v.fg}\t${v.bg}`,pairs=new Map();for(const v of allV){const k=key(v);const e=pairs.get(k)||{fg:v.fg,bg:v.bg,ratio:v.ratio,exp:new Set(),n:0,screens:new Set(),sels:{}};
+    e.n++;e.exp.add(v.exp);e.screens.add(v.screen);e.sels[v.sel]=(e.sels[v.sel]||0)+1;pairs.set(k,e)}
+  const inc={};for(const x of withC)for(const [k,n] of Object.entries(x.contrast.inc))inc[k]=(inc[k]||0)+n;
+  C.push('# 색 대비 — 실제 화면에서 잰 글자 · 바탕 대비','',
+    `자동 생성 = \`tools/design_audit.mjs\` + axe-core ${axeVer}(MPL-2.0, 시험 도구 폴더에만 설치 — 프로그램에 넣지 않음) color-contrast 규칙 (${new Date().toISOString().slice(0,16).replace('T',' ')} UTC · 커밋 ${commit}). 다시 만들기:`,'',
+    '```bash','npm install --prefix /opt/node-tools axe-core@'+axeVer,'AUDIT_CONTRAST=1 PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON=python3 node tools/design_audit.mjs','```','',
+    '감사(`audit.md`)와 같은 화면을 같은 순서로 열고 **폭 1280** 에서 한 번 잰다(글자 · 바탕 색은 폭에 따라 거의 바뀌지 않음).',
+    '기준(WCAG 2.x AA): 일반 글자 4.5 : 1, 큰 글자(24px 이상 또는 굵은 18.66px 이상) 3 : 1. axe 는 비활성(disabled) 부품 · 자리표시 글 · 보이지 않는 글을 재지 않는다.',
+    '제외: Recipe 값 비교표(`.comparison-viewport`, DESIGN.md 1절 예외) · `canvas` · 화면 읽기 전용(`.sr-only`). 바탕이 그림 · 그라데이션 · 겹친 요소라 자동으로 못 잰 글은 \'판정 불가\'로 따로 센다.','',
+    '## 요약','',`| 항목 | 수 |`,'|---|---:|',`| 잰 화면 | ${withC.length} |`,`| 대비 부족 요소 | ${allV.length} |`,`| 대비 부족 색 짝(글자 · 바탕) | ${pairs.size} |`,`| 대비 부족이 나온 화면 | ${new Set(allV.map(v=>v.screen)).size} |`,
+    `| 판정 불가(사람이 볼 것) | ${Object.values(inc).reduce((a,b)=>a+b,0)} — ${Object.entries(inc).sort((a,b)=>b[1]-a[1]).map(([k,n])=>k+' '+n).join(' · ')||'없음'} |`,
+    ...withC.filter(x=>x.contrast.err).map(x=>`| 잴 수 없었던 화면 | ${screenTitle(x)} — ${x.contrast.err} |`),'',
+    '## 색 짝별 (고칠 때는 이 표 — 같은 짝은 같은 토큰을 바꾸면 한 번에 고쳐짐)','','| 글자색 | 바탕색 | 대비 | 필요 | 요소 수 | 화면 수 | 대표 선택자 |','|---|---|---:|---:|---:|---:|---|');
+  for(const e of [...pairs.values()].sort((a,b)=>b.n-a.n))C.push(`| \`${e.fg}\` | \`${e.bg}\` | ${e.ratio} | ${[...e.exp].join(' · ')} | ${e.n} | ${e.screens.size} | ${topSels(e.sels)} |`);
+  C.push('','## 화면별','');
+  for(const x of withC){const vs=x.contrast.v;if(!vs.length)continue;C.push(`### ${screenTitle(x)}`,'','| 글자 | 글자색 | 바탕색 | 대비 | 필요 | 크기 | 선택자 |','|---|---|---|---:|---:|---|---|');
+    const g=new Map();for(const v of vs){const k=v.sel+'\t'+v.fg+'\t'+v.bg;const e=g.get(k)||{...v,n:0};e.n++;g.set(k,e)}
+    for(const e of g.values())C.push(`| ${esc(e.text||'—')} | \`${e.fg}\` | \`${e.bg}\` | ${e.ratio} | ${e.exp} | ${String(e.px||'').replace(/^.*\((\d+(?:\.\d+)?px)\).*$/,'$1')}${/bold|[6-9]00/.test(String(e.w))?' 굵게':''} | \`${e.sel.replace(/`/g,"'")}\`${e.n>1?` ×${e.n}`:''} |`);C.push('')}
+  await mkdir(dirname(outContrast),{recursive:true});await writeFile(outContrast,C.join('\n')+'\n');
+  log(`→ ${relative(process.cwd(),outContrast)} (대비 부족 ${allV.length}개 · 색 짝 ${pairs.size}개)`);
+}
