@@ -41,9 +41,9 @@ const VC:Record<string,string>={'한 번에 Pass':'vok','재스캔 Pass':'vre','
 const MPAL=MACH_PAL;   // 호기 색 = Batch Report 와 같은 호기 색표(DESIGN.md 1절 예외, 소유자 12-01)
 // RDL = 슬레이트 · PI(PIDS · FS UBM) = 에메랄드, LAYERS 순서대로 진한 것부터(소유자 12-01)
 // RDL(slate) 4색 = slate-900, 800, 700, 600: 흰 글자 대비 4.5 이상(종전 slate-500 = 4.37, 소유자 12-02 Q2, 한 단계씩 진하게)
-const LPAL=['#263238','#0b5e46','#37474f','#047857','#455a64','#0d9668','#546e7a','#10b981'];
+const LPAL=['#263238','#0b5e46','#37474f','#047857','#455a64','#10b981','#546e7a','#a7e0cb'];   // PI(emerald) 4색 = 800, 700, 500, 200 (소유자 12-02 후보 A: emerald-600 은 어느 글자로도 대비 미달)
 const layerColor=(k:string)=>{const i=LAYERS.indexOf(k);return i<0?'#5f6b7a':LPAL[i%LPAL.length];};
-const layerInk=(c:string)=>c==='#10b981'?'#04231a':'#fff';   // 에메랄드-500 위 흰 글자는 대비 2.5:1(DESIGN.md) → on-emerald
+const layerInk=(c:string)=>c==='#10b981'||c==='#a7e0cb'?'#04231a':'#fff';   // 에메랄드-500 위 흰 글자는 대비 2.5:1(DESIGN.md) → on-emerald
 function machColors(list:string[]){const m=new Map<string,string>();[...new Set(list)].sort((a,b)=>a.localeCompare(b,'ko',{numeric:true})).forEach((x,i)=>m.set(x,MPAL[i%MPAL.length]));return m;}
 // Job 은 '_' · '@' 뒤에서만 줄을 바꿈(글자 중간에서 끊기지 않게, 소유자 12-01)
 const jobWrap=(s:string)=>s.split(/(?<=[_@])/).flatMap((p,i)=>i?[<wbr key={i}/>,p]:[p]);

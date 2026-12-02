@@ -1324,7 +1324,7 @@ main{padding-top:24px}
 .wme-dlg-f{display:flex;justify-content:flex-end;gap:8px;padding:16px 24px 20px;border-top:1px solid var(--line);margin-top:12px}
 .wme-group{display:flex;flex-direction:column;gap:6px;min-width:0}
 .wme-label{font-size:13px;font-weight:700;color:var(--text-th)}
-.wme-label small{font-weight:400;color:var(--text-3)}
+.wme-label small{font-weight:400;color:var(--text-2)}
 .wme-opt{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:var(--r-m);cursor:pointer;min-width:0;font-weight:400}
 .wme-opt.on{border-color:var(--accent-line);background:var(--accent-weak)}
 .wme-opt input{flex:0 0 auto;width:16px;height:16px;margin:0}
