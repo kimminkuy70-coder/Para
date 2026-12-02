@@ -135,6 +135,8 @@ try{
   await page.getByRole('button',{name:'💾 저장'}).first().click();
   const dlg=page.getByRole('dialog',{name:'저장'});
   await dlg.waitFor();await shot('4_save');
+  // 창 뒤 어두운 칸 = 화면 전체(.panel 의 rise 애니메이션 transform 안에 갇히면 카드만 덮음)
+  {const b=await dlg.boundingBox(),v=page.viewportSize();assert.deepEqual([b.x,b.y,b.width,b.height],[0,0,v.width,v.height],'저장 창 = 화면 전체');}
   assert.equal(await dlg.getByLabel('저장 이름').inputValue(),'W01_Edited');
   // 범례 = 두 가지를 함께 고를 수 있음(소유자 08:15) — 둘 다 끄면 [저장] 잠김
   const cCode=dlg.getByLabel(/^Bin Code 만/),cMean=dlg.getByLabel(/Bin Code \+ Defect 이름/);

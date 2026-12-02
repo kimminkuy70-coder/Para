@@ -1,4 +1,5 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
+import {createPortal} from 'react-dom';
 import {desktop,errorText,pickFolder} from './desktop';
 import {notify,fail} from './ui';
 import {openPath} from './OpenPath';
@@ -306,7 +307,8 @@ function Editor({opened,table,onBack,onSaved}:{opened:Opened;table:Table;onBack:
       <span className="wme-hover">{hover?<>Col <b>{hover.col}</b> · Row <b>{model.rc-1-hover.row}</b> · Bin <b>{hcode}</b> ({name(table,hcode)}){model.locked(hover.i)?' — 편집 안 됨':''}</>:'맵 위에 마우스를 올리면 Die 좌표 · Bin Code 가 보입니다.'}</span>
       <span className="wme-counts">{last&&<em>{last}</em>}선택 {selN.toLocaleString()} · 바뀐 Die <b>{model.changed.toLocaleString()}</b></span>
     </div>
-    {showSave&&<div className="wm-viewer" role="dialog" aria-label="저장" onClick={()=>!saving&&setShowSave(false)}>
+    {/* body 로 띄움: main .panel 의 rise 애니메이션(fill both)이 끝난 뒤에도 transform 이 남아 fixed 창이 카드 안에 갇힌다. 바깥 칸 = 기존 .wme · .wm-panel 범위 CSS 그대로 */}
+    {showSave&&createPortal(<div className="wm-panel wme"><div className="wm-viewer" role="dialog" aria-label="저장" onClick={()=>!saving&&setShowSave(false)}>
       <div className="wm-viewer-box wme-save" onClick={e=>e.stopPropagation()}>
         <div className="wme-dlg-h"><div><h3>수정한 맵 저장</h3><p>원본 TXT 는 바뀌지 않습니다 · 바뀐 Die <b>{model.changed.toLocaleString()}</b>개</p></div>
           <button type="button" className="wme-x" aria-label="닫기" disabled={saving} onClick={()=>setShowSave(false)}>✕</button></div>
@@ -328,7 +330,7 @@ function Editor({opened,table,onBack,onSaved}:{opened:Opened;table:Table;onBack:
         </div>
         <div className="wme-dlg-f"><button type="button" disabled={saving} onClick={()=>setShowSave(false)}>취소</button>
           <button type="button" className="primary" disabled={saving||!fname.trim()||!labels.length} onClick={()=>void save()}>{saving?'저장 중…':'💾 저장'}</button></div>
-      </div></div>}
+      </div></div></div>,document.body)}
   </div>;
 }
 
