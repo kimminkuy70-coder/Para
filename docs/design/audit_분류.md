@@ -116,6 +116,10 @@ audit.md 는 다시 돌릴 때마다 새로 쓰이므로 분류 · 결정은 이
 | ㉙ 양식 편집기 Alg 묶음 6색(파랑 · 초록 · 주황 · 보라 · 청록 · 분홍) | **팔레트 6쌍**(소유자 12-01): slate-50/slate-600 · emerald-50/emerald-600 · amber-50/amber-500 · grey-50/grey-500 · red-50/orange-500 · emerald-100/emerald-800 | `FormEditor.tsx` `ALG_TINTS` · `ALG_BARS` |
 | ㉚ 레시피 비교 ③ 막대 'B가 더 많이 잡은 wafer'(`#b7791f` + 흰 숫자, 앱 `.cmp-stack .up` · 결과 HTML `UP`) | **후보 3**(소유자 12-01, 후보 그림 보고): amber-500 막대 + 진한 숫자 grey-900(대비 6.7 — 흰 숫자는 2.2) | `styles.css` `.cmp-stack .up` · `recipecompare.py` `UP` · 막대 숫자 색 |
 | ㉛ 색 대비(작업 2): Lot 창 오류 지도 '버린 시도' 칸 · 범례 견본 `.c-drop`(2.59 : 1) | **지금 그대로**(소유자 12-02) — 일부러 흐리게 그린 견본 | DESIGN.md 1절 예외, 대비 측정에서 뺌 |
+| ㉜ 색 대비: TB500 호기 칩 글자(호기 색, 2.97 ~ 3.32) | **추천대로**(소유자 12-02 Q1): 글자 = text-1, 호기 색 = 점과 테두리 | `styles.css` `.tb5-mchip` |
+| ㉝ 색 대비: TB500 Layer 칩 흰 글자(slate-500 4.37, emerald-600 3.76) | **예외 없이**(소유자 12-02 Q2, 후보 A): RDL = slate-900, 800, 700, 600 · PI = emerald-800, 700, 500, 200(뒤 둘은 진한 글자) | `Tb500.tsx` `LPAL` · `layerInk` |
+| ㉞ 색 대비: Defect 분류 5-2 큰 숫자(둘 다 emerald-500 2.53, 한쪽만 amber-500 2.19) | **후보 A**(소유자 12-02): 숫자만 진한 단계(emerald-700, amber-800), 지도 점과 범례는 ⑳ 그대로 | `para-skin.css` `.kpi.keep b` · `.kpi.new b` |
+| ㉟ 레시피 이름 구분 기호(`Job · Recipe(s)`, 화면 글이면서 레시피를 찾는 이름표) | **그대로 유지**(소유자 12-02) — 중간점 금지 규칙의 유일한 예외 | 중간점 일괄 수정 때 이것만 남김 |
 
 ## 고친 순서 · 결과
 

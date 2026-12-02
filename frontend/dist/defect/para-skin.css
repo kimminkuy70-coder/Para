@@ -113,7 +113,7 @@ body.pskin .cards{gap:10px;grid-template-columns:repeat(auto-fill,minmax(170px,1
 body.pskin .kpi>.muted{white-space:nowrap}
 body.pskin .kpi{border-radius:10px;padding:12px 14px;box-shadow:var(--sh1)}
 body.pskin .kpi b{font-size:30px;letter-spacing:-.5px;color:var(--navy)}
-body.pskin .kpi.keep b{color:var(--keep)}body.pskin .kpi.gone b{color:var(--gone)}body.pskin .kpi.new b{color:var(--new)}
+body.pskin .kpi.keep b{color:#047857}body.pskin .kpi.gone b{color:var(--gone)}body.pskin .kpi.new b{color:#79471c}   /* 큰 숫자 = 상태 색의 진한 단계(emerald-700, amber-800): 상태 색 그대로는 대비 미달, 지도 점과 범례는 그대로(소유자 12-02 후보 A) */
 
 /* 고르기 칩(분류 · Lot 제외 · 시뮬레이션 집합) */
 body.pskin .clsck,body.pskin .lotbox>summary,body.pskin #setPick label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;background:var(--panel);color:var(--ink);font-weight:600;font-size:13px}
