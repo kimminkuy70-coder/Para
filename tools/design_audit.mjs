@@ -19,8 +19,6 @@ import {pathToFileURL} from 'node:url';
 
 const require=createRequire(import.meta.url);
 const {chromium}=require(require.resolve('playwright',{paths:[process.env.PARA_TEST_NODE_MODULES||process.cwd()]}));
-const axePath=CONTRAST?require.resolve('axe-core/axe.min.js',{paths:[process.env.PARA_TEST_NODE_MODULES||process.cwd()]}):null;
-const axeSrc=axePath?readFileSync(axePath,'utf8'):null,axeVer=axePath?JSON.parse(readFileSync(join(dirname(axePath),'package.json'),'utf8')).version:'';
 const root=resolve(new URL('..',import.meta.url).pathname);
 const outMd=resolve(process.argv[2]||join(root,'docs','design','audit.md'));
 const outJson=process.env.AUDIT_JSON?resolve(process.env.AUDIT_JSON):null;
@@ -30,6 +28,8 @@ const shotList=[];
 //   axe-core 는 시험 도구 폴더(PARA_TEST_NODE_MODULES)에만 둔다 — 프로그램 · 저장소에는 넣지 않음. 결과 = docs/design/contrast.md(AUDIT_CONTRAST_MD 로 바꿀 수 있음)
 const CONTRAST=process.env.AUDIT_CONTRAST==='1';
 const outContrast=resolve(process.env.AUDIT_CONTRAST_MD||join(root,'docs','design','contrast.md'));
+const axePath=CONTRAST?require.resolve('axe-core/axe.min.js',{paths:[process.env.PARA_TEST_NODE_MODULES||process.cwd()]}):null;
+const axeSrc=axePath?readFileSync(axePath,'utf8'):null,axeVer=axePath?JSON.parse(readFileSync(join(dirname(axePath),'package.json'),'utf8')).version:'';
 const WIDTHS=[1100,1280,1920],HEIGHT=1000;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const log=s=>process.stdout.write(s+'\n');
