@@ -12,6 +12,7 @@
 - 기존 시험 고침: `tools/test_wafermap_editor.mjs` 비교 화면 확대 시험이 `design_rebuild` 에서 늘 실패(고치기 전 `origin/design_rebuild` 그대로도 실패) — 원인 = 디자인 개편의 화면 전환 움직임 뒤에 캔버스를 처음 그려서
   시험이 너무 일찍 읽음(1.5초 뒤에는 두 맵 모두 그려지고 확대도 같이 됨 = 프로그램 정상). 시험에 '두 맵이 그려질 때까지 기다림' 한 줄. `test_desktop_ui.mjs` KLA 탭 이름 3줄, `design_audit.mjs` 탭 이름 2곳.
 - 확인 안 한 것: Windows 실기(Edge 창), 회사 실제 폴더 크기, 속도(장비 공유), 장비 화면 캡처와 지도 맞대기, Notch 가 아래가 아닌 파일.
+- **릴리스 끝**: `version_v14` = `11ee69a`(fast-forward), 작업 `v14 test, package and release` #46880957112 = test, package 성공 → GitHub Release `v14.4.5`(`AOI_Manager_v14.4.5_install.zip`). 이 줄은 `design_rebuild` 에만 커밋(문서만이라 `version_v14` 는 다음에 옮길 때 같이).
 
 ## 최신 재개 — 디자인 작업 2(색 대비) 끝, 작업 3(토큰 일치) 가볍게 끝, 중간점 일괄 수정 끝 (2026-12-02 KST, `design_rebuild`, 소유자 세션)
 
