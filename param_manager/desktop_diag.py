@@ -200,7 +200,7 @@ def engine_started() -> None:
     age = _process_age()
     event("==================== 엔진 시작 ====================")
     event(("프로세스 생성 → Python 시작 " + (f"{age:.1f}s" if age is not None else "(측정 불가)"))
-          + " (실행파일 풀기-백신 검사-인터프리터 준비)")
+          + " (실행파일 풀기, 백신 검사, 인터프리터 준비)")
     event(system_facts())
 
 

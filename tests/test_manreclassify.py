@@ -144,7 +144,7 @@ def test_short_row_and_duplicate_code():
     assert rows["7"].internal_bin == ""                    # 없는 인덱스도 빈 문자열
     assert rows["8"].desc == "Second" and rows["8"].max_count == "9"
     assert len(manre.read_rows(p)) == 2, "중복 코드가 두 줄로 남으면 안 됨"
-    print("  짧은 행-중복 코드 안전 OK")
+    print("  짧은 행, 중복 코드 안전 OK")
 
 
 def test_flows_into_form_pivot():
@@ -180,7 +180,7 @@ def test_flows_into_form_pivot():
         # 설정키(재추출 키) = 분류 Code — 이름을 바꿔도 값이 붙는다
         keys = {r["extract"]["key"] for r in cls}
         assert keys == {"0", "2", "28", "71"}, keys
-    print("  양식 피벗 연결(Max Count 만-사용=N-RAW) OK")
+    print("  양식 피벗 연결(Max Count 만, 사용=N, RAW) OK")
 
 
 def test_commonality_excludes_max_count():

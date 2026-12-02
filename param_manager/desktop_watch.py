@@ -77,7 +77,7 @@ def check_machine_connections(rows, machines, job_root_override=None, sleep=time
             ok = Path(job_root_override(m)).is_dir()
             reason = "" if ok else "Job 폴더가 보이지 않습니다"
         elif not watcher.probe_host(ip):
-            ok, reason = False, "장비가 응답하지 않습니다(전원-네트워크 확인)"
+            ok, reason = False, "장비가 응답하지 않습니다(전원, 네트워크 확인)"
         else:
             try:
                 ok = bool(job) and Path(job).exists()

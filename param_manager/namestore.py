@@ -383,7 +383,7 @@ def resolve_color_edits(entries, initial, current):
             e = entries[r]
             key = _key(e['alg'], e['orig'])
             if key in overrides and overrides[key] != color:
-                raise ValueError(f"{e['orig']}: 같은 Alg-원본 항목에 서로 다른 색상을 지정했습니다.")
+                raise ValueError(f"{e['orig']}: 같은 Alg, 원본 항목에 서로 다른 색상을 지정했습니다.")
             overrides[key] = color
     return {r: overrides.get(_key(entries[r]['alg'], entries[r]['orig']), color)
             for r, color in normalized.items()}

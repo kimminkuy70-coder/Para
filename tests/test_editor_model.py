@@ -118,7 +118,7 @@ def test_build_grid_single_variant():
     for r in grid["param_rows"]:
         anc = grid["ancestors"][r]
         assert len(anc) == 2 and {kinds[a] for a in anc} == {"zone", "alg"}
-    ok("build_grid(단일 변형): 파라미터 유일-헤더 계층-조상 매핑")
+    ok("build_grid(단일 변형): 파라미터 유일, 헤더 계층, 조상 매핑")
 
 
 def test_build_grid_multi_variant_and_header_use():
@@ -141,7 +141,7 @@ def test_build_grid_multi_variant_and_header_use():
     # 변형 헤더 조상 없음, 파라미터 조상 3개(variant/zone/alg)
     for r in grid["param_rows"]:
         assert len(grid["ancestors"][r]) == 3
-    ok("build_grid(다변형): 변형 헤더 집계-조상 3계층")
+    ok("build_grid(다변형): 변형 헤더 집계, 조상 3계층")
 
 
 def test_build_records_selection_and_transform():
@@ -163,7 +163,7 @@ def test_build_records_selection_and_transform():
     assert tfs["P1"] == ini_parser.label_transform("LINEAR", 0.77)
     assert tfs["P2"] == ini_parser.label_transform("AREA", 0.77)
     assert tfs["P3"] == ini_parser.label_transform("RAW", 0.77)
-    ok("build_records: 전체 선택-PI 레벨-변환라벨(계수 반영)")
+    ok("build_records: 전체 선택, PI 레벨, 변환라벨(계수 반영)")
 
 
 def test_build_records_partial_and_edits():
@@ -183,7 +183,7 @@ def test_build_records_partial_and_edits():
     assert exts[-1]["transform"] == ini_parser.label_transform(
         "BOOL", ini_parser.DEFAULT_SCALE)
     assert all(r["PI"] == "RDL2" for r in recs)
-    ok("build_records: 부분선택-이름편집(트림)-드롭다운 변경 반영")
+    ok("build_records: 부분선택, 이름편집(트림), 드롭다운 변경 반영")
 
 
 def test_build_records_empty_name_falls_back_and_none_selected():
@@ -225,7 +225,7 @@ def test_edge_shapes_do_not_crash():
     # 중복 파라미터도 각각 레코드로(사용자가 이름을 나중에 바꾸는 전제)
     assert sum(1 for r in recs if r["Parameter"] == "dup") == 2
     assert all(r["PI"] == "기타레벨" for r in recs)      # 커스텀 레벨 허용
-    ok("극단 입력(빈값/결측/중복/미인식/NaN): 격자-확정 무해")
+    ok("극단 입력(빈값/결측/중복/미인식/NaN): 격자, 확정 무해")
 
 
 def test_real_parser_rows_through_editor():
@@ -253,7 +253,7 @@ def test_real_parser_rows_through_editor():
             _confirm_from_grid(grid, {v: 0.85 for v in em.variants_of(ents)}), "PI3")
         assert len(recs) == sum(1 for e in ents if e["use"])
         assert len(exts) == len(recs)
-        ok("실제 파서 rows → 편집기 격자-확정 왕복(파서 Y 항목만 저장)")
+        ok("실제 파서 rows → 편집기 격자, 확정 왕복(파서 Y 항목만 저장)")
 
 
 def test_optic_default_has_no_coefficient():

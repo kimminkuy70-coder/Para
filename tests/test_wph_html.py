@@ -44,7 +44,7 @@ def test_compute_summary_and_wph_groups():
     # 호기×레시피
     byr = {r["key"]: r for r in c["wph_by_recipe"]}
     assert byr[("AOI-21", "R1")]["lots"] == 2 and byr[("AOI-21", "R2")]["lots"] == 1
-    print("  wph_html OK: 요약-호기별-호기×레시피 WPH")
+    print("  wph_html OK: 요약, 호기별, 호기×레시피 WPH")
 
 
 def test_error_three_tiers():
@@ -85,7 +85,7 @@ def test_sections_select_and_html():
     tables = wph_html.preview_tables(c, wph_html.default_sections([("a", "b")]))
     titles = [t[0] for t in tables]
     assert "에러 ③ 호기별 → 레시피별" in titles and "파싱오류" in titles
-    print("  wph_html OK: 섹션 on/off-편집 제목-메타-미리보기 표")
+    print("  wph_html OK: 섹션 on/off, 편집 제목, 메타, 미리보기 표")
 
 
 def test_write_html_file():

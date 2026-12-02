@@ -51,7 +51,7 @@ def test_pivot_gets_english_and_korean():
         # 번역이 없으면 영문만, 설명 없는 행은 빈칸
         assert rows["Mystery Key"]["note"] == "Vendor only text"
         assert rows["Max Defects Per Wafer"]["note"] == ""
-    print("  rtpnotes OK: 영문 원문 + 한글 번역, 단위 괄호-Alg 구분, 번역 없으면 영문만")
+    print("  rtpnotes OK: 영문 원문 + 한글 번역, 단위 괄호, Alg 구분, 번역 없으면 영문만")
 
 
 def test_no_rtp_means_no_note():

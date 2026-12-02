@@ -10,9 +10,9 @@
   측정 제외: Recipe 비교표, canvas, `.sr-only`, 사용 안 함 줄 `tr.muted`, 오류 지도 버린 시도 `.c-drop`(소유자 예외). 늘 도는 시험에는 넣지 않음(필요할 때 돌리는 도구).
 - 작업 3(가볍게): `tests/test_design_tokens.py`(앱 styles.css, Defect para-skin.css, 결과 HTML report_theme.py 의 색 변수 = DESIGN.md, 이름이 다른 변수는 시험 안 대응표). 지금 고칠 값 0.
 - 중간점 일괄 수정(소유자 12-02 "앞으로도 중간점은 절대 쓰지 마"): 프로그램의 **보이는 글**(화면, 알림, 도움말, 결과 HTML, 엑셀 열 이름, 설치 안내 글)에서
-  띄어 쓴 중간점 = 쉼표, 붙어 쓴 이름 = 하이픈(`Color-Gray 매칭`). 소스 주석, docstring, 기존 문서는 그대로(소유자 선택 '보이는 글만').
+  중간점 = 쉼표(붙어 쓴 나열 `주기·시간대` 도 쉼표, 소유자 12-02 사진 보고 결정), 하이픈 = 이름 `Color-Gray 매칭` 만. 소스 주석, docstring, 기존 문서는 그대로(소유자 선택 '보이는 글만').
   **예외 하나 = 레시피 이름 구분 기호(`Job · Recipe(s)`)** — 화면 글이면서 레시피를 찾는 이름표(`jobOf` 의 `split(' · ')`, batchview 레시피 키, 시험 키)라 그대로.
-  도구 `tools/middle_dot.py`(Python 문자열, tokenize) + `tools/middle_dot.cjs`(TS/TSX/JS/HTML, TypeScript AST) — 기본 = 검사, `--fix` = 고침. 시험 `tests/test_no_middle_dot.py`(늘 도는 시험).
+  도구 `tools/middle_dot.py`(Python 문자열, tokenize) + `tools/middle_dot.cjs`(TS/TSX/JS/HTML, TypeScript AST) — 기본 = 검사, `--fix` = 고침(이름 판단 = 붙어 쓴 `Color·Gray` 또는 띄어 쓴 `Color · Gray 매칭`, 띄어 쓴 `Color · Gray Crop` 은 나열). 시험 `tests/test_no_middle_dot.py`(늘 도는 시험).
   규칙 = DESIGN.md '금지 글자' 다음 문단 + CLAUDE.md v14 절 맨 위. 3D 표시 `step_label` = `'2D, 3D 스캔'` 꼴(화면 `stepLabel` 같음).
   고치다 생긴 실수와 처리: 도구가 `batchsaved.py` 의 `split(' · ')`(레시피 구분)를 바꿨던 것 되돌림, 시험 `test_recipecompare.py` 의 레시피 키(`{JOB} · x20`)를 바꿨던 것 되돌림
   (도구가 이제 `{JOB} ·` 꼴도 남김), JSX 글 앞 공백을 못 봐서 `{a} , {b}` 가 된 79줄(TypeScript `getStart` 가 앞 공백을 건너뜀, 이제 JsxText 는 `n.pos`, 시험 `test_fix_jsx_text`), 시험판 표시 `tools/build_install.py` `label_text` = `'디자인 시험판, 11-27'`(설정 > 정보에 보이는 글).

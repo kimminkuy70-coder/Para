@@ -11,13 +11,13 @@ from datetime import datetime
 from pathlib import Path
 
 NOTES = [
-    "스캔 가동률은 선택-누적 Report의 Batch Time / 달력시간 proxy입니다. OEE가 아니며 대기-PM-전원 OFF를 구분하지 않습니다.",
-    "Batch Start 기간에 스캔시간 전체를 귀속합니다. 진행 중 주-월은 기간 시작~마지막 데이터 시각을 분모로 사용합니다. 100% 초과와 음수 유휴는 숨기지 않습니다.",
-    "원본에서 사라진 Report도 현재 검색 조건에 맞으면 로컬 누적 자료에 포함합니다. 연결 실패-선택 자료만 있는 기간은 완전한 설비 이력으로 볼 수 없습니다.",
-    "Aborted는 원본 순서상 첫 이슈(첫 Aborted 포함) 이후를 연쇄로 추정합니다. Skipped-빈 상태는 트리거에서 제외합니다. 실제 원인/작업자 조치를 확정하지 않습니다.",
-    "재시작 간격은 같은 호기-전체 Job/Setup의 다음 시작 - 이슈 배치 종료입니다. 0~1440분만 baseline에 포함하며 실제 수리시간이 아닙니다.",
+    "스캔 가동률은 선택, 누적 Report의 Batch Time / 달력시간 proxy입니다. OEE가 아니며 대기, PM, 전원 OFF를 구분하지 않습니다.",
+    "Batch Start 기간에 스캔시간 전체를 귀속합니다. 진행 중 주, 월은 기간 시작~마지막 데이터 시각을 분모로 사용합니다. 100% 초과와 음수 유휴는 숨기지 않습니다.",
+    "원본에서 사라진 Report도 현재 검색 조건에 맞으면 로컬 누적 자료에 포함합니다. 연결 실패, 선택 자료만 있는 기간은 완전한 설비 이력으로 볼 수 없습니다.",
+    "Aborted는 원본 순서상 첫 이슈(첫 Aborted 포함) 이후를 연쇄로 추정합니다. Skipped, 빈 상태는 트리거에서 제외합니다. 실제 원인/작업자 조치를 확정하지 않습니다.",
+    "재시작 간격은 같은 호기, 전체 Job/Setup의 다음 시작 - 이슈 배치 종료입니다. 0~1440분만 baseline에 포함하며 실제 수리시간이 아닙니다.",
     "오류 한 행에 여러 상태가 있을 수 있어 유형별 합계는 전체 Report 수보다 클 수 있습니다. 빈 상태는 확인 불가로 별도 표시합니다.",
-    "원본값은 HTML에서 이스케이프하고 Excel에서 텍스트로 저장합니다. 외부 스크립트-서버-인터넷 요청을 사용하지 않습니다.",
+    "원본값은 HTML에서 이스케이프하고 Excel에서 텍스트로 저장합니다. 외부 스크립트, 서버, 인터넷 요청을 사용하지 않습니다.",
 ]
 
 # Section label, one-line purpose, and interpretation notes per metric key.
@@ -28,21 +28,21 @@ METRIC_NAME = {
     "M10": "Lot 스캔 이슈율", "M11": "미분류 상태 포착",
 }
 PURPOSE = {
-    "M01": "유효 Lot(설정 매수 충족)만으로 산출한 실제 처리량 — 호기-Recipe 비교와 시간 추이.",
-    "M02": "선택-누적 Report의 스캔시간 ÷ 달력시간 proxy. OEE가 아닌 상대 비교용. 일/주/월 전환.",
-    "M03": "어떤 오류부터 대응하면 효과가 큰지 우선순위 — 발생 Wafer-Report-Lot 수를 함께 표시.",
-    "M04": "자동화 방식 결정: 예방형(반자동 사전검증) vs 조치형(Auto Setup 후보). Wafer-Report-Lot 기준.",
-    "M05": "작업 중단 이후 연쇄로 표기되는 Aborted를 분리해 실제 직접 중단 규모(Wafer-Lot) 파악.",
+    "M01": "유효 Lot(설정 매수 충족)만으로 산출한 실제 처리량 — 호기, Recipe 비교와 시간 추이.",
+    "M02": "선택, 누적 Report의 스캔시간 ÷ 달력시간 proxy. OEE가 아닌 상대 비교용. 일/주/월 전환.",
+    "M03": "어떤 오류부터 대응하면 효과가 큰지 우선순위 — 발생 Wafer, Report, Lot 수를 함께 표시.",
+    "M04": "자동화 방식 결정: 예방형(반자동 사전검증) vs 조치형(Auto Setup 후보). Wafer, Report, Lot 기준.",
+    "M05": "작업 중단 이후 연쇄로 표기되는 Aborted를 분리해 실제 직접 중단 규모(Wafer, Lot) 파악.",
     "M06": "이슈가 난 리포트 종료 → 같은 lot의 다음 리포트 시작까지 간격(재스캔 지연). 유형별 소요 비교(실측 아님).",
-    "M08": "정상(Pass) wafer의 Recipe(Job/Setup)별 Scanned-Bad-Good Dice 통계 — 자동 Hold 임계치 근거.",
-    "M10": "Lot(=Job/Setup+Lot) 단위로 스캔 중 이슈-재스캔이 있었는지, 전체 Lot 중 문제 Lot 비중.",
+    "M08": "정상(Pass) wafer의 Recipe(Job/Setup)별 Scanned, Bad, Good Dice 통계 — 자동 Hold 임계치 근거.",
+    "M10": "Lot(=Job/Setup+Lot) 단위로 스캔 중 이슈, 재스캔이 있었는지, 전체 Lot 중 문제 Lot 비중.",
     "M11": "사전 정의 목록에 없는 상태 문구를 자동 포착해 누락 방지.",
 }
 INTERPRET = {
     "M01": [("teal", "읽는 법", "합산 WPH는 웨이퍼를 batch time 총합으로 나눈 가중 처리량, 평균 WPH는 배치별 WPH의 산술평균입니다."),
             ("navy", "유효 스캔 = 무에러 완전 lot", "유효 스캔 수는 Wafers Scanned가 설정 매수(예: 25)와 정확히 같고 Batch Time>0 인 리포트만 셉니다. 스캔 에러가 있으면 Wafers Scanned가 그만큼 줄어 25 미만이 되므로 **에러 lot은 자동으로 빠집니다**(실데이터 158건 전부 무에러). 한 리포트=한 lot의 완전 스캔이라 사실상 '무에러 완전 lot 수'입니다.")],
     "M02": [("navy", "용어 설명", ", 스캔 시간(h): Batch Report의 Batch Time(스캔 시작~끝) 합 = 이 장비가 실제로 웨이퍼를 검사한 시간. 자정을 넘긴 배치는 걸친 날짜에 나눠 담습니다., 기간 길이(h): 보는 단위의 달력 시간(일=24h, 주=168h, 진행 중 기간은 시작~현재)., 가동률(%): 스캔 시간 ÷ 기간 길이 ×100. 100%면 그 기간 내내 쉼 없이 스캔., 비스캔 시간(h): 기간 길이 − 스캔 시간., Batch 수: 그 기간에 '시작한' 배치 수 — 전날 시작해 자정을 넘어온 배치의 스캔 시간도 이 날에 잡히므로, Batch 수는 적어도 스캔 시간이 클 수 있습니다(예: 하루 2배치인데 앞 배치가 밤새 돌면 가동률이 99%까지 나옵니다)."),
-            ("amber", "주의 — OEE가 아닙니다", "스캔 안 한 나머지 시간이 '대기'인지 'PM(정비)'인지 '전원 OFF'인지 '셋업'인지 Batch Report만으로는 구분할 수 없어, 그 전부를 비스캔으로 묶습니다. 그래서 진짜 설비효율(OEE)이 아니라 '그 기간에 몇 %를 스캔에 썼나'라는 스캔 점유율 근사치이며, 절대값보다 호기끼리-기간끼리 상대 비교에 쓰세요. (드물게 리포트의 Batch Time이 실제 경과보다 길면 가동률이 100%를 넘을 수 있고, 그 경우 기간 상태에 표시합니다.)")],
+            ("amber", "주의 — OEE가 아닙니다", "스캔 안 한 나머지 시간이 '대기'인지 'PM(정비)'인지 '전원 OFF'인지 '셋업'인지 Batch Report만으로는 구분할 수 없어, 그 전부를 비스캔으로 묶습니다. 그래서 진짜 설비효율(OEE)이 아니라 '그 기간에 몇 %를 스캔에 썼나'라는 스캔 점유율 근사치이며, 절대값보다 호기끼리, 기간끼리 상대 비교에 쓰세요. (드물게 리포트의 Batch Time이 실제 경과보다 길면 가동률이 100%를 넘을 수 있고, 그 경우 기간 상태에 표시합니다.)")],
     "M03": [("teal", "읽는 법", "한 wafer에 여러 상태가 겹칠 수 있어 유형별 합계가 전체 Report 수보다 클 수 있습니다. Lot 수는 같은 (Job/Setup, Lot)이 재스캔으로 여러 리포트가 돼도 1로 셉니다. 막대 색은 성격별 묶음입니다.")],
     "M04": [("navy", "활용", "예방형은 반자동 사전검증으로, 조치형은 Auto Setup 후보로 분기해 대응 방식을 정합니다. 아래 표는 각 성격에 어떤 Error 유형이 묶이는지입니다.")],
     "M05": [("rust", "한계", "연쇄/직접 구분은 wafer 스캔 순서 기반 추정입니다. 장비 상세 Error Log가 연동되면 수동/자동 중단을 실측으로 구분해 신뢰도가 올라갑니다.")],
@@ -52,7 +52,7 @@ INTERPRET = {
             ("teal", "읽는 법", "Recipe = Job/Setup(예: 2D@R2-…-0B/Setup1). Good Dice = Scanned − Bad. 막대는 recipe별 정상 wafer의 Scanned/Bad/Good 평균입니다.")],
     "M10": [("teal", "읽는 법", "Batch Report에는 lot 기대 매수가 없어 '완주율'은 측정하지 않습니다(B안). 대신 lot마다 스캔 중 이슈가 있었는지와 재스캔(리포트≥2) 여부를 보고, 전체 lot 중 문제 lot 비중을 냅니다. 이슈 발생 Lot = 어느 리포트에서든 error/중단/skip이 있던 lot. 재스캔 Lot = 리포트가 2장 이상(중단 후 다시 스캔). 둘은 관련은 있지만 다릅니다 — 이슈인데 재스캔이 없는 lot(단발 에러)도, 이슈 표기 없이 나눠 스캔된 lot도 있습니다."),
             ("slate", "스캔 시도 1회 = ?", "'스캔 시도(리포트) 수'가 1인 문제 lot은 이 장비(현재 분석 호기)에서 한 번 스캔→에러→재스캔 기록이 없다는 뜻입니다. 그 웨이퍼는 다른 AOI로 넘어가 재검사됐을 가능성이 높습니다(이 분석은 호기 1대만 봅니다)."),
-            ("navy", "활용", "'문제 Lot 상세'의 스캔 시도 수가 크거나 포함 이슈 유형이 반복되는 lot이 자동화-개선 1순위입니다. 포함 이슈 유형은 Batch Report 원문 그대로이며 유형마다 한 줄로 적습니다.")],
+            ("navy", "활용", "'문제 Lot 상세'의 스캔 시도 수가 크거나 포함 이슈 유형이 반복되는 lot이 자동화, 개선 1순위입니다. 포함 이슈 유형은 Batch Report 원문 그대로이며 유형마다 한 줄로 적습니다.")],
     "M11": [("navy", "활용", "새 문구가 잡히면 분류 규칙에 추가해 다음 실행부터 정상 집계되도록 하세요.")],
 }
 # Category-character grouping colours (M03/M04), abort/lot-issue colours.
@@ -63,9 +63,9 @@ ISSUE_COLOR = {"이슈 발생 Lot": "#c0392b", "정상 Lot": "#0e5f5c", "재스�
 ABORT_COLOR = {"원본 Aborted": "#1f3a5f", "직접 추정": "#c0392b", "연쇄 추정": "#94a3b8"}
 DICE_COLOR = {"Scanned 평균": "#1f3a5f", "Bad 평균": "#c0392b", "Good 평균": "#0e5f5c"}
 CHAR_DESC = {
-    "예방형": "장비를 세우진 않지만 사전 검증으로 막을 수 있는 유형(맵-Bin-판독 등). 반자동 사전검증 대상.",
-    "조치형": "Focus-Align-Clean Reference처럼 자동 셋업 보정이 필요한 유형. Auto Setup 후보.",
-    "중단": "스캔이 중단(Aborted)된 유형. 작업자-장비 중단 포함.",
+    "예방형": "장비를 세우진 않지만 사전 검증으로 막을 수 있는 유형(맵, Bin, 판독 등). 반자동 사전검증 대상.",
+    "조치형": "Focus, Align, Clean Reference처럼 자동 셋업 보정이 필요한 유형. Auto Setup 후보.",
+    "중단": "스캔이 중단(Aborted)된 유형. 작업자, 장비 중단 포함.",
     "결과형": "검사에서 제외(Skipped)된 유형. 스캔 자체를 안 함.",
     "미확인": "분류 규칙에 아직 없거나 상태를 확인할 수 없는 유형.",
 }
@@ -232,7 +232,7 @@ def _bar_fill(title, label, cat2char):
 
 
 _LEGEND_NAMES = {"예방형": "예방형 (반자동 사전검증)", "조치형": "조치형 (Auto Setup 후보)",
-                 "중단": "작업 중단", "결과형": "검사 제외(결과형)", "미확인": "미확인-미분류"}
+                 "중단": "작업 중단", "결과형": "검사 제외(결과형)", "미확인": "미확인, 미분류"}
 
 
 def _legend(title, values, cat2char):
@@ -372,7 +372,7 @@ def dice_bars(rows):
     out.append('</svg>')
     out.append('<div class="lgd"><span class="i"><span class="sw" style="background:#0e5f5c"></span>Good 비율</span>'
                '<span class="i"><span class="sw" style="background:#c0392b"></span>Bad 비율</span>'
-               '<span class="i" style="color:#8592a0">오른쪽 숫자 = Bad-Scanned 평균(개)</span></div>')
+               '<span class="i" style="color:#8592a0">오른쪽 숫자 = Bad, Scanned 평균(개)</span></div>')
     return ''.join(out)
 
 
@@ -492,7 +492,7 @@ def build_html(result, collection, dashboard=False):
              '<div class="kpis">' + ''.join(f'<div class="kpi {c}"><div class="n">{esc(v)}</div><div class="l">{l}</div></div>' for c, v, l in cards) + '</div>']
     tv = summary.get("시각 누락/역전 Batch 수") or 0
     if tv:
-        parts.append(f'<div class="note rust"><span class="t">데이터 품질</span>시각 누락/역전 배치 {tv:,}건 — 해당 지표(가동률-재시작 간격)에서 제외될 수 있습니다.</div>')
+        parts.append(f'<div class="note rust"><span class="t">데이터 품질</span>시각 누락/역전 배치 {tv:,}건 — 해당 지표(가동률, 재시작 간격)에서 제외될 수 있습니다.</div>')
     parts.append('<aside><h2>조사 설정, 선택 범위</h2><ul>'
                  + ''.join(f'<li>{esc(k)}: {esc(v)}</li>' for k, v in result["settings"].items())
                  + f'<li>선택 범위: {esc(collection.get("scope", ""))}</li></ul></aside>')
@@ -505,7 +505,7 @@ def build_html(result, collection, dashboard=False):
         else:
             groups.append((t["key"], [t]))
     # 지표 버튼 탭 — 한 번에 한 지표만 보여준다(길게 나열돼 읽기 힘든 문제 해결).
-    nav = ['<div class="metricnav"><button class="mbtn help" data-sec="help" onclick="showMetric(\'help\')">📘 방법론-lot 기준</button>']
+    nav = ['<div class="metricnav"><button class="mbtn help" data-sec="help" onclick="showMetric(\'help\')">📘 방법론, lot 기준</button>']
     for i, (key, _) in enumerate(groups):
         nav.append(f'<button class="mbtn{" on" if i == 0 else ""}" data-sec="{key}" onclick="showMetric(\'{key}\')">{esc(METRIC_NAME.get(key, key))} <span class="mtiny">[{key}]</span></button>')
     parts.append(''.join(nav) + '</div>')
@@ -548,20 +548,20 @@ def build_html(result, collection, dashboard=False):
         '<div class="sub">이 리포트가 Batch Report 원본을 어떻게 지표로 바꾸는지 설명합니다.</div>'
         '<div class="note navy"><span class="t">1. 입력 — Batch Report</span>'
         '장비 Report 폴더에 스캔 1회마다 쌓이는 Batch Report(HTML) 한 장이 기본 단위입니다. 한 장에는 그 스캔의 '
-        'Batch Start/End-Batch Time-Job/Setup-wafer 표(각 wafer의 Lot-Wafer ID-Scanned/Bad/Good Dice-Pass/Fail)가 들어 있습니다. '
+        'Batch Start/End, Batch Time, Job/Setup, wafer 표(각 wafer의 Lot, Wafer ID, Scanned/Bad/Good Dice, Pass/Fail)가 들어 있습니다. '
         '원본은 읽기만 하고 수정하지 않습니다.</div>'
         '<div class="note teal"><span class="t">2. lot 조사 기준 — 핵심</span>'
-        'Batch Report 1장 = 스캔 세션 1회이지 lot(카세트) 전체가 아닙니다. 스캔이 중단-재스캔되면 <b>한 lot이 리포트 여러 장</b>으로 '
+        'Batch Report 1장 = 스캔 세션 1회이지 lot(카세트) 전체가 아닙니다. 스캔이 중단, 재스캔되면 <b>한 lot이 리포트 여러 장</b>으로 '
         '나뉩니다(실데이터 최대 9장). 그래서 <b>lot = (Job/Setup, wafer 표 Lot 열의 최빈값)</b>으로 정의하고, 같은 lot의 리포트들을 '
-        '묶어서 지표를 lot 기준으로 셉니다. wafer ID를 못 읽어 Lot 칸이 \'LoadPort A\'-\'-\'-빈칸인 행은 lot 판정에서 제외합니다.</div>'
+        '묶어서 지표를 lot 기준으로 셉니다. wafer ID를 못 읽어 Lot 칸이 \'LoadPort A\', \'-\', 빈칸인 행은 lot 판정에서 제외합니다.</div>'
         '<div class="note slate"><span class="t">3. Recipe = Job/Setup</span>'
         'Recipe는 wafer 표의 \'Recipe(s)\' 열(2D/PI_Bubble/x20 등, 지저분)이 아니라 배치의 <b>Job/Setup 전체</b>(예: 2D@R2-DT-GH10N-BIN1-H-U1_0858092PD-0B/Setup1)로 봅니다.</div>'
         '<div class="note amber"><span class="t">4. 성격 분류</span>'
-        '각 wafer의 Pass/Fail 원문을 유형으로 분류하고, 유형을 5가지 성격(예방형-조치형-중단-결과형-미확인)으로 묶습니다. '
+        '각 wafer의 Pass/Fail 원문을 유형으로 분류하고, 유형을 5가지 성격(예방형, 조치형, 중단, 결과형, 미확인)으로 묶습니다. '
         '한 원문이 두 성격에 걸칠 수 있습니다(예: \'Alignment Error. Aborted.\' = 조치형 + 중단). 성격별 실제 원문은 M04에서 봅니다.</div>'
-        '<div class="note rust"><span class="t">5. 한계 — proxy-추정</span>'
-        '가동률(스캔시간/달력시간)-재시작 간격-Aborted 연쇄/직접 구분은 Batch Report에서 얻을 수 있는 근사치-추정입니다. '
-        'OEE-실제 수리시간-실측 중단 구분이 아니며, 자동 설비 제어에 쓰지 않습니다. 이 분석은 <b>호기 1대</b> 기준이라, '
+        '<div class="note rust"><span class="t">5. 한계 — proxy, 추정</span>'
+        '가동률(스캔시간/달력시간), 재시작 간격, Aborted 연쇄/직접 구분은 Batch Report에서 얻을 수 있는 근사치, 추정입니다. '
+        'OEE, 실제 수리시간, 실측 중단 구분이 아니며, 자동 설비 제어에 쓰지 않습니다. 이 분석은 <b>호기 1대</b> 기준이라, '
         '다른 AOI로 넘어간 재검사는 여기서 보이지 않습니다.</div>'
         '</section>')
 
@@ -570,10 +570,10 @@ def build_html(result, collection, dashboard=False):
         parts.append('<li>' + esc(f'{error["machine"]} / {error["source_file"]}: {error["error"]}') + '</li>')
     parts.extend('<li>' + esc(n) + '</li>' for n in collection["notices"])
     if not collection["errors"] and not collection["notices"]:
-        parts.append('<li>이번 실행에서는 읽기 오류-알림이 없습니다.</li>')
+        parts.append('<li>이번 실행에서는 읽기 오류, 알림이 없습니다.</li>')
     parts.append('</ul></aside><aside><h2>지표 해석, 한계 (전체 공통)</h2><ul>'
                  + ''.join('<li>' + esc(n) + '</li>' for n in NOTES) + '</ul></aside>')
-    parts.append('<div class="foot">※ 표에 표시된 값은 원본 Batch Report에서 그대로 파싱한 것이며, proxy-추정으로 표시된 지표는 상대 비교-참고용입니다. 자동 설비 제어에 사용하지 않습니다., Lot 이름을 클릭하면 그 lot의 리포트 상세와 원문 열기가 뜹니다.</div>')
+    parts.append('<div class="foot">※ 표에 표시된 값은 원본 Batch Report에서 그대로 파싱한 것이며, proxy, 추정으로 표시된 지표는 상대 비교, 참고용입니다. 자동 설비 제어에 사용하지 않습니다., Lot 이름을 클릭하면 그 lot의 리포트 상세와 원문 열기가 뜹니다.</div>')
     # 드릴다운 모달 + lot 데이터(원본 파일 경로 포함 → '원문 열기'가 실제 .htm 을 연다)
     lot_json = json.dumps(lot_data, ensure_ascii=False).replace("</", "<\\/")
     parts.append('</div>'
@@ -654,7 +654,7 @@ def write_excel(path, result, collection):
     sheet('안내', ['항목', '내용'], list(result['summary'].items()) + list(result['settings'].items()) +
           [('생성', result['created']), ('선택 범위', collection.get('scope', ''))] + [('해석', n) for n in NOTES])
     for i, t in enumerate(result['tables'], 1):
-        sheet(f'{i:02}_{t["title"]}'.replace('/', '-'), t['headers'], t['rows'])
+        sheet(f'{i:02}_{t["title"]}'.replace('/', ', '), t['headers'], t['rows'])
     batch_headers = ['호기', 'Report', 'Batch Start', 'Batch End', 'Batch Time (초)', 'Wafers Scanned', 'Wafer 행 수', 'Job/Setup', 'User', 'Scanned Dice', 'Good Dice', 'Bad Dice', 'Yield (%)', '완주율 (%)']
     keys = ['machine', 'source_file', 'start', 'end', 'batch_sec', 'wafers', 'wafer_rows', 'job_setup', 'user', 'scanned_dice', 'good_dice', 'bad_dice', 'yield_pct', 'completion']
     sheet('Batches', batch_headers + ['원본 폴더'], [[b.get(k) for k in keys] + [b.get('source_folder', '')] for b in result['batches']])

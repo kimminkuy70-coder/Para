@@ -994,7 +994,7 @@ function busy(p){const el=$('#busy');if(!el)return;const now=performance.now();i
   $('#busyBar').firstElementChild.style.width=ind?'':`${Math.round(100*p.done/p.total)}%`;
   $('#busyF').textContent=p.fileTotal?`파일 ${p.files} / ${p.fileTotal}개 (${Math.round(100*p.files/p.fileTotal)}%)`:(p.files||'');
   $('#busyD').textContent=p.detail||'';$('#busyX').hidden=!p.close;
-  const S_=$('#busyS');S_.hidden=!p.steps;if(p.steps)S_.innerHTML=p.steps.map((t,i)=>`<li class="${i<p.step?'ok':i===p.step?'on':''}">${i<p.step?'✔':i===p.step?'▶':'-'} ${esc(t)}</li>`).join('');
+  const S_=$('#busyS');S_.hidden=!p.steps;if(p.steps)S_.innerHTML=p.steps.map((t,i)=>`<li class="${i<p.step?'ok':i===p.step?'on':''}">${i<p.step?'✔':i===p.step?'▶':', '} ${esc(t)}</li>`).join('');
   const c=$('#busyC');if(!p.cancel){c.hidden=true}else if(c.hidden){c.hidden=false;c.disabled=false;c.textContent='중지'}
   beat(now)}
 const fmtSec=v=>v<60?`${v.toFixed(1)}초`:`${Math.floor(v/60)}분 ${Math.round(v%60)}초`;
@@ -2002,7 +2002,7 @@ function refresh3(){const V=S.venn;if(!V||!V.shown)return;$('#vennArea').hidden=
   else $('#vennNote').textContent=`고른 집합: ${[...V.sel].sort().map(k=>stepName(V.scans[k])).join(', ')}, 관련 영역 ${[...V.counts.keys()].filter(related).length}개, 같은 Defect = 허용오차 ${S.o.tol} µm 안(Step 2)`;
   drawVenn();renderRegTbl();
   const want=m=>V.regs.size?V.regs.has(m):related(m),items=[],bg=[];
-  for(const c of V.cl){const it=c.item;it.c=related(c.mask)?regColor(c.mask):'#94a3b8';it.label=regLabel(c.mask);it.tag=V.scans.map((s,k)=>c.mask>>k&1?stepName(s):null).filter(Boolean).join('-');
+  for(const c of V.cl){const it=c.item;it.c=related(c.mask)?regColor(c.mask):'#94a3b8';it.label=regLabel(c.mask);it.tag=V.scans.map((s,k)=>c.mask>>k&1?stepName(s):null).filter(Boolean).join(', ');
     if(want(c.mask))items.push(it);else bg.push({X:c.X,Y:c.Y,s:c.mem[0]&&c.mem[0].scan,c:it.c,r:related(c.mask)?2.6:2.2,q:it})}
   const what=V.regs.size?[...V.regs].map(regLabel).join(' + '):'고른 집합 전체('+([...V.sel].sort().map(k=>stepName(V.scans[k])).join(' ∪ ')||'-')+')';
   P3.title=what;

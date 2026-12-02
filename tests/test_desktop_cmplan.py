@@ -149,7 +149,7 @@ class BulkAndDetailTests(unittest.TestCase):
                                                        "AOI호기": "AOI-6", cm.ISSUE_KEY: "Y"}]})
         copied = run.copy({"picks": [{"id": out["lots"][0]["id"], "wafers": ["CX01", "CX02"]}]})
         sm = copied["units"][0]["sm_list"]
-        self.assertEqual([x["label"] for x in sm], ["HPG-CX01", "HPG-CX02"])
+        self.assertEqual([x["label"] for x in sm], ["HPG, CX01", "HPG, CX02"])
         self.assertEqual({x["slot"] for x in sm}, {"CX01", "CX02"})
         self.assertTrue(all(x["issue"] and x["sm"] == "HPG" and x["lot"] == "6321" for x in sm))
         det = run.detect({"unit": 0, "base": "PI3"})

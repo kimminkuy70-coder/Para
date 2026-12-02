@@ -732,7 +732,7 @@ def run_cycle(settings: CmWatchSettings, state: CmWatchState, *,
             for fi in forms:
                 recipe = fi.get("recipe") or lotno
                 prefix = fi.get("prefix") or ""
-                say(f"{m} {dev}/{lotno} [{recipe}] 새 S/M {len(group)}건 복사-값 조사 중…")
+                say(f"{m} {dev}/{lotno} [{recipe}] 새 S/M {len(group)}건 복사, 값 조사 중…")
                 try:
                     out = survey_items(
                         group, machine=m, form_path=fi["form"], recipe=recipe,

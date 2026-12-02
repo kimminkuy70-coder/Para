@@ -117,7 +117,7 @@ def add_charts(wb, rows, valid_wafers):
         data.cell(r, 16).number_format = 'yyyy-mm-dd hh:mm:ss'
     dashboard['A9'] = '아래 차트는 조사 시점의 유효 Lot 집계입니다. Raw Data 수동 수정 시 다시 조사하세요.'
     dashboard['A9'].font = Font(color='666666')
-    dashboard['A10'] = f'시간 추이: Batch End 기준 / 시간 확인 불가 {len(reports) - len(timed)}건 제외 (집계-분포에는 포함)'
+    dashboard['A10'] = f'시간 추이: Batch End 기준 / 시간 확인 불가 {len(reports) - len(timed)}건 제외 (집계, 분포에는 포함)'
     for r in range(11, 180):
         dashboard.row_dimensions[r].height = 18
     for column, count, title, anchor in [

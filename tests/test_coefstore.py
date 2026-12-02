@@ -116,7 +116,7 @@ def test_apply_form_scales_overwrites_and_persists():
         n3 = coefstore.apply_form_scales(rows, "AOI-19", {"x20": 0.6}, {"x20": "2.0"})
         assert n3 == 1 and coefstore.lookup(rows, "AOI-19", "x20") == 0.6
         assert len(rows) == 3
-    print("  coefstore OK: 양식 확정 계수 반영(호기+변형 덮어쓰기-새 변형은 MAG 있을 때만)")
+    print("  coefstore OK: 양식 확정 계수 반영(호기+변형 덮어쓰기, 새 변형은 MAG 있을 때만)")
 
 def test_lookup_only_reads():
     """조회는 파일 내용을 바꾸지 않는다 — 없으면 None(추정 금지)."""

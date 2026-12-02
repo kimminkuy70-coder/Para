@@ -155,7 +155,7 @@ export function Recipe(){
         <button disabled={!catalog?.path} onClick={()=>catalog?.path&&openPath(catalog.path)}>Excel로 열기</button>
         <button disabled={!catalog?.version} onClick={()=>setExporting({recipes:recipe?[recipe]:[],machines:[...(catalog?.machines||[])],filtered:false})}>내보내기…</button>
         <button onClick={openRemove}>레시피 삭제…</button></div></div>
-    <p className="hint">좌측은 기준 호기, 우측은 비교 호기입니다. 장비 값은 읽기 전용이며 색상-비고-셀 색칠만 수정할 수 있습니다.</p>
+    <p className="hint">좌측은 기준 호기, 우측은 비교 호기입니다. 장비 값은 읽기 전용이며 색상, 비고, 셀 색칠만 수정할 수 있습니다.</p>
     {!catalog?.version&&loadError&&!loading?<LoadFailed message={loadError} onRetry={()=>void refresh()}/>:!catalog?.version?<div className="empty-state"><h3>{loading?'최신 취합본을 불러오는 중…':'표시할 취합본이 없습니다.'}</h3><p>기존 프로그램에서 저장한 최신 파라미터 취합 파일을 사용합니다.</p></div>:<>
       <div className="recipe-controls">
         <label className="field">Recipe<select value={recipe} onChange={e=>setRecipe(e.target.value)}>{catalog.recipes.map(r=><option key={r}>{r}</option>)}</select></label>
@@ -196,7 +196,7 @@ export function Recipe(){
             {columns.map(m=><span key={m} data-machine={m} className={row.values[m]&&row.value&&row.values[m]!==row.value?'different':''} style={cellStyle(row,m)} title={row.values[m]} onClick={onCell(row,m)}>{row.values[m]||'—'}</span>)}
           </div>)}
         </div>
-      </div><p className="hint" role="status">{loading?'표를 불러오는 중…':`현재 화면 주변 최대 100행, 비교 호기 ${MPAGE}개씩 보여 줍니다. Zone-Alg 제목을 눌러 접거나 펼치고, 색상 버튼과 비고를 눌러 수정하세요.`}</p>
+      </div><p className="hint" role="status">{loading?'표를 불러오는 중…':`현재 화면 주변 최대 100행, 비교 호기 ${MPAGE}개씩 보여 줍니다. Zone, Alg 제목을 눌러 접거나 펼치고, 색상 버튼과 비고를 눌러 수정하세요.`}</p>
     </>}
     <dialog ref={dialog} className="edit-dialog" onCancel={e=>{if(saving)e.preventDefault();else setEditing(undefined);}}>
       <h2>{editing?.kind==='color'?'파라미터 분류 색상':'비고 수정'}</h2><p>{editing?.row.name}</p>
@@ -204,18 +204,18 @@ export function Recipe(){
       <div className="dialog-actions"><button disabled={saving} onClick={()=>setEditing(undefined)}>취소</button><button className="primary" disabled={saving} onClick={save}>{saving?'저장 중…':'저장'}</button></div>
     </dialog>
     <dialog ref={exportDialog} className="edit-dialog wide-dialog" onCancel={e=>{if(saving)e.preventDefault();else setExporting(undefined);}}>{exporting&&catalog&&<>
-      <h2>내보내기</h2><p className="hint">고른 레시피-호기의 값을 읽기 좋은 Excel로 저장합니다(로컬 결과 폴더). 원본 취합/양식은 바뀌지 않습니다.</p>
+      <h2>내보내기</h2><p className="hint">고른 레시피, 호기의 값을 읽기 좋은 Excel로 저장합니다(로컬 결과 폴더). 원본 취합/양식은 바뀌지 않습니다.</p>
       <h3>① 레시피</h3><div className="pick-list short">{catalog.recipes.map(r=><label key={r} className="pick-item"><input type="checkbox" checked={exporting.recipes.includes(r)} onChange={e=>setExporting(x=>x&&{...x,path:undefined,recipes:e.target.checked?[...x.recipes,r]:x.recipes.filter(v=>v!==r)})}/> {r}</label>)}</div>
       <h3>② 호기 <button type="button" className="linklike" onClick={()=>setExporting(x=>x&&{...x,machines:x.machines.length===catalog.machines.length?[]:[...catalog.machines]})}>{exporting.machines.length===catalog.machines.length?'전체 해제':'전체 선택'}</button></h3>
       <div className="pick-list short cols">{catalog.machines.map(m=><label key={m} className="pick-item"><input type="checkbox" checked={exporting.machines.includes(m)} onChange={e=>setExporting(x=>x&&{...x,path:undefined,machines:e.target.checked?[...x.machines,m]:x.machines.filter(v=>v!==m)})}/> {m}</label>)}</div>
-      <label className="field checkbox"><input type="checkbox" checked={exporting.filtered} onChange={e=>setExporting(x=>x&&{...x,filtered:e.target.checked})}/>현재 Zone-검색 조건에 맞는 항목만 ({zone||'전체 Zone'}{filter?`, "${filter}"`:''})</label>
+      <label className="field checkbox"><input type="checkbox" checked={exporting.filtered} onChange={e=>setExporting(x=>x&&{...x,filtered:e.target.checked})}/>현재 Zone, 검색 조건에 맞는 항목만 ({zone||'전체 Zone'}{filter?`, "${filter}"`:''})</label>
       {exporting.path&&<OpenPath label="저장된 Excel" path={exporting.path}/>}
       <div className="dialog-actions"><button disabled={saving} onClick={()=>setExporting(undefined)}>닫기</button><button className="primary" disabled={saving||!exporting.recipes.length||!exporting.machines.length} onClick={runExport}>{saving?'저장 중…':'Excel로 내보내기'}</button></div></>}
     </dialog>
     <dialog ref={removeDialog} className="edit-dialog" onCancel={e=>{if(saving)e.preventDefault();else setRemoving(undefined);}}>{removing&&<>
       <h2>레시피 삭제</h2>
       <p className="warn">⚠ 모든 호기 공통으로 적용됩니다: 양식 폴더 전체와 최신 취합본의 그 레시피 시트, 자동 분석 및 취합 설정의 그 레시피.</p>
-      <p className="hint">양식 폴더는 로컬 '삭제보관'으로 옮겨 되돌릴 수 있습니다. 과거 취합본-변환계수.xlsx 는 그대로 둡니다.</p>
+      <p className="hint">양식 폴더는 로컬 '삭제보관'으로 옮겨 되돌릴 수 있습니다. 과거 취합본, 변환계수.xlsx 는 그대로 둡니다.</p>
       <label className="field">삭제할 레시피<select value={removing.recipe||''} disabled={saving} onChange={e=>void previewRemove(e.target.value)}><option value="">선택…</option>{removing.recipes.map(r=><option key={r}>{r}</option>)}</select></label>
       {removing.recipe&&<><p>양식 버전 {removing.versions}개, 파일 {removing.files}개, {((removing.bytes||0)/1024).toFixed(0)} KB{removing.latest?`, 최신 취합본 ${removing.latest}`:''}</p>
         {!!removing.watched?.length&&<p className="warn">자동 분석 및 취합에서 제외될 호기: {removing.watched.join(', ')}</p>}

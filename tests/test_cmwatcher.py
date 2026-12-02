@@ -86,7 +86,7 @@ def test_watch_plan_template_and_targets():
         # 같은 조합이 두 번 있어도 한 번만
         rows.append({"디바이스명": DEV, "공정번호": LOT, "AOI호기": "AOI-9"})
         assert len(cw.targets_for_machine(rows, "AOI-9")) == 2
-    print("  감시 대상 계획(이름 구분-호기 필터-중복 제거) OK")
+    print("  감시 대상 계획(이름 구분, 호기 필터, 중복 제거) OK")
 
 
 def test_first_cycle_is_baseline_only():
@@ -172,7 +172,7 @@ def test_unsettled_folder_is_deferred():
         res3 = cw.scan_new(_roots(base), [(DEV, LOT)], cw.seen_set(st, "AOI-9"), {},
                            settle_minutes=10)
         assert "SHELL" not in [i["sm"] for i in res3["new"]], res3["new"]
-    print("  안정화 대기(수정시각-설정파일) OK")
+    print("  안정화 대기(수정시각, 설정파일) OK")
 
 
 def test_unchanged_lot_dir_is_skipped():
@@ -222,7 +222,7 @@ def test_append_to_cm_plan_with_created_date():
         # 같은 항목을 또 넣어도 늘지 않는다
         res2 = cw.append_cm_plan(plan, items, machine="AOI-9")
         assert res2["added"] == 0 and len(cm.read_plan(plan)) == 2
-    print("  조사 계획 추가(생성일자-백업-중복 방지) OK")
+    print("  조사 계획 추가(생성일자, 백업, 중복 방지) OK")
 
 
 def test_append_adds_column_to_old_plan():
@@ -245,7 +245,7 @@ def test_append_adds_column_to_old_plan():
         old = [r for r in rows if r["S/M"] == "HPG"][0]
         assert old["디바이스명"] == DEV, "기존 행이 밀리면 안 된다"
         assert old[cm.ISSUE_KEY] == "Y" and cm.is_issue(old), "구 'fail여부' 는 '이슈 Lot' 으로 읽힌다"
-    print("  구 계획 파일(fail여부-생성일자) 호환 OK")
+    print("  구 계획 파일(fail여부, 생성일자) 호환 OK")
 
 
 def test_settings_roundtrip_is_local():
@@ -540,7 +540,7 @@ def test_run_cycle_missing_form_adds_plan_but_skips_survey():
         # 계획에는 들어갔다(무엇이 언제 생겼는지 기록은 남겨야)
         assert any(rr.get("S/M") == "ASD X20" for rr in cm.read_plan(cm_plan))
         assert not os.path.exists(cw.result_path(local, "AOI-9", "PI3"))
-    print("  run_cycle 양식 없으면 계획만-조사 건너뜀 OK")
+    print("  run_cycle 양식 없으면 계획만, 조사 건너뜀 OK")
 
 
 def test_run_cycle_skips_machine_without_root():

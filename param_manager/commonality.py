@@ -100,7 +100,7 @@ def create_plan_template(path: str, rows: list[dict] | None = None) -> str:
         ["3) S/M: 공정 폴더 아래 폴더명(예: HPG / TVS / HCH). 변형 이름"
          "(CFG X20, CFG #14 REWORK 등)도 자동으로 찾아 후보로 올립니다."],
         ["4) AOI호기: 이 공정이 검사된 호기(예: AOI-6). 선택한 호기 행만 조사합니다."],
-        ["5) 이슈 Lot: 이슈가 있었던 Lot 이면 Y(비교표-뷰어에서 노란색으로 표시). 아니면 비움/N."],
+        ["5) 이슈 Lot: 이슈가 있었던 Lot 이면 Y(비교표, 뷰어에서 노란색으로 표시). 아니면 비움/N."],
         ["※ S/M 폴더가 언제 생겼는지(생성일자)는 조사할 때 프로그램이 폴더에서 직접 읽어"],
         ["   결과에 적습니다. 계획에는 적지 않습니다."],
     ]:
@@ -438,7 +438,7 @@ def expand_wafers(lot: LotFolder) -> list[LotFolder]:
         clone = replace(lot, wafer_choices=list(lot.wafer_choices), wafer_picks=[w])
         set_wafer(clone, w)
         if len(picks) > 1:
-            clone.label = f"{lot.label}-{w.name}"
+            clone.label = f"{lot.label}, {w.name}"
         out.append(clone)
     return out
 

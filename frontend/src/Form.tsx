@@ -137,7 +137,7 @@ export function Form({mode}:{mode:'edit'|'new'}){
 
   return <section className="panel">
     <div className="section-heading"><div><span className="step">{mode==='new'?'NEW RECIPE':'EDIT RECIPE'}</span>
-      <h2>{mode==='new'?'신규 Recipe 만들기 — 장비-로컬에서 읽어 새 양식':'Recipe 양식 편집하기 — 저장된 원본 편집-확정'}</h2></div>
+      <h2>{mode==='new'?'신규 Recipe 만들기 — 장비, 로컬에서 읽어 새 양식':'Recipe 양식 편집하기 — 저장된 원본 편집, 확정'}</h2></div>
       {mode==='edit'&&<button disabled={loading||busy} onClick={loadCatalog}>목록 새로고침</button>}</div>
     <Stepper labels={steps} current={step} onJump={i=>{if(i===0)setStep(0);else if(mode==='new'&&i===1&&newScales)setStep(1);else if(i===EDIT&&opened)setStep(EDIT);}}/>
 
@@ -175,7 +175,7 @@ export function Form({mode}:{mode:'edit'|'new'}){
             return {id:m.id,disabled:!where,title:where||(newSource==='equipment'?'IP 없음':'폴더 없음'),
               cells:[<b key="m">{m.id}</b>,where?<code key="w">{where}</code>:<span key="w" className="warn">{newSource==='equipment'?'IP 없음':'폴더 없음'}</span>,m.type||'—']};})}
           empty={<p className="table-empty">[장비 IP] 문서에 호기가 없습니다.</p>}/>
-        {newMachines.length>1&&<p className="hint">여러 호기를 고르면 항목은 모두 합쳐 만들고, 확정 양식의 기준 호기(계수-파일 이름)는 먼저 고른 {newMachines[0]} 입니다.</p>}
+        {newMachines.length>1&&<p className="hint">여러 호기를 고르면 항목은 모두 합쳐 만들고, 확정 양식의 기준 호기(계수, 파일 이름)는 먼저 고른 {newMachines[0]} 입니다.</p>}
         <div className="toolbar"><button className="primary" disabled={busy||!newName.trim()||!newMachines.length} onClick={()=>{const a=noAnswers();setAnswers(a);void newCollect(a);}}>{busy&&!newScales?'수집 중…':'수집 시작'}</button>
           {newScales&&<button onClick={()=>setStep(1)}>하위 레시피 선택 ▶</button>}</div>
       </>}

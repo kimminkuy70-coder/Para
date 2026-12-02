@@ -15,7 +15,7 @@ type Unit={unit:number;device:string;recipe:string;lots:number;sm_list?:SmInfo[]
 type Scale={variant:string;coef:number;source:string;confidence:string;reason:string};
 type Opened={version:string;total:number;used:number;variants:string[]};
 type Variants={rows:[string,string][];parsed:string[];unmatched:string[]}|null;
-const STEPS=['조사 계획','S/M-슬롯 선택','안전 복사','변환계수','양식 편집','값 조사'];
+const STEPS=['조사 계획','S/M, 슬롯 선택','안전 복사','변환계수','양식 편집','값 조사'];
 const emptyRow=(machine=''):PlanRow=>({device:'',process:'',sm:'',machine,issue:false});
 const ISSUE_RE=/^(y|yes|o|1|true|fail|ng|예|이슈|issue)$/i;
 // Same machine-number rule as the engine (AOI-9 == AOI-09, 'AOI-4,6,9' lists several).
@@ -61,7 +61,7 @@ export function CmRun({onFinished}:{onFinished:()=>void}){
   function applyPaste(){
     const parsed=paste.split(/\r?\n/).map(l=>l.split('\t').map(c=>c.trim())).filter(c=>c.length>=3&&c.slice(0,3).some(Boolean))
       .filter(c=>!/디바이스/.test(c[0])).map(c=>({device:c[0],process:c[1],sm:c[2],machine:c[3]||machine,issue:ISSUE_RE.test(c[4]||'')}));
-    if(!parsed.length){notify('붙여넣은 내용에서 행을 찾지 못했습니다. 엑셀에서 디바이스명-공정번호-S/M 열을 복사하세요.','error');return;}
+    if(!parsed.length){notify('붙여넣은 내용에서 행을 찾지 못했습니다. 엑셀에서 디바이스명, 공정번호, S/M 열을 복사하세요.','error');return;}
     addRows(parsed);setPaste('');notify(`${parsed.length}행을 추가했습니다.`,'ok');
   }
   // 📂 계획 엑셀 불러오기 (새 양식 · 구 양식의 fail여부/생성일자 열 모두 읽음).
@@ -70,7 +70,7 @@ export function CmRun({onFinished}:{onFinished:()=>void}){
     if(!path){notify('파일 선택이 취소되었거나 데스크톱 앱이 아닙니다.','info');return;}
     setBusy(true);
     try{const r=(await desktop.request('cmsurvey_read_plan',{path}).promise).cmsurvey as {path:string;rows:PlanRow[];unregistered:string[]};
-      if(!r.rows.length){notify('계획 엑셀에 행이 없습니다. 디바이스명-공정번호-S/M 을 채워 주세요.','error');return;}
+      if(!r.rows.length){notify('계획 엑셀에 행이 없습니다. 디바이스명, 공정번호, S/M 을 채워 주세요.','error');return;}
       addRows(r.rows,true);setPlanFile(r.path);setUnregistered(r.unregistered);
       const mine=r.rows.filter(x=>forMachine(x,machine)).length;
       notify(`계획 ${r.rows.length}행을 불러왔습니다${machine?` (현재 호기 ${machine}: ${mine}행)`:''}.`,'ok');}
@@ -140,7 +140,7 @@ export function CmRun({onFinished}:{onFinished:()=>void}){
   if(machines.length===0)
     return <section className="panel"><div className="section-heading"><div><span className="step">NEW SURVEY</span><h2>신규 Commonality 조사</h2></div>
       <button onClick={()=>void loadMachines()}>새로고침</button></div>
-      <p className="hint">등록된 AOI 장비 호기 루트가 없습니다. [설정 › AOI 장비 호기 루트]에서 호기 폴더(Scanresult-Reports 가 들어 있는 폴더)를 먼저 등록하세요.</p>
+      <p className="hint">등록된 AOI 장비 호기 루트가 없습니다. [설정 › AOI 장비 호기 루트]에서 호기 폴더(Scanresult, Reports 가 들어 있는 폴더)를 먼저 등록하세요.</p>
       <div className="toolbar"><button className="primary" onClick={()=>goToSettings({sub:'aoi'})}>설정 › AOI 장비 호기 루트로 이동 ▶</button></div></section>;
   const current=units[unit];
   const allDone=units.length>0&&units.every(u=>u.result);
@@ -194,14 +194,14 @@ export function CmRun({onFinished}:{onFinished:()=>void}){
     </>}
     {step===2&&<>
       {staging&&<OpenPath label="안전 복사 위치" path={staging} folder/>}
-      <p className="hint">디바이스-레시피마다 양식을 따로 만들어 순서대로 조사합니다(파일 이름: 조사제목[_디바이스][_레시피]).</p>
+      <p className="hint">디바이스, 레시피마다 양식을 따로 만들어 순서대로 조사합니다(파일 이름: 조사제목[_디바이스][_레시피]).</p>
       <table className="tbl"><thead><tr><th>#</th><th>디바이스</th><th>레시피</th><th>S/M</th><th>읽을 파일</th><th>결과</th></tr></thead><tbody>{units.map(u=><tr key={u.unit} className={u.unit===unit&&!allDone?'row-now':''}>
         <td>{u.unit+1}</td><td>{u.device||'—'}</td><td>{u.recipe||'(단일)'}</td>
         <td><button className="linklike" aria-label={`${u.unit+1}번 조사 단위 S/M ${u.lots}개 보기`} onClick={()=>setSmUnit(u)}>{u.lots}개 보기</button></td>
         <td className={u.thin?'warn':''}>GlobalRTP {u.files.global_?'O':'X'}, OpticPreset {u.files.optic?'O':'X'}, Zones {u.files.zones}{u.thin?' — GlobalRTP만 읽힘':''}</td>
         <td>{u.result?<OpenPath label="조사 결과" path={u.result}/>:u.unit===unit?'다음 차례':'대기'}</td></tr>)}</tbody></table>
       {current?.thin&&!current.result&&<p className="warn">이 레시피는 GlobalRTP 밖에 읽을 파일이 없습니다. 이대로 진행하면 양식에 GlobalRTP 항목만 들어갑니다. 확인할 폴더: {current.config_dir}</p>}
-      {allDone?<div className="outputs"><h3>모든 조사 단위를 마쳤습니다</h3><p>아래 [저장 결과 비교]에서 이번 결과와 다른 호기 결과를 골라 취합-비교하세요.</p></div>
+      {allDone?<div className="outputs"><h3>모든 조사 단위를 마쳤습니다</h3><p>아래 [저장 결과 비교]에서 이번 결과와 다른 호기 결과를 골라 취합, 비교하세요.</p></div>
         :<div className="form-filter" style={{marginTop:12}}><label className="field" style={{flex:1}}>조사 제목(예: PI3){units.length>1?' — 디바이스/레시피 이름이 자동으로 붙습니다':''}<input value={base} maxLength={80} onChange={e=>setBase(e.target.value)}/></label></div>}
     </>}
     {step===3&&current&&<>
@@ -216,7 +216,7 @@ export function CmRun({onFinished}:{onFinished:()=>void}){
       <div className="section-heading"><div><h3>{title}, 조사 양식</h3></div><span className="count">사용 {opened.used} / 전체 {opened.total}</span></div>
       {similar.length>0&&<div className="form-filter"><label className="field">기존 양식 기준으로 사용 항목 맞추기<select value={baseForm} disabled={busy} onChange={e=>void parse(e.target.value)}>
         <option value="">(파서 기본 추천)</option>{similar.map(s=><option key={s.recipe} value={s.recipe}>{s.recipe} — 일치 {s.match}/{s.total}</option>)}</select></label></div>}
-      <p className="hint">지난번에 정한 장비 화면 이름-체크 상태(장비화면이름.xlsx)를 자동으로 적용했습니다. 확정하면 이번 설정도 기억합니다.</p>
+      <p className="hint">지난번에 정한 장비 화면 이름, 체크 상태(장비화면이름.xlsx)를 자동으로 적용했습니다. 확정하면 이번 설정도 기억합니다.</p>
       <FormEditor version={opened.version} pageMethod="cmrun_page" editMethod="cmrun_edit" replyKey="cmrun" variants={opened.variants}
         onUsed={n=>setOpened(o=>o&&o.used!==n?{...o,used:n}:o)}/>
     </>}
@@ -237,7 +237,7 @@ export function CmRun({onFinished}:{onFinished:()=>void}){
         ||(step===2&&!base.trim())||(step===3&&scaleBad)||(step===4&&!opened?.used)}/>}
     <dialog className="edit-dialog wide-dialog sm-dialog" ref={smDialog} onClose={()=>setSmUnit(undefined)}>{smUnit&&<>
       <h3>{smUnit.unit+1}번 조사 단위 — S/M {smUnit.sm_list?.length||smUnit.lots}개</h3>
-      <p className="sub">{[smUnit.device&&`디바이스 ${smUnit.device}`,smUnit.recipe&&`레시피 ${smUnit.recipe}`].filter(Boolean).join(', ')||'단일 디바이스-레시피'}</p>
+      <p className="sub">{[smUnit.device&&`디바이스 ${smUnit.device}`,smUnit.recipe&&`레시피 ${smUnit.recipe}`].filter(Boolean).join(', ')||'단일 디바이스, 레시피'}</p>
       <div className="table-scroll"><table><thead><tr><th>S/M(열 이름)</th><th>디바이스</th><th>공정</th><th>S/M 폴더</th><th>슬롯</th><th>Scan 일자</th><th>생성일자</th><th>이슈 Lot</th></tr></thead>
         <tbody>{(smUnit.sm_list||[]).map(x=><tr key={x.label} className={x.issue?'fail-row':''} title={`원본: ${x.source||'—'}\n복사본: ${x.copied}`}>
           <td><b>{x.label}</b></td><td>{x.device||'—'}</td><td>{x.lot||'—'}</td><td>{x.sm||'—'}</td><td>{x.slot||'—'}</td>

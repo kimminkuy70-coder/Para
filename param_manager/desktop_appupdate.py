@@ -150,7 +150,7 @@ def html_text(fragment: str, limit: int = 4000) -> str:
 # 맨 위 목록의 항목(바깥 '- ' 줄)만 한 줄씩 보인다. 아래 목록(원인 · 지금 …)과 '### 업데이트' · '### 처음 설치' 절은 뺀다.
 SUMMARY_MAX = 8        # 줄 수
 SUMMARY_LINE = 90      # 한 줄 글자 수
-_ISSUE_REF = re.compile(r"\s*[(（]\s*이슈\s*#?\d+(?:\s*[,-]\s*#?\d+)*\s*[)）]")
+_ISSUE_REF = re.compile(r"\s*[(（]\s*이슈\s*#?\d+(?:\s*[,, ]\s*#?\d+)*\s*[)）]")
 
 
 def _one_line(text: str) -> str:

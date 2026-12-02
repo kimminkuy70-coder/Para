@@ -399,7 +399,7 @@ def test_fail_flag_colors_result_and_comparison():
                 assert str(rgb).endswith(commonality.FAIL_FILL), rgb
                 got = True
         assert got
-    print("  commonality OK: fail S/M → 결과-비교표 노란색 색칠")
+    print("  commonality OK: fail S/M → 결과, 비교표 노란색 색칠")
 
 
 def test_zone_group_sort_adjacent():
@@ -491,7 +491,7 @@ def test_wafer_slot_choices_and_switch():
                                         if p.name == "CX99"))
         assert not (lot.has_zones or lot.has_rtp or lot.has_optic)
         assert "대상 파일" in lot.reason
-    print("  commonality OK: 슬롯 폴더 선택(기본 첫 번째-전환 시 재판정)")
+    print("  commonality OK: 슬롯 폴더 선택(기본 첫 번째, 전환 시 재판정)")
 
 def test_multi_slot_expands_into_separate_targets():
     """슬롯을 여러 개 고르면 **슬롯마다 따로 조사**해야 한다(값이 다를 수 있음).
@@ -516,7 +516,7 @@ def test_multi_slot_expands_into_separate_targets():
         lot.wafer_picks = [p for p in lot.wafer_choices if p.name in ("CX01", "CX03")]
         many = commonality.expand_wafers(lot)
         assert [l.wafer_dir.name for l in many] == ["CX01", "CX03"]
-        assert [l.label for l in many] == [f"{lot.label}-CX01", f"{lot.label}-CX03"]
+        assert [l.label for l in many] == [f"{lot.label}, CX01", f"{lot.label}, CX03"]
         assert len({l.label for l in many}) == 2, "취합 열 이름이 겹치면 안 됨"
         # 원본 lot 은 그대로(복제본이어야 한다)
         assert lot.label == "HPG"
@@ -528,7 +528,7 @@ def test_multi_slot_expands_into_separate_targets():
         for r in pivot:
             if r["extract"].get("key") == "High_Delta":
                 vals = {lab: str(r["raws"].get(lab)) for lab in labels}
-        assert vals == {f"{lot.label}-CX01": "11", f"{lot.label}-CX03": "33"}, vals
+        assert vals == {f"{lot.label}, CX01": "11", f"{lot.label}, CX03": "33"}, vals
 
         # expand_all 은 목록 전체를 펼친다
         assert len(commonality.expand_all([lot, lot])) == 4
@@ -561,7 +561,7 @@ def test_loose_sm_match_and_scan_time():
         got = commonality.resolve_lot_variants(root, "DEVA-1", lotno, "ZZZZ", "AOI-6")
         assert len(got) == 1 and not got[0].exists, [l.label for l in got]
         assert "S/M 폴더 없음" in got[0].reason, got[0].reason
-    print("  commonality OK: S/M 매칭 3단계(정확-포함-토큰) + Scan 일자")
+    print("  commonality OK: S/M 매칭 3단계(정확, 포함, 토큰) + Scan 일자")
 
 
 def test_scan_time_flows_into_comparison():
@@ -729,7 +729,7 @@ def test_group_lot_dirs_by_device():
     one = commonality.group_lot_dirs_by_device(
         [("A", "/a"), ("B", "/b")], {"A": "DEV", "B": "DEV"})
     assert len(one) == 1 and one[0][0] == "DEV" and len(one[0][1]) == 2
-    print("  commonality OK: lot_dirs 디바이스별 그룹핑(순서 보존-미상 처리)")
+    print("  commonality OK: lot_dirs 디바이스별 그룹핑(순서 보존, 미상 처리)")
 
 
 def test_folder_created_carries_into_result():

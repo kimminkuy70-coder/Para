@@ -1,6 +1,6 @@
 """중간점 금지(소유자 2026-12-02): .py 의 문자열(화면, 알림, 결과 HTML, 엑셀에 나가는 글)에 중간점을 쓰지 않는다. 주석과 docstring 은 보지 않음.
 예외 하나 = 레시피 이름 구분 기호(`Job · Recipe(s)`, KEEP). 사용: python3 tools/middle_dot.py [--fix] 파일...  (기본 = 검사만, 있으면 끝 코드 1)
---fix = 띄어 쓴 중간점은 쉼표, 붙어 쓴 중간점은 하이픈으로 바꿈."""
+--fix = 중간점을 쉼표로 바꿈(이름 Color-Gray 만 하이픈)."""
 import io, re, sys, tokenize
 WRITE = '--fix' in sys.argv
 files = [a for a in sys.argv[1:] if a != '--fix']
@@ -11,9 +11,13 @@ def keep(line, i, ctx):
     # ctx = 그 문자열이 있는 소스 줄 전체(문자열 조각만 보면 split(' · ') 의 ' · ' 를 못 알아봄)
     return (re.search(r"split\(['\"] · ['\"]\)", ctx) is not None or line[max(0, i - 3):i + 5].find('JOB · R1') >= 0
             or (line[max(0, i - 2):i] == '} ' and KEY_LINE.search(ctx) is not None))
+def is_name(line, m):   # 이름 = 하이픈(소유자 12-02 'Color-Gray 매칭'), 그 밖 나열 = 쉼표(붙어 쓴 것도, 소유자 12-02)
+    # 붙어 쓴 Color·Gray, 또는 띄어 쓴 'Color · Gray 매칭'(띄어 쓴 'Color · Gray Crop' 은 나열)
+    a, b = line[:m.start()], line[m.end():]
+    return a.endswith('Color') and (b.startswith('Gray') if not m.group(1) and not m.group(2) else b.startswith('Gray 매칭'))
 def fix_line(line, ctx=None):
     return re.sub(r'([ \t]*)·([ \t]*)', lambda m: m.group(0) if keep(line, m.start() + len(m.group(1)), ctx or line)
-                  else ((', ' if m.group(2) else ',') if (m.group(1) or m.group(2)) else '-'), line)
+                  else '-' if is_name(line, m) else (', ' if m.group(2) or not m.group(1) else ','), line)
 def fix(text, ctx=None):
     ls = text.splitlines(True)
     return ''.join(fix_line(l, ctx if len(ls) == 1 else None) for l in ls)

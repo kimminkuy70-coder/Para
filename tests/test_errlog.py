@@ -87,7 +87,7 @@ def test_user_message_has_code():
     # extra 도 반영
     msg2 = errlog.user_message("E9", "t", None, extra="추가설명")
     assert "추가설명" in msg2
-    ok("user_message: 코드-요약-코드안내-로그경로-extra 포함")
+    ok("user_message: 코드, 요약, 코드안내, 로그경로, extra 포함")
 
 
 def test_detail_of():

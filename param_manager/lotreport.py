@@ -43,7 +43,7 @@ CRITERIA = [
      "예외는 아래 '작업자 중단'과 '스캔 안 한 슬롯' 두 가지입니다.",
      "Scan 2D Error. Aborted. → 2D Scan 오류"),
     ("작업자 중단", "앞에 Error 없이 Aborted.로 멈춘 Batch Report는 작업자가 멈춘 것으로 보고 Error로 세지 않습니다(다른 Lot을 "
-     "스캔하거나 엔지니어가 쓰려고, 또는 Defect가 너무 많아 멈춤). 멈춘 시간은 가동률, WPH에서 'Error-중단 및 조치'로 셉니다. "
+     "스캔하거나 엔지니어가 쓰려고, 또는 Defect가 너무 많아 멈춤). 멈춘 시간은 가동률, WPH에서 'Error, 중단 및 조치'로 셉니다. "
      "멈출 때 wafer의 Faults가 그 레시피 정상 wafer 상위 1% 값보다 많으면 'Defect 과다 중단', 아니면 '그 외 중단'입니다.",
      "Pass 11장 → Aborted. (앞에 Error 없음) = 작업자 중단"),
     ("스캔 안 한 슬롯", "앞에 Error 없이 Skipped.인 행은 스캔하지 않은 슬롯(wafer가 없거나 고르지 않음)입니다. wafer로 세지 않고 "
@@ -221,7 +221,7 @@ function waferTable(l){
  h+='</tr><tr>';l.bunches.forEach(function(){h+='<th>결과</th><th>선택</th><th>Scanned</th><th>Bad</th><th>Good</th>';});h+='</tr></thead><tbody>';
  keys.forEach(function(k){var row=slots[k],id='';l.bunches.forEach(function(b,bi){if(row[bi]&&/[A-Za-z]/.test(row[bi].id)&&!/^Slot/i.test(row[bi].id))id=row[bi].id;});
   h+='<tr><th>'+esc(k)+'</th><td>'+esc(id||(row[0]||row[Object.keys(row)[0]]).id)+'</td>';
-  l.bunches.forEach(function(b,bi){var w=row[bi];if(!w){h+='<td class="c-n" colspan="5">-</td>';return;}
+  l.bunches.forEach(function(b,bi){var w=row[bi];if(!w){h+='<td class="c-n" colspan="5">, </td>';return;}
    var picked=w.pick==null?null:w.cells.filter(function(c){return c[0]===w.pick;})[0];
    h+='<td class="'+VC[w.v]+'">'+esc(picked?picked[1]:(w.cells[w.cells.length-1]||[])[1])+(w.v!=='한 번에 Pass'?' <small>('+esc(w.v)+')</small>':'')+'</td><td>'+(w.pick==null?'—':'#'+(w.pick+1))+'</td>'+
     '<td class="n">'+num(w.dice&&w.dice[0])+'</td><td class="n">'+num(w.dice&&w.dice[1])+'</td><td class="n">'+num(w.dice&&w.dice[2])+'</td>';});
@@ -235,7 +235,7 @@ function bunchHtml(b,bi){
    '</span><span>Pass '+a.pass+' / '+a.rows+'행'+(a.stop?', 작업자 중단':'')+'</span><code>'+esc(a.file)+'</code>'+(a.g!=null?'<button type="button" class="rawbtn" data-raw="'+a.g+'">원문 보기</button>':u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">원문 열기</a>':'<span class="dis">원문(경로 없음)</span>')+'</div>';});
  var head='<tr><th>슬롯</th><th>Wafer ID</th>';b.attempts.forEach(function(a,ai){head+='<th>#'+(ai+1)+'<small>'+esc(a.machine)+' '+esc(a.start.slice(5))+'</small></th>';});
  head+='<th>결과</th><th>첫 오류 원문</th></tr>';var rows='';
- b.wafers.forEach(function(w){var cells=[],k;for(k=0;k<b.attempts.length;k++)cells.push('<td class="c-n">-</td>');
+ b.wafers.forEach(function(w){var cells=[],k;for(k=0;k<b.attempts.length;k++)cells.push('<td class="c-n">, </td>');
   var passes=w.cells.filter(function(c){return c[2];}).length;
   w.cells.forEach(function(c){var cls=c[2]?'c-p':c[4]?'c-s':c[3]?'c-c':'c-e';if(c[2]&&passes>1)cls+=c[0]===w.pick?' c-pick':' c-drop';
    cells[c[0]]='<td class="'+cls+'">'+esc(c[1])+'</td>';});

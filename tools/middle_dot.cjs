@@ -1,10 +1,10 @@
 // 중간점 금지(소유자 2026-12-02): .ts .tsx .js .mjs .html 의 '보이는 글'(문자열, 템플릿 글, JSX 글, HTML 글과 속성)에 중간점을 쓰지 않는다. 주석은 보지 않음.
 // 예외 하나 = 레시피 이름 구분 기호(`Job · Recipe(s)`, KEEP). 사용: node tools/middle_dot.cjs [--fix] 파일...  (기본 = 검사만, 있으면 끝 코드 1)
-// --fix = 띄어 쓴 중간점은 쉼표, 붙어 쓴 중간점은 하이픈으로 바꿈. typescript 는 frontend/node_modules 의 것을 씀.
+// --fix = 중간점을 쉼표로 바꿈(이름 Color-Gray 만 하이픈). typescript 는 frontend/node_modules 의 것을 씀.
 const path=require('path');const ts=require(path.join(__dirname,'..','frontend','node_modules','typescript'));const fs=require('fs');
 const WRITE=process.argv.includes('--fix');const files=process.argv.slice(2).filter(a=>a!=='--fix');
 const KEEP=[/split\(['"] · ['"]\)/,/'JOB · R1/];   // 레시피 이름 구분 기호(예외, 소유자 12-02)
-const fix=t=>t.replace(/([ \t]*)·([ \t]*)/g,(m,a,b)=>(a||b)?(b?', ':','):'-');   // 띄어 쓴 중간점 = 쉼표, 붙어 쓴 중간점 = 하이픈
+const fix=t=>t.replace(/([ \t]*)·([ \t]*)/g,(m,a,b,o,s)=>/Color$/.test(s.slice(0,o))&&(a||b?/^Gray 매칭/:/^Gray/).test(s.slice(o+m.length))?'-':(b||!a)?', ':',');   // 나열 = 쉼표(붙어 쓴 것도), 이름 Color-Gray 만 하이픈(소유자 12-02)
 let total=0;const odd=[],where=[];
 function jsRanges(code,kind){const sf=ts.createSourceFile('x.'+kind,code,ts.ScriptTarget.Latest,true,kind==='tsx'?ts.ScriptKind.TSX:kind==='ts'?ts.ScriptKind.TS:ts.ScriptKind.JS);const R=[];
   (function walk(n){const k=n.kind;

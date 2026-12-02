@@ -91,7 +91,7 @@ def test_temp_run_and_drop():
             fh.write("[A]\nx=1\n")
         assert L.drop(run_dir) is True
         assert not os.path.isdir(run_dir)
-    print("  회차 폴더 생성-삭제 OK")
+    print("  회차 폴더 생성, 삭제 OK")
 
 
 def test_drop_refuses_outside_temp():
@@ -146,7 +146,7 @@ def test_describe():
         with open(os.path.join(d, "a.ini"), "wb") as fh:
             fh.write(b"x" * 2048)
         assert "1개" in L.describe(root)
-    print("  용량-개수 요약 OK")
+    print("  용량, 개수 요약 OK")
 
 
 if __name__ == "__main__":

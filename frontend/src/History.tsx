@@ -77,7 +77,7 @@ export function History(){
           {diff.pairs.map(p=><option key={p.index} value={p.index}>{p.index+1}. {p.old} → {p.new} ({p.changes}건)</option>)}</select></label>}
         <label className="field">종류<select value={kind} onChange={e=>setKind(e.target.value)}>
           {KINDS.map(k=><option key={k} value={k}>{k||'값 변경 전체'}</option>)}</select></label>
-        <label className="field">검색<input value={query} maxLength={256} placeholder="파라미터-레시피-호기" onChange={e=>setQuery(e.target.value)}/></label>
+        <label className="field">검색<input value={query} maxLength={256} placeholder="파라미터, 레시피, 호기" onChange={e=>setQuery(e.target.value)}/></label>
         <button disabled={busy} onClick={exportExcel}>변경내역 Excel 저장</button>
       </div>
       {saved&&<OpenPath label="저장된 변경내역" path={saved}/>}

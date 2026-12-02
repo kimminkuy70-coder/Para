@@ -338,7 +338,7 @@ def test_variant_match_table_and_auto_map():
     out = collate.apply_variant_map(rows, amap)
     assert [r["mag"] for r in out] == ["2D+3D_CAMTEK", "DUMMY", "SPECIAL X20"], out
     assert rows[0]["mag"] == "2d+3d camtek", "원본 리스트는 안 바뀐다"
-    print("  collate OK: 하위 레시피 자동매칭-확인창 표-이름 교체")
+    print("  collate OK: 하위 레시피 자동매칭, 확인창 표, 이름 교체")
 
 
 def test_variant_orig_annotated_in_result():

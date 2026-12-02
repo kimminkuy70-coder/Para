@@ -53,7 +53,7 @@ function OnOff({on,busy,onToggle,label}:{on:boolean;busy:boolean;onToggle:()=>vo
 /* ------------------------------------------------------------------ */
 /* 파라미터 자동 분석 및 취합 (감시설정.json, 저장폴더 공유 — 한 PC만 실행)      */
 /* ------------------------------------------------------------------ */
-const P_STEPS=['주기-시간대','장비 연결 확인','분석 및 취합 대상','확인-저장'];
+const P_STEPS=['주기, 시간대','장비 연결 확인','분석 및 취합 대상','확인, 저장'];
 type PDraft={interval_hours:number;window_start:number;window_end:number};
 type Conn={machine:string;ip:string;unc:string;ok:boolean;reason:string};
 type CopyRow={machine:string;recipe:string;source_rel:string;rel:string;status:'same'|'matched'|'missing'|'ambiguous'|'offline';note:string};
@@ -137,7 +137,7 @@ function ParamWatch({onChanged}:{onChanged:()=>void}){
   return <section className="panel watch-panel">
     <div className="section-heading"><div><span className="step">WATCH</span><h2>파라미터 자동 분석 및 취합</h2></div>
       <OnOff on={st.enabled} busy={busy} onToggle={toggle} label="파라미터 자동 분석 및 취합"/></div>
-    <p className="hint">장비의 지정 Job 폴더를 주기적으로 읽어 최신 취합과 비교합니다. <b>변경이 있을 때만</b> 저장폴더에 취합-변경보고서를 만들고 알립니다.
+    <p className="hint">장비의 지정 Job 폴더를 주기적으로 읽어 최신 취합과 비교합니다. <b>변경이 있을 때만</b> 저장폴더에 취합, 변경보고서를 만들고 알립니다.
       한 번에 한 PC만 실행합니다.</p>
     <div className="watch-status-box"><h3>현황</h3>
     <table className="tbl watch-status" aria-label="파라미터 자동 분석 및 취합 현황"><tbody>
@@ -164,7 +164,7 @@ function ParamWatch({onChanged}:{onChanged:()=>void}){
         <b>장비 연결은 이 PC의 Windows 탐색기 로그인으로 합니다</b> (프로그램은 비밀번호를 받지도 저장하지도 않습니다).
         <ol><li>아래 표에서 분석 및 취합할 호기의 <b>[주소 복사]</b>를 누릅니다. (예: <code>\\10.142.80.20\c$</code>)</li>
           <li>키보드 <kbd>Win</kbd> + <kbd>R</kbd> → 실행 창에 <kbd>Ctrl</kbd> + <kbd>V</kbd> → <kbd>Enter</kbd>.</li>
-          <li>로그인 창이 뜨면 <b>장비 계정 ID-비밀번호</b>로 로그인합니다. '내 자격 증명 기억'을 체크하면 다음에 덜 물어봅니다(회사 정책에 따라 다름).</li>
+          <li>로그인 창이 뜨면 <b>장비 계정 ID, 비밀번호</b>로 로그인합니다. '내 자격 증명 기억'을 체크하면 다음에 덜 물어봅니다(회사 정책에 따라 다름).</li>
           <li>탐색기에 장비의 C 드라이브가 보이면 성공입니다. 창은 닫아도 됩니다.</li>
           <li>모두 로그인했으면 <b>[선택 호기 연결 확인]</b>을 누릅니다.</li></ol>
         <p className="hint" style={{margin:0}}>PC를 다시 켜거나 로그아웃하면 연결이 풀릴 수 있습니다. 분석 및 취합이 '연결 안 됨'으로 실패하면 이 단계를 다시 하세요.</p></div>
@@ -178,7 +178,7 @@ function ParamWatch({onChanged}:{onChanged:()=>void}){
     </>}
     {step===2&&<>
       <p className="hint">호기와 (여러 개도 가능한) 레시피를 고른 뒤 <b>[📁 장비에서 폴더 고르기]</b>를 누르면 바로 아래에 그 장비의 Job 폴더 목록이 열립니다.
-        레시피마다 차례로 폴더를 지정합니다. 지정-빼기는 바로 저장됩니다.</p>
+        레시피마다 차례로 폴더를 지정합니다. 지정, 빼기는 바로 저장됩니다.</p>
       <div className="form-filter">
         <label className="field">호기<select value={addMachine} onChange={e=>setAddMachine(e.target.value)}><option value="">선택</option>{st.machines.map(m=><option key={m}>{m}</option>)}</select></label>
         <button disabled={busy||!addMachine||!addRecipes.length} onClick={()=>void browse(addMachine,addRecipes,0,'')}>📁 장비에서 폴더 고르기… ({addRecipes.length}개 레시피)</button>
@@ -242,7 +242,7 @@ function ParamWatch({onChanged}:{onChanged:()=>void}){
 /* ------------------------------------------------------------------ */
 /* Commonality 자동 분석 및 취합 (로컬 설정·결과, 새 S/M 감지 → 계획 → 조사)     */
 /* ------------------------------------------------------------------ */
-const C_STEPS=['주기-시간대','분석 및 취합 호기','분석 및 취합 대상 계획','대상별 분석 및 취합 양식','확인'];
+const C_STEPS=['주기, 시간대','분석 및 취합 호기','분석 및 취합 대상 계획','대상별 분석 및 취합 양식','확인'];
 type CDraft={interval_hours:number;window_start:number;window_end:number;settle_minutes:number;machines:string[];plan:CPlan[]};
 const EMPTY_ROW:CPlan={device:'',lot:'',machines:'',note:''};
 function CmWatch({onChanged}:{onChanged:()=>void}){
@@ -314,7 +314,7 @@ function CmWatch({onChanged}:{onChanged:()=>void}){
     <div className="section-heading"><div><span className="step">WATCH</span><h2>Commonality 자동 분석 및 취합 (여러 호기 무인)</h2></div>
       <OnOff on={st.enabled} busy={busy} onToggle={toggle} label="Commonality 자동 분석 및 취합"/></div>
     <p className="hint">분석 및 취합 대상 (디바이스, 공정번호) 아래에 <b>새로 생긴 S/M 폴더</b>를 찾아 조사 계획에 추가하고, 분석 및 취합 양식이 있으면 값 조사까지 합니다.
-      첫 회차는 기준선만 잡고 알리지 않습니다. 설정-계획-결과는 모두 <b>로컬</b>에 저장됩니다(OneDrive 아님).</p>
+      첫 회차는 기준선만 잡고 알리지 않습니다. 설정, 계획, 결과는 모두 <b>로컬</b>에 저장됩니다(OneDrive 아님).</p>
     <div className="watch-status-box"><h3>현황</h3>
     <table className="tbl watch-status" aria-label="Commonality 자동 분석 및 취합 현황"><tbody>
       <tr><th>상태</th><td><b className={st.enabled?'st-on':'st-off'}>{st.enabled?'ON':'OFF'}</b>{st.baseline?'':', 첫 회차 전(기준선 미설정)'}</td></tr>
@@ -331,7 +331,7 @@ function CmWatch({onChanged}:{onChanged:()=>void}){
     <Stepper labels={C_STEPS} current={step} onJump={setStep}/>
     <div className="step-body">
     {step===0&&<>
-      <p className="hint">분석 및 취합 주기-시간대와, 새 폴더가 다 채워질 때까지 기다릴 시간(안정화 대기)을 정합니다.</p>
+      <p className="hint">분석 및 취합 주기, 시간대와, 새 폴더가 다 채워질 때까지 기다릴 시간(안정화 대기)을 정합니다.</p>
       <Schedule interval={draft.interval_hours} intervals={st.intervals} start={draft.window_start} end={draft.window_end} disabled={busy}
         onChange={(k,v)=>setDraft(d=>d&&{...d,[k]:v})}/>
       <div className="form-filter"><label className="field">안정화 대기(분)<input type="number" min={0} max={1440} value={draft.settle_minutes}
@@ -370,7 +370,7 @@ function CmWatch({onChanged}:{onChanged:()=>void}){
         <tbody>{st.targets.map(t=><tr key={t.machine+t.device+t.lot}><td>{t.machine}</td><td>{t.device}</td><td>{t.lot}</td>
           <td>{t.forms.length?t.forms.map(f=><span key={f.recipe} className={f.ok?'':'muted'}>{f.recipe} (대표 {f.sm}){f.ok?'':' — 파일 없음'} </span>):<span className="muted">양식 없음 — 계획 추가만 합니다</span>}</td>
           <td><button disabled={busy} onClick={()=>pickTarget(t)}>📋 양식 지정…</button></td></tr>)}</tbody></table></div>
-        :<p className="table-empty">저장된 계획에서 분석 및 취합 호기에 해당하는 대상이 없습니다. 2-3단계를 확인하세요.</p>}
+        :<p className="table-empty">저장된 계획에서 분석 및 취합 호기에 해당하는 대상이 없습니다. 2, 3단계를 확인하세요.</p>}
       {target&&!editing&&!subRecipes&&<div className="edit-dialog inline" role="dialog" aria-label="대표 S/M 선택">
         <h3>{target.machine}, {target.device} / {target.lot} — 대표 S/M</h3>
         <ScanRoots info={candRoots?.info} backup={candRoots?.backup}/>
@@ -424,7 +424,7 @@ export function Watch({notices,onChanged}:{notices:WatchNotice[];onChanged:()=>v
   return <>
     <section className="panel notice-panel"><div className="section-heading"><div><span className="step">NOTICE</span><h2>최근 알림</h2></div></div>
       <p className="hint">분석 및 취합이 켜져 있으면 창을 닫아도 알림 영역(트레이)에 남아 계속 분석 및 취합합니다. 트레이 아이콘을 누르면 다시 열립니다.
-        회차마다 시작 → 진행 중 → 결과(변경 없음 포함)가 여기에 남습니다. 변경-새 S/M-실패만 팝업으로도 알립니다.</p>
+        회차마다 시작 → 진행 중 → 결과(변경 없음 포함)가 여기에 남습니다. 변경, 새 S/M, 실패만 팝업으로도 알립니다.</p>
       {notices.length?<ul className="notice-list">{[...notices].reverse().map((n,i)=><li key={i} className={(n.live?'live ':'')+(n.quiet?'quiet ':'')+(n.kind.endsWith('_failed')?'failed':'')}>
         {n.live&&<span className="spinner" aria-hidden="true"/>}<b>{n.title}</b> <small>{n.at}</small><p>{n.summary}</p>
         {n.report&&<OpenPath label="변경보고서" path={n.report}/>}</li>)}</ul>:<p className="table-empty">아직 알림이 없습니다.</p>}</section>

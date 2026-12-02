@@ -385,7 +385,7 @@ def build_html(computed, *, title, meta=None, sections=None, by_recipe=True) -> 
                      + _table(["에러 분류", "상태 원문", "Report 수", "Wafer 수"], body,
                               foot=["이슈 Report 합계(중복 제외)", "",
                                     computed["issue_report_total"], ""], firstcols_left=2)
-                     + "<div class='note'>분류-원문은 07_상태요약/09_상태상세와 동일. "
+                     + "<div class='note'>분류, 원문은 07_상태요약/09_상태상세와 동일. "
                        "유형별 Report는 중복 허용, 이슈 Report 합계는 중복 제외.</div></section>")
 
     if sections.get("err_by_machine"):

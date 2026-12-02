@@ -149,7 +149,7 @@ def add_sheets(wb, rows, errors):
                 cell.data_type = 's'
     # Native charts over concrete numeric cells: no dynamic formula/cached value dependency.
     data_end = 9 + len(ordered)
-    overview.cell(data_end + 2, 1, '오류-중단-제외 상태 빈도 그래프 ↓ (유형별 중복 포함)')
+    overview.cell(data_end + 2, 1, '오류, 중단, 제외 상태 빈도 그래프 ↓ (유형별 중복 포함)')
     from .wph_charts import format_chart, value_labels, category_labels
     anchor_row = data_end + 4
     for column, title in [(10, '유형별 Report 수'), (11, '유형별 Wafer/Slot 발생 빈도')]:

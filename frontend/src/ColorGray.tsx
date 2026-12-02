@@ -224,7 +224,7 @@ export function ColorGray(){
         rows={wafers.map(w=>({id:rel(w.path),title:w.path,cells:[<b key="n">{w.name}</b>,<code key="p">{w.path}</code>]}))}/>
     </>}
     {step===2&&<>
-      <p className="hint">결과(Excel, Crop 이미지, 썸네일)는 이미지 수만큼 파일이 생기므로 <b>로컬 디스크</b>에만 저장합니다(OneDrive-네트워크-원본 폴더 안은 불가).</p>
+      <p className="hint">결과(Excel, Crop 이미지, 썸네일)는 이미지 수만큼 파일이 생기므로 <b>로컬 디스크</b>에만 저장합니다(OneDrive, 네트워크, 원본 폴더 안은 불가).</p>
       <div className="out-choice" role="radiogroup" aria-label="결과 저장 위치">
         <div className={'out-row'+(mode==='default'?' on':'')}>
           <button type="button" role="radio" aria-checked={mode==='default'} className={'out-pick'+(mode==='default'?' on':'')} onClick={()=>setMode('default')}>로컬 작업 폴더 (기본)</button>

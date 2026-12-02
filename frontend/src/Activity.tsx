@@ -5,7 +5,7 @@ import {desktop,type Activity} from './desktop';
 const LABEL:Record<string,string>={
   connect:'분석 엔진 시작',configuration:'기존 설정 읽기',config_state:'설정 읽기',config_set_save_dir:'저장폴더 확인',
   config_local_state:'로컬 작업 폴더 확인',config_about:'프로그램 정보 읽기',
-  recipe_open:'Recipe 값 확인 — 최신 취합 불러오기',recipe_edit:'비고-색상 저장',recipe_export:'Excel 내보내기',recipe_paint:'셀 색칠 저장',
+  recipe_open:'Recipe 값 확인 — 최신 취합 불러오기',recipe_edit:'비고, 색상 저장',recipe_export:'Excel 내보내기',recipe_paint:'셀 색칠 저장',
   recipe_delete:'레시피 삭제',recipe_delete_preview:'레시피 삭제 미리보기',
   document_open:'공유 문서 불러오기',document_edit:'문서 저장',document_append:'행 추가 저장',document_delete:'행 삭제 저장',
   form_catalog:'Recipe 양식 목록 읽기',form_versions:'양식 버전 읽기',form_open:'Recipe 양식 불러오기',form_scales:'변환계수 읽기',form_confirm:'Recipe 양식 확정 저장',

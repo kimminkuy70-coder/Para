@@ -201,15 +201,15 @@ export function Settings(){
         예: <code>C:\Users\이름\OneDrive - 회사\0. Camtek AOI parameter 취합\</code> 를 고르면 그 안의 <code>docs</code>(공유 문서), <code>프로그램</code>(새 버전), <code>캐시공유</code>(Batch Report 캐시)를 알아서 찾습니다.
         <code>docs</code> 폴더를 직접 골라도 됩니다(예전 설정 그대로).</p>
       <table className="tbl" style={{marginTop:8}}><tbody>
-        <tr><th style={{width:170}}>공유 문서</th><td>장비 IP 주소, 참고자료, 특이사항, 변환계수, 장비화면이름 (.xlsx) — 처음 지정하면 장비 IP-참고자료-특이사항이 자동 생성됩니다</td></tr>
-        {!isMini&&<><tr><th>Recipe 양식</th><td><code>양식\{'{레시피}'}\{'{생성시각}'}\</code> — 확정 양식 1개 + 관련파일(원본-수정본)</td></tr>
+        <tr><th style={{width:170}}>공유 문서</th><td>장비 IP 주소, 참고자료, 특이사항, 변환계수, 장비화면이름 (.xlsx) — 처음 지정하면 장비 IP, 참고자료, 특이사항이 자동 생성됩니다</td></tr>
+        {!isMini&&<><tr><th>Recipe 양식</th><td><code>양식\{'{레시피}'}\{'{생성시각}'}\</code> — 확정 양식 1개 + 관련파일(원본, 수정본)</td></tr>
         <tr><th>파라미터 값 취합</th><td><code>파라미터 값 취합\파라미터 값 취합_{'{시각}'}.xlsx</code> — Recipe 업데이트 1회당 1개</td></tr>
-        <tr><th>자동 분석 및 취합</th><td><code>감시설정.json</code>, <code>자동감시\</code> 변경보고서(변경이 있을 때만)-감시로그</td></tr></>}
-        <tr><th>동시 접속 정보</th><td><code>_세션\</code> 접속자-작업 잠금, 편집 중인 문서 옆 <code>.editlock</code></td></tr>
+        <tr><th>자동 분석 및 취합</th><td><code>감시설정.json</code>, <code>자동감시\</code> 변경보고서(변경이 있을 때만), 감시로그</td></tr></>}
+        <tr><th>동시 접속 정보</th><td><code>_세션\</code> 접속자, 작업 잠금, 편집 중인 문서 옆 <code>.editlock</code></td></tr>
         <tr><th>새 버전 게시</th><td>저장 폴더 <b>옆</b>의 <code>프로그램\</code> 폴더(개발자가 게시한 설치 파일)</td></tr>
         <tr><th>Batch Report 캐시 공유</th><td>저장 폴더 <b>옆</b>의 <code>캐시공유\</code> 폴더 — 개발자가 올린 캐시 zip(최근 3개), <code>캐시정보.json</code></td></tr>
       </tbody></table>
-      <p className="hint">Commonality 조사 결과-Batch Report 분석 결과-장비 수집 임시 파일-로그는 OneDrive 가 아니라 <b>로컬 작업 폴더</b>에 저장됩니다(대량 동기화 방지).</p>
+      <p className="hint">Commonality 조사 결과, Batch Report 분석 결과, 장비 수집 임시 파일, 로그는 OneDrive 가 아니라 <b>로컬 작업 폴더</b>에 저장됩니다(대량 동기화 방지).</p>
       <div className="form-filter" style={{marginTop:14}}>
         <label className="field" style={{flex:1,minWidth:280}} data-tour="settings:save-path">OneDrive 공유 폴더 경로 (docs 의 상위 폴더)
           <input value={saveDir} placeholder="예: C:\Users\이름\OneDrive - 회사\0. Camtek AOI parameter 취합" maxLength={4096} onChange={e=>setSaveDir(e.target.value)}/></label>
@@ -241,9 +241,9 @@ export function Settings(){
           onClick={()=>req('config_set_aoi_root',{machine:aMachine.trim(),path:aPath.trim()},`${aMachine.trim()} 등록`,()=>{setAMachine('');setAPath('');})}>추가</button></div>
       <AoiDriveScan<State> disabled={busy} onState={setSt}/>
 
-      <h3 style={{marginTop:24}}>호기별 추가 폴더 (백업-보관본)</h3>
-      <p className="hint">호기 루트 밖에 있는 백업-보관 폴더를 함께 읽게 합니다. <b>Batch Report</b> 는 Batch Report 분석이 기본 Reports 와 함께 조사하고,
-        <b> Scanresult</b> 는 Commonality 조사가 S/M 폴더를 찾을 때 함께 뒤집니다(그 아래 Scanresult* 폴더도 인식). 호기-종류당 최대 20개.</p>
+      <h3 style={{marginTop:24}}>호기별 추가 폴더 (백업, 보관본)</h3>
+      <p className="hint">호기 루트 밖에 있는 백업, 보관 폴더를 함께 읽게 합니다. <b>Batch Report</b> 는 Batch Report 분석이 기본 Reports 와 함께 조사하고,
+        <b> Scanresult</b> 는 Commonality 조사가 S/M 폴더를 찾을 때 함께 뒤집니다(그 아래 Scanresult* 폴더도 인식). 호기, 종류당 최대 20개.</p>
       {aois.length===0?<p className="table-empty">먼저 위에서 AOI 장비 호기 루트를 등록하세요.</p>:<>
         {extraRows.length>0&&<table className="tbl" style={{marginTop:12}}><thead><tr><th>호기</th><th>종류</th><th>추가 폴더</th><th/></tr></thead><tbody>{extraRows}</tbody></table>}
         <div className="form-filter" style={{marginTop:12}}>
@@ -258,7 +258,7 @@ export function Settings(){
 
     {sub==='local'&&<>
       <h3>로컬 작업 폴더</h3>
-      <p className="hint">임시 수집물-로그-캐시-분석 결과가 쌓이는 이 PC의 폴더입니다. OneDrive-네트워크 공유는 지정할 수 없습니다(대량 동기화 방지). 고른 폴더 안에 CamtekAOI 폴더가 만들어집니다.</p>
+      <p className="hint">임시 수집물, 로그, 캐시, 분석 결과가 쌓이는 이 PC의 폴더입니다. OneDrive, 네트워크 공유는 지정할 수 없습니다(대량 동기화 방지). 고른 폴더 안에 CamtekAOI 폴더가 만들어집니다.</p>
       {!local&&subError&&<LoadFailed message={subError} onRetry={()=>setSubTry(n=>n+1)}/>}
       {local&&<><OpenPath label="현재 위치" path={local.root} folder/>
         <p className="hint">{local.summary}{local.onedrive?', ⚠ OneDrive 안입니다':''}</p></>}
@@ -291,9 +291,9 @@ export function Settings(){
         <DevHelp open={devHelp} onClose={()=>setDevHelp(false)}/>
       </div>
       <h3 style={{marginTop:24}}>진단 로그 (느림 원인 찾기)</h3>
-      <p className="hint">프로그램 시작-설정 읽기-각 작업이 <b>어느 단계에서 몇 초 걸렸는지</b> 자동으로 기록합니다
-        (실행파일 풀기-백신 검사 → 모듈 로딩 → 설정 파일 읽기 → 화면 요청 대기-처리, 부팅 후 경과시간-메모리).
-        파일 내용-비밀번호는 기록하지 않습니다. 느렸던 직후 <b>[진단 로그 묶기]</b>를 눌러 만들어진 zip 파일 하나를 전달하면 원인을 분석할 수 있습니다.</p>
+      <p className="hint">프로그램 시작, 설정 읽기, 각 작업이 <b>어느 단계에서 몇 초 걸렸는지</b> 자동으로 기록합니다
+        (실행파일 풀기, 백신 검사 → 모듈 로딩 → 설정 파일 읽기 → 화면 요청 대기, 처리, 부팅 후 경과시간, 메모리).
+        파일 내용, 비밀번호는 기록하지 않습니다. 느렸던 직후 <b>[진단 로그 묶기]</b>를 눌러 만들어진 zip 파일 하나를 전달하면 원인을 분석할 수 있습니다.</p>
       <div className="toolbar"><button className="primary" disabled={busy} onClick={async()=>{
         try{const r=await desktop.request('diag_bundle').promise;setDiagZip((r.diag as {path:string}).path);notify('진단 로그를 묶었습니다.','ok');}
         catch(e){notify(errorText(e),'error');}}}>진단 로그 묶기 (zip)</button></div>

@@ -593,15 +593,15 @@ def write_wph_excel(path, rows: list[dict], *, valid_wafers: int = DEFAULT_VALID
     ws0.merge_cells("A1:H1")
     guide = [
         ("입력 위치", "01_Raw_Data 시트의 A:E 열만 입력합니다. 나머지는 수식입니다."),
-        ("추가 방법", f"A:E 열에 리포트를 추가하면 F:S-통계가 자동 계산됩니다(최대 {capacity}개)."),
-        ("시간 입력", "Avg Scan sec-Batch sec 는 초 단위 숫자입니다. 예: 00:01:44 = 104초."),
+        ("추가 방법", f"A:E 열에 리포트를 추가하면 F:S, 통계가 자동 계산됩니다(최대 {capacity}개)."),
+        ("시간 입력", "Avg Scan sec, Batch sec 는 초 단위 숫자입니다. 예: 00:01:44 = 104초."),
         ("자동 계산", "F:S 열과 통계/이상치/그래프/대시보드는 모두 일반 셀 수식입니다."),
         ("분석 조건", f"Wafers Scanned={n}, Avg Scan sec>0, Batch sec>0 인 행만 유효 {n}매 Lot."),
         ("WPH", "Actual WPH = Wafers Scanned × 3,600 ÷ Batch sec (전체 Batch Time 기준)."),
         ("생성일자", "V열은 Batch Report 의 Batch End(배치 종료시각)입니다."),
-        ("호기별 요약", "06_호기별_WPH 시트에서 호기(U열)마다 유효 Lot-WPH를 따로 봅니다."),
-        ("색상", "녹색=원본 입력, 파란색=수식 계산, 주황/연빨강=검토-이상 항목."),
-        ("호환성", "Excel 표-동적배열-최신 통계함수를 피하고 STDEV/QUARTILE/INDEX 등만 사용."),
+        ("호기별 요약", "06_호기별_WPH 시트에서 호기(U열)마다 유효 Lot, WPH를 따로 봅니다."),
+        ("색상", "녹색=원본 입력, 파란색=수식 계산, 주황/연빨강=검토, 이상 항목."),
+        ("호환성", "Excel 표, 동적배열, 최신 통계함수를 피하고 STDEV/QUARTILE/INDEX 등만 사용."),
     ]
     for i, (k, v) in enumerate(guide, start=3):
         ws0.cell(row=i, column=1, value=k).font = Font(bold=True)
@@ -844,7 +844,7 @@ def write_wph_excel(path, rows: list[dict], *, valid_wafers: int = DEFAULT_VALID
     w6["A1"] = "호기별 WPH 요약"
     w6["A1"].font = Font(bold=True, size=12)
     w6["A2"] = (f"유효 {n}매 Lot(호기 열 U 기준)만 집계합니다. "
-                "통계-WPH는 각 호기별 합산입니다.")
+                "통계, WPH는 각 호기별 합산입니다.")
     w6["A2"].font = Font(color="808080")
     m6_hdr = ["호기", f"유효 {n}매 Lot", "총 Wafer", "누적 WPH", "평균 WPH",
               "평균 Avg Scan", "평균 Batch Time"]

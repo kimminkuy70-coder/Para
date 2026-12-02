@@ -137,7 +137,7 @@ def test_copy_never_damages_source_even_if_dest_equals_source():
         # 어느 경우든 원본은 내용·mtime 그대로여야 한다
         assert src.is_file() and src.read_bytes() == before[0], "원본 내용 변경됨"
         assert src.stat().st_mtime_ns == before[1], "원본 mtime 변경됨"
-    print("  원본==목적지라도 원본 무손상(overwrite=True 거부-False 사본) OK")
+    print("  원본==목적지라도 원본 무손상(overwrite=True 거부, False 사본) OK")
 
 
 def test_manual_real_path():

@@ -132,8 +132,8 @@ function History(p:Props&{pickOf:(bi:number,w:Wafer,preview:boolean)=>number|nul
         {bs.map(([bi,b])=><th key={bi} colSpan={b.att.length+1} className="gsep">{bunchLabel(b)}<small>{b.s.slice(5)}, {b.machines.join('→')}</small></th>)}</tr>
         <tr>{bs.map(([bi,b])=><Fragment key={bi}>{b.att.map((g,ai)=><th key={g} className={ai?'':'gsep'}>#{no[bi+'|'+ai]}<small>{R[g].m} {R[g].s.slice(11)}</small></th>)}<th>결과</th></Fragment>)}</tr></thead>
         <tbody>{keys.map(key=>{const row=slots[key];return <tr key={key}><th>{key}</th><td>{idOf(row)}</td>{bs.map(([bi,b])=>{const w=row[bi];
-          if(!w)return <td key={bi} className="c-n gsep" colSpan={b.att.length+1}>-</td>;
-          const pk=p.pickOf(bi,w,true),passes=w.cells.filter(c=>c[2]).length,cells:ReactNode[]=b.att.map((_,ai)=><td key={ai} className={'c-n'+(ai?'':' gsep')}>-</td>);
+          if(!w)return <td key={bi} className="c-n gsep" colSpan={b.att.length+1}>, </td>;
+          const pk=p.pickOf(bi,w,true),passes=w.cells.filter(c=>c[2]).length,cells:ReactNode[]=b.att.map((_,ai)=><td key={ai} className={'c-n'+(ai?'':' gsep')}>, </td>);
           w.cells.forEach((c:Cell)=>{const cls=c[2]?'c-p'+(passes>1?(c[0]===pk?' c-pick':' c-drop'):''):c[7]?'c-s':c[3]?'c-c':'c-e',r=R[b.att[c[0]]];
             cells[c[0]]=<td key={c[0]} className={cls+(c[0]?'':' gsep')} data-tip={`#${no[bi+'|'+c[0]]} ${r.s}, ${r.m}\n${c[1]}\nScanned ${num(c[4])}, Bad ${num(c[5])}, Good ${num(c[6])}`}>{c[1]}</td>;});
           return <Fragment key={bi}>{cells}<td className={VC[w.v]}>{w.v}</td></Fragment>;})}</tr>;})}</tbody></table></div></Fragment>;})}</section>
@@ -163,7 +163,7 @@ function Aggregate(p:Props&{pickOf:(bi:number,w:Wafer,preview:boolean)=>number|n
       {bs.map(([bi,b])=><th key={bi} colSpan={5} className="gsep">{grpLabel(b)}<small>{b.machines.join('→')}</small></th>)}</tr>
       <tr>{bs.map(([bi])=><Fragment key={bi}><th className="gsep">결과(쓰는 Batch Report 원문)</th><th>쓰는 Batch Report</th><th>Scanned</th><th>Bad</th><th>Good</th></Fragment>)}</tr></thead>
       <tbody>{keys.map(k=>{const row=slots[k];return <tr key={k}><th>{k}</th><td>{idOf(row)}</td>{bs.map(([bi,b])=>{const w=row[bi];
-        if(!w)return <td key={bi} className="c-n gsep" colSpan={5}>-</td>;
+        if(!w)return <td key={bi} className="c-n gsep" colSpan={5}>, </td>;
         const wk=p.keyOf(bi,w),pk=p.pickOf(bi,w,true),cell=pk==null?undefined:w.cells.find(c=>c[0]===pk),last=w.cells[w.cells.length-1],r=cell||last;
         const passes=w.cells.filter(c=>c[2]),draft=dev&&p.drafts[wk]!=null;
         const tag=draft?<span className="tag-draft" data-tip={'개발자 기능에서 고쳤지만 아직 저장 안 함\n저장해야 결과에 반영됩니다'}>저장 전</span>

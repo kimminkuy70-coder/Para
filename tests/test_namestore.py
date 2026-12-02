@@ -44,7 +44,7 @@ def test_apply_and_lookup_roundtrip():
     assert ns.lookup(back, "Genesis", "BrightSeedTh") == "밝기 민감도"
     # 대소문자·구분자 무시 매칭
     assert ns.lookup(back, "genesis", "bright_seed_th") == "밝기 민감도"
-    ok("apply_records(바뀐 것만)-파일 왕복-정규화 lookup")
+    ok("apply_records(바뀐 것만), 파일 왕복, 정규화 lookup")
 
 
 def test_new_form_autofill_but_edit_keeps():
@@ -93,7 +93,7 @@ def test_use_checkbox_memory():
                             use_lookup=ns.make_use_lookup(back))
     assert ents[0]["use"] is True and ents[0]["name"] == "밝기 민감도"
     assert ents[1]["use"] is False
-    ok("체크박스 상태 기억-파일 왕복-새 양식 자동 적용(파서 기본값 덮어씀)")
+    ok("체크박스 상태 기억, 파일 왕복, 새 양식 자동 적용(파서 기본값 덮어씀)")
 
 
 def test_use_memory_requires_same_zone():
@@ -121,7 +121,7 @@ def test_use_memory_requires_same_zone():
     assert ns.make_use_lookup(legacy)("Genesis", "BrightSeedTh", "Zone1") is None
     assert ns.use_of(legacy, "Genesis", "BrightSeedTh", "Zone1") is None
     assert ns.make_lookup(legacy)("Genesis", "BrightSeedTh") == "밝기"
-    ok("체크 기억은 Zone-Alg-원본항목 모두 일치할 때만 / 이름은 공유 / 구 파일 사용값 무시")
+    ok("체크 기억은 Zone, Alg, 원본항목 모두 일치할 때만 / 이름은 공유 / 구 파일 사용값 무시")
 
 
 def test_use_overrides_base_keys():

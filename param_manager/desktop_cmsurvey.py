@@ -93,10 +93,10 @@ class DesktopCmSurvey:
             for key in PLAN_KEYS:
                 value = item.get(key, "")
                 if not isinstance(value, str) or len(value) > 256:
-                    raise ValueError("계획 값(디바이스/공정/S-M/호기)을 확인하세요")
+                    raise ValueError("계획 값(디바이스/공정/S, M/호기)을 확인하세요")
                 row[key] = value.strip()
             if not row["디바이스명"] or not row["공정번호"] or not row["S/M"]:
-                raise ValueError("디바이스명-공정번호-S/M 은 필수입니다")
+                raise ValueError("디바이스명, 공정번호, S/M 은 필수입니다")
             rows.append(row)
         return rows
 

@@ -638,7 +638,7 @@ try{
   await page.getByLabel('안전 복사 위치').waitFor();
   // [S/M] cell → which Lot folders this unit covers.
   await page.getByRole('button',{name:/1번 조사 단위 S\/M 2개 보기/}).click();
-  await page.locator('dialog[open]').getByText('HPG-CX02',{exact:true}).waitFor();
+  await page.locator('dialog[open]').getByText('HPG, CX02',{exact:true}).waitFor();
   await page.locator('dialog[open]').getByRole('button',{name:'닫기',exact:true}).click();
   await page.getByLabel(/조사 제목/).fill('PI3');
   await page.getByRole('button',{name:'변환계수 확인 ▶',exact:true}).click();

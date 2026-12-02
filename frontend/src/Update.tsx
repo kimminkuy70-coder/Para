@@ -115,12 +115,12 @@ export function Update(){
   const ready=recipes.length>0&&machines.length>0&&(source==='equipment'||prep.local_source_ok);
 
   return <section className="panel">
-    <div className="section-heading"><div><span className="step">RECIPE UPDATE</span><h2>Recipe 업데이트 — 장비 값 수집-취합</h2></div>
+    <div className="section-heading"><div><span className="step">RECIPE UPDATE</span><h2>Recipe 업데이트 — 장비 값 수집, 취합</h2></div>
       <button disabled={busy} onClick={load}>목록 새로고침</button></div>
     <Stepper labels={STEPS} current={step}/>
     <div className="step-body">
     {step===SELECT&&<>
-      <p className="hint">레시피 양식에 맞춰 장비(또는 로컬 복사본)의 값을 읽어 새 '파라미터 값 취합' 파일을 만듭니다. 이번에 고르지 않은 호기-레시피는 직전 취합본 값을 유지합니다. 장비 원본은 읽기만 합니다.</p>
+      <p className="hint">레시피 양식에 맞춰 장비(또는 로컬 복사본)의 값을 읽어 새 '파라미터 값 취합' 파일을 만듭니다. 이번에 고르지 않은 호기, 레시피는 직전 취합본 값을 유지합니다. 장비 원본은 읽기만 합니다.</p>
       <h3>① 레시피</h3>
       <RowPick label="레시피" columns={['레시피']} value={recipes} onChange={setRecipes}
         rows={prep.recipes.map(r=>({id:r,cells:[r]}))}
