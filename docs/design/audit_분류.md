@@ -115,6 +115,7 @@ audit.md 는 다시 돌릴 때마다 새로 쓰이므로 분류 · 결정은 이
 | ㉘ Recipe 색상 변경 창 미리보기 칸 | **자료 색이라 그대로**(소유자 12-01) — 모서리만 r-s | 감사는 `.color-preview` 바탕을 셈에서 뺌 |
 | ㉙ 양식 편집기 Alg 묶음 6색(파랑 · 초록 · 주황 · 보라 · 청록 · 분홍) | **팔레트 6쌍**(소유자 12-01): slate-50/slate-600 · emerald-50/emerald-600 · amber-50/amber-500 · grey-50/grey-500 · red-50/orange-500 · emerald-100/emerald-800 | `FormEditor.tsx` `ALG_TINTS` · `ALG_BARS` |
 | ㉚ 레시피 비교 ③ 막대 'B가 더 많이 잡은 wafer'(`#b7791f` + 흰 숫자, 앱 `.cmp-stack .up` · 결과 HTML `UP`) | **후보 3**(소유자 12-01, 후보 그림 보고): amber-500 막대 + 진한 숫자 grey-900(대비 6.7 — 흰 숫자는 2.2) | `styles.css` `.cmp-stack .up` · `recipecompare.py` `UP` · 막대 숫자 색 |
+| ㉛ 색 대비(작업 2): Lot 창 오류 지도 '버린 시도' 칸 · 범례 견본 `.c-drop`(2.59 : 1) | **지금 그대로**(소유자 12-02) — 일부러 흐리게 그린 견본 | DESIGN.md 1절 예외, 대비 측정에서 뺌 |
 
 ## 고친 순서 · 결과
 
