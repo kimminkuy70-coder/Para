@@ -4,6 +4,9 @@
 
 - **중간점 금지(소유자 2026-12-02 "앞으로도 중간점은 절대 쓰지 마")**: 보이는 글(화면, 알림, 결과 HTML, 엑셀)에 `·` 를 쓰지 않는다. 나열 = 쉼표(붙어 쓴 나열도), 하이픈 = 이름 `Color-Gray 매칭` 만. 예외 = 레시피 이름 구분 기호(`Job · Recipe(s)`, 이름표라 그대로).
   검사 `tests/test_no_middle_dot.py`, 고침 `tools/middle_dot.py --fix`, `tools/middle_dot.cjs --fix`. 새 문서, 커밋 글, 보고에도 쓰지 않는다(기존 문서는 그대로, 소유자 선택).
+- **새 기능 브랜치(2026-12-01~, `kla_wafermap` = `version_v14` v14.4.4 복사, Mini 에도 들어감 — KLA 스캔 결과(.001) Wafer Map, 원본 · 리뷰 폴더 자동 구분)**: `design_rebuild`(디자인 개편)와 동시에 진행 — 합칠 때 규칙 · Mini 적용 방법 · 시험 · 진행 = `docs/feature/이어서_하기.md`.
+  요약: 새 화면 = 새 파일(CSS 는 `frontend/src/<기능>.css`, 색 · 글자 · 모서리 = `styles.css` 토큰만), 기존 `styles.css` 규칙 · 클래스 이름 · DOM · `data-tour` 안 고침, `frontend/dist` 는 합친 뒤 다시 빌드, 판 · 릴리스 = 소유자가 옮기라고 할 때만.
+
 - **v14.4.4(소유자 2026-11-30 "다른 사용자도 이용 가능하게" · 판 번호 = 소유자 선택)**: `design_rebuild`(11-30 시험판 `a6dbdd5` = 아래 디자인 개편 · 피드백 · Wafer Map 맵 편집기 전부)를 `version_v14` 로 그대로 옮겨(fast-forward)
   판만 14.4.4 로 올리고 릴리스(노트 `docs/release_notes/v14.4.4.md`). `version_v14` 에서 만든 zip 은 시험판 표시 없음(이름 · 설정 > 정보). 다음 기능 작업은 `version_v14` 기준. **단 디자인 감사 정리(12-01~)는 `design_rebuild` 에서**(소유자 12-01 — 다 끝나면 `version_v14` 로, 옮기기는 소유자가 말할 때만) — 진행 · 다음 할 일 · 새 세션 지침 = `docs/design/이어서_하기.md` 맨 위 절.
 - **디자인 개편(2026-11-24~ · 작업 브랜치 `design_rebuild` → v14.4.4 에서 `version_v14` 로 옮김)**: 기준 = 저장소 맨 위 `DESIGN.md`(14절 = 소유자가 정한 것) · 예시 = `docs/design/AOI_Manager_디자인_예시.html` ·
