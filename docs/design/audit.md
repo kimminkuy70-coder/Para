@@ -1,6 +1,6 @@
 # 디자인 감사 — DESIGN.md 토큰 밖 값
 
-자동 생성 = `tools/design_audit.mjs` (2026-12-01 21:16 UTC · 커밋 63031c9 2026-12-01). 다시 만들기:
+자동 생성 = `tools/design_audit.mjs` (2026-12-02 06:19 UTC · 커밋 415c949 2026-12-02). 다시 만들기:
 
 ```bash
 PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON=python3 node tools/design_audit.mjs
@@ -46,13 +46,26 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 | 항목 | 토큰 밖 값 수 | 나온 화면 수(최대) | 요소 수 합 |
 |---|---:|---:|---:|
 | 글자색 | 0 | 0 | 0 |
-| 배경색 | 0 | 0 | 0 |
+| 배경색 | 1 | 1 | 1 |
 | 테두리색 | 0 | 0 | 0 |
-| 글자 크기 | 0 | 0 | 0 |
+| 글자 크기 | 2 | 1 | 5 |
 | 모서리 | 0 | 0 | 0 |
 | 가로 넘침 | — | 33 | 219 |
 
 요소 수 합 = 화면마다 세 폭 중 가장 많은 수를 더한 것.
+
+### 배경색 — 모든 화면 (요소 수 순)
+
+| 값 | 가까운 토큰 | 화면 수 | 요소 수 | 대표 선택자 |
+|---|---|---:|---:|---|
+| `#0f1720b8` | on-emerald #04231a (거리 17) | 1 | 1 | `section.panel.wm-panel > div.wme > div.wm-viewer` |
+
+### 글자 크기 — 모든 화면 (요소 수 순)
+
+| 값 | 가까운 토큰 | 화면 수 | 요소 수 | 대표 선택자 |
+|---|---|---:|---:|---|
+| `13.5px` | body 14px | 1 | 4 | `label.wme-opt.on > span > b` ×2<br>`label.wme-opt > span > b` ×2 |
+| `17px` | h3 16px | 1 | 1 | `div.wme-dlg-h > div > h3` |
 
 ### 페이지 가로 밀림(창 전체에 가로 스크롤이 생긴 화면)
 
@@ -423,9 +436,13 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 ### 38. CAMTEK › Wafer Map 수정하기 › 저장 창(창 안만)
 
-읽은 요소: 1100 = 0 · 1280 = 0 · 1920 = 0
+읽은 요소: 1100 = 44 · 1280 = 44 · 1920 = 44
 
-토큰 밖 색 · 글자 크기 · 모서리 없음.
+| 항목 | 값 | 가까운 토큰 | 1100 | 1280 | 1920 | 대표 선택자 |
+|---|---|---|---:|---:|---:|---|
+| 배경색 | `#0f1720b8` | on-emerald #04231a (거리 17) | 1 | 1 | 1 | `section.panel.wm-panel > div.wme > div.wm-viewer` |
+| 글자 크기 | `13.5px` | body 14px | 4 | 4 | 4 | `label.wme-opt.on > span > b` ×2<br>`label.wme-opt > span > b` ×2 |
+| 글자 크기 | `17px` | h3 16px | 1 | 1 | 1 | `div.wme-dlg-h > div > h3` |
 
 가로 넘침 없음.
 
@@ -463,7 +480,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 ### 42. TB500 Review 조회 › 조회 결과
 
-읽은 요소: 1100 = 267 · 1280 = 267 · 1920 = 267
+읽은 요소: 1100 = 267 · 1280 = 267 · 1920 = 263
 
 토큰 밖 색 · 글자 크기 · 모서리 없음.
 
@@ -471,9 +488,9 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 | 종류 | 선택자 | 1100 | 1280 | 1920 |
 |---|---|---|---|---|
+| 잘림 | `div.tb5-box > div.tb5-row > input` | — | 12px | — |
 | 잘림 | `div.tb5-copy > button.cpb > span.cpb-roll` | 10px ×2 | 10px ×2 | 10px ×2 |
 | 밖으로 넘침 | `button.cpb > span.cpb-roll > span.cpb-w` | 10px ×2 | 10px ×2 | 10px ×2 |
-| 잘림 | `div.tb5-box > div.tb5-row > input` | — | 3px | — |
 
 ### 43. TB500 Review 조회 › Lot History 창(창 안만)
 
@@ -850,7 +867,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 ### 83. CAMTEK › 자동 분석 및 취합 › 파라미터 › ② 장비 연결 확인
 
-읽은 요소: 1100 = 171 · 1280 = 171 · 1920 = 171
+읽은 요소: 1100 = 171 · 1280 = 171 · 1920 = 166
 
 토큰 밖 색 · 글자 크기 · 모서리 없음.
 
@@ -913,7 +930,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 ### 89. CAMTEK › Defect 분석 › Color·Gray 매칭 › 처리 결과
 
-읽은 요소: 1100 = 181 · 1280 = 181 · 1920 = 181
+읽은 요소: 1100 = 181 · 1280 = 181 · 1920 = 176
 
 토큰 밖 색 · 글자 크기 · 모서리 없음.
 
@@ -921,13 +938,13 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 | 종류 | 선택자 | 1100 | 1280 | 1920 |
 |---|---|---|---|---|
-| 잘림 | `div.open-path > label.field > input` | 250px ×4 | 138px ×4 | — |
+| 잘림 | `div.open-path > label.field > input` | 259px ×4 | 147px ×4 | — |
 | 잘림 | `div.open-actions > button.cpb > span.cpb-roll` | 10px ×5 | 10px ×5 | 10px ×5 |
 | 밖으로 넘침 | `button.cpb > span.cpb-roll > span.cpb-w` | 10px ×5 | 10px ×5 | 10px ×5 |
 
 ### 90. 설정 › AOI 장비 호기 루트 › KLA (장비 · 백업 등록)
 
-읽은 요소: 1100 = 129 · 1280 = 129 · 1920 = 129
+읽은 요소: 1100 = 129 · 1280 = 129 · 1920 = 125
 
 토큰 밖 색 · 글자 크기 · 모서리 없음.
 
@@ -935,7 +952,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 ### 91. KLA › KLA 자재 찾기 › 찾기 결과
 
-읽은 요소: 1100 = 139 · 1280 = 139 · 1920 = 139
+읽은 요소: 1100 = 139 · 1280 = 139 · 1920 = 134
 
 토큰 밖 색 · 글자 크기 · 모서리 없음.
 
@@ -1076,7 +1093,7 @@ PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON
 
 | 종류 | 선택자 | 1100 | 1280 | 1920 |
 |---|---|---|---|---|
-| 잘림 | `div.tb5-box > div.tb5-row > input` | — | 3px | — |
+| 잘림 | `div.tb5-box > div.tb5-row > input` | — | 12px | — |
 
 ### 108. [Mini] 설정 › 저장 폴더
 
