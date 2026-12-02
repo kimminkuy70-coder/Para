@@ -437,7 +437,7 @@ async function extras(page){
     await cw.getByRole('button',{name:'다음 ▶',exact:true}).click();await cw.locator('[role=group][aria-label="분석 및 취합 호기"]').waitFor({timeout:5000});await settle(page);
     await audit(page,'CAMTEK › 자동 분석 및 취합 › Commonality › ② 호기',E)});
   await step('color gray',async()=>{await goto(page,'CAMTEK','Defect 분석');await clickTab(page,'Color-Gray 매칭');
-    const cg=page.locator('section.panel',{has:page.getByRole('heading',{name:'Color, Gray 매칭'})});
+    const cg=page.locator('section.panel',{has:page.getByRole('heading',{name:'Color-Gray 매칭'})});
     await cg.getByLabel('Lot 또는 Wafer 폴더').fill(join(fixture,'cglot'));await cg.getByRole('button',{name:'Wafer 찾기'}).click();
     await cg.locator('[role=group][aria-label="처리할 Wafer"]').getByText('2개 선택').waitFor({timeout:15000});await settle(page);
     await audit(page,'CAMTEK › Defect 분석 › Color-Gray 매칭 › Wafer 고르기',E);

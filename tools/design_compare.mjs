@@ -23,7 +23,7 @@ try{
   for(const a of pairs){
     // data: 주소로 넣는다(file:// 그림은 canvas 가 '다른 출처'로 보고 픽셀을 못 읽음)
     const b=before.get(key(a)),uri=async f=>'data:image/jpeg;base64,'+(await readFile(f)).toString('base64'),bu=await uri(join(bdir,b.file)),au=await uri(join(adir,a.file));
-    const title=`${a.edition==='mini'?'[Mini] ':''}${a.screen} · 창 폭 ${a.width}`;
+    const title=`${a.edition==='mini'?'[Mini] ':''}${a.screen}, 창 폭 ${a.width}`;
     const html=`<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#fff;font:600 18px system-ui,'Malgun Gothic',sans-serif}
       .w{display:flex;width:max-content;gap:24px;padding:12px;align-items:flex-start}.c{flex:none}.c h3{margin:0 0 8px;font-size:18px}.c img{display:block;border:1px solid #cfd8e3}
       .bar{width:4px;align-self:stretch;background:#c2410c}</style>
@@ -44,4 +44,4 @@ try{
   }
 }finally{await browser.close()}
 await writeFile(join(odir,'compare.json'),JSON.stringify(out,null,1));
-process.stdout.write(`→ ${odir} (짝 ${out.length}개 · 그림 ${out.filter(x=>x.file).length}장)\n`);
+process.stdout.write(`→ ${odir} (짝 ${out.length}개, 그림 ${out.filter(x=>x.file).length}장)\n`);

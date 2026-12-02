@@ -58,15 +58,15 @@ try{
   try{
     await page.getByRole('button',{name:'조사 시작 →'}).click();
     await page.locator('.toast').filter({hasText:'조사를 완료했습니다.'}).waitFor({timeout:90000});
-    for(const t of ['Lot 추적','가동률','WPH · 생산능력']){await page.getByRole('tab',{name:t,exact:true}).click();await shot(page,`Batch Report 분석 - ${t}`)}
+    for(const t of ['Lot 추적','가동률','WPH, 생산능력']){await page.getByRole('tab',{name:t,exact:true}).click();await shot(page,`Batch Report 분석 - ${t}`)}
     await page.getByRole('tab',{name:'Lot 추적',exact:true}).click();
     const lot=page.locator('.bv tbody tr.clickable').first();
     if(await lot.count()){await lot.click();await page.locator('dialog.lotwin[open]').waitFor({timeout:5000}).catch(()=>{});
       if(await page.locator('dialog.lotwin[open]').count()){await shot(page,'Batch Report 분석 - Lot 창',{full:false});await page.keyboard.press('Escape')}}
   }catch(e){process.stdout.write('batch: '+e.message+'\n')}
-  await page.getByRole('tab',{name:/Batch Report 찾기/}).click();await shot(page,'Batch Report 찾기 · 취합');
+  await page.getByRole('tab',{name:/Batch Report 찾기/}).click();await shot(page,'Batch Report 찾기, 취합');
   await clickFeature(page,'Defect 분석');
-  await page.getByRole('tab',{name:'Color·Gray 매칭',exact:true}).click();await shot(page,'Defect 분석 - Color·Gray 매칭');
+  await page.getByRole('tab',{name:'Color-Gray 매칭',exact:true}).click();await shot(page,'Defect 분석 - Color-Gray 매칭');
   await page.getByRole('tab',{name:'Defect 분류',exact:true}).click();
   await page.locator('.dfx-host.ready[data-title="Defect 분류"]').waitFor({timeout:30000});
   await shot(page,'Defect 분류 - 5-1 빈 화면');
@@ -93,7 +93,7 @@ try{
   await page.close();
   // Mini
   const mini=await open(appUrl+'&e=mini');
-  await clickTop(mini,'CAMTEK');await shot(mini,'Mini - Batch Report 찾기 · 취합');
+  await clickTop(mini,'CAMTEK');await shot(mini,'Mini - Batch Report 찾기, 취합');
   await clickTop(mini,'설정');await shot(mini,'Mini - 설정');
   await writeFile(join(out,'shots.json'),JSON.stringify(shots,null,1));
 }finally{await browser.close();engine.kill()}

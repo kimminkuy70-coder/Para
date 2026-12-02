@@ -193,7 +193,7 @@ export function ColorGray(){
   const pct=progress.total?Math.round(progress.done/progress.total*1000)/10:0;
   const canNext=step===0?!!wafers?.length:step===1?picked.length>0:step===2?(mode==='default'||!!custom.trim()):true;
   return <section className="panel">
-    <div className="section-heading"><div><span className="step">IMAGE</span><h2>Color, Gray 매칭</h2></div>
+    <div className="section-heading"><div><span className="step">IMAGE</span><h2>Color-Gray 매칭</h2></div>
       <span className="count">{wafers?`Wafer ${picked.length} / ${wafers.length}`:'원본 읽기 전용'}</span></div>
     <p className="hint">AOI Color 이미지마다 같은 위치의 Gray 스캔 프레임을 찾아, Color 시야만큼 Gray 를 잘라(Crop) 나란히 비교하는 Excel 을 만듭니다.
       원본 폴더는 읽기만 하고, 결과는 로컬 작업 폴더(또는 고른 로컬 폴더)에 저장합니다.</p>

@@ -1933,11 +1933,11 @@ function addMade(made,units,head){
   if(noCi.length)msg.push(['warn',`${CG.CI} 가 없는 Slot ${noCi.length}개 — Color 는 Color 사진 이름(X.Y.c.….jpeg)의 좌표로 연결, Gray 는 Defect 좌표로 찾음: `+noCi.slice(0,6).join(', ')+(noCi.length>6?' …':'')]);
   if(ng.length)msg.push(['warn',`Gray 사진이 없는 Slot ${ng.length}개(Color 사진만 저장됨 — Color 는 보여 주고 Gray 는 '없음'): `+ng.slice(0,6).join(', ')+(ng.length>6?' …':'')]);
   if(alt.length)msg.push(['warn',`프로그램 파일 대신 계산한 Slot ${alt.length}개(ScanResultImageList.txt 없음 → Gray 사진 이름, 변환 파일 번호 여러 개 → 큰 번호, 변환 파일 없음 → 가운데 모델): `+alt.slice(0,4).join(' / ')+(alt.length>4?' …':'')]);
-  if(cs.n)msg.push([cs.miss.length?'warn':'ok',`Color, Gray 매칭(사진은 아직 안 읽음): Color 항목 ${cs.col.toLocaleString()}개 중 Gray 위치 ${cs.hit.toLocaleString()}개, Defect ${cs.def.toLocaleString()}개 중 Color 연결 ${cs.link.toLocaleString()}개`
+  if(cs.n)msg.push([cs.miss.length?'warn':'ok',`Color-Gray 매칭(사진은 아직 안 읽음): Color 항목 ${cs.col.toLocaleString()}개 중 Gray 위치 ${cs.hit.toLocaleString()}개, Defect ${cs.def.toLocaleString()}개 중 Color 연결 ${cs.link.toLocaleString()}개`
     +(cs.modes.length?`, 좌표 기준이 '그대로'가 아닌 Slot: ${cs.modes.slice(0,4).join(', ')}${cs.modes.length>4?' …':''}`:'')
     +(cs.miss.length?` — 매칭 파일이 없는 Slot ${cs.miss.length}개: ${cs.miss.slice(0,4).join(' / ')}${cs.miss.length>4?' …':''}`:'')]);
   BIG.pairs=null;THUMB.clear();bigLots();bigRefresh();b5tabs();return msg}
-const STEPS_A=['① 폴더 훑기 — Slot 폴더(= Surface.flt 가 있는 폴더) 찾기, Slot 안 사진 목록은 만들지 않음','② Slot 마다 Surface.flt + 매칭 파일 읽기, Color, Gray 매칭 계산(사진은 안 읽음)','③ 목록, 필터 만들기'];
+const STEPS_A=['① 폴더 훑기 — Slot 폴더(= Surface.flt 가 있는 폴더) 찾기, Slot 안 사진 목록은 만들지 않음','② Slot 마다 Surface.flt + 매칭 파일 읽기, Color-Gray 매칭 계산(사진은 안 읽음)','③ 목록, 필터 만들기'];
 /** 5-1: 폴더 핸들로(빠른 길). */
 async function bigPickHandle(root){
   BIG.stop=false;S.o=opts();MDSUB=0;const par=+$('#bigPar').value||4,t0=performance.now(),cancel=()=>{BIG.stop=true};
@@ -2085,7 +2085,7 @@ const sortClick=k=>{const [sk,sd]=BIG.sort?BIG.sort.split('-'):['',''];return k+
 
 // ── 5-1 목록 ───────────────────────────────────────────────────────────
 const VA=makeVT($('#bigList'),[['☑',46,'pk',null],['#',64,'num',null],['Lot',150,'','lot'],['Slot',120,'','slot'],['ID',66,'num','id'],['장비 스캔 분류',150,'','k1'],['리뷰 결과',150,'','k2'],['Recipe',130,'','r'],['Contrast(실제)',124,'num','c'],['Area (µm²)',92,'num','a','a'],['Width (µm)',68,'num','w','w'],['Length',68,'num','l'],
-  ['Box W×H',96,'',null],['Wafer X',100,'num','x'],['Wafer Y',100,'num','y'],['Die (맵 X, Y)',120,'',null],['Color, Gray 매칭',120,'',null]],{
+  ['Box W×H',96,'',null],['Wafer X',100,'num','x'],['Wafer Y',100,'num','y'],['Die (맵 X, Y)',120,'',null],['Color-Gray 매칭',120,'',null]],{
   sort:()=>BIG.sort,onSort:k=>{BIG.sort=sortClick(k);bigRefresh()},
   row:k=>{const o=S.o,act=o.coord==='actual',{s,i}=bigAt(k),C=s.cols,X=act?C.ax[i]:C.x[i],Y=act?C.ay[i]:C.y[i],die=dieOf(X,Y,s.product);
     return [s.pk[i]?'☑':'☐',k+1,s.lotName||baseName(s.lotPath),s.slotName||'',s.idByOrder?i:C.id[i],clsFirst(s,i),clsName(s,i),rcp5(s,i),fv(C.c[i]),...umCells(s,C,i),fv(C.l[i]),`${f1(C.bw[i])}×${f1(C.bh[i])}`,f1(X),f1(Y),dieTxt(mapDie(X,Y,s)),cgShort(s,i)]},

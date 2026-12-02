@@ -265,7 +265,7 @@ button.c5load{border-color:var(--acc);color:var(--acc);font-weight:700}
 <body>
 <header>
   <h1>AOI Contrast AVG 단계별 비교 <span style="font-weight:400;font-size:13px;opacity:.8">rev6</span></h1>
-  <span class="lim">간단 버전: Reference 이미지 없음, Step 5 Color, Gray 매칭 = Para 프로그램과 같은 계산</span>
+  <span class="lim">간단 버전: Reference 이미지 없음, Step 5 Color-Gray 매칭 = Para 프로그램과 같은 계산</span>
   <span class="sp"></span>
   <span class="muted" style="color:#dfe6f5">로컬 전용, 서버 업로드 없음, 원본 읽기 전용</span>
   <label class="muted" title="켜면 사진, wafer map 새 창을 처음부터 이 창 안의 칸으로 엽니다(새 창이 막히면 켜지 않아도 칸으로 엶)"><input type="checkbox" id="inWin"> 같은 창에서 보기</label>
@@ -328,7 +328,7 @@ button.c5load{border-color:var(--acc);color:var(--acc);font-weight:700}
       <label>Crop 크기 <input type="number" id="cropSz" value="160" min="32" step="16"> px</label>
       <label>Ring 폭 <input type="number" id="ringW" value="6" min="1" step="1"> px</label>
     </div>
-    <p class="muted">Gray 프레임, 픽셀은 Para 프로그램 'Color, Gray 매칭'과 같은 변환(frameToChuckPlane.ini)으로 찾습니다. 좌표 보정 설정(반전, Offset, Pixel Size, 결함 좌표, Color 연결 허용오차)은 rev5 에서 없앴습니다(종전 기본값으로 고정).
+    <p class="muted">Gray 프레임, 픽셀은 Para 프로그램 'Color-Gray 매칭'과 같은 변환(frameToChuckPlane.ini)으로 찾습니다. 좌표 보정 설정(반전, Offset, Pixel Size, 결함 좌표, Color 연결 허용오차)은 rev5 에서 없앴습니다(종전 기본값으로 고정).
       Step 5 의 Gray Crop 은 프로그램과 같이 Color 시야만큼 자릅니다. frameToChuckPlane.ini 가 없으면 Step 3, 4 는 간단 모델로 계산하고 '보정 필요'로 표시합니다.</p>
     <div class="row"><button class="pri" id="runBtn">비교 실행 →</button></div>
     <div id="cmpMsg"></div>
@@ -394,7 +394,7 @@ button.c5load{border-color:var(--acc);color:var(--acc);font-weight:700}
   </div>
   <div id="b5p1">
     <div class="card">
-      <p class="muted">레시피 폴더를 고르십시오(그 아래 Setup → Lot → Slot 최대 25개). Slot(= Surface.flt 가 있는 폴더)마다 <b>Surface.flt</b>(Contrast(실제), Area, Width, Length)와 <b>매칭 파일</b>(ColorImageGrabingInfo.ini, ScanResultImageList.txt, frameToChuckPlane.ini — 이름으로 바로 읽음. Color 정보 파일이 없으면 Color 사진 이름으로 연결하고 Gray 는 Defect 좌표로 찾음, 목록, 변환 파일이 없으면 Gray 사진 이름, s_FrameData.dat, Wafer2Table.ini, RecipesInfo.ini 로 대신 계산)를 읽어 <b>Para 프로그램 'Color, Gray 매칭'과 같은 계산</b>으로 Defect 마다 Color 이미지, Gray 프레임, 픽셀을 미리 구합니다(목록의 'Color, Gray 매칭' 칸). 사진은 이 단계에서 읽지 않습니다. 원본은 읽기만 합니다.</p>
+      <p class="muted">레시피 폴더를 고르십시오(그 아래 Setup → Lot → Slot 최대 25개). Slot(= Surface.flt 가 있는 폴더)마다 <b>Surface.flt</b>(Contrast(실제), Area, Width, Length)와 <b>매칭 파일</b>(ColorImageGrabingInfo.ini, ScanResultImageList.txt, frameToChuckPlane.ini — 이름으로 바로 읽음. Color 정보 파일이 없으면 Color 사진 이름으로 연결하고 Gray 는 Defect 좌표로 찾음, 목록, 변환 파일이 없으면 Gray 사진 이름, s_FrameData.dat, Wafer2Table.ini, RecipesInfo.ini 로 대신 계산)를 읽어 <b>Para 프로그램 'Color-Gray 매칭'과 같은 계산</b>으로 Defect 마다 Color 이미지, Gray 프레임, 픽셀을 미리 구합니다(목록의 'Color-Gray 매칭' 칸). 사진은 이 단계에서 읽지 않습니다. 원본은 읽기만 합니다.</p>
       <div class="row"><input type="file" id="bigInput" webkitdirectory multiple hidden>
         <button class="pri" id="bigAdd">레시피 폴더 고르기</button><button id="bigClear">모두 지우기</button>
         <label>동시에 읽을 폴더 <select id="bigPar"><option>1</option><option>2</option><option selected>4</option><option>8</option></select></label>
@@ -427,7 +427,7 @@ button.c5load{border-color:var(--acc);color:var(--acc);font-weight:700}
   </div>
   <div id="b5p2" hidden>
     <div class="card">
-      <p class="muted">Color-Gray 매칭(Color 이미지, Gray 프레임, 픽셀)은 5-1 에서 <b>Para 프로그램 'Color, Gray 매칭'과 같은 계산</b>으로 이미 구했습니다. 여기서는 걸러낸 Defect 마다 사진 파일이 매칭 폴더(세 파일이 있는 폴더)에 실제로 있는지 <b>이름으로만</b> 확인하고(사진 내용, 다른 파일은 열지 않음) 결과 목록과 경로 CSV 를 만듭니다. 줄 더블 클릭, Enter = <b>사진 새 창</b>(큰 화면, 사진만).</p>
+      <p class="muted">Color-Gray 매칭(Color 이미지, Gray 프레임, 픽셀)은 5-1 에서 <b>Para 프로그램 'Color-Gray 매칭'과 같은 계산</b>으로 이미 구했습니다. 여기서는 걸러낸 Defect 마다 사진 파일이 매칭 폴더(세 파일이 있는 폴더)에 실제로 있는지 <b>이름으로만</b> 확인하고(사진 내용, 다른 파일은 열지 않음) 결과 목록과 경로 CSV 를 만듭니다. 줄 더블 클릭, Enter = <b>사진 새 창</b>(큰 화면, 사진만).</p>
       <div class="row pbase"><label>원본 폴더 경로(PC) <input id="bigBase" style="width:420px" placeholder="탐색기 주소창 경로, 예: Y:\AOI-16\Scanresult\레시피폴더 (또는 그 상위 폴더)"></label>
         <span class="muted">5-1 칸과 같은 값입니다. 고른 폴더 자체 경로나 그 상위 폴더 경로를 적으면 사진 전체 경로가 됩니다(비우면 고른 폴더 이름부터).</span></div>
       <div class="row"><button class="pri" id="b5pair">다시 확인</button><button id="b5csv" disabled>CSV 저장 (위치 고르기)</button>
@@ -2448,11 +2448,11 @@ function addMade(made,units,head){
   if(noCi.length)msg.push(['warn',`${CG.CI} 가 없는 Slot ${noCi.length}개 — Color 는 Color 사진 이름(X.Y.c.….jpeg)의 좌표로 연결, Gray 는 Defect 좌표로 찾음: `+noCi.slice(0,6).join(', ')+(noCi.length>6?' …':'')]);
   if(ng.length)msg.push(['warn',`Gray 사진이 없는 Slot ${ng.length}개(Color 사진만 저장됨 — Color 는 보여 주고 Gray 는 '없음'): `+ng.slice(0,6).join(', ')+(ng.length>6?' …':'')]);
   if(alt.length)msg.push(['warn',`프로그램 파일 대신 계산한 Slot ${alt.length}개(ScanResultImageList.txt 없음 → Gray 사진 이름, 변환 파일 번호 여러 개 → 큰 번호, 변환 파일 없음 → 가운데 모델): `+alt.slice(0,4).join(' / ')+(alt.length>4?' …':'')]);
-  if(cs.n)msg.push([cs.miss.length?'warn':'ok',`Color, Gray 매칭(사진은 아직 안 읽음): Color 항목 ${cs.col.toLocaleString()}개 중 Gray 위치 ${cs.hit.toLocaleString()}개, Defect ${cs.def.toLocaleString()}개 중 Color 연결 ${cs.link.toLocaleString()}개`
+  if(cs.n)msg.push([cs.miss.length?'warn':'ok',`Color-Gray 매칭(사진은 아직 안 읽음): Color 항목 ${cs.col.toLocaleString()}개 중 Gray 위치 ${cs.hit.toLocaleString()}개, Defect ${cs.def.toLocaleString()}개 중 Color 연결 ${cs.link.toLocaleString()}개`
     +(cs.modes.length?`, 좌표 기준이 '그대로'가 아닌 Slot: ${cs.modes.slice(0,4).join(', ')}${cs.modes.length>4?' …':''}`:'')
     +(cs.miss.length?` — 매칭 파일이 없는 Slot ${cs.miss.length}개: ${cs.miss.slice(0,4).join(' / ')}${cs.miss.length>4?' …':''}`:'')]);
   BIG.pairs=null;THUMB.clear();bigLots();bigRefresh();b5tabs();return msg}
-const STEPS_A=['① 폴더 훑기 — Slot 폴더(= Surface.flt 가 있는 폴더) 찾기, Slot 안 사진 목록은 만들지 않음','② Slot 마다 Surface.flt + 매칭 파일 읽기, Color, Gray 매칭 계산(사진은 안 읽음)','③ 목록, 필터 만들기'];
+const STEPS_A=['① 폴더 훑기 — Slot 폴더(= Surface.flt 가 있는 폴더) 찾기, Slot 안 사진 목록은 만들지 않음','② Slot 마다 Surface.flt + 매칭 파일 읽기, Color-Gray 매칭 계산(사진은 안 읽음)','③ 목록, 필터 만들기'];
 /** 5-1: 폴더 핸들로(빠른 길). */
 async function bigPickHandle(root){
   BIG.stop=false;S.o=opts();MDSUB=0;const par=+$('#bigPar').value||4,t0=performance.now(),cancel=()=>{BIG.stop=true};
@@ -2600,7 +2600,7 @@ const sortClick=k=>{const [sk,sd]=BIG.sort?BIG.sort.split('-'):['',''];return k+
 
 // ── 5-1 목록 ───────────────────────────────────────────────────────────
 const VA=makeVT($('#bigList'),[['☑',46,'pk',null],['#',64,'num',null],['Lot',150,'','lot'],['Slot',120,'','slot'],['ID',66,'num','id'],['장비 스캔 분류',150,'','k1'],['리뷰 결과',150,'','k2'],['Recipe',130,'','r'],['Contrast(실제)',124,'num','c'],['Area (µm²)',92,'num','a','a'],['Width (µm)',68,'num','w','w'],['Length',68,'num','l'],
-  ['Box W×H',96,'',null],['Wafer X',100,'num','x'],['Wafer Y',100,'num','y'],['Die (맵 X, Y)',120,'',null],['Color, Gray 매칭',120,'',null]],{
+  ['Box W×H',96,'',null],['Wafer X',100,'num','x'],['Wafer Y',100,'num','y'],['Die (맵 X, Y)',120,'',null],['Color-Gray 매칭',120,'',null]],{
   sort:()=>BIG.sort,onSort:k=>{BIG.sort=sortClick(k);bigRefresh()},
   row:k=>{const o=S.o,act=o.coord==='actual',{s,i}=bigAt(k),C=s.cols,X=act?C.ax[i]:C.x[i],Y=act?C.ay[i]:C.y[i],die=dieOf(X,Y,s.product);
     return [s.pk[i]?'☑':'☐',k+1,s.lotName||baseName(s.lotPath),s.slotName||'',s.idByOrder?i:C.id[i],clsFirst(s,i),clsName(s,i),rcp5(s,i),fv(C.c[i]),...umCells(s,C,i),fv(C.l[i]),`${f1(C.bw[i])}×${f1(C.bh[i])}`,f1(X),f1(Y),dieTxt(mapDie(X,Y,s)),cgShort(s,i)]},
