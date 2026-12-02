@@ -2,6 +2,7 @@
 
 ## v14 (브랜치 `version_v14` = `version_v13` 복사, 2026-11-15~) — Defect 분석 탭
 
+- **작업 브랜치 = `version_v14_next`(소유자 2026-12-02)**: `version_v14`(14.4.6) 복사본. 다음 판 작업은 여기서 하고, 끝나면 소유자가 말할 때 `version_v14` 를 이 브랜치로 fast-forward 해서 릴리스(CI 는 `version_v14` push 때만 돈다).
 - **중간점 금지(소유자 2026-12-02 "앞으로도 중간점은 절대 쓰지 마")**: 보이는 글(화면, 알림, 결과 HTML, 엑셀)에 `·` 를 쓰지 않는다. 나열 = 쉼표(붙어 쓴 나열도), 하이픈 = 이름 `Color-Gray 매칭` 만. 예외 = 레시피 이름 구분 기호(`Job · Recipe(s)`, 이름표라 그대로).
   검사 `tests/test_no_middle_dot.py`, 고침 `tools/middle_dot.py --fix`, `tools/middle_dot.cjs --fix`. 새 문서, 커밋 글, 보고에도 쓰지 않는다(기존 문서는 그대로, 소유자 선택).
 - **v14.4.6(소유자 2026-12-02 "이거까지 작업 다하면 다음 버전 릴리즈")**: KLA › Wafer Map 사진 칸, 사진 미리 받기, wafer 목록 폭(아래 'KLA › Wafer Map' 끝 줄) → `version_v14` 로 옮겨 판 14.4.6(노트 `docs/release_notes/v14.4.6.md`).

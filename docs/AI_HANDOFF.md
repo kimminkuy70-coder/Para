@@ -1,11 +1,19 @@
 # AI 공통 인수인계
 
 
+## 최신 재개 — 다음 판 작업 브랜치 `version_v14_next` (2026-12-02 KST, 소유자 세션)
+
+- 소유자: "지금 v14 브랜치 복사해놔 여기에 업데이트해서 끝나면 릴리즈할거야 이름 적당한걸로 붙여놔".
+- `version_v14_next` = `version_v14`(`91ac476`, 판 14.4.6) 그대로 복사. **다음 판 작업은 여기서 한다.** `design_rebuild` 는 이제 쓰지 않음(그 작업은 14.4.5, 14.4.6 에 다 들어감).
+- 릴리스 방법: CI(`.github/workflows/v14.yml`)는 `version_v14` push 때만 돈다. 작업이 끝나면 판(`param_manager/__init__.py`)을 올리고 노트(`docs/release_notes/v{판}.md`)를 넣은 뒤
+  `version_v14` 를 `version_v14_next` 로 fast-forward 해서 push 한다. **옮기기와 릴리스는 소유자가 말할 때만.**
+
 ## 최신 재개 — KLA › Wafer Map wafer 목록 폭 + '전체 보기' 되돌림 + v14.4.6 릴리스 (2026-12-02 KST, `design_rebuild` → `version_v14`, 소유자 세션)
 
 - 소유자: "전체보기 작동 되네 그거는 빼"(→ 단추 글 '⤢ 전체 보기' 로 되돌림, 앞 절의 '원래대로' 는 내가 답을 잘못 읽은 것), "웨이퍼 리스트 12글자 정도인데 가로가 작아 다 안 보임, 최소 사이즈 수정",
   "이거까지 작업 다하면 다음 버전 릴리즈" → wafer 목록 칸 260 → 340 px, 판 14.4.6(노트 `docs/release_notes/v14.4.6.md`), `design_rebuild` 를 `version_v14` 로 fast-forward.
 - 자세히 = `docs/feature/이어서_하기.md` '구현 결과' 끝 '12-02 후속 2'. 시험 = `test_klamap_ui`(12글자 Wafer ID, 가장 넓은 줄 확인), `test_klamap`, `test_desktop_ipc`, `test_no_middle_dot`, `test_design_tokens`.
+- 릴리스 끝: `version_v14` = `91ac476`, CI run 46925690726 성공(test, package), GitHub 릴리스 `v14.4.6` + `AOI_Manager_v14.4.6_install.zip`(15,060,694 바이트).
 - 확인 안 한 것: Windows 실기, 회사 네트워크 폴더에서 사진 미리 받기 속도.
 
 ## 최신 재개 — KLA › Wafer Map 사진 칸, 사진 미리 받기, '원래대로' 단추 (2026-12-02 KST, `design_rebuild`, 소유자 세션)
