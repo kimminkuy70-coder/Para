@@ -3,7 +3,7 @@
 ## v14 (브랜치 `version_v14` = `version_v13` 복사, 2026-11-15~) — Defect 분석 탭
 
 - **작업 브랜치 = `version_v14_next`(소유자 2026-12-02)**: `version_v14`(14.4.6) 복사본. 다음 판 작업은 여기서 하고, 끝나면 소유자가 말할 때 `version_v14` 를 이 브랜치로 fast-forward 해서 릴리스(CI 는 `version_v14` push 때만 돈다).
-- **다음 판 진행(`version_v14_next`, 자세히 = `docs/feature/이어서_하기.md` '다음 판')**: KLA › Wafer Map **점 색 기준 [분류 | Slot | 채널 | 클러스터] + 범례 누르기 = 그 항목만 진하게, wafer 줄 마우스 = 그 wafer 진하게**(소유자 12-02, 시안 확인 중).
+- **다음 판 진행(`version_v14_next`, 자세히 = `docs/feature/이어서_하기.md` '다음 판')**: KLA › Wafer Map **범례 기준 [분류 | Slot | 채널 | 클러스터](점 색, 범례) + 범례 줄 누르기 = 진하게(여러 개, 다시 누르면 뺌), wafer 줄 마우스 = 그 wafer 진하게**(소유자 12-02 시안 확정, `version_v14` 합치기는 소유자가 말할 때만).
   **Camtek wafer map 도 나중에 KLA Wafer Map 과 비슷한 디자인 구성으로 짠다**(소유자 12-02, 대상 = **CAMTEK › Defect 분석 › Defect Map**, 할 때는 소유자가 말할 때만).
 - **중간점 금지(소유자 2026-12-02 "앞으로도 중간점은 절대 쓰지 마")**: 보이는 글(화면, 알림, 결과 HTML, 엑셀)에 `·` 를 쓰지 않는다. 나열 = 쉼표(붙어 쓴 나열도), 하이픈 = 이름 `Color-Gray 매칭` 만. 예외 = 레시피 이름 구분 기호(`Job · Recipe(s)`, 이름표라 그대로).
   검사 `tests/test_no_middle_dot.py`, 고침 `tools/middle_dot.py --fix`, `tools/middle_dot.cjs --fix`. 새 문서, 커밋 글, 보고에도 쓰지 않는다(기존 문서는 그대로, 소유자 선택).

@@ -82,8 +82,8 @@ try{
   assert.deepEqual(await page.locator('.klm-legend li span').allInnerTexts(),['3 Metal Residue','23 Re-passivation Defect','사진 없음']);
   assert.deepEqual(await page.locator('.klm-legend li em').allInnerTexts(),['1','1','3']);
   assert.equal(await page.locator('.klm-tag').innerText(),'Notch ↓');
-  // 점 색 기준(12-02 ①③): Slot = 범례가 slot 별(카세트 차례), 범례 줄 누르기 = 그 항목만 진하게(다른 줄 흐리게), 다시 누르면 풀림, 기준을 바꾸면 풀림
-  {const axis=page.getByRole('radiogroup',{name:'점 색 기준'});
+  // 범례 기준(12-02 ①③): Slot = 범례가 slot 별(카세트 차례), 범례 줄 누르기 = 진하게(여러 개 겹쳐 고름, 나머지 줄 흐리게), 고른 줄을 다시 누르면 뺌, 기준을 바꾸면 모두 풀림
+  {const axis=page.getByRole('radiogroup',{name:'범례 기준'});
    assert.equal(await axis.getByRole('radio',{checked:true}).innerText(),'분류');
    await axis.getByRole('radio',{name:'Slot',exact:true}).click();
    assert.equal(await page.locator('.klm-leg > b').innerText(),'범례, Slot');
@@ -93,8 +93,11 @@ try{
    await axis.getByRole('radio',{name:'분류',exact:true}).click();
    assert.equal(await page.locator('.klm-leg-note').count(),0);
    const b1=page.locator('.klm-legend button',{hasText:'3 Metal Residue'});
-   await b1.click();assert.equal(await b1.getAttribute('aria-pressed'),'true');assert.equal(await page.locator('.klm-legend li.dim').count(),2);
-   await b1.click();assert.equal(await b1.getAttribute('aria-pressed'),'false');assert.equal(await page.locator('.klm-legend li.dim').count(),0);
+   const b2=page.locator('.klm-legend button',{hasText:'23 Re-passivation'}),pressed=()=>page.locator('.klm-legend button[aria-pressed="true"] span').allInnerTexts(),dim=()=>page.locator('.klm-legend li.dim').count();
+   await b1.click();assert.deepEqual(await pressed(),['3 Metal Residue']);assert.equal(await dim(),2);
+   await b2.click();assert.deepEqual(await pressed(),['3 Metal Residue','23 Re-passivation Defect']);assert.equal(await dim(),1);
+   await b1.click();assert.deepEqual(await pressed(),['23 Re-passivation Defect']);assert.equal(await dim(),2);
+   await b2.click();assert.deepEqual(await pressed(),[]);assert.equal(await dim(),0);
    await b1.click();await axis.getByRole('radio',{name:'채널',exact:true}).click();await axis.getByRole('radio',{name:'분류',exact:true}).click();
    assert.equal(await page.locator('.klm-legend li.dim').count(),0,'기준을 바꾸면 강조 풀림');}
   // 지도에 점이 그려졌는지(canvas 가운데 근처 픽셀이 바탕색만이 아님)

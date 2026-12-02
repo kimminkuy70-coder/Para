@@ -33,7 +33,7 @@ type Viewer={name:string;path:string;body:ReactNode};
 const F0=():Flt=>({x0:null,x1:null,y0:null,y1:null,i0:null,i1:null,chOff:new Set(),clsOff:new Set(),cluOff:new Set(),phOff:new Set()});
 type FKey='x'|'y'|'i';
 const FK:[FKey,string,string,(d:D)=>number][]=[['x','크기 X (XSIZE)','µm',d=>d.xs],['y','크기 Y (YSIZE)','µm',d=>d.ys],['i','INTENSITY','',d=>d.it]];
-/* 색 기준(소유자 12-02 ①): 점 색, 범례 = 고른 기준. 범례 줄 누르기 = 그 항목만 진하게(③, 다시 누르면 풀림), wafer 줄에 마우스 = 그 wafer 진하게. */
+/* 범례 기준(소유자 12-02 ①, 문구 = 소유자 선택): 점 색, 범례 = 고른 기준. 범례 줄 누르기 = 진하게(③, 여러 개 겹쳐 고름, 고른 줄을 다시 누르면 뺌), wafer 줄에 마우스 = 그 wafer 진하게. */
 type AxisKey='cls'|'slot'|'ch'|'clu';
 const AXES:[AxisKey,string][]=[['cls','분류'],['slot','Slot'],['ch','채널'],['clu','클러스터']];
 type Item={k:string;name:string;color:string};
@@ -245,9 +245,9 @@ function LotView({scan,onRestart}:{scan:Scan;onRestart:()=>void}){
   const [hover,setHover]=useState<ReactNode>(null),[msg,setMsg]=useState<ReactNode>(null);
   const [cmp,setCmp]=useState<{slot:number;b:number}|null>(null),[vw,setVw]=useState<Viewer|null>(null);
   const [saving,setSaving]=useState(false);
-  const [ax,setAx]=useState<AxisKey>('cls'),[hi,setHi]=useState<string|null>(null),[hov,setHov]=useState<number|null>(null);
+  const [ax,setAx]=useState<AxisKey>('cls'),[hi,setHi]=useState<Set<string>>(()=>new Set()),[hov,setHov]=useState<number|null>(null);
 
-  useEffect(()=>{setOn(new Set(C.placed));setCur(null);setSel(null);setView({k:1,px:0,py:0});setHi(null);},[lot]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(()=>{setOn(new Set(C.placed));setCur(null);setSel(null);setView({k:1,px:0,py:0});setHi(new Set());},[lot]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 고른 wafer 의 defect 를 엔진 메모리에서 하나씩 받음(한 번 받은 것은 다시 받지 않음).
   useEffect(()=>{
@@ -299,8 +299,8 @@ function LotView({scan,onRestart}:{scan:Scan;onRestart:()=>void}){
     return items;},[ax,clsColor,clsName,order,byId,channels,legN]);
   const col=useMemo(()=>new Map(items.map(x=>[x.k,x.color])),[items]);
   const legItems=items.filter(x=>legN.get(x.k)||x.k==='x');
-  const hiOn=hi&&legN.get(hi)?hi:null;
-  const lit=hov!==null&&on.has(hov)?(d:D)=>d.ix===hov:hiOn?(d:D)=>of(d)===hiOn:null;
+  const hiOn=new Set([...hi].filter(k=>legN.get(k)));   // 고른 항목 중 지금 점이 있는 것
+  const lit=hov!==null&&on.has(hov)?(d:D)=>d.ix===hov:hiOn.size?(d:D)=>hiOn.has(of(d)):null;
 
   // 선택한 defect 가 빠지면(wafer 해제, 필터) 첫 defect(사진 + 클러스터 → 사진 → 아무것) 로.
   useEffect(()=>{
@@ -441,7 +441,7 @@ function LotView({scan,onRestart}:{scan:Scan;onRestart:()=>void}){
       const font=getComputedStyle(el).fontFamily,t1=cssVar(el,'--text-1','#1f2937'),t2=cssVar(el,'--text-2','#5f6b7a'),line=cssVar(el,'--line','#e6ebf0'),surf=cssVar(el,'--bg-surface','#fff');
       g.fillStyle=t1;g.font=`700 14px ${font}`;g.fillText(tText,12,22);
       const [nt]=notchTag(base);g.font=`700 12px ${font}`;g.fillStyle=t2;g.fillText(nt,12,H-12);
-      const leg=legItems.map(x=>[realCol(x.color),x.name,legN.get(x.k)||0,!!hiOn&&hiOn!==x.k] as const),note=ax!=='cls';
+      const leg=legItems.map(x=>[realCol(x.color),x.name,legN.get(x.k)||0,hiOn.size>0&&!hiOn.has(x.k)] as const),note=ax!=='cls';
       const lw=190,lh=26+leg.length*17+(note?17:0),lx=W-lw-10;g.fillStyle=surf;g.strokeStyle=line;g.fillRect(lx,10,lw,lh);g.strokeRect(lx+.5,10.5,lw,lh);
       g.font=`700 12px ${font}`;g.fillStyle=t1;g.fillText(`범례, ${AXES.find(a=>a[0]===ax)![1]}`,lx+10,27);g.font=`12px ${font}`;
       leg.forEach(([col,txt,n,dim],k)=>{const y=44+k*17;g.globalAlpha=dim?.4:1;g.fillStyle=col;g.beginPath();g.arc(lx+14,y-4,4.5,0,Math.PI*2);g.fill();g.fillStyle=t1;g.fillText(txt.length>20?txt.slice(0,19)+'…':txt,lx+26,y);
@@ -505,9 +505,9 @@ function LotView({scan,onRestart}:{scan:Scan;onRestart:()=>void}){
       <div className="klm-mapcol">
         <header className="wme-head"><div className="wme-title"><h3>{tText}</h3>{tOne?<p>{pathOf(tOne)}</p>:tSub?<p>{tSub}</p>:null}</div>
           <div className="wme-actions"><button type="button" className="primary" disabled={!on.size||saving||waiting} onClick={()=>void save()}>{saving?'저장 중…':'💾 저장'}</button></div></header>
-        <div className="wme-bar" role="toolbar" aria-label="지도 도구"><span className="klm-bar-l">점 색</span>
-          <div className="wme-seg" role="radiogroup" aria-label="점 색 기준">{AXES.map(([k,t])=><button key={k} type="button" role="radio" aria-checked={ax===k} className={ax===k?'on':''}
-            onClick={()=>{setAx(k);setHi(null);}}>{t}</button>)}</div><span className="wme-sep" aria-hidden="true"/>
+        <div className="wme-bar" role="toolbar" aria-label="지도 도구"><span className="klm-bar-l">범례 기준</span>
+          <div className="wme-seg" role="radiogroup" aria-label="범례 기준">{AXES.map(([k,t])=><button key={k} type="button" role="radio" aria-checked={ax===k} className={ax===k?'on':''}
+            onClick={()=>{setAx(k);setHi(new Set());}}>{t}</button>)}</div><span className="wme-sep" aria-hidden="true"/>
           <button type="button" className="wme-tb" title="휠 = 확대, 끌기 = 이동" onClick={()=>setView({k:1,px:0,py:0})}>⤢ 전체 보기</button>
           <span className="wme-zoom">확대 {view.k.toFixed(1)}×</span></div>
         <div className="wme-canvas" style={{background:'var(--bg-surface)'}}>
@@ -515,9 +515,9 @@ function LotView({scan,onRestart}:{scan:Scan;onRestart:()=>void}){
           {!on.size?<p className="klm-empty-map">선택한 wafer 없음</p>:waiting&&!all.length?<p className="klm-empty-map">wafer 읽는 중…</p>:null}
           <div className="klm-map" ref={box} onPointerDown={e=>{drag.current={x:e.clientX,y:e.clientY,px:view.px,py:view.py,moved:false};box.current!.setPointerCapture(e.pointerId);}}
             onPointerMove={pmove} onPointerUp={pup} onPointerLeave={()=>{if(!drag.current)setHover(null);}}><canvas ref={cv} role="img" aria-label="wafer map"/></div>
-          {on.size>0&&<div className="klm-leg"><b>범례, {AXES.find(a=>a[0]===ax)![1]}</b><ul className="klm-legend" aria-label="범례 (누르면 그 항목만 진하게)">
-            {legItems.map(x=><li key={x.k} className={hiOn&&hiOn!==x.k?'dim':''}><button type="button" aria-pressed={hiOn===x.k} title={x.name+(hiOn===x.k?', 다시 누르면 풀림':', 누르면 이것만 진하게')}
-              onClick={()=>setHi(h=>h===x.k?null:x.k)}><i style={{background:x.color}}/><span>{x.name}</span><em>{fmt(legN.get(x.k)||0)}</em></button></li>)}</ul>
+          {on.size>0&&<div className="klm-leg"><b>범례, {AXES.find(a=>a[0]===ax)![1]}</b><ul className="klm-legend" aria-label="범례 (누르면 진하게, 여러 개 가능, 다시 누르면 뺌)">
+            {legItems.map(x=><li key={x.k} className={hiOn.size&&!hiOn.has(x.k)?'dim':''}><button type="button" aria-pressed={hiOn.has(x.k)} title={x.name+(hiOn.has(x.k)?', 다시 누르면 뺌':', 누르면 진하게 (여러 개 가능)')}
+              onClick={()=>setHi(h=>{const n=new Set(h);if(n.has(x.k))n.delete(x.k);else n.add(x.k);return n;})}><i style={{background:x.color}}/><span>{x.name}</span><em>{fmt(legN.get(x.k)||0)}</em></button></li>)}</ul>
             {ax!=='cls'&&<p className="klm-leg-note">● 사진 있음, ○ 사진 없음</p>}</div>}
         </div>
         <div className="wme-status" role="status"><span className="wme-hover">{msg??hover}</span>
