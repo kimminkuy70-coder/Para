@@ -142,12 +142,12 @@ function ParamWatch({onChanged}:{onChanged:()=>void}){
     <div className="watch-status-box"><h3>현황</h3>
     <table className="tbl watch-status" aria-label="파라미터 자동 분석 및 취합 현황"><tbody>
       <tr><th>상태</th><td><b className={st.enabled?'st-on':'st-off'}>{st.enabled?'ON':'OFF'}</b>{st.holder?`, 🔒 ${st.holder} 님 PC가 실행 중`:st.enabled&&st.owned?', 이 PC가 실행':''}</td></tr>
-      <tr><th>주기, 시간대</th><td>{every} , {when}</td></tr>
+      <tr><th>주기, 시간대</th><td>{every}, {when}</td></tr>
       <tr><th>분석 및 취합 대상</th><td>{byMachine.length?byMachine.map(x=>`${x.m}(${x.rows.map(r=>r.recipe).join(', ')})`).join(', '):'없음'}
-        {missing>0&&<b className="warn"> , 폴더 미지정 {missing}건</b>}</td></tr>
+        {missing>0&&<b className="warn">, 폴더 미지정 {missing}건</b>}</td></tr>
       <tr><th>장비 연결</th><td>{conns?`${conns.filter(c=>c.ok).length} / ${conns.length}대 연결됨 (${connAt} 확인)`:'아직 확인 안 함 — 마법사 2단계에서 확인'}</td></tr>
       <tr><th>마지막 실행</th><td>{st.last_run||'—'}{st.last_result?`, ${st.last_result}`:''}</td></tr>
-      <tr><th>다음 실행</th><td>{st.enabled?(st.next_run||'곧 실행'):'OFF — 실행하지 않음'}{st.fail_count?<b className="warn"> , 연속 실패 {st.fail_count}회(재시도 간격 늘림)</b>:''}</td></tr>
+      <tr><th>다음 실행</th><td>{st.enabled?(st.next_run||'곧 실행'):'OFF — 실행하지 않음'}{st.fail_count?<b className="warn">, 연속 실패 {st.fail_count}회(재시도 간격 늘림)</b>:''}</td></tr>
       <tr><th>기록</th><td>{st.log?<OpenPath label="분석 및 취합 로그" path={st.log}/>:'—'}{st.reports.slice(0,3).map(r=><OpenPath key={r.path} label={r.name} path={r.path}/>)}</td></tr>
     </tbody></table></div>
 
@@ -225,7 +225,7 @@ function ParamWatch({onChanged}:{onChanged:()=>void}){
     {step===3&&<>
       <table className="tbl" aria-label="저장할 파라미터 분석 및 취합 설정"><tbody>
         <tr><th>주기, 시간대</th><td>{scheduleText({...st,...draft}).join(', ')}{dirty&&<b className="warn"> (저장 안 됨)</b>}</td></tr>
-        <tr><th>분석 및 취합 대상</th><td>{st.targets.length}건{missing>0&&<b className="warn"> , 폴더 미지정 {missing}건 — 이대로 켜면 실패합니다</b>}</td></tr>
+        <tr><th>분석 및 취합 대상</th><td>{st.targets.length}건{missing>0&&<b className="warn">, 폴더 미지정 {missing}건 — 이대로 켜면 실패합니다</b>}</td></tr>
         <tr><th>장비 연결</th><td>{conns?`${conns.filter(c=>c.ok).length} / ${conns.length}대 연결됨`:'확인 안 함'}</td></tr>
       </tbody></table>
       <div className="toolbar"><button className="primary" disabled={busy||!dirty} onClick={()=>void saveSchedule()}>설정 저장</button>
@@ -318,12 +318,12 @@ function CmWatch({onChanged}:{onChanged:()=>void}){
     <div className="watch-status-box"><h3>현황</h3>
     <table className="tbl watch-status" aria-label="Commonality 자동 분석 및 취합 현황"><tbody>
       <tr><th>상태</th><td><b className={st.enabled?'st-on':'st-off'}>{st.enabled?'ON':'OFF'}</b>{st.baseline?'':', 첫 회차 전(기준선 미설정)'}</td></tr>
-      <tr><th>주기, 시간대</th><td>{every} , {when} , 안정화 대기 {st.settle_minutes}분</td></tr>
+      <tr><th>주기, 시간대</th><td>{every}, {when}, 안정화 대기 {st.settle_minutes}분</td></tr>
       <tr><th>분석 및 취합 호기</th><td>{st.machines.length?st.machines.join(', '):<b className="warn">없음</b>}</td></tr>
       <tr><th>분석 및 취합 대상 계획</th><td>{planRows?`${planRows}행 (${st.plan.slice(0,4).map(p=>`${p.device}/${p.lot}`).join(', ')}${planRows>4?' …':''})`:<b className="warn">없음</b>}</td></tr>
-      <tr><th>대상별 분석 및 취합 양식</th><td>{st.targets.length?`${formsOk} / ${st.targets.length} 대상 지정됨`:'대상 없음'}{st.targets.length>formsOk&&<span className="hint"> , 양식 없는 대상은 계획 추가만 합니다</span>}</td></tr>
+      <tr><th>대상별 분석 및 취합 양식</th><td>{st.targets.length?`${formsOk} / ${st.targets.length} 대상 지정됨`:'대상 없음'}{st.targets.length>formsOk&&<span className="hint">, 양식 없는 대상은 계획 추가만 합니다</span>}</td></tr>
       <tr><th>마지막 실행</th><td>{st.last_run||'—'}{st.last_result?`, ${st.last_result}`:''}</td></tr>
-      <tr><th>다음 실행</th><td>{st.enabled?(st.next_run||'곧 실행'):'OFF — 실행하지 않음'}{st.fail_count?<b className="warn"> , 연속 실패 {st.fail_count}회</b>:''}</td></tr>
+      <tr><th>다음 실행</th><td>{st.enabled?(st.next_run||'곧 실행'):'OFF — 실행하지 않음'}{st.fail_count?<b className="warn">, 연속 실패 {st.fail_count}회</b>:''}</td></tr>
       <tr><th>기록</th><td>{st.results&&<OpenPath label="자동 분석 및 취합 폴더" path={st.results} folder/>}{st.log&&<OpenPath label="분석 및 취합 로그" path={st.log}/>}</td></tr>
     </tbody></table></div>
 
@@ -372,7 +372,7 @@ function CmWatch({onChanged}:{onChanged:()=>void}){
           <td><button disabled={busy} onClick={()=>pickTarget(t)}>📋 양식 지정…</button></td></tr>)}</tbody></table></div>
         :<p className="table-empty">저장된 계획에서 분석 및 취합 호기에 해당하는 대상이 없습니다. 2-3단계를 확인하세요.</p>}
       {target&&!editing&&!subRecipes&&<div className="edit-dialog inline" role="dialog" aria-label="대표 S/M 선택">
-        <h3>{target.machine} , {target.device} / {target.lot} — 대표 S/M</h3>
+        <h3>{target.machine}, {target.device} / {target.lot} — 대표 S/M</h3>
         <ScanRoots info={candRoots?.info} backup={candRoots?.backup}/>
         <p className="hint">양식을 만들 기준 S/M 을 고릅니다(최근 생성순). 로컬로 안전복사한 뒤 읽으며, 하위 레시피가 여럿이면 다음 화면에서 조사할 것을 고릅니다.</p>
         {cands===undefined?<p className="hint" role="status"><span className="spinner" aria-hidden="true"/> 이 대상의 S/M 폴더를 찾는 중… (끝날 때까지 고를 수 없습니다)</p>
@@ -383,7 +383,7 @@ function CmWatch({onChanged}:{onChanged:()=>void}){
         <div className="toolbar"><button onClick={closeTarget}>취소</button>
           <button className="primary" disabled={busy||cands===undefined||!sm||!title.trim()} onClick={async()=>opened(await run('cmwatch_begin',{sm,title:title.trim()}))}>복사 후 다음 ▶</button></div></div>}
       {subRecipes&&!editing&&<div className="edit-dialog inline" role="dialog" aria-label="하위 레시피 선택">
-        <h3>{target?.machine} , 대표 S/M {subRecipes.sm} — 조사할 하위 레시피</h3>
+        <h3>{target?.machine}, 대표 S/M {subRecipes.sm} — 조사할 하위 레시피</h3>
         <p className="hint">이 S/M 에는 하위 레시피가 {subRecipes.recipes.length}개 있습니다. 분석 및 취합에서 조사할 것만 고르세요. 고른 레시피마다 양식을 하나씩 만듭니다(고르지 않은 레시피는 조사하지 않음).</p>
         <RowPick label="조사할 하위 레시피" columns={['하위 레시피','양식 이름']} value={subPick} onChange={setSubPick}
           rows={subRecipes.recipes.map(x=>({id:String(x.index),cells:[<b key="n">{x.name}</b>,x.recipe]}))}/>
@@ -398,7 +398,7 @@ function CmWatch({onChanged}:{onChanged:()=>void}){
     </>}
     {step===4&&<>
       <table className="tbl" aria-label="저장할 Commonality 분석 및 취합 설정"><tbody>
-        <tr><th>주기, 시간대</th><td>{scheduleText({...st,...draft}).join(', ')} , 안정화 대기 {draft.settle_minutes}분</td></tr>
+        <tr><th>주기, 시간대</th><td>{scheduleText({...st,...draft}).join(', ')}, 안정화 대기 {draft.settle_minutes}분</td></tr>
         <tr><th>분석 및 취합 호기</th><td>{draft.machines.join(', ')||<b className="warn">없음</b>}</td></tr>
         <tr><th>분석 및 취합 대상 계획</th><td>{draft.plan.filter(p=>p.device.trim()||p.lot.trim()).length}행</td></tr>
         <tr><th>저장 상태</th><td>{dirty?<b className="warn">저장 안 된 변경이 있습니다</b>:'모두 저장됨'}</td></tr>

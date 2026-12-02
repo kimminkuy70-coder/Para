@@ -71,7 +71,7 @@ export function History(){
 
     {step===1&&diff&&current&&<>
       <div className="section-heading"><div><h3>{current.old} → {current.new}</h3></div>
-        <span className="count">값변경 {current.changes} , 추가행 {current.added} , 삭제행 {current.removed}</span></div>
+        <span className="count">값변경 {current.changes}, 추가행 {current.added}, 삭제행 {current.removed}</span></div>
       <div className="form-filter" style={{marginTop:12}}>
         {diff.pairs.length>1&&<label className="field">비교 구간<select value={pair} onChange={e=>setPair(Number(e.target.value))}>
           {diff.pairs.map(p=><option key={p.index} value={p.index}>{p.index+1}. {p.old} → {p.new} ({p.changes}건)</option>)}</select></label>}

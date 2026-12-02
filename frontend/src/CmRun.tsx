@@ -198,7 +198,7 @@ export function CmRun({onFinished}:{onFinished:()=>void}){
       <table className="tbl"><thead><tr><th>#</th><th>디바이스</th><th>레시피</th><th>S/M</th><th>읽을 파일</th><th>결과</th></tr></thead><tbody>{units.map(u=><tr key={u.unit} className={u.unit===unit&&!allDone?'row-now':''}>
         <td>{u.unit+1}</td><td>{u.device||'—'}</td><td>{u.recipe||'(단일)'}</td>
         <td><button className="linklike" aria-label={`${u.unit+1}번 조사 단위 S/M ${u.lots}개 보기`} onClick={()=>setSmUnit(u)}>{u.lots}개 보기</button></td>
-        <td className={u.thin?'warn':''}>GlobalRTP {u.files.global_?'O':'X'} , OpticPreset {u.files.optic?'O':'X'} , Zones {u.files.zones}{u.thin?' — GlobalRTP만 읽힘':''}</td>
+        <td className={u.thin?'warn':''}>GlobalRTP {u.files.global_?'O':'X'}, OpticPreset {u.files.optic?'O':'X'}, Zones {u.files.zones}{u.thin?' — GlobalRTP만 읽힘':''}</td>
         <td>{u.result?<OpenPath label="조사 결과" path={u.result}/>:u.unit===unit?'다음 차례':'대기'}</td></tr>)}</tbody></table>
       {current?.thin&&!current.result&&<p className="warn">이 레시피는 GlobalRTP 밖에 읽을 파일이 없습니다. 이대로 진행하면 양식에 GlobalRTP 항목만 들어갑니다. 확인할 폴더: {current.config_dir}</p>}
       {allDone?<div className="outputs"><h3>모든 조사 단위를 마쳤습니다</h3><p>아래 [저장 결과 비교]에서 이번 결과와 다른 호기 결과를 골라 취합-비교하세요.</p></div>
@@ -213,7 +213,7 @@ export function CmRun({onFinished}:{onFinished:()=>void}){
       {scaleBad&&<p role="alert">계수는 0보다 큰 숫자여야 합니다.</p>}
     </>}
     {step===4&&opened&&<>
-      <div className="section-heading"><div><h3>{title} , 조사 양식</h3></div><span className="count">사용 {opened.used} / 전체 {opened.total}</span></div>
+      <div className="section-heading"><div><h3>{title}, 조사 양식</h3></div><span className="count">사용 {opened.used} / 전체 {opened.total}</span></div>
       {similar.length>0&&<div className="form-filter"><label className="field">기존 양식 기준으로 사용 항목 맞추기<select value={baseForm} disabled={busy} onChange={e=>void parse(e.target.value)}>
         <option value="">(파서 기본 추천)</option>{similar.map(s=><option key={s.recipe} value={s.recipe}>{s.recipe} — 일치 {s.match}/{s.total}</option>)}</select></label></div>}
       <p className="hint">지난번에 정한 장비 화면 이름-체크 상태(장비화면이름.xlsx)를 자동으로 적용했습니다. 확정하면 이번 설정도 기억합니다.</p>

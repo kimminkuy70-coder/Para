@@ -151,7 +151,7 @@ export function Form({mode}:{mode:'edit'|'new'}){
             <label className="field">레시피<select value={recipe} onChange={e=>{setRecipe(e.target.value);setStamp('');}}>
               <option value="">레시피 선택…</option>{editable.map(r=><option key={r.recipe} value={r.recipe}>{r.recipe}</option>)}</select></label>
             <label className="field">버전<select value={stamp} disabled={!recipe} onChange={e=>setStamp(e.target.value)}>
-              <option value="">최신(원본 있는 버전)</option>{versions.map(v=><option key={v.stamp} value={v.stamp}>{v.stamp} , {v.kind||'원본'}</option>)}</select></label>
+              <option value="">최신(원본 있는 버전)</option>{versions.map(v=><option key={v.stamp} value={v.stamp}>{v.stamp}, {v.kind||'원본'}</option>)}</select></label>
             <p className="hint" style={{gridColumn:'1 / -1',margin:0}}>[📊 엑셀 원본 열기]는 원본 파일을 Excel 로 엽니다(보기용). 화면에서 항목을 편집하려면 아래 [원본 열기 ▶]를 누르세요.</p>
             {noCandidate&&<p className="warn">이 레시피는 항목을 추가할 원본(초안)이 없습니다. [신규 Recipe 만들기] 탭에서 다시 읽어 만드세요.</p>}
             <button disabled={!excelOriginal||busy||listing} title={excelOriginal||'이 버전에는 Excel 원본이 없습니다'}
@@ -183,7 +183,7 @@ export function Form({mode}:{mode:'edit'|'new'}){
     </>}
 
     {mode==='new'&&step===1&&newScales&&<>
-      <h3>{newName.trim()} , 하위 레시피 선택</h3>
+      <h3>{newName.trim()}, 하위 레시피 선택</h3>
       <p className="hint">수집한 하위 레시피 {newScales.length}개 중 양식에 넣을 것을 고르세요. 같은 상위 레시피라도 호기마다 하위 레시피가 다를 수 있으니,
         값을 비교할 <b>공통 하위 레시피</b>만 고르면 그것만 항목 편집, 확정, 값 확인에 나옵니다. 계수는 RTP.txt 로 추정한 값을 미리 채웠습니다. 확인하고 필요하면 고치세요.</p>
       {newCollected.length>1&&<div className="toolbar"><button disabled={!newCommon.length} onClick={()=>setNewPick(newCommon)}>
@@ -200,7 +200,7 @@ export function Form({mode}:{mode:'edit'|'new'}){
     </>}
 
     {step===EDIT&&opened&&<>
-      <div className="section-heading"><div><h3>{opened.recipe} , {opened.level}</h3></div>
+      <div className="section-heading"><div><h3>{opened.recipe}, {opened.level}</h3></div>
         <span className="count">사용 {opened.used} / 전체 {opened.total}</span></div>
       {mode==='new'&&similar.length>0&&<div className="form-filter"><label className="field">기존 레시피 양식 활용(사용 항목 맞추기)<select value={baseForm} disabled={busy} onChange={e=>void newParse(e.target.value)}>
         <option value="">새로 만들기(파서 추천)</option>{similar.map(x=><option key={x.recipe} value={x.recipe}>{x.recipe} — 일치 {x.match}/{x.total}</option>)}</select></label></div>}

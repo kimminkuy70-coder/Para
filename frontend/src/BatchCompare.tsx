@@ -59,7 +59,7 @@ export function CompareTab({v,showRaw}:{v:View|undefined;showRaw:(g:number)=>voi
     <div className="cmp-boxhead"><span className={'abchip '+g}><i/>{g==='a'?'A, 기존':'B, 신규'}</span>
       <input aria-label={(g==='a'?'A':'B')+' 그룹 이름'} value={x.name} maxLength={40} onChange={e=>set(o=>({...o,name:e.target.value}))} placeholder="그룹 이름"/></div>
     <div className="cmp-keys">{x.keys.length?x.keys.map(k=>{const r=known.get(k);return <span key={k} className="chip" title={r?`Report ${r.reports}, ${r.machines.join(', ')}, ${r.first} ~ ${r.last}`:'지금 조사 결과에 없는 레시피'}>
-        {k}{r?<small> , {r.reports}</small>:<small> , 없음</small>}<button type="button" aria-label={k+' 빼기'} onClick={()=>remove(g,k)}>×</button></span>;})
+        {k}{r?<small>, {r.reports}</small>:<small>, 없음</small>}<button type="button" aria-label={k+' 빼기'} onClick={()=>remove(g,k)}>×</button></span>;})
       :<p className="hint">왼쪽 목록에서 레시피를 끌어 놓거나 [{g==='a'?'A':'B'}] 를 누르세요.</p>}</div>
     <div className="cmp-dates"><label className="field">이 날짜부터<input type="date" value={x.since} onChange={e=>set(o=>({...o,since:e.target.value}))}/></label>
       <label className="field">이 날짜까지<input type="date" value={x.until} onChange={e=>set(o=>({...o,until:e.target.value}))}/></label></div>
@@ -75,7 +75,7 @@ export function CompareTab({v,showRaw}:{v:View|undefined;showRaw:(g:number)=>voi
           <div className="cmp-items" role="list">{list.slice(0,400).map(r=>{const inA=a.keys.includes(r.key),inB=b.keys.includes(r.key);
             return <div key={r.key} role="listitem" className={'cmp-item'+(inA?' in-a':inB?' in-b':'')} draggable onDragStart={e=>{e.dataTransfer.setData('text/plain',r.key);e.dataTransfer.effectAllowed='copy';}}
               data-tip={`${r.key}\nReport ${r.reports}, Pass wafer ${r.wafers}\n${r.machines.join(', ')}\n${r.first} ~ ${r.last}`}>
-              <span className="grip" aria-hidden="true">⋮⋮</span><span className="nm">{r.job}<small>{r.rec} , {r.reports}장, {r.machines.length}대</small></span>
+              <span className="grip" aria-hidden="true">⋮⋮</span><span className="nm">{r.job}<small>{r.rec}, {r.reports}장, {r.machines.length}대</small></span>
               <button type="button" className={inA?'on a':''} aria-label={r.key+' A에 넣기'} onClick={()=>put('a',r.key)}>A</button>
               <button type="button" className={inB?'on b':''} aria-label={r.key+' B에 넣기'} onClick={()=>put('b',r.key)}>B</button></div>;})}
             {!list.length&&<p className="table-empty">{loading?'레시피 목록을 만드는 중…':'맞는 레시피가 없습니다.'}</p>}</div></div>
@@ -107,7 +107,7 @@ export function CompareTab({v,showRaw}:{v:View|undefined;showRaw:(g:number)=>voi
             <td className={'num '+(r.ratio==null?'':r.ratio>=1?'v1':'v4')}>{r.ratio==null?'—':f1(r.ratio,2)+'배'}</td></tr>)}</tbody></table></div>
         <h3 style={{marginTop:20}}>속도, WPH <small className="muted">순수 스캔 = Avg. Scan Time, 1장 처리 = Batch Time ÷ 장수, 실제 WPH = 오류, 중단 Report 시간 포함</small></h3>
         <div className="table-scroll" style={{maxHeight:420}}><table className="t-compact"><thead><tr><th>범위</th><th>그룹</th><th className="num">Report</th><th className="num">정상 25매</th><th className="num">순수 스캔/장</th><th className="num">1장 처리</th><th className="num">정상 WPH</th><th className="num">실제 WPH</th><th className="num">레시피 탓 오류</th><th className="num">작업자 중단</th></tr></thead>
-          <tbody>{res.speed.flatMap((s,i)=>(['A','B'] as const).map(g=>{const o=s[g];return <tr key={i+g}><td>{s.name}</td><td><span className={'abchip '+g.toLowerCase()}><i/>{g} , {g==='A'?res.groups.a.name:res.groups.b.name}</span></td>
+          <tbody>{res.speed.flatMap((s,i)=>(['A','B'] as const).map(g=>{const o=s[g];return <tr key={i+g}><td>{s.name}</td><td><span className={'abchip '+g.toLowerCase()}><i/>{g}, {g==='A'?res.groups.a.name:res.groups.b.name}</span></td>
             <td className="num">{o.reports}</td><td className="num">{o.clean25}</td><td className="num">{f1(o.scan,0)}초</td><td className="num">{f1(o.per_wafer,0)}초</td><td className="num"><b>{f1(o.wph25)}</b></td><td className="num">{f1(o.wph_all)}</td>
             <td className="num">{pct(o.recipe_err)}</td><td className="num">{pct(o.op_err)}</td></tr>;}))}</tbody></table></div>
       </section>
@@ -124,8 +124,8 @@ export function CompareTab({v,showRaw}:{v:View|undefined;showRaw:(g:number)=>voi
         {res.pairs.length>0&&<details className="more"><summary>같은 wafer 비교 목록 {res.pairs.length}건</summary><div className="table-scroll" style={{maxHeight:420,marginTop:8}}><table className="t-compact">
           <thead><tr><th>B 레시피</th><th>B 스캔</th><th>A 스캔</th><th className="num">같은 wafer</th><th className="num">Bad Dice A</th><th className="num">Bad Dice B</th><th className="num">B − A</th></tr></thead>
           <tbody>{res.pairs.map((p,i)=>{const A=res.reports[p.ag],B=res.reports[p.bg],d=p.sb-p.sa;return <tr key={i}><td>{p.layer}</td>
-            <td>{B.m} , {B.s} , {B.lots.join(', ')} <button type="button" className="linklike" onClick={()=>showRaw(p.bg)}>원문</button></td>
-            <td>{A.m} , {A.s} , {A.lots.join(', ')} <button type="button" className="linklike" onClick={()=>showRaw(p.ag)}>원문</button></td>
+            <td>{B.m}, {B.s}, {B.lots.join(', ')} <button type="button" className="linklike" onClick={()=>showRaw(p.bg)}>원문</button></td>
+            <td>{A.m}, {A.s}, {A.lots.join(', ')} <button type="button" className="linklike" onClick={()=>showRaw(p.ag)}>원문</button></td>
             <td className="num">{p.n}</td><td className="num">{p.sa}</td><td className="num">{p.sb}</td><td className={'num '+(d>0?'v2':d<0?'v4':'')}>{d>0?'+':''}{d}</td></tr>;})}</tbody></table></div></details>}
       </section>
       <section className="panel" style={{marginTop:18}}>

@@ -201,7 +201,7 @@ export function ColorGray(){
     <div className="step-body">
     {step===0&&<>
       <p className="hint">Lot 폴더(여러 Wafer) 또는 Wafer 폴더 하나를 고르세요. 장비 공유 폴더는 탐색기(Win+R → <code>\\IP\c$</code>)로 먼저 연결해야 보입니다.
-        Wafer 폴더 = <code>ColorImageGrabingInfo.ini</code> , <code>ScanResultImageList.txt</code> , <code>frameToChuckPlane.ini</code> 가 있는 폴더(하위 5단계까지, 최대 25개).</p>
+        Wafer 폴더 = <code>ColorImageGrabingInfo.ini</code>, <code>ScanResultImageList.txt</code>, <code>frameToChuckPlane.ini</code> 가 있는 폴더(하위 5단계까지, 최대 25개).</p>
       <div className="form-filter">
         <label className="field" style={{flex:1}}>Lot / Wafer 폴더<input aria-label="Lot 또는 Wafer 폴더" value={root} onChange={e=>setRoot(e.target.value)} placeholder="예: W:\AOI-9\Scanresult\2D@DEVICE\6412\LOT01"/></label>
         <button disabled={busy} onClick={()=>void browse(setRoot)}>📁 찾아보기…</button>
@@ -255,7 +255,7 @@ export function ColorGray(){
       <div className="toolbar"><button className="danger" disabled={!busy} onClick={()=>{stop.current=true;notify('현재 이미지까지 처리하고 멈춥니다.','info');}}>작업 취소</button></div>
     </>}
     {step===5&&<>
-      <p><b className={state==='complete'?'st-on':'st-off'}>{state==='complete'?'완료':state==='cancelled'?'취소됨':'오류'}</b>{job&&<> , 결과 폴더</>}</p>
+      <p><b className={state==='complete'?'st-on':'st-off'}>{state==='complete'?'완료':state==='cancelled'?'취소됨':'오류'}</b>{job&&<>, 결과 폴더</>}</p>
       {job&&<OpenPath label="결과 폴더" path={job.output} folder/>}
       {finalOut&&<p><b>최종 목록 엑셀</b> — {finalOut.rows}줄 중 사진 {finalOut.done}줄{finalOut.missing?`, 사진 없음 ${finalOut.missing}줄(엑셀의 '사진 없음 이유' 칸)`:''} <OpenPath label="" path={finalOut.workbook}/></p>}
       <table className="tbl" aria-label="Wafer별 결과"><thead><tr><th>Wafer</th><th>성공</th><th>실패</th><th>Excel</th></tr></thead>

@@ -8,7 +8,7 @@ const fix=t=>t.replace(/([ \t]*)·([ \t]*)/g,(m,a,b)=>(a||b)?(b?', ':','):'-'); 
 let total=0;const odd=[],where=[];
 function jsRanges(code,kind){const sf=ts.createSourceFile('x.'+kind,code,ts.ScriptTarget.Latest,true,kind==='tsx'?ts.ScriptKind.TSX:kind==='ts'?ts.ScriptKind.TS:ts.ScriptKind.JS);const R=[];
   (function walk(n){const k=n.kind;
-    if(k===ts.SyntaxKind.StringLiteral||k===ts.SyntaxKind.RegularExpressionLiteral||k===ts.SyntaxKind.NoSubstitutionTemplateLiteral||k===ts.SyntaxKind.TemplateHead||k===ts.SyntaxKind.TemplateMiddle||k===ts.SyntaxKind.TemplateTail||k===ts.SyntaxKind.JsxText)R.push([n.getStart(sf),n.end]);
+    if(k===ts.SyntaxKind.StringLiteral||k===ts.SyntaxKind.RegularExpressionLiteral||k===ts.SyntaxKind.NoSubstitutionTemplateLiteral||k===ts.SyntaxKind.TemplateHead||k===ts.SyntaxKind.TemplateMiddle||k===ts.SyntaxKind.TemplateTail||k===ts.SyntaxKind.JsxText)R.push([k===ts.SyntaxKind.JsxText?n.pos:n.getStart(sf),n.end]);   // JsxText: getStart 는 앞 공백을 건너뛰어 " · " 가 " , " 가 됨
     else if(k===ts.SyntaxKind.JsxAttribute&&n.initializer&&n.initializer.kind===ts.SyntaxKind.StringLiteral)R.push([n.initializer.getStart(sf),n.initializer.end]);
     ts.forEachChild(n,walk)})(sf);return R}
 function apply(code,ranges,file){let out='',last=0;for(const [a,b] of ranges.sort((x,y)=>x[0]-y[0])){if(a<last)continue;let seg=code.slice(a,b);

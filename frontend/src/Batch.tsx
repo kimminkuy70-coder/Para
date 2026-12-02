@@ -371,7 +371,7 @@ export function Batch({active}:{active:boolean}){
     <TipLayer/>
     {(dev.on||(v?.saved||0)>0)&&<div className={'devbar '+(dev.on?'on':'info')} role="status">{dev.on?<>
         <b>개발자 기능 켜짐</b><button type="button" className="help-btn" aria-label="개발자 기능 설명" onClick={()=>setHelp(true)}>?</button>
-        <span>중복 Pass를 Lot 창 [Lot, wafer 취합]에서 직접 고칠 수 있습니다, 저장된 사람 선택 {v?.saved||0}건 적용 중{nDrafts>0&&<> , <b>저장 안 한 선택 {nDrafts}건</b>(저장 전에는 결과에 반영 안 됨)</>} , 끄기는 설정 › 정보</span><span className="grow"/>
+        <span>중복 Pass를 Lot 창 [Lot, wafer 취합]에서 직접 고칠 수 있습니다, 저장된 사람 선택 {v?.saved||0}건 적용 중{nDrafts>0&&<>, <b>저장 안 한 선택 {nDrafts}건</b>(저장 전에는 결과에 반영 안 됨)</>}, 끄기는 설정 › 정보</span><span className="grow"/>
         {nDrafts>0&&<><button type="button" className="primary" style={{minWidth:0}} disabled={busy} onClick={()=>void saveDrafts()}>저장</button><button type="button" onClick={()=>{setDrafts({});notify('저장 안 한 선택을 버렸습니다.','info');}}>버리기</button></>}</>
       :<><span>ⓘ 저장된 사람 선택 <b>{v?.saved}건</b>이 결과에 적용 중입니다(개발자 기능에서 저장). 나머지 wafer는 추천(가장 나중 Pass).</span>
         <button type="button" className="help-btn" aria-label="개발자 기능 설명" onClick={()=>setHelp(true)}>?</button></>}</div>}
@@ -403,7 +403,7 @@ export function Batch({active}:{active:boolean}){
         <p className="scope-status" role="status" aria-live="polite">{status}</p>
         {changed&&!running&&<p className="hint" style={{color:'var(--amber-800)'}}>조사 범위를 바꿨습니다 — [조사 시작]을 눌러야 아래 결과에 반영됩니다. 지금 결과는 {applied?.machines.length}대, {applied?.start||'처음'} ~ {applied?.end||'끝'} 기준입니다.</p>}
         {running&&<div className="progress3" role="progressbar" aria-label="조사 중" aria-valuenow={pct}><span style={{width:(pct??35)+'%'}}/></div>}
-        <p className="hint">조사 범위는 어떻게 읽나요? <Q id="scope.logic"/> , 자동 분석: <b>{config?.auto?.enabled?'켜짐':'꺼짐'}</b>{config?.auto?.last_run?`, 마지막 실행 ${config.auto.last_run} (${config.auto.last_result||'—'})`:''} — <button type="button" className="linklike" onClick={openBatchAutoSettings}>[자동 분석 및 취합 › Batch Report 자동 분석]</button>에서 바꿀 수 있습니다. <button type="button" disabled={!config||running||restoring} onClick={()=>void runNow()} title="자동 분석이 꺼져 있어도 지난 조사 조건으로 바로 한 번 실행">▶ 즉시 실행</button></p>
+        <p className="hint">조사 범위는 어떻게 읽나요? <Q id="scope.logic"/>, 자동 분석: <b>{config?.auto?.enabled?'켜짐':'꺼짐'}</b>{config?.auto?.last_run?`, 마지막 실행 ${config.auto.last_run} (${config.auto.last_result||'—'})`:''} — <button type="button" className="linklike" onClick={openBatchAutoSettings}>[자동 분석 및 취합 › Batch Report 자동 분석]</button>에서 바꿀 수 있습니다. <button type="button" disabled={!config||running||restoring} onClick={()=>void runNow()} title="자동 분석이 꺼져 있어도 지난 조사 조건으로 바로 한 번 실행">▶ 즉시 실행</button></p>
 
         {v?.errors&&v.errors.length>0&&<details className="more"><summary>읽기 오류 {v.errors.length}건</summary><div className="table-scroll" style={{maxHeight:240,marginTop:8}}><table className="t-compact">
           <thead><tr><th>호기</th><th>Report</th><th>오류</th></tr></thead><tbody>{v.errors.map((e,i)=><tr key={i}><td>{e[0]}</td><td>{e[1]}</td><td>{e[2]}</td></tr>)}</tbody></table></div></details>}
@@ -446,7 +446,7 @@ export function Batch({active}:{active:boolean}){
     <dialog className="edit-dialog wide" ref={rawRef} aria-labelledby="rawTitle" onClose={()=>setRaw(undefined)}>{raw&&<>
       <span className="step">Batch Report 원문 창</span><h3 id="rawTitle">Batch Report 원문 — 스캔 1번(Batch Report 1장)의 표 그대로</h3>
       <p className="rawfile mono">{raw.f}</p>
-      <p className="sub">{raw.m} , Reports 폴더 원문 그대로(앱 캐시에 읽어 둔 표). 장비 원본은 수정하지 않습니다. 이 Lot의 다른 Batch Report까지 모아 보려면 Lot 이름을 눌러 Lot 창을 여세요.</p>
+      <p className="sub">{raw.m}, Reports 폴더 원문 그대로(앱 캐시에 읽어 둔 표). 장비 원본은 수정하지 않습니다. 이 Lot의 다른 Batch Report까지 모아 보려면 Lot 이름을 눌러 Lot 창을 여세요.</p>
       <div className="two" style={{gridTemplateColumns:'minmax(0,330px) minmax(0,1fr)',marginTop:0}}>
         <div className="table-scroll" style={{maxHeight:'60vh'}}><table className="t-compact"><tbody>{raw.meta.map((kv,i)=><tr key={i}><th style={{position:'static'}}>{kv[0]}</th><td>{kv[1]}</td></tr>)}</tbody></table></div>
         <div className="mapscroll" style={{maxHeight:'60vh'}}><table className="map"><thead><tr><th>#</th>{raw.h.map(x=><th key={x}>{x}</th>)}</tr></thead>

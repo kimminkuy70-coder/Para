@@ -134,8 +134,8 @@ function Periods({rows,unit,range,recipe,onOpen}:{rows:U[];unit:Unit;range:Range
       <div className="table-scroll" style={{maxHeight:420}}><table className="t-compact wphper"><thead><tr><th>기간</th><th className="num">정상 WPH<Q id="wph.normal"/></th><th className="num">실제 WPH<Q id="wph.actual"/></th>
         <th className="num">처리량 감소<Q id="wph.drop"/></th><th className="num">하루 생산능력<Q id="wph.capacity"/></th><th className="num">Pass 장수<Q id="wph.period"/></th><th className="num">하루 평균 Pass</th><th className="num">Batch Report</th></tr></thead>
         <tbody>{[...list].reverse().map(x=><tr key={x.k} className={(onOpen&&x.a.n?'clickable':'')+(pick===x.k?' sel':'')} onClick={()=>open(x.k)}>
-          <td>{periodName(x.k,unit)}{unit==='d'?'':<small> , {x.days.length}일</small>}</td><td className="num">{f1(x.wn)}</td><td className="num"><b>{f1(x.wa)}</b></td><td className="num v4">{pc(drop(x.wn,x.wa))}</td>
-          <td className="num"><b>{x.cap==null?'—':num(x.cap)}</b>{x.machines>1&&<small> , {x.machines}대</small>}</td><td className="num">{num(x.a.ps)}</td><td className="num">{x.a.n?num(per(x)):'—'}</td><td className="num">{num(x.a.n)}</td></tr>)}</tbody></table></div>
+          <td>{periodName(x.k,unit)}{unit==='d'?'':<small>, {x.days.length}일</small>}</td><td className="num">{f1(x.wn)}</td><td className="num"><b>{f1(x.wa)}</b></td><td className="num v4">{pc(drop(x.wn,x.wa))}</td>
+          <td className="num"><b>{x.cap==null?'—':num(x.cap)}</b>{x.machines>1&&<small>, {x.machines}대</small>}</td><td className="num">{num(x.a.ps)}</td><td className="num">{x.a.n?num(per(x)):'—'}</td><td className="num">{num(x.a.n)}</td></tr>)}</tbody></table></div>
       <p className="hint">{recipe?'기간을 누르면 그 기간의 레시피 상세 창이 열립니다.':'레시피를 고르면 기간을 눌러 그 기간의 레시피 상세 창을 볼 수 있습니다.'} 하루 생산능력 = 호기마다 24 × 그 기간 실제 WPH 의 합{recipe?'':'(레시피 통합)'}, 하루 평균 Pass = Pass 장수 ÷ 기간 일수(조사 범위 안).</p></>
       :<p className="hint">조사 범위에 WPH 자료가 없습니다.</p>}</div>;
 }
@@ -188,7 +188,7 @@ function RecipeWindow({v,r,m,ids,range,openLot,showRaw,onClose}:{v:View;r:string
   const worst=L.filter(x=>x.n>1).map(x=>[x,x.ps*3600/x.s] as const).sort((a,b)=>a[1]-b[1]).slice(0,40);
   const rate=(x:number,n:number)=>n?num(x/n*100,1)+'% ('+num(x)+' / '+num(n)+')':'—';
   return <dialog className="lotwin" ref={ref} aria-labelledby="rwTitle" onClose={onClose}>
-    <div className="lw-head"><div><span className="step">레시피 상세 창</span><h2 id="rwTitle">{stepOf(r)} , {m||`호기 ${machines.length}대`}</h2></div>
+    <div className="lw-head"><div><span className="step">레시피 상세 창</span><h2 id="rwTitle">{stepOf(r)}, {m||`호기 ${machines.length}대`}</h2></div>
       <div className="lw-actions"><button type="button" className="primary" onClick={()=>ref.current?.close()}>닫기</button></div>
       <div className="lw-meta"><span className="job">{jobOf(r)}</span><span>정상 WPH <b>{f1(wn)}</b></span><span>실제 WPH <b>{f1(wa)}</b></span><span>처리량 감소 {pc(drop(wn,wa))}</span>
         <span>하루 생산능력 <b>{m?num(cap(A)):num(perM.reduce((s,x)=>s+(cap(x.a)||0),0))}</b>장{m?'':` (${machines.length}대 합계)`}</span><span>{range.from} ~ {range.to}</span></div></div>

@@ -174,7 +174,7 @@ export function Recipe(){
           <label className="field checkbox"><input type="checkbox" checked={erase} onChange={e=>setErase(e.target.checked)}/>지우개</label>
           <span className="hint">칸을 누르면 {erase?'색을 지웁니다':'색을 칠합니다'}. 모든 사용자에게 같이 보입니다.</span></>}
       </div>
-      <div className="comparison-info"><span>{catalog.source} , {(data?.row_total??0).toLocaleString()}개 항목</span><div><button disabled={column===0||loading} onClick={()=>setColumn(n=>Math.max(0,n-MPAGE))}>이전 호기</button><span>{visibleTotal?column+1:0}–{Math.min(column+MPAGE,visibleTotal)} / {visibleTotal}호기</span><button disabled={column+MPAGE>=visibleTotal||loading} onClick={()=>setColumn(n=>n+MPAGE)}>다음 호기</button></div></div>
+      <div className="comparison-info"><span>{catalog.source}, {(data?.row_total??0).toLocaleString()}개 항목</span><div><button disabled={column===0||loading} onClick={()=>setColumn(n=>Math.max(0,n-MPAGE))}>이전 호기</button><span>{visibleTotal?column+1:0}–{Math.min(column+MPAGE,visibleTotal)} / {visibleTotal}호기</span><button disabled={column+MPAGE>=visibleTotal||loading} onClick={()=>setColumn(n=>n+MPAGE)}>다음 호기</button></div></div>
       <div className={'comparison-viewport'+(paint?' painting':'')} ref={viewport} tabIndex={0} aria-label="장비 파라미터 비교표" aria-busy={loading} onScroll={e=>{
         const start=Math.max(0,Math.floor((e.currentTarget.scrollTop-HEIGHT)/HEIGHT));
         setOffset(Math.floor(start/40)*40);
@@ -190,7 +190,7 @@ export function Recipe(){
                 <small>{row.kind==='zone'?`Alg ${row.groups}개, `:(zone?'':`${row.zone}, `)}{row.count.toLocaleString()}개 항목</small></button></div>
             :<div key={row.id} className={'comparison-row '+(selected?.id===row.id?'row-selected':'')} style={{...grid,top:(data.offset+i)*HEIGHT,height:HEIGHT}} onClick={()=>setSelected(row)}>
             <div className="equipment-left"><button className="color-button" style={{background:row.color}} aria-label={`${row.name} 색상 변경`} title={row.color} onClick={()=>begin(row,'color')}/>
-              <span title={`${row.name}\n${row.alg}, ${row.zone}, ${row.variant}`} className="parameter-label" style={cellStyle(row,'param')} onClick={onCell(row,'param')}>{row.name}<small>{row.alg} , {row.zone}</small></span>
+              <span title={`${row.name}\n${row.alg}, ${row.zone}, ${row.variant}`} className="parameter-label" style={cellStyle(row,'param')} onClick={onCell(row,'param')}>{row.name}<small>{row.alg}, {row.zone}</small></span>
               <span className="equipment-value" title={row.value} style={cellStyle(row,machine)} onClick={onCell(row,machine)}>{row.value||'—'}</span>
               <button className="note-button" title={row.note||'비고 입력'} style={cellStyle(row,'비고')} onClick={onCell(row,'비고',()=>begin(row,'note'))}>{row.note||'비고 입력'}</button></div>
             {columns.map(m=><span key={m} data-machine={m} className={row.values[m]&&row.value&&row.values[m]!==row.value?'different':''} style={cellStyle(row,m)} title={row.values[m]} onClick={onCell(row,m)}>{row.values[m]||'—'}</span>)}

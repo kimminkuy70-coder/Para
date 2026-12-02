@@ -267,7 +267,7 @@ function Editor({opened,table,onBack,onSaved}:{opened:Opened;table:Table;onBack:
 
   return <div className="wme">
     <header className="wme-head">
-      <div className="wme-title"><h3>{opened.wafer}</h3><p>{opened.name} , {opened.col_count} × {opened.row_count} , Die {(model.grid.length-model.count(OUT)).toLocaleString()}개</p></div>
+      <div className="wme-title"><h3>{opened.wafer}</h3><p>{opened.name}, {opened.col_count} × {opened.row_count}, Die {(model.grid.length-model.count(OUT)).toLocaleString()}개</p></div>
       <div className="wme-actions">
         <button type="button" onClick={leave}>◀ 목록으로</button>
         <button type="button" className="primary" disabled={saving} onClick={()=>setShowSave(true)}>💾 저장</button>
@@ -303,8 +303,8 @@ function Editor({opened,table,onBack,onSaved}:{opened:Opened;table:Table;onBack:
       </aside>
     </div>
     <div className="wme-status" role="status" aria-label="Die 정보">
-      <span className="wme-hover">{hover?<>Col <b>{hover.col}</b> , Row <b>{model.rc-1-hover.row}</b> , Bin <b>{hcode}</b> ({name(table,hcode)}){model.locked(hover.i)?' — 편집 안 됨':''}</>:'맵 위에 마우스를 올리면 Die 좌표, Bin Code 가 보입니다.'}</span>
-      <span className="wme-counts">{last&&<em>{last}</em>}선택 {selN.toLocaleString()} , 바뀐 Die <b>{model.changed.toLocaleString()}</b></span>
+      <span className="wme-hover">{hover?<>Col <b>{hover.col}</b>, Row <b>{model.rc-1-hover.row}</b>, Bin <b>{hcode}</b> ({name(table,hcode)}){model.locked(hover.i)?' — 편집 안 됨':''}</>:'맵 위에 마우스를 올리면 Die 좌표, Bin Code 가 보입니다.'}</span>
+      <span className="wme-counts">{last&&<em>{last}</em>}선택 {selN.toLocaleString()}, 바뀐 Die <b>{model.changed.toLocaleString()}</b></span>
     </div>
     {showSave&&<div className="wm-viewer" role="dialog" aria-label="저장" onClick={()=>!saving&&setShowSave(false)}>
       <div className="wm-viewer-box wme-save" onClick={e=>e.stopPropagation()}>
@@ -339,7 +339,7 @@ function Compare({edited,opened,saved,table,onHome}:{edited:MapModel;opened:Open
   const mark=useMemo(()=>{const a:number[]=[];for(let i=0;i<edited.grid.length;i++)if(edited.grid[i]!==edited.orig[i])a.push(i);return Int32Array.from(a);},[edited]);
   const pairs=useMemo(()=>{const m=new Map<string,number>();for(const i of mark){const k=`${edited.palette[edited.orig[i]]} → ${edited.palette[edited.grid[i]]}`;m.set(k,(m.get(k)||0)+1);}
     return [...m.entries()].sort((a,b)=>b[1]-a[1]);},[edited,mark]);
-  const info=(m:MapModel)=>hover?<>Col <b>{hover.col}</b> , Row <b>{m.rc-1-hover.row}</b> , Bin <b>{m.code(hover.i)}</b> ({name(table,m.code(hover.i))})</>:'\u00a0';
+  const info=(m:MapModel)=>hover?<>Col <b>{hover.col}</b>, Row <b>{m.rc-1-hover.row}</b>, Bin <b>{m.code(hover.i)}</b> ({name(table,m.code(hover.i))})</>:'\u00a0';
   return <div className="wme">
     <header className="wme-head">
       <div className="wme-title"><h3>{opened.wafer} — 저장 완료</h3><p>바뀐 Die {mark.length.toLocaleString()}개, 두 맵은 확대, 이동이 같이 움직입니다</p></div>

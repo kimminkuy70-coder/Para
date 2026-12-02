@@ -61,7 +61,7 @@ export function UtilTab({v,ids,range,openLot,showRaw}:{v:View;ids:string[];range
         <div className="prows"><div className="prow head"><span>호기</span><span>100% = 24시간 × {days.length}일</span><span>가동률</span></div>
           {machines.map(([id,c])=>{const x=tipOf(id,c,'누르면 이 호기 탭으로');return <div key={id} className="prow" data-tip={tipText(x)} data-tipx={JSON.stringify(x)} onClick={()=>setMach(id)}>
             <span className="pl">{id}</span><Stack c={c} hid={hid}/><span className="pv">{pc(c.proc,c.cal)}</span></div>;})}</div></>
-      :<><div className="ch"><h3>기간별 시간 구성 <small>{U_} , {m==='all'?'전체 호기':m}</small></h3><span className="hint">마우스 = 값, 누르면 그 기간 상세 창</span></div>
+      :<><div className="ch"><h3>기간별 시간 구성 <small>{U_}, {m==='all'?'전체 호기':m}</small></h3><span className="hint">마우스 = 값, 누르면 그 기간 상세 창</span></div>
         <div className="prows" style={{maxHeight:560,overflow:'auto'}}><div className="prow head"><span>기간</span><span>100% = {nm>1?nm+'대 × ':''}24시간 × 일수</span><span>가동률</span></div>
           {periods.map(([k,o])=>{const c=comp(o.a,o.days*86400*nm),x=tipOf(periodName(k,unit),c,'누르면 이 기간 상세 창');
             return <div key={k} className="prow" data-tip={tipText(x)} data-tipx={JSON.stringify(x)} onClick={()=>setWin({key:k,use})}>
@@ -97,7 +97,7 @@ function PeriodWindow({v,k,unit,use,range,openLot,showRaw,onClose}:{v:View;k:str
   const one=use.length===1;
   const line=(color:string,label:string,x:number,help?:string,sub?:boolean)=><div key={label} className={sub?'sub':''}><i style={{background:color}}/><span>{label}{help&&<Q id={help}/>}</span><b>{hrs(x)}h</b><em>{pc(x,c.cal)}</em></div>;
   return <dialog className="lotwin" ref={ref} aria-labelledby="pwTitle" onClose={onClose}>
-    <div className="lw-head"><div><span className="step">기간 상세 창</span><h2 id="pwTitle">{periodName(k,unit)} , {one?use[0]:`전체 호기 ${nm}대`}</h2></div>
+    <div className="lw-head"><div><span className="step">기간 상세 창</span><h2 id="pwTitle">{periodName(k,unit)}, {one?use[0]:`전체 호기 ${nm}대`}</h2></div>
       <div className="lw-actions"><button type="button" className="primary" onClick={()=>ref.current?.close()}>닫기</button></div>
       <div className="lw-meta"><span>달력 시간 {hrs(c.cal)}h ({days.length}일 × {nm}대)</span><span>가동률 <b>{pc(c.proc,c.cal)}</b></span><span>Error, 중단 및 조치 {pc(c.loss,c.cal)}</span><span>유휴 {pc(c.idle,c.cal)}</span></div></div>
     <div className="pilltabs lw-tabs" role="tablist">{([['comp','시간 구성'],['loss','손실 이유'],['time','24시간 시간표']] as const).map(([t,l])=>
@@ -109,7 +109,7 @@ function PeriodWindow({v,k,unit,use,range,openLot,showRaw,onClose}:{v:View;k:str
           {line(C_IDLE,'유휴',c.idle,'util.idle')}</div>
         <h3>레시피(Job, Recipe(s))별 웨이퍼 처리 시간</h3>
         {recs.length?recs.map(([r,s])=><div key={r} className="hbar" data-tip={`${r}\n웨이퍼 처리 ${hrs(s)}h, ${pc(s,rt)}`}><span className="lab">{r}</span>
-          <span className="track"><span style={{width:(s/rt*100).toFixed(1)+'%'}}/></span><span className="val">{pc(s,rt)} , {hrs(s)}h</span></div>):<p className="hint">웨이퍼 처리 없음</p>}</>}
+          <span className="track"><span style={{width:(s/rt*100).toFixed(1)+'%'}}/></span><span className="val">{pc(s,rt)}, {hrs(s)}h</span></div>):<p className="hint">웨이퍼 처리 없음</p>}</>}
       {tab==='loss'&&<><h3>무엇으로 시간을 잃었나 <small>Batch Report의 남은 시간 + 다시 스캔하기까지 조치, 막대를 누르면 그 Lot</small><Q id="util.loss"/></h3>
         {rs.length?rs.map(([id,label,s,lots,color])=><div key={id} className={'hbar clickable'+(sel===id?' sel':'')} onClick={()=>setSel(id)}
           data-tip={`${label}\n${hrs(s)}시간, Lot ${lots.length}개\n누르면 Lot 목록`}><span className="lab">{label}{id==='__d'&&<Q id="stop.defect"/>}</span>

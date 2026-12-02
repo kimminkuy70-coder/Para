@@ -117,9 +117,9 @@ export function FindTab(p:Props){
     setStamp(s=>s&&{...s,manual});setMust([]);p.setStep(3);}
   const stampText=stamp?`최신 스캔 자동(Pass가 있으면 가장 나중 Pass)${stamp.saved?` + 저장된 사람 선택 ${stamp.saved}건`:''}${stamp.manual?` + 개발자 직접 선택 ${stamp.manual}건`:''}`:'';
   const block=([gi,k]:[number,string])=>{const g=groups[gi],c=g.w[k].cells,rec=g.w[k].rec;
-    return <div key={gi+'|'+k} className="dupwafer"><div className="w">Lot {v!.lots[g.li].label} , {g.r} , 슬롯 {k.replace(/^S0?/,'')} , {(c.find(x=>isRealId(x.id))||c[0]).id}</div>
+    return <div key={gi+'|'+k} className="dupwafer"><div className="w">Lot {v!.lots[g.li].label}, {g.r}, 슬롯 {k.replace(/^S0?/,'')}, {(c.find(x=>isRealId(x.id))||c[0]).id}</div>
       {c.map((x,j)=><label key={j}><input type="radio" name={`d${gi}_${k}`} checked={choice[gi+'|'+k]===j} onChange={()=>setChoice(o=>({...o,[gi+'|'+k]:j}))}/>
-        <span>{v!.R[x.g].s}{j===rec&&<span className="rectag">추천</span>}</span><span className={x.ok?'v1':'v4'}>{x.status}</span><span>Scanned {num(x.sc)} , Bad {num(x.bad)}</span></label>)}</div>;};
+        <span>{v!.R[x.g].s}{j===rec&&<span className="rectag">추천</span>}</span><span className={x.ok?'v1':'v4'}>{x.status}</span><span>Scanned {num(x.sc)}, Bad {num(x.bad)}</span></label>)}</div>;};
   const scanKey=(g:number)=>{const r=v!.R[g];return [r.m,r.job,r.setup,r.sm].join('|');};
   return <section className="panel" aria-label="Batch Report 찾기, 취합">
     <div className="section-heading"><div><span className="step">찾기, 취합</span><h2>Batch Report 찾기, Lot 취합</h2></div>{v?.find&&<span className="count">찾은 Batch Report {v.find.total}개</span>}</div>
@@ -153,7 +153,7 @@ export function FindTab(p:Props){
         <li>호기 사이에는 2초 간격으로 순서대로 읽습니다(장비 접속 매너).</li></ol></details></>}
     {p.step===1&&<>
       {!L?<div className="empty-state"><h3>먼저 검색하세요.</h3></div>:<>
-      <div className="mhead"><span className="lbl">찾은 Batch Report</span><span className="count">{L.total}개, 캐시 {L.cached} , 장비 새 {L.total-L.cached}</span><span className="grow"/>
+      <div className="mhead"><span className="lbl">찾은 Batch Report</span><span className="count">{L.total}개, 캐시 {L.cached}, 장비 새 {L.total-L.cached}</span><span className="grow"/>
         <input type="search" style={{width:240,padding:'5px 8px',fontSize:12}} aria-label="찾은 목록 키워드 검색" placeholder="목록 안 검색 — 호기, 파일 이름, 날짜" value={fq} onChange={e=>{setFq(e.target.value);lastF.current=null;}}/>
         <button type="button" style={small} disabled={!shown.length} onClick={()=>setPick(o=>({...o,...Object.fromEntries(shown.map(h=>[hk(h),1]))}))}>보이는 것 모두 고르기</button>
         <button type="button" style={small} disabled={!shown.some(h=>pick[hk(h)])} onClick={()=>setPick(o=>{const n={...o};shown.forEach(h=>delete n[hk(h)]);return n;})}>보이는 것 해제</button>
@@ -219,7 +219,7 @@ export function FindTab(p:Props){
       {stamp.manual>0&&!p.dev&&<div className="alert" style={{marginBottom:12}}><span>이 결과에는 개발자 기능에서 직접 고른 선택 {stamp.manual}건이 들어 있습니다(개발자 기능은 지금 꺼짐). 다른 화면과 기준을 맞추려면 다시 취합하세요.</span>
         <button type="button" style={{fontSize:12,minHeight:30,padding:'4px 12px'}} onClick={start}>추천으로 다시 취합</button></div>}
       <div className="stamp"><span>선택 기준: <b>최신 스캔 자동</b>(Pass가 있으면 가장 나중 Pass){stamp.saved>0&&<> + <b>저장된 사람 선택 {stamp.saved}건</b></>}{stamp.manual>0&&<> + <b>개발자 직접 선택 {stamp.manual}건</b></>}</span>
-        <span style={{color:'var(--muted)'}}>취합 시각 {stamp.at} , Excel 첫 줄에도 같은 문구를 적습니다</span></div>
+        <span style={{color:'var(--muted)'}}>취합 시각 {stamp.at}, Excel 첫 줄에도 같은 문구를 적습니다</span></div>
       {note&&<div className="alert" style={{marginBottom:12}}><span>{note}</span></div>}
       <div className="pilltabs" role="tablist" aria-label="취합 결과 보기">{([['agg','Lot 취합, wafer'],['yield','Lot별 Yield']] as const).map(([k,t])=>
         <button key={k} role="tab" type="button" className={rtab===k?'active':''} aria-selected={rtab===k} onClick={()=>setRtab(k)}>{t}</button>)}</div>
@@ -233,12 +233,12 @@ export function FindTab(p:Props){
           return <tr key={gi}><td><button type="button" className="linklike" onClick={()=>p.openLot(g.li)}>{v.lots[g.li].label}</button></td><td><StPill s={rState[gi]}/></td><td>{span(g)}</td>
             <td>{g.machines.join(', ')}</td><td className="num">{g.att.length}</td><td className="num">{g.keys.length}</td><td className="num">{t.p}</td><td className="num">{t.np}</td>
             <td className="num">{num(t.sc)}</td><td className="num">{num(t.bad)}</td><td className="num">{num(t.good)}</td><td className="num">{t.sc?num(t.good/t.sc*100,2)+'%':'—'}</td></tr>;})}</tbody></table></div>
-      {groups.map((g,gi)=>!rShow[gi]?null:<Fragment key={gi}><h3>wafer — Lot {v.lots[g.li].label} , {span(g)} <StPill s={rState[gi]}/></h3>
+      {groups.map((g,gi)=>!rShow[gi]?null:<Fragment key={gi}><h3>wafer — Lot {v.lots[g.li].label}, {span(g)} <StPill s={rState[gi]}/></h3>
         <div className="usedr"><span>고른 Batch Report</span>{g.att.map((x,n)=>{const r=v.R[x];return <button key={x} type="button" onClick={()=>p.showRaw(x)}
-          data-tip={`${r.f}\nPass ${r.ok} / ${r.n}행${r.fe?'\n첫 Error: '+r.fe:''}\n누르면 원문`}>#{n+1} {r.s.slice(5)} , {r.m} 원문 보기</button>;})}</div>
+          data-tip={`${r.f}\nPass ${r.ok} / ${r.n}행${r.fe?'\n첫 Error: '+r.fe:''}\n누르면 원문`}>#{n+1} {r.s.slice(5)}, {r.m} 원문 보기</button>;})}</div>
         <div className="mapscroll"><table className="map"><thead><tr><th>슬롯</th><th>Wafer ID</th><th>쓰는 Batch Report</th><th>결과 원문</th><th>Scanned</th><th>Bad</th><th>Good</th><th>Yield</th><th/></tr></thead>
           <tbody>{g.keys.map(k=>{const c=g.w[k].cells,x=c[choice[gi+'|'+k]],id=(c.find(y=>isRealId(y.id))||x).id,r=v.R[x.g];
-            return <tr key={k}><th>{k.replace(/^S0?/,'').replace(/^ID:/,'')}</th><td>{id}</td><td className="mono">{r.s} , {r.f}{c.length>1&&<span className="rectag" data-tip={`${c.length}장 중 ${g.w[k].saved?'저장된 사람 선택':'추천(가장 나중 Pass)'}으로 선택`}>{c.length}장 중 {g.w[k].saved?'사람 선택':'추천'}</span>}</td>
+            return <tr key={k}><th>{k.replace(/^S0?/,'').replace(/^ID:/,'')}</th><td>{id}</td><td className="mono">{r.s}, {r.f}{c.length>1&&<span className="rectag" data-tip={`${c.length}장 중 ${g.w[k].saved?'저장된 사람 선택':'추천(가장 나중 Pass)'}으로 선택`}>{c.length}장 중 {g.w[k].saved?'사람 선택':'추천'}</span>}</td>
               <td className={x.ok?'c-p':'c-e'}>{x.status}</td><td className="n">{num(x.sc)}</td><td className="n">{num(x.bad)}</td><td className="n">{num(x.good)}</td><td className="n">{x.sc?num((x.good||0)/x.sc*100,1)+'%':'—'}</td>
               <td><button type="button" style={{minHeight:22,padding:'1px 8px',fontSize:11}} onClick={()=>p.showRaw(x.g)}>원문</button></td></tr>;})}</tbody></table></div></Fragment>)}</>}
       {xlsx&&<div className="outputs" style={{marginTop:16}}><OpenPath label="저장된 Excel" path={xlsx}/></div>}

@@ -160,7 +160,7 @@ export function Update(){
     {step===COLLECT&&busy&&<div className="progress-line" role="progressbar" aria-label="수집 중"><span/></div>}
     {step===VARIANTS&&collected&&<>
       <p className="hint">상위 레시피는 같아도 하위 레시피 이름이 다르면 값이 채워지지 않습니다. 왼쪽(양식의 하위 레시피)에 대응하는 오른쪽(수집한 이름)을 고르세요. 이름이 같으면 자동으로 골라져 있습니다.</p>
-      <p className="hint">수집: {collected.collected.join(', ')} , 설정 {collected.rows.toLocaleString()}행{collected.coef_missing.length?`, ⚠ 변환계수 없음 ${collected.coef_missing.length}건(기본 계수로 계산)`:''}</p>
+      <p className="hint">수집: {collected.collected.join(', ')}, 설정 {collected.rows.toLocaleString()}행{collected.coef_missing.length?`, ⚠ 변환계수 없음 ${collected.coef_missing.length}건(기본 계수로 계산)`:''}</p>
       {Object.entries(collected.tables).map(([rec,t])=><div key={rec} className="outputs"><h3>[{rec}]</h3>
         <table className="tbl"><thead><tr><th>양식의 하위 레시피</th><th>수집한 레시피 이름</th></tr></thead><tbody>{t.rows.map(([form])=><tr key={form}>
           <td>{form||'(빈칸)'}</td><td><select aria-label={`${rec} ${form||'빈칸'} 매칭`} value={mapping[rec]?.[form]??NONE} onChange={e=>setMapping(m=>({...m,[rec]:{...m[rec],[form]:e.target.value}}))}>

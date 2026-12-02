@@ -146,11 +146,11 @@ export function Kla(){
             {published&&<button type="button" onClick={()=>void openPath(published.path,true)}>폴더 열기</button>}</div>
           <ul className="kc-list">
             <li>갱신: 폴더 이름만 읽음, 최근 3일과 바뀐 날짜만 다시 읽음</li>
-            <li>게시: <code>캐시공유\KLA_캐시_날짜.zip</code> , 최근 3개 보관</li>
+            <li>게시: <code>캐시공유\KLA_캐시_날짜.zip</code>, 최근 3개 보관</li>
           </ul>
           {built&&<p className="kc-line" role="status">갱신함: 장비 {built.machines.length}대, Lot 폴더 {built.lots}개, 다시 읽은 날짜 {built.read_dates}개, 그대로 쓴 날짜 {built.reused_dates}개
-            {built.failed.map(f=><span key={f.machine+f.path} className="warn"> , {f.machine} 읽지 못함({f.reason}) — 예전 캐시 유지</span>)}</p>}
-          {published&&<p className="kc-line" role="status">게시함: <code>{published.path}</code> , {mb(published.size)}</p>}</div>}
+            {built.failed.map(f=><span key={f.machine+f.path} className="warn">, {f.machine} 읽지 못함({f.reason}) — 예전 캐시 유지</span>)}</p>}
+          {published&&<p className="kc-line" role="status">게시함: <code>{published.path}</code>, {mb(published.size)}</p>}</div>}
         {cacheBusy&&progress&&<p className="kc-line"><span className="spinner" aria-hidden="true"/> {progress}</p>}
       </div>
     </details>
@@ -181,7 +181,7 @@ export function Kla(){
 
     {result&&<div className="kla-result">
       <div className="kla-sum">
-        <p className="kla-sumtext"><b>'{result.query}'</b> , Lot 폴더 {result.hits.length}개(Lot {new Set(result.hits.map(h=>h.lot)).size}개), 장비 {result.machines.length}대
+        <p className="kla-sumtext"><b>'{result.query}'</b>, Lot 폴더 {result.hits.length}개(Lot {new Set(result.hits.map(h=>h.lot)).size}개), 장비 {result.machines.length}대
           {result.start||result.end?`, ${result.start||'처음'} ~ ${result.end||'끝'}`:''}
           {', '}{result.source==='cache'?<b>KLA 캐시에서 찾음 ({result.cache_at||'시각 모름'} 기준)</b>:result.backup?`백업 폴더 ${result.backup_folders||0}개 포함`:'원본만'}</p>
         {result.hits.length>0&&<label className="field kla-filter">결과 안에서 거르기<input value={filter} placeholder="장비, 날짜, Lot, 백업본" onChange={e=>setFilter(e.target.value)}/></label>}

@@ -117,7 +117,7 @@ export function Settings(){
   function editRow(key:string,cols:number){
     if(!edit)return null;
     if(edit.kind==='job')return <tr key={key} className="row-now"><td colSpan={cols}><div className="form-filter" style={{margin:0}}>
-      <b style={{alignSelf:'center'}}>{edit.machine} , Job 폴더</b>
+      <b style={{alignSelf:'center'}}>{edit.machine}, Job 폴더</b>
       <label className="field" style={{flex:1,minWidth:220}}>장비 PC 기준 Job 폴더 (비우면 기본 C:\Job)<input value={edit.path} maxLength={4096} placeholder="예: D:\Job" aria-label={`${edit.machine} Job 폴더`}
         onChange={e=>setEdit(o=>o&&{...o,path:e.target.value})} onKeyDown={e=>{if(e.key==='Enter')void saveEdit();}}/></label>
       <button className="primary" disabled={busy} onClick={saveEdit}>저장</button>
@@ -128,7 +128,7 @@ export function Settings(){
     return <tr key={key} className="row-now"><td colSpan={cols}><div className="form-filter" style={{margin:0}}>
       {edit.kind==='aoi'?<label className="field" style={{width:130}}>호기<input value={edit.newMachine} maxLength={64} aria-label={`${edit.machine} 새 호기 이름`}
         onChange={e=>setEdit(o=>o&&{...o,newMachine:e.target.value})}/></label>
-        :<b style={{alignSelf:'center'}}>{edit.machine} , {EXTRA_LABEL[edit.extraKind!]}</b>}
+        :<b style={{alignSelf:'center'}}>{edit.machine}, {EXTRA_LABEL[edit.extraKind!]}</b>}
       <label className="field" style={{flex:1,minWidth:220}}>폴더<input value={edit.path} maxLength={4096} aria-label={`${edit.machine} 새 폴더`}
         onChange={e=>setEdit(o=>o&&{...o,path:e.target.value})}/></label>
       <button onClick={()=>browse(v=>setEdit(o=>o&&{...o,path:v}))}>📁 찾기</button>
@@ -173,17 +173,17 @@ export function Settings(){
 
     {loadError&&!st&&<LoadFailed message={loadError} onRetry={()=>void load()}/>}
     {st&&<details className="current-settings" aria-label="현재 설정" data-tour="settings:current">
-      <summary><h3>현재 설정</h3><span className="hint">{st.save_dir?'저장 폴더 지정됨':'⚠ 저장 폴더 미지정'} , AOI 호기 {aois.length}대{!isMini&&<> , 자동 분석 {st.batch_auto?'켜짐':'꺼짐'}</>}</span></summary>
+      <summary><h3>현재 설정</h3><span className="hint">{st.save_dir?'저장 폴더 지정됨':'⚠ 저장 폴더 미지정'}, AOI 호기 {aois.length}대{!isMini&&<>, 자동 분석 {st.batch_auto?'켜짐':'꺼짐'}</>}</span></summary>
       <table className="tbl"><tbody>
         <tr><th>저장 폴더</th><td>{st.save_dir?<code>{st.save_dir}</code>:<b className="warn">미지정 — [저장 폴더] 탭에서 지정하세요</b>}</td>
           <td>{st.save_dir&&<button className="linklike" onClick={()=>openPath(st.save_dir)}>폴더 열기</button>}</td></tr>
         <tr><th>로컬 작업 폴더</th><td><code>{st.local_root||st.local_dir||'—'}</code>{!st.local_dir&&<span className="hint"> (기본값)</span>}</td>
           <td>{st.local_root&&!st.local_root.startsWith('(')&&<button className="linklike" onClick={()=>openPath(st.local_root!)}>폴더 열기</button>}</td></tr>
         <tr><th>AOI 장비 호기 루트, CAMTEK</th><td>{aois.length?`${aois.length}개 호기, ${aois.map(a=>a.machine).join(', ')}`:'없음'}
-          {extraCount>0&&<span className="hint"> , 추가 폴더 {extraCount}개</span>}</td>
+          {extraCount>0&&<span className="hint">, 추가 폴더 {extraCount}개</span>}</td>
           <td><button className="linklike" onClick={()=>{setSub('aoi');setAoiVendor('CAMTEK');}}>보기</button></td></tr>
         <tr><th>AOI 장비 호기 루트, KLA</th><td>{kla?(kla.roots.length?`${kla.roots.length}개 장비, ${kla.roots.map(r=>r.name).join(', ')}`:'없음'):'—'}
-          {kla&&kla.roots.length>0&&<span className="hint"> , Defect 이미지 백업본 {kla.backup?`포함(백업 폴더 ${kla.roots.reduce((n,r)=>n+r.backups.length,0)}개)`:'제외'}</span>}</td>
+          {kla&&kla.roots.length>0&&<span className="hint">, Defect 이미지 백업본 {kla.backup?`포함(백업 폴더 ${kla.roots.reduce((n,r)=>n+r.backups.length,0)}개)`:'제외'}</span>}</td>
           <td><button className="linklike" onClick={()=>{setSub('aoi');setAoiVendor('KLA');}}>보기</button></td></tr>
         {!isMini&&<tr><th>Batch Report 자동 분석</th><td>{st.batch_auto?`켜짐, ${periodLabel(st.batch?.interval_hours??24)}${st.batch?.time&&(st.batch.interval_hours??24)%24===0?`, ${st.batch.time}`:''}`:'꺼짐'}</td>
           <td><button className="linklike" onClick={openBatchAutoSettings} title="CAMTEK › 자동 분석 및 취합 › Batch Report 자동 분석">보기</button></td></tr>}
@@ -204,7 +204,7 @@ export function Settings(){
         <tr><th style={{width:170}}>공유 문서</th><td>장비 IP 주소, 참고자료, 특이사항, 변환계수, 장비화면이름 (.xlsx) — 처음 지정하면 장비 IP-참고자료-특이사항이 자동 생성됩니다</td></tr>
         {!isMini&&<><tr><th>Recipe 양식</th><td><code>양식\{'{레시피}'}\{'{생성시각}'}\</code> — 확정 양식 1개 + 관련파일(원본-수정본)</td></tr>
         <tr><th>파라미터 값 취합</th><td><code>파라미터 값 취합\파라미터 값 취합_{'{시각}'}.xlsx</code> — Recipe 업데이트 1회당 1개</td></tr>
-        <tr><th>자동 분석 및 취합</th><td><code>감시설정.json</code> , <code>자동감시\</code> 변경보고서(변경이 있을 때만)-감시로그</td></tr></>}
+        <tr><th>자동 분석 및 취합</th><td><code>감시설정.json</code>, <code>자동감시\</code> 변경보고서(변경이 있을 때만)-감시로그</td></tr></>}
         <tr><th>동시 접속 정보</th><td><code>_세션\</code> 접속자-작업 잠금, 편집 중인 문서 옆 <code>.editlock</code></td></tr>
         <tr><th>새 버전 게시</th><td>저장 폴더 <b>옆</b>의 <code>프로그램\</code> 폴더(개발자가 게시한 설치 파일)</td></tr>
         <tr><th>Batch Report 캐시 공유</th><td>저장 폴더 <b>옆</b>의 <code>캐시공유\</code> 폴더 — 개발자가 올린 캐시 zip(최근 3개), <code>캐시정보.json</code></td></tr>
@@ -273,7 +273,7 @@ export function Settings(){
     {sub==='about'&&<>
       <h3>프로그램 정보</h3>
       {about?<table className="tbl" style={{marginTop:12}}><tbody>
-        <tr><td style={{width:140,fontWeight:700}}>엔진 버전</td><td>{about.version}{about.build_label&&<b className="build-label"> , {about.build_label}</b>}</td></tr>
+        <tr><td style={{width:140,fontWeight:700}}>엔진 버전</td><td>{about.version}{about.build_label&&<b className="build-label">, {about.build_label}</b>}</td></tr>
         <tr><td style={{fontWeight:700}}>사용자</td><td>{about.user}</td></tr>
         <tr><td style={{fontWeight:700}}>설정 파일</td><td><code>{about.config}</code></td></tr></tbody></table>:subError?<LoadFailed message={subError} onRetry={()=>setSubTry(n=>n+1)}/>:<p className="hint">불러오는 중…</p>}
       {about?.logs&&<OpenPath label="오류 로그 폴더" path={about.logs} folder/>}

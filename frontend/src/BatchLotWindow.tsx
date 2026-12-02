@@ -75,7 +75,7 @@ function Timeline({v,li,detail}:{v:View;li:number;detail:LotDetail}){
       (r.err?'\nError: '+phList(st.ph):'')+(r.chain?'\n연쇄: '+phList(st.cph):'')+(r.st?`\n${STOPK[r.sk||'o']}, 멈출 때 Faults ${r.ff??'—'}`:'')+(r.sp?`\n스캔 안 한 슬롯 ${r.sp}`:'')+'\n누르면 원문';
     const parts:[number,string][]=[[r.ok,C_OK],[r.chain,C_CHAIN],[r.err,C_ERR],[r.st,r.sk==='d'?C_DEFECT:C_STOP]];
     out.push(<g key={'n'+x.n} className="node" data-raw={x.g} data-tip={tip}><rect x={c-SP/2+12} y={top-20} width={SP-24} height={bh+76} fill="transparent"/>
-      <text x={c} y={top-6} textAnchor="middle" fontWeight={800} fill="#1f2937" style={{fontSize:12}}>#{x.n}{has3d&&<tspan fill={is3D(r.k)?'#455a64':'#37474f'}> , {r.k||'2D'}</tspan>} , {r.s.slice(5)}</text>
+      <text x={c} y={top-6} textAnchor="middle" fontWeight={800} fill="#1f2937" style={{fontSize:12}}>#{x.n}{has3d&&<tspan fill={is3D(r.k)?'#455a64':'#37474f'}>, {r.k||'2D'}</tspan>}, {r.s.slice(5)}</text>
       <rect className="nb" x={c-bw/2} y={y-h} width={bw} height={h} rx={4} fill="#eef2f4"/>
       {parts.map(([n,col],k)=>{if(!n)return null;const hh=h*n/Math.max(r.n,1);y-=hh;return <rect key={k} x={c-bw/2} y={y.toFixed(1)} width={bw} height={hh.toFixed(1)} fill={col}/>;})}
       <text x={c} y={top+bh+18} textAnchor="middle" fontWeight={700}>{r.m}</text>
@@ -108,9 +108,9 @@ function History(p:Props&{pickOf:(bi:number,w:Wafer,preview:boolean)=>number|nul
       <div className="chart"><Timeline v={v} li={li} detail={detail}/></div>
       <ol className="story">{F.map((x,i)=>{const r=R[x.g],st=detail.stats[x.g]||{ph:[],cph:[]},bad=r.err+r.chain;
         return <li key={x.n} className={(bad?'err':r.st?'stop':'ok')+(has3d&&is3D(r.k)?' s3':'')}><span className="when">{r.s.slice(5)}</span><span className="hd">#{x.n} {head(i)}</span>
-          {r.m} , {r.r||stepLabel(r)} , {r.n-r.sp}장 스캔 → {bad?<>Pass {r.ok} , Error {bad} <span className="v4">({phList(st.ph)}{r.chain?(r.err?', ':'')+'연쇄 '+phList(st.cph):''})</span></>
-            :r.st?<>Pass {r.ok} 뒤 <span className={'st '+(r.sk==='d'?'sd':'so')}>{STOPK[r.sk||'o']}</span> <span className="muted">(Aborted. {r.st}장, 멈출 때 Faults {r.ff??'—'} , Error 아님)</span></>
-            :<span className="v1">모두 Pass</span>}{r.sp?<span className="muted"> , 스캔 안 한 슬롯 {r.sp}</span>:null}</li>;})}
+          {r.m}, {r.r||stepLabel(r)}, {r.n-r.sp}장 스캔 → {bad?<>Pass {r.ok}, Error {bad} <span className="v4">({phList(st.ph)}{r.chain?(r.err?', ':'')+'연쇄 '+phList(st.cph):''})</span></>
+            :r.st?<>Pass {r.ok} 뒤 <span className={'st '+(r.sk==='d'?'sd':'so')}>{STOPK[r.sk||'o']}</span> <span className="muted">(Aborted. {r.st}장, 멈출 때 Faults {r.ff??'—'}, Error 아님)</span></>
+            :<span className="v1">모두 Pass</span>}{r.sp?<span className="muted">, 스캔 안 한 슬롯 {r.sp}</span>:null}</li>;})}
         <li className="end">{end}</li></ol></section>
     <section className="lw-sec"><h3 className="boxed">② Batch Report 이력<small>스캔한 시각 순서. 같은 공정 단계 줄(2D, 3D 따로)이 이어지는 동안 한 상자로 묶습니다. 원문 보기 = Batch Report 표 그대로</small></h3>
       {F.reduce<{bi:number;xs:typeof F}[]>((acc,x)=>{const last=acc[acc.length-1];if(last&&last.bi===x.bi)last.xs.push(x);else acc.push({bi:x.bi,xs:[x]});return acc;},[]).map((run,ri,runs)=>{
@@ -122,14 +122,14 @@ function History(p:Props&{pickOf:(bi:number,w:Wafer,preview:boolean)=>number|nul
           {run.xs.map((x,k)=>{const r=R[x.g],prev=k>0?R[run.xs[k-1].g]:null;return <Fragment key={x.g}>
             {prev&&<div className="gapline">↓ {head(F.indexOf(x))}{prev.fe&&' — 앞 Batch Report 첫 Error: '+prev.fe}</div>}
             <div className="att"><span className="n">#{x.n}</span><span>{r.s} ~ {r.e.slice(11)}</span><span className="mch">{r.m}</span>
-              <span style={{minWidth:0}}><span className="fn" title={r.f}>{r.f}</span><span className="meta">S/M {r.sm}{has3d?', '+kindWord(r.k):''} , Pass {r.ok} / {r.n}행{r.err+r.chain?', Error '+(r.err+r.chain):''}{r.st?', '+STOPK[r.sk||'o']+' '+r.st:''}{r.sp?', 스캔 안 함 '+r.sp:''}</span></span>
+              <span style={{minWidth:0}}><span className="fn" title={r.f}>{r.f}</span><span className="meta">S/M {r.sm}{has3d?', '+kindWord(r.k):''}, Pass {r.ok} / {r.n}행{r.err+r.chain?', Error '+(r.err+r.chain):''}{r.st?', '+STOPK[r.sk||'o']+' '+r.st:''}{r.sp?', 스캔 안 함 '+r.sp:''}</span></span>
               <span><button type="button" data-raw={x.g}>원문 보기</button></span></div></Fragment>;})}</div></Fragment>;})}</section>
     <section className="lw-sec"><h3 className="boxed">③ Lot × wafer 오류 지도<small>칸 = 그 Batch Report의 Pass/Fail 원문 그대로{has3d?', 2D 스캔과 3D 스캔은 표를 따로 둡니다':''}</small></h3>
       <div className="keys"><span><i className="c-p">Pass</i></span><span><i className="c-e">Error 원문</i> 직접 Error</span><span><i className="c-c">Aborted.</i> 앞 Error 뒤 연쇄</span><span><i className="c-s">Aborted.</i> 작업자 중단(앞 Error 없음, Error 아님)</span>
         <span><i className="c-p c-pick">Pass</i> 같은 wafer Pass 여럿 중 쓰는 것</span><span><i className="c-p c-drop">Pass</i> 쓰지 않는 Pass</span></div>
       {byKind(l).map(({k,bis})=>{const {slots,keys}=slotRows(detail,bis),bs=bis.map(bi=>[bi,l.bunches[bi]] as const);return <Fragment key={k||'all'}><KindHead k={k}/>
       <div className="mapscroll"><table className="map"><thead><tr><th rowSpan={2}>슬롯</th><th rowSpan={2}>Wafer ID</th>
-        {bs.map(([bi,b])=><th key={bi} colSpan={b.att.length+1} className="gsep">{bunchLabel(b)}<small>{b.s.slice(5)} , {b.machines.join('→')}</small></th>)}</tr>
+        {bs.map(([bi,b])=><th key={bi} colSpan={b.att.length+1} className="gsep">{bunchLabel(b)}<small>{b.s.slice(5)}, {b.machines.join('→')}</small></th>)}</tr>
         <tr>{bs.map(([bi,b])=><Fragment key={bi}>{b.att.map((g,ai)=><th key={g} className={ai?'':'gsep'}>#{no[bi+'|'+ai]}<small>{R[g].m} {R[g].s.slice(11)}</small></th>)}<th>결과</th></Fragment>)}</tr></thead>
         <tbody>{keys.map(key=>{const row=slots[key];return <tr key={key}><th>{key}</th><td>{idOf(row)}</td>{bs.map(([bi,b])=>{const w=row[bi];
           if(!w)return <td key={bi} className="c-n gsep" colSpan={b.att.length+1}>-</td>;

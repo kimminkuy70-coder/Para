@@ -73,7 +73,7 @@ function Equip({e}:{e:string}){
 }
 function VerdictLine({v}:{v:{state:string;counts:Record<string,number>;wafers:number}}){
   // 'wafer 25' · '재스캔 Pass 3' 처럼 항목마다 한 덩어리(가운데서 줄이 안 바뀌게, 소유자 12-01)
-  return <span className="tb5-vsum"><span className={'tb5-scan '+STATE_CLS[v.state]}>{v.state}</span> <span className="tb5-nw">wafer {v.wafers}</span>{VERDICTS.filter(x=>v.counts[x]).map(x=><Fragment key={x}> , <span className="tb5-nw">{x} {v.counts[x]}</span></Fragment>)}</span>;
+  return <span className="tb5-vsum"><span className={'tb5-scan '+STATE_CLS[v.state]}>{v.state}</span> <span className="tb5-nw">wafer {v.wafers}</span>{VERDICTS.filter(x=>v.counts[x]).map(x=><Fragment key={x}>, <span className="tb5-nw">{x} {v.counts[x]}</span></Fragment>)}</span>;
 }
 
 export function Tb500(){
@@ -155,8 +155,8 @@ export function Tb500(){
       </div>
       <div className="tb5-box">
         <h4>캐시 <span className="tb5-small">개발자가 OneDrive 캐시공유 폴더에 올린 것</span></h4>
-        <p className="tb5-line"><b>Camtek</b> {camtekText}{state?.imported.camtek&&<span className="tb5-small"> , 받은 zip {state.imported.camtek}</span>}</p>
-        <p className="tb5-line"><b>KLA</b> {klaText}{state?.imported.kla&&<span className="tb5-small"> , 받은 zip {state.imported.kla}</span>}</p>
+        <p className="tb5-line"><b>Camtek</b> {camtekText}{state?.imported.camtek&&<span className="tb5-small">, 받은 zip {state.imported.camtek}</span>}</p>
+        <p className="tb5-line"><b>KLA</b> {klaText}{state?.imported.kla&&<span className="tb5-small">, 받은 zip {state.imported.kla}</span>}</p>
         <div className="tb5-row"><button type="button" className="primary" data-tour="tb500:cache" disabled={!!busy} onClick={()=>void updateCache()}>
           {busy==='cache'?'받는 중…':'OneDrive 에서 최신 캐시 받기'}</button>
           <span className="tb5-small">Camtek, KLA 각각 가장 최근 zip, 크기와 SHA-256 이 맞을 때만, 받은 것과 같으면 건너뜀</span></div>
@@ -189,9 +189,9 @@ export function Tb500(){
 function Results({r,onHistory,onCopy}:{r:Lookup;onHistory:(i:number,layer?:string)=>void;onCopy:(p:string)=>void}){
   const s=r.summary;
   return <div className="tb5-result">
-    <p className="tb5-sum">Lot {s.lots}개, 못 찾은 Lot {s.missing}개, Layer {s.layers}개(재리뷰 완료 {s.done} , <b className="tb5-need">재리뷰 필요 {s.need}</b> , Skip {s.skip})
-      {r.stopped&&<b className="warn"> , 중단함({r.done}/{r.lots})</b>}
-      <span className="tb5-small"> , 캐시: Camtek Batch Report {r.cache.camtek_reports.toLocaleString()}개(호기 {r.cache.camtek_machines}대), KLA Lot 폴더 {r.cache.kla_lots.toLocaleString()}개, {r.elapsed}초</span></p>
+    <p className="tb5-sum">Lot {s.lots}개, 못 찾은 Lot {s.missing}개, Layer {s.layers}개(재리뷰 완료 {s.done}, <b className="tb5-need">재리뷰 필요 {s.need}</b>, Skip {s.skip})
+      {r.stopped&&<b className="warn">, 중단함({r.done}/{r.lots})</b>}
+      <span className="tb5-small">, 캐시: Camtek Batch Report {r.cache.camtek_reports.toLocaleString()}개(호기 {r.cache.camtek_machines}대), KLA Lot 폴더 {r.cache.kla_lots.toLocaleString()}개, {r.elapsed}초</span></p>
     {r.cache.kla_error&&<p className="warn">KLA 캐시를 읽지 못해 KLA 없이 조회했습니다: {r.cache.kla_error}</p>}
     {r.cache.camtek_bad>0&&<p className="warn">Camtek 캐시 파일 {r.cache.camtek_bad}개를 읽지 못해 빼고 조회했습니다.</p>}
     <div className="table-scroll tb5-scroll"><table className="tb5-table"><thead><tr><th>입력 Lot</th><th>Conder Scan Lot 폴더, S/M</th><th>하위 폴더 (실제 이름)</th><th>Layer</th>
@@ -215,7 +215,7 @@ function Results({r,onHistory,onCopy}:{r:Lookup;onHistory:(i:number,layer?:strin
             {S.verdicts.map(v=><VerdictLine key={v.name} v={v}/>)}
             {S.hits.map((h,i)=><span key={i} className="tb5-hit"><span className="tb5-hhd"><b><i className="tb5-hdot" style={{background:lmc.get(h.machine)}}/>{h.machine}</b><span className="tb5-hat" title={h.at}>{h.at?h.at.slice(0,10):'시각 모름'}</span></span>
               {h.job&&<span className="tb5-hjob" title={h.job}>{jobWrap(h.job)}</span>}
-              <span className="tb5-hft">{h.vendor==='Camtek'?<ScanBadge scan={h.scan}/>:<span className="tb5-small">KLA {h.review?'Review':'AOI'} , 슬롯 {h.slots}개</span>}</span></span>)}
+              <span className="tb5-hft">{h.vendor==='Camtek'?<ScanBadge scan={h.scan}/>:<span className="tb5-small">KLA {h.review?'Review':'AOI'}, 슬롯 {h.slots}개</span>}</span></span>)}
             <button type="button" className="tb5-mini" onClick={()=>onHistory(ri,S.stage?.key)}>{S.total>S.hits.length?`외 ${S.total-S.hits.length}건, `:''}Lot History</button></>
             :<span className="tb5-small">캐시에 없음</span>)}</td>
           <td className="tb5-acts">{!S.star&&<><button type="button" className="tb5-mini" title={S.path} onClick={()=>onCopy(S.path)}>경로 복사</button>{' '}
@@ -234,7 +234,7 @@ function HistoryView({h,layer,setLayer,onReport,onClose}:{h:History;layer:string
   const shortAt=(id:number)=>{const x=h.rows.find(y=>y.id===id);return x?short(x.at):'';};
   const machineOf=(id:number)=>h.rows.find(y=>y.id===id)?.machine||'';
   return <>
-    <div className="tb5-whead"><h3>{h.lot} , Lot History</h3><span className="tb5-small">{h.folder} , S/M {h.sm||'없음'}</span><span className="tb5-grow"/><button type="button" onClick={onClose}>닫기</button></div>
+    <div className="tb5-whead"><h3>{h.lot}, Lot History</h3><span className="tb5-small">{h.folder}, S/M {h.sm||'없음'}</span><span className="tb5-grow"/><button type="button" onClick={onClose}>닫기</button></div>
     <div className="tb5-wbody">
       <div className="tb5-chips" role="group" aria-label="Layer 고르기">
         <button type="button" className={'tb5-chip'+(layer?'':' on')} onClick={()=>setLayer('')}>전체 {h.rows.length}</button>
@@ -246,7 +246,7 @@ function HistoryView({h,layer,setLayer,onReport,onClose}:{h:History;layer:string
         <TimeSvg rows={rows} mc={mc}/>
         <h4 className="tb5-hsec">② 시간순 기록</h4>
         <ol className="tb5-hlist">{rows.map((x,i)=>{const p=i?rows[i-1]:null,mv=!!p&&p.machine!==x.machine;return [
-          p&&<li key={'g'+i} className={'tb5-gap'+(mv?' moved':'')}>↓ {dur(p.at,x.at)} 뒤{p.layer!==x.layer?`, Layer 바뀜(${p.layer} → ${x.layer})`:', 다시 스캔'}{mv&&<b> , 호기 이동 {p.machine} → {x.machine}</b>}</li>,
+          p&&<li key={'g'+i} className={'tb5-gap'+(mv?' moved':'')}>↓ {dur(p.at,x.at)} 뒤{p.layer!==x.layer?`, Layer 바뀜(${p.layer} → ${x.layer})`:', 다시 스캔'}{mv&&<b>, 호기 이동 {p.machine} → {x.machine}</b>}</li>,
           <li key={'r'+i} className="tb5-hrow"><span className="tb5-hn">{i+1}</span><span className="tb5-ht">{x.at||'시각 모름'}</span>
             <span className="tb5-mchip" style={{'--c':mc.get(x.machine)} as CSSProperties}>{x.machine}</span>
             <span className="tb5-lchip" style={{'--c':layerColor(x.layer),'--tc':layerInk(layerColor(x.layer))} as CSSProperties}>{x.layer}</span><Equip e={x.vendor}/>
@@ -285,7 +285,7 @@ function ReportView({r,onClose}:{r:Report;onClose:()=>void}){
   return <>
     <div className="tb5-whead"><h3 className="tb5-mono">{r.file}</h3><span className="tb5-grow"/><button type="button" onClick={onClose}>닫기</button></div>
     <div className="tb5-wbody">
-      <p><b>{r.machine}</b> , {r.at||'시각 모름'} <ScanBadge scan={r.scan}/></p>
+      <p><b>{r.machine}</b>, {r.at||'시각 모름'} <ScanBadge scan={r.scan}/></p>
       <table className="tb5-vtab tb5-meta"><tbody>{r.meta.map((p,i)=><tr key={i}><th>{p[0]}</th><td>{p[1]}</td></tr>)}</tbody></table>
       <h4 className="tb5-hsec">Wafer 표 <small>{r.vals.length}행, 표 위가 먼저 스캔한 wafer, 슬롯 = 25행 표면 행 위치(1행 = 25번), 아니면 Wafer ID</small></h4>
       <div className="table-scroll"><table className="tb5-vtab tb5-wafers"><thead><tr><th>슬롯</th>{r.cols.map(k=><th key={k}>{k}</th>)}</tr></thead>
