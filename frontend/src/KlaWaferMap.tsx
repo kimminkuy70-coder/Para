@@ -154,7 +154,7 @@ function lineDiff(A:string[],B:string[]){
 
 /* ------------------------------------------------------------------ 값 범위 막대(Defect 대규모 탭 mountRange 와 같은 동작) */
 const nice=(sp:number)=>{const e=Math.pow(10,Math.floor(Math.log10(sp/200)));return[1,2,5,10].map(m=>m*e).find(x=>sp/x<=200)||sp;};
-function Range({label,unit,span,v0,v1,onChange}:{label:string;unit:string;span:[number,number]|null;v0:number|null;v1:number|null;onChange:(a:number|null,b:number|null)=>void}){
+export function Range({label,unit,span,v0,v1,onChange}:{label:string;unit:string;span:[number,number]|null;v0:number|null;v1:number|null;onChange:(a:number|null,b:number|null)=>void}){
   const [a,setA]=useState(v0),[b,setB]=useState(v1),track=useRef<HTMLSpanElement>(null),drag=useRef<0|1|null>(null),timer=useRef(0);
   useEffect(()=>{if(drag.current===null){setA(v0);setB(v1);}},[v0,v1]);
   const sp=span,fr=(v:number)=>sp?Math.min(1,Math.max(0,(v-sp[0])/(sp[1]-sp[0]))):0,p0=a!=null?fr(a):0,p1=b!=null?fr(b):1,L=(p:number)=>`calc(${p*100}% + ${10-20*p}px)`;
@@ -190,7 +190,7 @@ function Range({label,unit,span,v0,v1,onChange}:{label:string;unit:string;span:[
     <span className="prs-u">{unit}</span></label>;
 }
 
-const SearchIcon=()=><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.8" cy="6.8" r="4.6" fill="none" stroke="currentColor" strokeWidth="1.8"/><path d="M10.3 10.3 14.2 14.2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>;
+export const SearchIcon=()=><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.8" cy="6.8" r="4.6" fill="none" stroke="currentColor" strokeWidth="1.8"/><path d="M10.3 10.3 14.2 14.2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>;
 
 /* ------------------------------------------------------------------ 화면 */
 export function KlaWaferMap(){

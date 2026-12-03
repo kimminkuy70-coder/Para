@@ -2,6 +2,7 @@ import {useEffect, useRef, useState} from 'react';
 import {sessionToken} from './desktop';
 import {mountDefect, type DefectHostApi, type DefectMode} from './DefectHost';
 import {ColorGray} from './ColorGray';
+import {CamtekWaferMap} from './CamtekWaferMap';
 
 /* v14 Defect 분석 탭 — 하위 탭 3개(소유자 2026-11-15: "color gray 매칭, Defect 분석(대규모), Defect 분석(기본) 으로 탭 3개, 순서도 동일,
    다이어그램 보이기 체크 삭제, 프로그램 UX 디자인 테마에 맞게 재구성").
@@ -47,6 +48,7 @@ export function DefectAnalysis() {
     </div>
     {opened.includes('cg') && <div hidden={sub !== 'cg'}><ColorGray/></div>}
     {opened.includes('big') && <Wizard mode="big" title="Defect 분류" hidden={sub !== 'big'}/>}
-    {opened.includes('basic') && <Wizard mode="diagram" title="Defect Map" hidden={sub !== 'basic'}/>}
+    {/* Defect Map = 새 Wafer Map 화면(2026-12-03, 뼈대). 종전 rev6 기본 모드(Step 1 ~ 4)는 소유자 확인 뒤 지움 — 그때까지 코드는 남김 */}
+    {opened.includes('basic') && <div hidden={sub !== 'basic'}><CamtekWaferMap/></div>}
   </>;
 }

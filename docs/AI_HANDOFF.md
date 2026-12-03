@@ -1,6 +1,29 @@
 # AI 공통 인수인계
 
 
+## 최신 재개 — CAMTEK Defect Map 새 화면 뼈대 구현 (2026-12-03 KST, 브랜치 `camtek_wafermap_design`, 소유자 세션)
+
+- 소유자: "일단 이대로(시안 v2) 구현해. 지금 version_v14_next 에서 KLA wafer map 탭을 개선하고 있으니 거기서 최종 완성된 KLA wafer map 탭을 보고 Camtek 도 개선할 것. 지금은 뼈대."
+  → **다음 단계 = `version_v14_next` 의 완성된 KLA › Wafer Map 을 보고 이 화면을 맞춤.** 그래서 이번에는 KLA 파일(`KlaWaferMap.tsx`, `klawafermap.css`)을 거의 안 고침(`Range`, `SearchIcon` 에 export 만 붙임 — 합칠 때 충돌 적게).
+- 자리: CAMTEK › Defect 분석 › [Defect Map] = 새 화면 `frontend/src/CamtekWaferMap.tsx` + `camtekwafermap.css`(cwm-*, 토큰만). 틀, 클래스 = KLA › Wafer Map 그대로(klm-*, wme-*, klf-*).
+  종전 rev6 기본 모드(Step 1 ~ 4)는 화면에서 빠짐(`DefectAnalysis.tsx` 가 더는 `Wizard mode="diagram"` 을 안 띄움). **rev6 HTML, DefectHost 의 diagram 코드는 소유자 확인 뒤 지움 — 아직 남김.** Mini 도 같은 화면(같은 코드).
+- 계산 = rev6 HTML 함수 그대로(손으로 옮기지 않음): `frontend/rev6core.mjs` 가 빌드 때 rev6 `<script>` 를 구문 분석해 EXPORTS 와 그것이 참조하는 최상위 선언만 모아 `virtual:rev6core` 모듈로 만든다(vite 플러그인).
+  화면 상태(S, $, BUSY, PARA, C5, PW, LS, UM, GLC)가 딸려 오면 빌드가 멈춘다. 그래서 `cgCropCanvas`, `mapGeom` 은 TS 로 따로(같은 식, 측정 원 없음). 타입 = `src/rev6core.d.ts`(느슨하게 any).
+  [Defect 분류] 탭(rev6 그대로)과 같은 계산: planUnits, buildScan, applyUnit, mapFrame, mapDie, toMap, linkColor, geoHit, cgCropSize, cgDefHalf, cgDefBox, sizePix, um2, buildVenn(같은 Slot, 좌표 차이 µm, 가까운 것부터 1:1) 등.
+- 파일 읽기 = Defect 분석과 같은 읽기 전용 통로: `desktop.ts` `defectPick`(Windows 고르기 창 → 그 폴더만 뿌리), `fsWalk`(이름만, 파일은 누를 때 /api/fs/file), `fsStat`. `defect_fs.stat` 에 `ctime`(만든 시각, Windows; 다른 OS 는 바뀐 시각) 추가 — 반복 스캔 순서.
+- 저장 = 엔진 `param_manager/desktop_camtekmap.py` `cwm_save`(IPC): 로컬 결과 폴더 `CAMTEK WaferMap\` 에 `<이름>_map.png`(보이는 지도 + 제목 + 범례, 2배) + `<이름>_defects.csv`(☑ defect, 반복 스캔 비교면 묶음의 스캔마다 한 줄 + 잡은스캔, 잡은횟수, 거리_um).
+  덮어쓰기 없음(png = 새 이름 `_2`, csv 첫 조각 = 'x' 열기), CSV 는 80만 자씩 나눠 보냄(4 MB IPC 안). OneDrive, 네트워크 거부(batchreport_store.local_root).
+- 뼈대에 있는 것: 폴더 고르기 → Lot 상자(Slot 이름 순, 사진 있음/없음 수) → 지도(Die 틀, Defect 있는 Die 색, Notch, 휠 확대, 끌어 이동, 점 누르기, 마우스 = die 와 mm) → 범례 → 필터(값 범위 4개, 사진, 리뷰 결과, 장비 스캔 분류, Recipe, Zone) + 검색
+  → Defect 리스트(보이는 줄만, ☑, ↑↓, Space) ↔ 사진 칸(Color + Gray Crop(Defect 박스)) → 크게 보기 창(Gray 프레임 + Color) → 리뷰PC 원문 창 → 저장.
+  [반복 스캔 비교](스캔 2개 이상): 스캔 칩(A, B, C = 생성 날짜 순, CA 칸, 빼기, ＋ 추가), 허용오차 µm, 왼쪽 = 같은 Slot 이름의 wafer, 점 색 = 잡은 횟수(모두 = 초록, 중간 = 노랑, 1번만 = 빨강), 벤다이어그램(4개까지, 영역 누름 = 필터 '영역' 줄과 같음), 리스트 '잡은 스캔' 열, 정보 칸에서 스캔 고르기.
+- 내가 정한 해석(확인 전): ⓐ 반복 스캔 비교의 필터, 검색 = 묶음의 대표(먼저 잡은 스캔의 defect) 값으로 ⓑ Wafer Map 모드에서 스캔이 여럿이면 스캔 칩의 [보기]로 하나 고름 ⓒ 저장 = PNG + CSV 만(최종 목록 엑셀, 사진 zip, 원본 이미지 = 다음 단계)
+  ⓓ 사진은 고른 defect 만 읽음(미리 받기 없음) ⓔ Contrast AVG 칸은 입력만 있고 아직 계산에 안 씀 ⓕ µm 로 보기 끄기 없음(Area, Width 는 늘 µm).
+- 남은 일: `version_v14_next` 의 KLA 최종 화면 보고 맞추기, 최종 목록 엑셀, 사진 미리 받기, 크기 측정(M), 흑백 GL, Conder Scan 리뷰 완료 폴더(소유자가 Google Drive 에 올린 뒤), 옛 Defect Map 코드 삭제(소유자 확인 뒤), 실제 자료(Windows)로 확인.
+- 발견(안 고침): 탭 밑줄 애니메이션(`motion.ts` `tab-ink`)이 Defect 분석의 Color-Gray 매칭, Defect 분류 탭에서도 가만히 있을 때 초당 60번 class 를 바꿈(이번 화면과 무관, 원래 있던 것). CPU 를 조금 씀. 소유자에게 알림.
+- 고친 버그(이번 화면 안): 다른 탭으로 가면 숨은 canvas 높이가 0 → 벤다이어그램 타원 반지름이 음수 → canvas 예외로 앱 전체가 사라짐 → 크기 60 px 미만이면 안 그림.
+- 시험: `tests/test_camtekmap.py`(새, 저장 4개), `tools/test_desktop_ui.mjs`(Defect Map 절을 새 화면으로 바꿈: 폴더 → 지도, 범례 → 필터, 검색 → 사진 → 크게 보기 → 반복 스캔 비교 → 저장 파일), `test_klamap_ui.mjs`, `test_defect_fs`, `test_desktop_ipc`, `test_no_middle_dot`, `test_design_tokens`, `test_defect_host`, `test_wafermap`, `test_klamap` 통과.
+  시험이 바꾼 `docs/screenshots` 는 되돌림. **Windows 실기, 실제 Camtek 결과 폴더로는 확인 못 함.** push 는 아직(지정 브랜치가 아님, 소유자 허락 필요).
+
 ## 최신 재개 — CAMTEK Defect Map 을 KLA Wafer Map 처럼 새로 만들기: 시안 v2 (2026-12-03 KST, 브랜치 `camtek_wafermap_design` = `version_v14` @ `91ac476` 복사, 소유자 세션)
 
 - 소유자: "KLA wafer map 처럼 디자인 개선", "version_v14 에서 새 브랜치(Camtek wafer map design)", 시안 v1(rev6 HTML 꾸미기)을 보고
