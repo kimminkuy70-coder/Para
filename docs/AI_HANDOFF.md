@@ -1,15 +1,27 @@
 # AI 공통 인수인계
 
 
-## 최신 재개 — CAMTEK Defect Map 을 KLA Wafer Map 모양으로: 시안 v1 (2026-12-03 KST, 브랜치 `camtek_wafermap_design` = `version_v14` @ `91ac476` 복사, 소유자 세션)
+## 최신 재개 — CAMTEK Defect Map 을 KLA Wafer Map 처럼 새로 만들기: 시안 v2 (2026-12-03 KST, 브랜치 `camtek_wafermap_design` = `version_v14` @ `91ac476` 복사, 소유자 세션)
 
-- 소유자: "KLA wafer map 처럼 디자인 개선", "version_v14 에서 새 브랜치(Camtek wafer map design)", "벤다이어그램 기능은 따로 분리", "예시 시안 HTML 로, 가능한 KLA 스타일, 안 되는 건 이유 포함".
-- 브랜치 이름: 공백이 안 되어 `camtek_wafermap_design`(내가 정함). 판 올림 · 릴리스 없음.
-- 시안 = `docs/design/Camtek_WaferMap_시안.html`(가짜 자료, 단독 파일). Defect Map Step 3 = [Wafer Map | 집합 비교 (벤다이어그램)] 탭, 왼쪽 Slot 목록(하나만 고름),
-  큰 지도 + 지도 위 범례, KLA 모양 필터(접기, 한 열, 영역 칩), 아래 리스트 + 사진 2장 · 정보. 맨 아래 표 = KLA 와 같게 한 것 / 못 한 것과 이유.
-- 확인 전(소유자 답 기다림): 지도 휠 확대 넣을지(JS 추가), 점 색(집합 색 유지 vs 분류 색), Zone · Recipe 여러 개 고르기, 리뷰PC 원문 접기, Defect 분류(대규모) 탭에도 같은 필터 · 리스트 모양.
-- 구현 방법(계획): rev6 HTML 은 안 고침. para-skin.css(모양) + para-skin.js(자리 옮기기 = 대규모 #bigFlt 옮기는 방식, 필터 머리 줄).
-
+- 소유자: "KLA wafer map 처럼 디자인 개선", "version_v14 에서 새 브랜치(Camtek wafer map design)", 시안 v1(rev6 HTML 꾸미기)을 보고
+  "KLA 탭처럼 전면 리빌딩, 기존 HTML 활용 말고. 사진 분석 로직은 달라도 결과 화면은 비슷하게", "Step 1~4 말고 KLA 와 같은 구성", "시안은 디자인 요소까지 동일해야".
+- 브랜치 이름: 공백이 안 되어 `camtek_wafermap_design`(내가 정함). 판 올림, 릴리스 없음. **push 는 자동 모드가 막음(지정 브랜치가 아님) — 소유자 허락 필요, 커밋은 로컬에만.**
+- 시안 = **`docs/design/Camtek_WaferMap_시안_v2.html`**(가짜 자료, 단독 파일, CSS = 앱 빌드 결과 `frontend/dist/assets/index-*.css` 를 그대로 넣음 + 새 `cwm-*` 몇 줄,
+  화면 틀과 KLA 부분은 실제 KLA 화면 DOM 의 클래스 그대로). 화면 3장(폴더 고르기, Wafer Map, 반복 스캔 비교) + [시안 설명] 칸(결정, KLA 와 다른 곳과 이유, 폴더 인식, 구현 순서).
+  옛 시안 v1 = `docs/design/Camtek_WaferMap_시안.html`(rev6 꾸미기 안, 기각, 기록으로 둠).
+- 소유자가 정한 것(2026-12-03):
+  1. rev6 HTML 을 꾸미지 않고 새 화면으로 만든다(계산은 rev6 것을 옮김: Surface.flt, Color/Gray 연결, Gray 위치, Die 지도).
+  2. 자리 = CAMTEK › Defect 분석 › [Defect Map] 칸을 새 화면으로 바꿈(A). 옛 화면은 소유자 확인 뒤 지움.
+  3. Step 1~4 없앰. KLA 처럼 폴더 화면 + 결과 화면.
+  4. 벤다이어그램 = 단계가 아니라 **모드**(결과 화면 [Wafer Map | 반복 스캔 비교]): 같은 Lot 을 여러 번 스캔했을 때 같은 Defect 를 몇 번 잡았는지.
+  5. 반복 스캔은 스캔마다 다른 폴더, **폴더 생성 날짜 순**으로 A, B, C.
+  6. 점 색 = 리뷰 결과 분류 색 + 사진 없으면 회색(KLA 와 같음). 최종 목록 ☑ 유지. Slot 번호가 파일에 없어 Wafer ID 이름 순.
+  7. 크기 측정(M), 흑백 GL 측정 = 나중 단계.
+  8. **계획에만**: Conder Scan 에서 리뷰 완료한 폴더를 올려도 같은 Wafer Map. 폴더 모양이 달라 읽는 법이 다름. 소유자가 실제 폴더를 Google Drive 에 올린 뒤 구조를 보고 만든다(실제 자료는 저장소에 넣지 않음).
+- 내가 정한 해석(확인 전): Contrast AVG 입력은 남김(소유자 답 "(가) ㄴㄴ" 을 '없애지 말 것' 으로 읽음, 반복 스캔 줄의 CA 칸). 지금 Step 4(Escape)와 쌍별 표는 벤다이어그램 영역 고르기 + 영역 표로 대신.
+  리뷰PC 원문은 정보 칸 링크 → 읽기 전용 창. 저장 = PNG + CSV + 최종 목록 엑셀(☑), 사진 zip 과 원본 이미지 저장은 다음 단계.
+- 구현 순서(계획): 1 rev6 계산 함수를 TS 로 옮기고 가짜 자료로 rev6 과 같은 결과인지 시험(Defect 분류(대규모) 탭은 rev6 그대로라) → 2 KLA 부품(범위 막대, 칩, 리스트, 사진 칸, 지도 확대) 공용으로 뽑고 KLA 화면 시험
+  → 3 Wafer Map 모드(Mini 포함) → 4 반복 스캔 비교 모드 → 5 소유자 확인 뒤 옛 Defect Map 삭제. 남은 일 = 소유자가 시안 v2 를 보고 고칠 곳을 말하면 반영, 그다음 구현.
 
 ## 최신 재개 — KLA › Wafer Map wafer 목록 폭 + '전체 보기' 되돌림 + v14.4.6 릴리스 (2026-12-02 KST, `design_rebuild` → `version_v14`, 소유자 세션)
 
