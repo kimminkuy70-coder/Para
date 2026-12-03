@@ -104,6 +104,16 @@ class Protocol(unittest.TestCase):
             self.session.handle(value)
             self.assertEqual(self.events()[-1]["event"], "error")
 
+    def test_ids_from_two_windows(self):
+        # KLA Wafer Map ⧉ 새 창 = 같은 엔진에 화면 둘(번호를 창마다 매김): 작아져도 겹치지 않으면 받음, 같은 번호 = 거절
+        for rid in (5000, 9000, 5001):
+            self.session.handle(request(rid, "contract"))
+            self.assertEqual(self.events()[-1]["id"], rid)
+            self.assertNotEqual(self.events()[-1]["event"], "error")
+        self.session.handle(request(9000, "contract"))
+        self.assertEqual(self.events()[-1]["event"], "error")
+        self.assertIsNone(self.events()[-1]["id"])
+
     def test_engine_parity_and_pagination(self):
         records = sample()
         expected = batchreport.compute(records, selected=["M03", "M10", "M11"])

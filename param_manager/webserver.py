@@ -134,6 +134,10 @@ class Natives:
     def pick_folder(self, args):
         return None
 
+    def pick_folders(self, args):
+        """KLA Wafer Map: 폴더 여러 개(Windows 고르기 창, Ctrl, Shift). 취소 = None."""
+        return None
+
     def pick_file(self, args):
         return None
 
@@ -153,7 +157,7 @@ class Natives:
         return None
 
     def call(self, command: str, args: dict):
-        fn = {"pick_folder": self.pick_folder, "pick_file": self.pick_file, "defect_pick": self.defect_pick,
+        fn = {"pick_folder": self.pick_folder, "pick_folders": self.pick_folders, "pick_file": self.pick_file, "defect_pick": self.defect_pick,
               "set_background": self.set_background, "app_exit": self.app_exit}.get(command)
         if fn is None:
             raise KeyError(command)

@@ -38,6 +38,7 @@ async function shot(name){if(!shotDir)return;await mkdir(shotDir,{recursive:true
   await page.setViewportSize({width:1440,height:1000});await page.waitForTimeout(150);}
 const counts=()=>page.locator('.wme-counts').innerText();
 const txt=async l=>(await l.textContent()).replace(/\s+/g,' ').trim();
+const itx=async l=>(await l.innerText()).replace(/\s+/g,' ').trim();
 try{
   await Promise.race([urlReady,new Promise((_,rej)=>setTimeout(()=>rej(new Error('web server did not start: '+stderr)),30000))]);
   const origin=new URL(appUrl).origin;
@@ -61,6 +62,26 @@ try{
   await shot('1_folder');
   await page.getByLabel('폴더 경로').fill(fx.org);
   await page.getByRole('button',{name:'Wafer 찾기',exact:true}).click();
+  // ①-1 확인 필요 창(폴더를 넣으면 바로): backup 폴더의 알 수 없는 파일 = 폴더 이름이 WaferID 와 다름(D) → 고르면 같은 slot [중복](A) 도 함께 정함
+  {const fix=page.getByRole('dialog',{name:'확인 필요'}),pn=fix.locator('.klm-fp'),h4=()=>pn.locator('h4').innerText();
+   await fix.waitFor();
+   assert.match(await h4(),/폴더 이름이 WaferID 와 다름/);
+   assert.equal(await fix.locator('.wme-dlg-h .klm-needtag').innerText(),'1');
+   const sib=pn.locator('.klm-sib');
+   assert.deepEqual(await sib.locator('label.can .nm').allInnerTexts(),['2026-07-13-11-05_1','backup'],'고를 수 있는 것 = WaferID LOTA-01 이 든 폴더');
+   assert.equal(await sib.locator('em',{hasText:'WaferID 존재'}).count(),2);
+   assert.equal(await pn.locator('.act button',{hasText:'제외'}).count(),1);
+   await shot('0_fix');
+   await sib.locator('label.can',{hasText:'2026-07-13-11-05_1'}).click();
+   await pn.locator('h4').filter({hasText:'모두 정했습니다'}).waitFor();
+   assert.match(await pn.locator('.sum').innerText(),/2026-07-13-11-05_1 사용/);
+   // [바꾸기] = 그 문제로 돌아감, [중복] = 지도에 사용할 파일(D 에서 고른 원본 파일이 골라져 있음)
+   await pn.locator('.sum>div',{hasText:'[중복]'}).getByRole('button',{name:'바꾸기'}).click();
+   assert.match(await h4(),/\[중복\]/);
+   assert.equal(await pn.locator('.act button',{hasText:'제외'}).count(),1,'[중복] 에도 제외');
+   assert.equal(await pn.getByRole('radiogroup',{name:'지도에 사용할 파일'}).locator('label.on .nm').innerText(),'2026-07-13-11-05_1');
+   await fix.locator('.wme-dlg-f').getByRole('button',{name:'닫기'}).click();
+   await fix.waitFor({state:'detached'});}
   const rows=page.locator('.klm-rows');await rows.waitFor();
 
   // ② Lot 상자: slot 25 → 1, 빈 slot = 점선 줄, slot 1 의 둘째 파일 = [중복](새 줄 아님), 처음 = 전체 선택
@@ -71,27 +92,29 @@ try{
   // 가장 넓은 줄(12글자 Wafer ID + [중복] + 사진 수 세 자리)도 줄임표 없이 — 줄을 복제해 재고 바로 뺌
   assert.ok(await rows.evaluate(box=>{const r=box.querySelector('.klm-dup').closest('.klm-row').cloneNode(true);r.querySelector('b').textContent='00RWW180XYA4';
     r.querySelectorAll('.klm-cnt>span').forEach((s,k)=>{s.lastChild.textContent=k?'529':'50';});box.appendChild(r);const b=r.querySelector('b'),ok=b.scrollWidth<=b.clientWidth&&r.scrollWidth<=r.clientWidth;r.remove();return ok;}),'가장 넓은 wafer 줄');
-  assert.match(await txt(page.locator('.klm-lot-head')),/Lot LOTA.*원본, 알 수 없음, wafer 2장, defect 5/s);
-  assert.match(await txt(page.locator('.klm-sum')),/중복 1개/);
+  assert.match(await itx(page.locator('.klm-lot-head')),/^LOTA 원본/);
+  assert.match(await itx(page.locator('.klm-lot')),/wafer 2장 defect 5/);
+  assert.match(await itx(page.locator('.klm-sum')),/원본 2장 리뷰 0장 알 수 없음 1장 중복 1개/);
+  assert.match(await itx(page.locator('.klm-roots')),/불러온 폴더 1개 .* 3장 .*확인한 것 2개/);
   assert.match(await page.locator('.klm-bad summary').innerText(),/읽지 못한 파일 1개/);
   assert.equal(await page.locator('.klm-tools em').innerText(),'2장 선택');
-  await page.locator('.wme-title h3').filter({hasText:'Lot LOTA 전체, wafer 2장'}).waitFor();
+  await page.locator('.wme-title h3').filter({hasText:'Lot LOTA, RDL3 전체, wafer 2장'}).waitFor();
   await page.waitForFunction(()=>/Defect\s*5/.test(document.querySelector('.wme-counts')?.textContent||''));
   assert.match(await counts(),/wafer 2장, Defect 5, 사진 2/);
   // 범례 = 분류 색 점(사진 있는 것) + 사진 없음, 지도 왼쪽 아래 Notch
   assert.deepEqual(await page.locator('.klm-legend li span').allInnerTexts(),['3 Metal Residue','23 Re-passivation Defect','사진 없음']);
   assert.deepEqual(await page.locator('.klm-legend li em').allInnerTexts(),['1','1','3']);
-  assert.equal(await page.locator('.klm-tag').innerText(),'Notch ↓');
+  assert.equal(await page.locator('.klm-tag').innerText(),'Notch ↓\n.001 OrientationMarkLocation DOWN, CoordinatesMirrored NO');
   // 구분(12-02 ①③, 문구 12-03): Slot = 범례가 slot 별(카세트 차례), 범례 줄 누르기 = 진하게(여러 개 겹쳐 고름, 나머지 줄 흐리게), 고른 줄을 다시 누르면 뺌, 기준을 바꾸면 모두 풀림
   {const axis=page.getByRole('radiogroup',{name:'구분 기준'});
    assert.equal(await axis.getByRole('radio',{checked:true}).innerText(),'분류별');
    await axis.getByRole('radio',{name:'Slot별',exact:true}).click();
-   assert.equal(await page.locator('.klm-leg > b').innerText(),'범례, Slot별');
+   assert.equal(await page.locator('.klm-leg-h > b').innerText(),'범례, Slot별');
    assert.deepEqual(await page.locator('.klm-legend li span').allInnerTexts(),['01 LOTA-01']);   // 점이 있는 wafer 만(가짜 자료 defect 5개 = 모두 slot 1)
    assert.deepEqual(await page.locator('.klm-legend li em').allInnerTexts(),['5']);
    await page.locator('.klm-leg-note').filter({hasText:'● 사진 있음, ○ 사진 없음'}).waitFor();
    await axis.getByRole('radio',{name:'분류별',exact:true}).click();
-   assert.equal(await page.locator('.klm-leg-note').count(),0);
+   assert.equal(await page.locator('.klm-leg-note',{hasText:'● 사진 있음'}).count(),0);
    const b1=page.locator('.klm-legend button',{hasText:'3 Metal Residue'});
    const b2=page.locator('.klm-legend button',{hasText:'23 Re-passivation'}),pressed=()=>page.locator('.klm-legend button[aria-pressed="true"] span').allInnerTexts(),dim=()=>page.locator('.klm-legend li.dim').count();
    await b1.click();assert.deepEqual(await pressed(),['3 Metal Residue']);assert.equal(await dim(),2);
@@ -111,7 +134,7 @@ try{
   await page.locator('.wme-title p').getByRole('button',{name:'DEV_LOTA_LOTA-01.001'}).waitFor();
   await rows.locator('.klm-row',{hasText:'LOTA-02'}).locator('.sn').click();
   assert.equal(await page.locator('.klm-tools em').innerText(),'2장 선택');
-  await page.getByRole('button',{name:'전체 해제'}).click();
+  await page.locator('.klm-tools').getByRole('button',{name:'전체 해제'}).click();
   assert.equal(await page.locator('.klm-tools em').innerText(),'0장 선택');
   await page.locator('.klm-empty-map').filter({hasText:'선택한 wafer 없음'}).waitFor();
   assert.equal(await page.locator('.klm-leg').count(),0);
@@ -119,12 +142,12 @@ try{
   await page.keyboard.press('ArrowDown');await page.keyboard.press('Space');
   assert.equal(await page.locator('.klm-tools em').innerText(),'1장 선택');
   assert.equal(await rows.locator('.klm-row.on b').innerText(),'LOTA-01');
-  await page.getByRole('button',{name:'전체 선택'}).click();
+  await page.locator('.klm-tools').getByRole('button',{name:'전체 선택'}).click();
 
   // ④ 리스트: slot 큰 것부터, 같은 wafer 는 DEFECTID 순, 사진 O/X, 줄 누르기 = 오른쪽 사진 + 정보, ↑↓ 이동
   const list=page.locator('.klm-dlist');
   await list.locator('tbody tr:not(.sp)').first().waitFor();
-  assert.deepEqual(await list.locator('tbody tr:not(.sp) td:nth-child(2)').allInnerTexts(),['1','2','3','4','5']);
+  assert.deepEqual(await list.locator('tbody tr:not(.sp) td:nth-child(3)').allInnerTexts(),['1','2','3','4','5']);
   assert.deepEqual(await list.locator('tbody tr:not(.sp) td.klm-ox').allInnerTexts(),['O','O','X','X','X']);
   await list.locator('tbody tr:not(.sp)').nth(1).click();
   await page.locator('.klm-info h4').filter({hasText:'DEFECTID 2'}).waitFor();
@@ -143,11 +166,18 @@ try{
   await page.waitForFunction(()=>true);await page.waitForTimeout(500);   // 다음 사진(2번)을 뒤에서 받을 시간
   await list.press('ArrowDown');await page.locator('.klm-info h4').filter({hasText:'DEFECTID 2'}).waitFor();
   assert.equal(await page.locator('.klm-info .klm-photo img').count(),1,'미리 받은 사진은 바로 보임');
-  // 큰 창 = 사진 전체
-  await page.locator('.klm-info .klm-photo button').click();
-  {const vw=page.getByRole('dialog',{name:'원문 보기'});await vw.locator('img').waitFor();
-   const r=await vw.evaluate(v=>{const b=v.querySelector('.klm-photo').getBoundingClientRect(),i=v.querySelector('img').getBoundingClientRect();return[b.width,b.height,i.width,i.height];});
-   assert.ok(r[2]<=r[0]+1&&r[3]<=r[1]+1,'큰 창 사진도 칸 안 '+r);await page.keyboard.press('Escape');await vw.waitFor({state:'detached'});}
+  // 큰 창 = 사진 새 창(하나를 다시 씀): 사진 있는 defect 차례 n / 2, ↑ = 앞 사진(처음 창 리스트도 같이 움직임), 창을 닫아도 처음 창 그대로
+  {const [pw]=await Promise.all([page.waitForEvent('popup'),page.locator('.klm-info .klm-photo button').click()]);
+   await pw.locator('.klm-pw canvas').waitFor();
+   await pw.locator('.klm-pw-nav b').filter({hasText:'2 / 2'}).waitFor();
+   await pw.locator('.klm-pw-cap b').filter({hasText:'LOTA-01_1_-1_23_2.jpg'}).waitFor();
+   await pw.locator('.klm-pw-msg').waitFor({state:'detached'});
+   await pw.keyboard.press('ArrowUp');
+   await pw.locator('.klm-pw-nav b').filter({hasText:'1 / 2'}).waitFor();
+   await page.locator('.klm-info h4').filter({hasText:'DEFECTID 1'}).waitFor();
+   await pw.close();}
+  await page.waitForTimeout(600);
+  assert.equal(await page.locator('.klm-pwfloat').count(),0,'사진 창을 닫으면 화면 안 창도 없음');
   // [⤢ 전체 보기] = 휠로 확대한 지도를 처음 크기로
   await page.locator('.klm-map').scrollIntoViewIfNeeded();
   {const mb=await page.locator('.klm-map').boundingBox();await page.mouse.move(mb.x+mb.width/2,mb.y+mb.height/2);await page.mouse.wheel(0,-300);}
@@ -213,26 +243,80 @@ try{
   await flt.getByRole('checkbox',{name:'X',exact:true}).first().uncheck();
   await page.getByRole('button',{name:'💾 저장'}).click();
   await page.locator('.wme-hover').filter({hasText:'저장함'}).waitFor();
-  const outDir=join(fixture,'local','CamtekAOI','KLA WaferMap');
-  const out=await readdir(outDir).catch(async()=>{const found=[];const walk=async d=>{for(const e of await readdir(d,{withFileTypes:true})){const p=join(d,e.name);if(e.isDirectory()){if(e.name==='KLA WaferMap')found.push(p);else await walk(p);}}};await walk(fixture);assert.equal(found.length,1,'KLA WaferMap 폴더');return readdir(found[0]);});
-  assert.deepEqual(out.sort(),['LOTA_wafer2장_defects.csv','LOTA_wafer2장_map.png']);
+  const outDir=await (async()=>{const found=[];const walk=async d=>{for(const e of await readdir(d,{withFileTypes:true})){const p=join(d,e.name);if(e.isDirectory()){if(e.name==='KLA WaferMap')found.push(p);else await walk(p);}}};
+    await walk(fixture);assert.equal(found.length,1,'KLA WaferMap 폴더');return found[0];})();
+  assert.ok(!relative(src,outDir).match(/^[^.]/)||relative(src,outDir).startsWith('..'),'결과 폴더는 원본 밖');
+  const out=await readdir(outDir);
+  assert.deepEqual(out.sort(),['LOTA_RDL3_wafer2장_defects.csv','LOTA_RDL3_wafer2장_map.png']);
   await flt.getByRole('button',{name:'필터 지우기'}).click();
 
-  // ⑨ 리뷰 폴더: 리뷰 구분, Notch UP = 돌려 그림 + 미확인, 클러스터 O
-  await page.getByRole('button',{name:'⟲ 새로 시작하기'}).click();
-  await page.getByLabel('폴더 경로').fill(fx.rev);
-  await page.getByRole('button',{name:'Wafer 찾기',exact:true}).click();
-  await page.locator('.klm-lot-head').filter({hasText:'리뷰, RDL3'}).waitFor();
+  // ⑧-2 ☑ 저장: 엑셀(정보 + 사진, 사진 = 화면이 줄인 JPEG 폭 640 이하, [원본 이미지 저장] = 원본 바이트), zip(사진 파일 그대로) — 로컬 KLA WaferMap\ 새 파일
+  {const sv=page.getByRole('group',{name:'저장할 defect'});
+   await sv.getByRole('button',{name:'전체 선택'}).click();
+   const media=f=>JSON.parse(execFileSync(python,['-c',`import sys,json,zipfile;sys.path.insert(0,sys.argv[2]);from param_manager.colorgray import jpeg_size
+z=zipfile.ZipFile(sys.argv[1]);print(json.dumps([[n,list(jpeg_size(z.read(n)) or [0,0]),len(z.read(n))] for n in sorted(z.namelist()) if n.startswith('xl/media/') or n.endswith('.jpg')]))`,f,root]).toString());
+   const newest=async ext=>{const n=(await readdir(outDir)).filter(x=>x.endsWith(ext)).sort();return join(outDir,n[n.length-1]);};
+   const orig=await readFile(join(fx.a.replace(/[\\/][^\\/]+$/,''),'LOTA-01_0_0_3_1.jpg'));
+   await sv.getByRole('button',{name:'📊 엑셀 저장'}).click();
+   await page.locator('.klm-xmsg').filter({hasText:'저장함'}).waitFor();
+   assert.match(await page.locator('.klm-xmsg').innerText(),/defect 5개, 사진 2장 \(줄인 사진\)/);
+   const x1=media(await newest('.xlsx'));assert.equal(x1.length,2);assert.ok(x1.every(([,sz,len])=>sz[0]<=640&&sz[0]>0&&len<orig.length),'엑셀 사진 = 줄인 것 '+JSON.stringify(x1));
+   assert.match(await newest('.xlsx'),/LOTA_defect5개_\d{8}_\d{6}\.xlsx$/);
+   await sv.getByRole('checkbox',{name:'원본 이미지 저장'}).check();
+   await sv.getByRole('button',{name:'📊 엑셀 저장'}).click();
+   await page.locator('.klm-xmsg').filter({hasText:'(원본)'}).waitFor();
+   assert.ok(media(await newest('.xlsx')).every(([,sz,len])=>sz[0]===1808&&len===orig.length),'원본 이미지 저장 = 원본 바이트');
+   await sv.getByRole('checkbox',{name:'원본 이미지 저장'}).uncheck();
+   await sv.getByRole('button',{name:'🗂 사진 zip 저장'}).click();
+   await page.locator('.klm-xmsg').filter({hasText:'원본 파일 그대로'}).waitFor();
+   const zp=media(await newest('.zip'));
+   assert.deepEqual(zp.map(r=>r[0]),['LOTA_RDL3_S01_LOTA-01/LOTA-01_0_0_3_1.jpg','LOTA_RDL3_S01_LOTA-01/LOTA-01_1_-1_23_2.jpg']);
+   assert.ok(zp.every(r=>r[2]===orig.length));
+   assert.equal((await readdir(outDir)).filter(n=>/\.tmp|~/.test(n)).length,0,'임시 파일 없음');}
+
+  // ⑨ Lot ⧉ 새 창 = 같은 화면이 그 Lot 만(탭, 업데이트 확인 없음, 같은 엔진 세션)
+  {const [solo]=await Promise.all([page.waitForEvent('popup'),page.getByRole('button',{name:/^Lot LOTA 새 창$/}).click()]);
+   const se=[];solo.on('pageerror',e=>se.push(e.message));
+   await solo.locator('.section-heading .count').filter({hasText:'새 창, Lot LOTA'}).waitFor();
+   assert.equal(await solo.locator('.vendor-tabs').count(),0);
+   assert.equal(await solo.locator('.klm-roots').filter({hasText:'처음 창에서'}).count(),1);
+   assert.equal(await solo.locator('.klm-rows .klm-row:not(.empty)').count(),2);
+   assert.match(await solo.title(),/^LOTA - /);
+   await solo.close();assert.deepEqual(se,[]);}
+
+  // ⑩ 폴더 더 넣기(+ 폴더 추가 = 고르기 창, 여러 개): 리뷰 폴더 = Notch UP 확인 필요(G) → [Notch 아래로 맞춤] = 지도 태그 '직접 지정'
+  await writeFile(join(fixture,'pick_folders.txt'),fx.rev+'\n');
+  await page.getByRole('button',{name:'+ 폴더 추가'}).click();
+  {const fix=page.getByRole('dialog',{name:'확인 필요'}),pn=fix.locator('.klm-fp');await fix.waitFor();
+   assert.match(await pn.locator('h4').innerText(),/Notch/);
+   assert.match(await itx(pn),/UP, 1장/);
+   await shot('6_notch');
+   await pn.locator('.act button',{hasText:'Notch 아래로 맞춤'}).click();
+   await pn.locator('h4').filter({hasText:'모두 정했습니다'}).waitFor();
+   await fix.locator('.wme-dlg-f').getByRole('button',{name:'닫기'}).click();await fix.waitFor({state:'detached'});}
+  assert.equal(await page.locator('.klm-lot').count(),2);
+  assert.match(await itx(page.locator('.klm-roots')),/불러온 폴더 2개/);
+  const revLot=page.locator('.klm-lot',{has:page.locator('.klm-lot-head',{hasText:'rev'})});
+  await page.waitForFunction(()=>/Defect\s*17/.test(document.querySelector('.wme-counts')?.textContent||''));   // 두 Lot 겹쳐 보기 = 5 + 12
+  await page.getByRole('checkbox',{name:'Lot LOTA 지도에 보기'}).uncheck();
   await page.waitForFunction(()=>/Defect\s*12/.test(document.querySelector('.wme-counts')?.textContent||''));
-  assert.equal(await page.locator('.klm-tag').innerText(),'Notch 위 → 돌려 그림, 미확인');
-  assert.match(await page.locator('.wme-title h3').innerText(),/^00RVW105XYB5$/);
-  assert.ok(await page.locator('.klm-row b').first().evaluate(b=>b.scrollWidth<=b.clientWidth),'12글자 Wafer ID 가 다 보임');
+  await revLot.locator('.klm-lot-name').click();
+  assert.match(await page.locator('.klm-tag').first().innerText(),/직접 지정/);
+  assert.match(await page.locator('.klm-tag').first().innerText(),/OrientationMarkLocation UP/);
+  assert.ok(await revLot.locator('.klm-row b').first().evaluate(b=>b.scrollWidth<=b.clientWidth),'12글자 Wafer ID 가 다 보임');
   await shot('5_review');
+  // 빼기 = 목록에서만(원본 폴더 그대로), 정한 것은 이 PC 에 기억 → 다시 넣어도 확인 필요 창 없음
+  await page.getByRole('button',{name:`${fx.rev} 빼기`}).click();
+  await page.waitForFunction(()=>document.querySelectorAll('.klm-lot').length===1);
+  await page.getByRole('button',{name:'+ 폴더 추가'}).click();
+  await page.waitForFunction(()=>document.querySelectorAll('.klm-lot').length===2);
+  await page.waitForTimeout(500);
+  assert.equal(await page.getByRole('dialog',{name:'확인 필요'}).count(),0,'정한 것 = 기억');
 
   assert.equal(await treeHash(src),before,'원본 폴더는 바이트, 시각까지 그대로');
   assert.deepEqual(errors,[]);
 
-  // ⑩ Mini 에도 같은 탭
+  // ⑪ Mini 에도 같은 탭
   const mini=await browser.newPage({viewport:{width:1280,height:900}});
   await mini.goto(appUrl+'&e=mini');
   await mini.getByText('로컬 엔진 연결됨',{exact:true}).waitFor();

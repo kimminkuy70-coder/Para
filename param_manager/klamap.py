@@ -23,9 +23,10 @@ MAX_WALK = 2_000_000              # 걸어 볼 항목 한도(defect_fs 와 같�
 MAX_PHOTO = 2_800_000             # 사진 한 장(base64 로 4 MB IPC 안)
 # KLARF 가 될 수 없는 것은 열지 않고 건너뜀(사진, .pass, Thumbs.db — 폴더 대부분이 사진이라 네트워크 폴더에서 빠르게).
 SKIP_EXT = {'.jpg', '.jpeg', '.png', '.bmp', '.gif', '.tif', '.tiff', '.pass', '.db'}
-# 화면에 보내는 defect 열(차례 = desktop_klamap ROW_COLS, 화면 KlaWaferMap.tsx 같음)
+# 화면에 보내는 defect 열(차례 = 화면 KlaWaferMap.tsx Row): ROW_COLS + 사진 이름 + 사진 있음 + ROW_MORE
 ROW_COLS = ('DEFECTID', 'X', 'Y', 'XREL', 'YREL', 'XINDEX', 'YINDEX', 'XSIZE', 'YSIZE',
             'CLASSNUMBER', 'CLUSTERNUMBER', 'CHANNELID', 'INTENSITY')
+ROW_MORE = ('DEFECTAREA', 'DSIZE')
 
 
 class KlarfError(ValueError):
@@ -161,7 +162,7 @@ def header(k: dict) -> dict:
         pass
     size = h.get('SampleSize') or []
     slot = one('Slot')
-    return dict(lot=one('LotID') or '', wafer=one('WaferID') or '', device=one('DeviceID') or '', step=one('StepID') or '',
+    return dict(ts=stamp(' '.join(h.get('ResultTimestamp') or [])), lot=one('LotID') or '', wafer=one('WaferID') or '', device=one('DeviceID') or '', step=one('StepID') or '',
                 slot=int(slot) if slot and slot.isdigit() else None,
                 orient=(one('OrientationMarkLocation') or '').upper(), mirrored=(one('CoordinatesMirrored') or '').upper(),
                 pitch=pair('DiePitch'), center=pair('SampleCenterLocation'), origin=pair('DieOrigin') or [0, 0],
@@ -185,8 +186,41 @@ def rows(k: dict, here: set) -> list:
     for d in k['defects']:
         img = d['image'] if d['IMAGECOUNT'] > 0 and d['image'] else ''
         ok = 1 if img and (img in here or img.lower() in low) else 0
-        out.append([_num(d.get(c)) for c in ROW_COLS] + [img, ok])
+        out.append([_num(d.get(c)) for c in ROW_COLS] + [img, ok] + [_num(d.get(c)) for c in ROW_MORE])
     return out
+
+
+def stamp(t: str) -> str:
+    """ResultTimestamp 'MM-DD-YY HH:MM:SS' → 'YYYY-MM-DD HH:MM'(목록에 보이는 스캔 시각). 다른 꼴은 글자 그대로."""
+    m = re.fullmatch(r'(\d{1,2})-(\d{1,2})-(\d{2}|\d{4})\s+(\d{1,2}):(\d{2})(?::\d{2})?', t.strip())
+    if not m:
+        return t.strip()
+    mo, d, y, hh, mm = m.groups()
+    return f"{('20' + y) if len(y) == 2 else y}-{int(mo):02d}-{int(d):02d} {int(hh):02d}:{mm}"
+
+
+def place(path, kind_: str, root) -> tuple:
+    """(Lot 폴더, Layer 폴더) — 소유자 12-03 '넣은 폴더 아래만 읽음, 이름이 같다고 합치지 않음'. 경로 글자만 본다(폴더를 열지 않음).
+
+    리뷰 = 파일이 WaferID 폴더 안 → Layer 폴더 = WaferID 폴더를 든 폴더, Lot 폴더 = 그 위. 원본, 알 수 없음 = Lot 폴더 = 파일이 든 폴더의 위, Layer 없음('').
+    넣은 폴더(root)보다 위로는 올라가지 않는다(올라가면 root).
+    """
+    root = os.path.normpath(str(root))
+    rk = os.path.normcase(root)
+
+    def inside(p):
+        k = os.path.normcase(p)
+        return k == rk or k.startswith(rk.rstrip(os.sep) + os.sep)
+
+    def up(p):
+        q = os.path.dirname(p)
+        return q if q != p and inside(q) else root
+
+    top = os.path.dirname(os.path.normpath(str(path)))
+    if kind_ == 'rev':
+        layer = up(top) if os.path.normcase(top) != rk else root
+        return (root if os.path.normcase(layer) == rk else up(layer)), layer
+    return (root if os.path.normcase(top) == rk else up(top)), ''
 
 
 def walk(root, cancel=None, progress=None):

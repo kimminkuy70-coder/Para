@@ -85,10 +85,13 @@ def open_app_window(url: str, profile: Path) -> bool:
 CLSID_FILE_OPEN = "DC1C5A9C-E88A-4DDE-A5A1-60F82A20AEF7"
 IID_IFILE_OPEN = "D57C7288-D4AD-4768-BE02-9D969532D960"
 FOS_PICKFOLDERS, FOS_FORCEFILESYSTEM, FOS_PATHMUSTEXIST, FOS_FILEMUSTEXIST = 0x20, 0x40, 0x800, 0x1000
+FOS_ALLOWMULTISELECT = 0x200                      # KLA Wafer Map: 폴더 여러 개(Ctrl, Shift)
 SIGDN_FILESYSPATH = 0x80058000 - (1 << 32)      # as a signed 32-bit int
 # vtable slots: IUnknown 0-2, IModalWindow.Show 3, IFileDialog SetFileTypes 4 … GetResult 20
 SHOW, SET_FILE_TYPES, SET_OPTIONS, GET_OPTIONS, SET_TITLE, GET_RESULT, RELEASE = 3, 4, 9, 10, 17, 20, 2
+GET_RESULTS = 27                                  # IFileOpenDialog (IFileDialog 3 ~ 26 다음)
 GET_DISPLAY_NAME = 5                              # IShellItem
+ARRAY_COUNT, ARRAY_ITEM = 7, 8                    # IShellItemArray GetCount, GetItemAt
 _dialog_lock = threading.Lock()
 
 
@@ -97,7 +100,8 @@ def dialog_options(kind: str, current: int = 0) -> int:
     return base | (FOS_PICKFOLDERS if kind == "folder" else FOS_FILEMUSTEXIST)
 
 
-def _choose(kind: str) -> str | None:
+def _choose(kind: str, many: bool = False):
+    """고른 경로(many = 경로 목록), 취소 = None."""
     if not is_windows():
         return None
     import ctypes
@@ -130,7 +134,7 @@ def _choose(kind: str) -> str | None:
             return None
         opts = c_uint()
         method(dlg, GET_OPTIONS, POINTER(c_uint))(byref(opts))
-        method(dlg, SET_OPTIONS, c_uint)(dialog_options(kind, opts.value))
+        method(dlg, SET_OPTIONS, c_uint)(dialog_options(kind, opts.value) | (FOS_ALLOWMULTISELECT if many else 0))
         filters = FILTERS.get(kind)
         if filters:
             arr = (Spec * len(filters))(*[Spec(n, s) for n, s in filters])
@@ -141,13 +145,37 @@ def _choose(kind: str) -> str | None:
             method(dlg, SHOW, wintypes.HWND)(owner)
         except OSError:
             return None                                             # cancelled
+        def name_of(it):
+            raw = c_void_p()
+            method(it, GET_DISPLAY_NAME, ctypes.c_int, POINTER(c_void_p))(SIGDN_FILESYSPATH, byref(raw))
+            try:
+                return ctypes.wstring_at(raw.value) if raw.value else None
+            finally:
+                ole32.CoTaskMemFree(raw)
+
+        if many:
+            arr, out = c_void_p(), []
+            try:
+                method(dlg, GET_RESULTS, POINTER(c_void_p))(byref(arr))
+            except OSError:
+                arr = None                                          # 목록을 못 받음 = 하나만(아래)
+            if arr is not None and arr.value:
+                try:
+                    count = c_uint()
+                    method(arr, ARRAY_COUNT, POINTER(c_uint))(byref(count))
+                    for k in range(count.value):
+                        one = c_void_p()
+                        method(arr, ARRAY_ITEM, c_uint, POINTER(c_void_p))(k, byref(one))
+                        try:
+                            out.append(name_of(one))
+                        finally:
+                            method(one, RELEASE)()
+                finally:
+                    method(arr, RELEASE)()
+                return [p for p in out if p] or None
         method(dlg, GET_RESULT, POINTER(c_void_p))(byref(item))
-        raw = c_void_p()
-        method(item, GET_DISPLAY_NAME, ctypes.c_int, POINTER(c_void_p))(SIGDN_FILESYSPATH, byref(raw))
-        try:
-            return ctypes.wstring_at(raw.value) if raw.value else None
-        finally:
-            ole32.CoTaskMemFree(raw)
+        name = name_of(item)
+        return [name] if many and name else name
     except OSError:
         return None
     finally:
@@ -164,6 +192,11 @@ def _choose(kind: str) -> str | None:
 def pick(kind: str) -> str | None:
     with _dialog_lock:                       # one dialog at a time
         return _choose(kind)
+
+
+def pick_many(kind: str) -> list | None:
+    with _dialog_lock:
+        return _choose(kind, many=True)
 
 
 # ---------------------------------------------------------------- desktop shortcut (IShellLinkW)
@@ -280,6 +313,9 @@ class WinNatives(Natives):
 
     def pick_folder(self, args):
         return pick("folder")
+
+    def pick_folders(self, args):
+        return pick_many("folder")
 
     def pick_file(self, args):
         kind = args.get("kind") if args.get("kind") in FILTERS else "excel"

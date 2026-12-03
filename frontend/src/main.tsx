@@ -149,5 +149,10 @@ function App(){
     </main><footer><span>{APP_NAME}</span><span>{config?.local_root?`로컬 결과: ${config.local_root}`:'데이터는 장비 원본과 분리하여 로컬에 저장합니다.'}</span></footer>
   </div>;
 }
-createRoot(document.getElementById('root')!).render(<App/>);
+// KLA Wafer Map ⧉ 새 창(#klm=Lot 폴더): 그 화면만 그린다(업데이트 확인, 자동 분석 타이머, 탭은 처음 창에만).
+const SOLO=(()=>{const m=/[#&]klm=([^&]*)/.exec(location.hash);try{return m?decodeURIComponent(m[1]):null;}catch{return null;}})();
+if(SOLO)document.title=`${SOLO.split(/[\\/]/).filter(Boolean).pop()??SOLO} - ${APP_NAME}`;
+createRoot(document.getElementById('root')!).render(SOLO
+  ?<div className={'app'+(isMini?' edition-mini':'')} data-edition={isMini?'mini':'full'}><Toaster/><main id="main"><h1 className="sr-only">{tabLabel('KLA Wafer Map')}</h1><KlaWaferMap solo={SOLO} onClose={()=>window.close()}/></main></div>
+  :<App/>);
 startMotion();   // DESIGN.md 8절: 탭 밑줄 미끄러짐 · 돌림 선택(select[data-wheel])

@@ -151,6 +151,11 @@ else:
                 f = Path(sys.argv[2])/'pick_folder.txt'
                 return f.read_text(encoding='utf-8').strip() if f.exists() else None
 
+            def pick_folders(self, args):
+                # KLA Wafer Map: 줄마다 고른 폴더 하나(없음 = 취소)
+                f = Path(sys.argv[2])/'pick_folders.txt'
+                return [x for x in f.read_text(encoding='utf-8').splitlines() if x.strip()] or None if f.exists() else None
+
         server = webserver.WebServer(upload_dir=Path(sys.argv[2])/'local'/'Temp'/'upload',
                                      natives_factory=FixtureNatives).start()
         print(json.dumps({'url': server.url}), flush=True)

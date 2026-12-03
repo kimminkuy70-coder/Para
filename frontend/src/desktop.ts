@@ -41,6 +41,12 @@ export async function pickFolder(): Promise<string|null> {
   try { return (await native<string|null>('pick_folder')) ?? null; }
   catch { return null; }
 }
+/** Several folders at once (Windows dialog with Ctrl, Shift multi-select, KLA Wafer Map); null if cancelled / not desktop. */
+export async function pickFolders(): Promise<string[]|null> {
+  if (!isDesktop()) return null;
+  try { const r = await native<string[]|null>('pick_folders'); return r?.length ? r : null; }
+  catch { return null; }
+}
 /** Native file chooser for a Lot plan workbook (.xlsx/.xlsm); null if cancelled / not desktop. */
 export async function pickFile(kind: 'excel'|'zip' = 'excel'): Promise<string|null> {
   if (!isDesktop()) return null;
