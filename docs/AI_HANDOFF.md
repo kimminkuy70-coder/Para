@@ -1,6 +1,34 @@
 # AI 공통 인수인계
 
 
+## 새 session 시작 = 여기부터 (CAMTEK Defect Map, Defect 분류 새 화면, 2026-12-03 KST 준비)
+
+- **작업 브랜치 = `camtek_wafermap_design`**(소유자 지정, push 허락 받음). session 이 정해 주는 `claude/...` 브랜치가 아니라 이 브랜치에서 이어 함.
+  version_v14, version_v14_next, design_rebuild 는 고치지 않음. 판 올림, 릴리스, PR 은 소유자가 말할 때만.
+  ```
+  git fetch origin camtek_wafermap_design && git checkout -B camtek_wafermap_design origin/camtek_wafermap_design
+  ```
+- 기준: 마지막 커밋 = 아래 절 'Defect 분류 새 화면 뼈대'(`d140e0d`), 뿌리 = version_v14 `91ac476`(v14.4.6, 그 뒤 version_v14 새 커밋 없음).
+- 먼저 읽을 것: `CLAUDE.md` 맨 위 'CAMTEK › Defect 분석 › Defect Map', 'Defect 분류' 두 줄 → 이 파일 아래 네 절(Defect 분류 뼈대, 값 범위 막대, 시안 v2, 시안 v1, Defect Map 뼈대).
+  시안 = `docs/design/Camtek_WaferMap_시안_v2.html`, `docs/design/Camtek_Defect분류_시안_v2.html`(앱 CSS 가 파일 안에 들어 있음, 고칠 때는 이 파일을 바로 고침. 예전 session 의 scratchpad 원본은 없음).
+- 시험(고친 뒤 늘):
+  ```
+  python3 tests/test_camtekmap.py && python3 tests/test_no_middle_dot.py && python3 tests/test_design_tokens.py
+  cd frontend && npm run build && cd ..
+  PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON=python3 node tools/test_desktop_ui.mjs; git checkout -- docs/screenshots
+  ```
+  UI 시험은 가끔 TimeoutError 로 멈춤(이번 변경 전부터, 다시 돌리면 통과). 시험이 `docs/screenshots` 를 바꾸므로 끝나면 되돌림. dist 빌드 결과도 커밋.
+- **KLA 업데이트가 version_v14_next 에 올라와 있음**: `514a2f3`(2026-12-03 15:56 UTC, "KLA Wafer Map 여러 Lot, 확인 필요 창, 새 창, 엑셀과 zip 저장", 21개 파일: `KlaWaferMap.tsx`, 새 `KlaPhotoWin.tsx`, `klawafermap.css`,
+  `desktop_klamap.py`, `klamap.py`, `desktop_ipc.py`, `winnative.py`, `webserver.py`, 시험). 소유자는 아직 "업데이트됐다"고 말하지 않음 → **말하면** 아래 '값 범위 막대' 절 절차대로 diff 를 보고 Camtek 에 맞출 목록을 먼저 보임(구현은 확인 뒤).
+  미리 본 합치기(`git merge-tree`, 12-03): 충돌 = `docs/AI_HANDOFF.md`(두 쪽 맨 위 절, 둘 다 남김), `param_manager/desktop_ipc.py`(두 쪽 새 IPC, 둘 다 남김), `frontend/dist/*`(합친 뒤 `npm run build` 로 다시 만듦). `KlaWaferMap.tsx` 는 저절로 합쳐짐.
+  합칠지(version_v14_next 를 이 브랜치로 merge) 는 소유자에게 먼저 물음.
+- 남은 일(차례):
+  1. 소유자가 Conder Scan 폴더를 올려 줘야 함(받는 곳은 소유자가 정함, 실제 자료는 저장소에 넣지 않음).
+  2. KLA 업데이트 반영(위).
+  3. Defect 분류 '확인 전' 기능: 사진 모두 불러오기, 흑백 GL(측정 원, GL 필터, 엑셀 GL/ROI 열), 사진 새 창, 크기 측정, 엔진 한 번에 읽기(`/api/fs/slots`, `many`), 로컬 캐시. 계획 = 시안 v1 절 '구현 순서'.
+  4. 답 기다림: Defect 분류 v1 ②~⑤, v2 ⑥ ⑦, Defect Map ⓐ~ⓕ(아래 각 절).
+  5. 소유자 확인 뒤 이전 화면(rev6 Defect 분류, Defect Map Step) 빼기.
+
 ## 최신 재개 — CAMTEK Defect 분류 새 화면 뼈대 구현 (2026-12-03 KST, 브랜치 `camtek_wafermap_design`, 소유자 세션)
 
 - 소유자: "Defect 분류도 camtek_wafermap_design 브랜치에만 업데이트해." → 시안 v2 를 앱에 뼈대로 구현, **이 브랜치에만**(version_v14, version_v14_next 안 고침), push 함.
@@ -49,7 +77,7 @@
 - v1 질문 ②~⑤(5-1~5-3 단계 없앰, 로컬 캐시, 보통 여는 규모, rev6 HTML 단독 파일)는 아직 답 전.
 - 확인: Chromium 으로 시안 v2 를 열어 6개 모두 눌러 봄(요약 줄 덩어리 줄바꿈, CSV 단추 0개, 분포 접힘/펴기, 사진 모두 불러오기 1.9초, 측정 원 창 끌기 = 반지름 7 px,
   GL 측정 1.9초 + GL 필터 150~ = 3,155개, 측정 원 보기 = 사진 바뀜, 새 창 ↑↓, Space, 휠, B, 리스트 따라감, 크기 측정 3가지 + Ctrl+Z). 오류 = 글꼴 파일(시안이 앱 CSS 의 /fonts 를 못 찾음)뿐.
-- 코드는 안 고침(시안, 문서만). 시안 원본(앱 CSS 넣기 전) = scratchpad 의 `cdc2_src.html` 이라 다음 session 은 v2 파일에서 앱 CSS 부분을 바꿔 쓰면 됨.
+- 코드는 안 고침(시안, 문서만). 시안 원본(앱 CSS 넣기 전)은 그 session scratchpad 에만 있었고 지금은 없음. 고칠 때는 저장소의 v2 파일을 바로 고침(앱 CSS 가 바뀌었으면 그 부분만 새 빌드 CSS 로 바꿈).
 
 ## 최신 재개 — CAMTEK Defect 분류도 같은 컨셉으로: 시안 v1 + 계획 (2026-12-03 KST, 브랜치 `camtek_wafermap_design`, 소유자 세션)
 
