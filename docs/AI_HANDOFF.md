@@ -1,6 +1,162 @@
 # AI 공통 인수인계
 
 
+## 새 session 시작 = 여기부터 (CAMTEK Defect Map, Defect 분류 새 화면, 2026-12-03 KST 준비)
+
+- **작업 브랜치 = `camtek_wafermap_design`**(소유자 지정, push 허락 받음). session 이 정해 주는 `claude/...` 브랜치가 아니라 이 브랜치에서 이어 함.
+  version_v14, version_v14_next, design_rebuild 는 고치지 않음. 판 올림, 릴리스, PR 은 소유자가 말할 때만.
+  ```
+  git fetch origin camtek_wafermap_design && git checkout -B camtek_wafermap_design origin/camtek_wafermap_design
+  ```
+- **지금 하던 일 = 아래 절 'Defect Map 시안 v3'**(KLA 514a2f3 에 맞추기, 소유자 답 기다림).
+- 기준: 마지막 코드 커밋 = 아래 절 'Defect 분류 새 화면 뼈대'(`d140e0d`), 뿌리 = version_v14 `91ac476`(v14.4.6, 그 뒤 version_v14 새 커밋 없음).
+- 먼저 읽을 것: `CLAUDE.md` 맨 위 'CAMTEK › Defect 분석 › Defect Map', 'Defect 분류' 두 줄 → 이 파일 아래 네 절(Defect 분류 뼈대, 값 범위 막대, 시안 v2, 시안 v1, Defect Map 뼈대).
+  시안 = `docs/design/Camtek_WaferMap_시안_v2.html`, `docs/design/Camtek_Defect분류_시안_v2.html`(앱 CSS 가 파일 안에 들어 있음, 고칠 때는 이 파일을 바로 고침. 예전 session 의 scratchpad 원본은 없음).
+- 시험(고친 뒤 늘):
+  ```
+  python3 tests/test_camtekmap.py && python3 tests/test_no_middle_dot.py && python3 tests/test_design_tokens.py
+  cd frontend && npm run build && cd ..
+  PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON=python3 node tools/test_desktop_ui.mjs; git checkout -- docs/screenshots
+  ```
+  UI 시험은 가끔 TimeoutError 로 멈춤(이번 변경 전부터, 다시 돌리면 통과). 시험이 `docs/screenshots` 를 바꾸므로 끝나면 되돌림. dist 빌드 결과도 커밋.
+- **KLA 업데이트가 version_v14_next 에 올라와 있음**: `514a2f3`(2026-12-03 15:56 UTC, "KLA Wafer Map 여러 Lot, 확인 필요 창, 새 창, 엑셀과 zip 저장", 21개 파일: `KlaWaferMap.tsx`, 새 `KlaPhotoWin.tsx`, `klawafermap.css`,
+  `desktop_klamap.py`, `klamap.py`, `desktop_ipc.py`, `winnative.py`, `webserver.py`, 시험). 소유자가 12-03 "업데이트됐다"고 말함 → 맞출 목록 = 아래 '시안 v3' 절.
+  미리 본 합치기(`git merge-tree`, 12-03): 충돌 = `docs/AI_HANDOFF.md`(두 쪽 맨 위 절, 둘 다 남김), `param_manager/desktop_ipc.py`(두 쪽 새 IPC, 둘 다 남김), `frontend/dist/*`(합친 뒤 `npm run build` 로 다시 만듦). `KlaWaferMap.tsx` 는 저절로 합쳐짐.
+  합칠지(version_v14_next 를 이 브랜치로 merge) 는 소유자에게 먼저 물음.
+- 남은 일(차례):
+  1. 소유자가 Conder Scan 폴더를 올려 줘야 함(받는 곳은 소유자가 정함, 실제 자료는 저장소에 넣지 않음).
+  2. KLA 업데이트 반영(위).
+  3. Defect 분류 '확인 전' 기능: 사진 모두 불러오기, 흑백 GL(측정 원, GL 필터, 엑셀 GL/ROI 열), 사진 새 창, 크기 측정, 엔진 한 번에 읽기(`/api/fs/slots`, `many`), 로컬 캐시. 계획 = 시안 v1 절 '구현 순서'.
+  4. 답 기다림: Defect 분류 v1 ②~⑤, v2 ⑥ ⑦, Defect Map ⓐ~ⓕ(아래 각 절).
+  5. 소유자 확인 뒤 이전 화면(rev6 Defect 분류, Defect Map Step) 빼기.
+
+## 최신 재개 — CAMTEK Defect Map 시안 v3: KLA 12-03 업데이트(514a2f3)에 맞추기 (2026-12-03 KST, 브랜치 `camtek_wafermap_design`, 소유자 세션)
+
+- 소유자: "KLA 업데이트됐어(design rebuild 브랜치)" → 실제 새것은 design_rebuild 가 아니라 **`version_v14_next` `514a2f3`**(소유자에게 알림). diff 를 보고 맞출 목록 A~E 를 보임.
+- 소유자 결정: **A 점 색과 범례, B 여러 Lot, C 엑셀과 zip 저장, D 사진 새 창과 사진 미리 받기 = 추천대로. E 확인 필요 창, 채널별, 클러스터별 = 하지 않음.**
+  구분 항목 = 분류별(리뷰 결과), 장비 스캔 분류별, Lot별(Lot 2개 이상일 때), Slot별, Recipe별. 같은 Lot 이름이 여러 폴더에 있을 때의 규칙 = Conder Scan 에만 해당, 예시 자료가 준비되면 나중에 넣음.
+- 시안 = `docs/design/Camtek_WaferMap_시안_v3.html`(CSS = version_v14_next 앱 빌드 그대로 + camtekwafermap.css + 새 몇 줄, 가짜 자료, 화면 [1 폴더 고르기 | 2 Wafer Map | 3 반복 스캔 비교 | 4 사진 새 창 | 시안 설명]).
+  시안 설명 칸에 바뀌는 곳 표(A1~D11), 내 해석 ①~⑤, B8 후보 표가 있음. 새 CSS 는 시안 `<style>` 끝 '시안 v3 새 CSS'(구현 때 camtekwafermap.css 끝으로).
+- **Lot ⧉ 새 창이 느린 문제(B8)**: Camtek 은 읽은 자료가 엔진이 아니라 화면 메모리에 있어 KLA 처럼 주소로 새 창을 열면 그 Lot 을 다시 읽어야 함. 후보 5개(시안 설명 표) 중
+  **추천 = 5 같은 화면을 새 창에 portal 로 그림**(KlaPhotoWin 과 같은 방식: 처음 창이 `window.open('')` 뒤 CSS 복사 + `createPortal`, 0초, 다시 읽지 않음, 사진 캐시와 ☑ 공유. 단점 = 처음 창을 닫으면 새 창도 닫힘).
+  처음 읽기 자체를 빠르게 하는 것(후보 2 엔진 한 번에 읽기 `/api/fs/slots`)은 Defect 분류 계획과 같이. 소유자 답 기다림.
+- 답 기다림: ① `version_v14_next` 를 이 브랜치로 합칠지(미리 본 충돌 = 위 '새 session 시작' 절), ② 시안의 '확인 전' 해석 ①~⑤(반복 스캔 비교 대상 = 지도에 ☑ 한 Lot 폴더들 생성 날짜 순 A, B, C 4개까지, 리스트 ☑ 처음 = 모두, 장비 스캔 분류 색 = 리뷰 결과와 같은 표, 사진 새 창 휠 = 칸마다, 맵 A/B 기준), ③ B8 추천 5.
+- 구현 순서(확인 뒤): 0 합치기 → A 구분, 범례 → B Lot 카드, 여러 Lot 지도 → C 엑셀, zip(Defect 분류 새 화면 부품 재사용) → D 사진 새 창, 미리 받기 → B8. 시험 = `tests/test_camtekmap.py` + `tools/test_desktop_ui.mjs` Defect Map 절에 더함.
+
+## 최신 재개 — CAMTEK Defect 분류 새 화면 뼈대 구현 (2026-12-03 KST, 브랜치 `camtek_wafermap_design`, 소유자 세션)
+
+- 소유자: "Defect 분류도 camtek_wafermap_design 브랜치에만 업데이트해." → 시안 v2 를 앱에 뼈대로 구현, **이 브랜치에만**(version_v14, version_v14_next 안 고침), push 함.
+- 화면 = `frontend/src/CamtekDefectClass.tsx` + `camtekdefectclass.css`(토큰만, `cdc-*`), 틀 = KLA › Wafer Map, Defect Map 클래스 그대로.
+  CAMTEK › Defect 분석 › Defect 분류 맨 위 [새 화면 | 이전 화면 (rev6)](`DefectAnalysis.tsx` `Classify`, 처음 = 새 화면). **이전 화면은 지우지 않음**(옛 기능, 시험이 남아 있음, 소유자 확인 뒤 뺌 = 계획 마지막 단계).
+  - 폴더 고르기(여러 개) → 읽기 = Defect Map 과 같은 읽기 전용 통로(`defectPick`, `fsWalk`) + rev6 계산(`planUnits` → `buildScan` 동시 4개 → `toW`), 읽히는 대로 0.5초마다 화면에 더함, [■ 멈춤] = 읽은 것까지.
+  - 위 한 줄 = Lot 목록(찾기, 정렬, 레시피 폴더로 묶음, ☑ = 포함) | Defect 리스트 [리스트 | 사진 격자(24개씩)] | 사진 정보(Color, Gray Crop, Gray 프레임, 리뷰PC 원문, 크게 보기).
+    분포 그래프 = 필터 위 접는 칸(처음 접힘, Contrast, Area, Width, Length, log 눈금, 끌기 = 값 범위, 두 번 누름 = 풀기, 그 값의 범위 필터만 빼고 셈). 필터 = Defect Map 과 같음. 검색 = 0.3초(10만 줄 넘으면 0.7초).
+  - 최종 목록 = ☑ 줄([처음엔 모두 ☑]), [💾 엑셀 저장](사진 포함, [원본 이미지로 저장]) = rev6 `xlsxBlob`, `XL_COLS`(열 차례 = Para `colorgray.FINAL_COLS`), [🗂 사진 zip](color/, gray/ = 원본 바이트 한 번, gray crop/ = Defect 마다 PNG).
+  - 저장 = 엔진 `cdc_save`(`desktop_camtekmap.save_file`, 로컬 `CAMTEK Defect분류\` 만, 3 MB 조각으로 이어 씀, 첫 조각은 `PK` 시작이어야 함, 같은 이름 = `_2`, 덮어쓰기 없음).
+  - rev6core 에 더 뽑은 함수: `rvInfo`, `rawNum`, `ST5`, `xlCols`, `xlJpeg`, `cropPng`, `xlsxBlob`, `zipStore`(손으로 옮기지 않음). `CamtekWaferMap.tsx` 는 `cropRaw` 를 나누고 부품 몇 개를 export 만.
+- 내가 정한 해석(**확인 전**): 뼈대라 [📥 사진 모두 불러오기], 흑백 GL(측정 원, GL 필터), 사진 새 창, 크기 측정, 엔진 한 번에 읽기(`/api/fs/slots`, `many`), 로컬 캐시는 아직 없음(다음 단계).
+  엑셀의 흑백 GL, ROI 열은 빈칸(GL 측정이 생기면 채움), '5-1 #' 열 = 지금 리스트 차례. 사진 격자는 한 번에 24개만 사진을 읽음.
+- 시험: `tests/test_camtekmap.py`(5, `test_defect_class_file_chunks`), `tools/test_desktop_ui.mjs`(Defect 분류 새 화면 절: 고르기, 필터, 검색, 분포, Lot 끄기, 격자, ☑, 엑셀 열/사진 3장, zip 이름 3개 → 이전 화면으로 넘어가 옛 시험 그대로) 통과.
+  UI 시험은 한 번 TimeoutError 로 멈췄다가 다시 돌리면 통과(이전부터 있던 흔들림, 832줄 트레이 글 등, 이번 변경 밖).
+- 남은 일: **소유자가 Conder Scan 폴더를 올려 줘야 함**. KLA 업데이트 알림 기다림(아래 절 절차). 위 '확인 전' 기능 차례로. v1 ②~⑤, v2 ⑥ ⑦ 답 기다림(⑥ = `cgm_csv` 가 읽을 CSV 가 없어짐).
+
+## 최신 재개 — 시안 v2 값 범위 막대 + KLA 업데이트 확인 준비 + Conder Scan 폴더 (2026-12-03 KST, 브랜치 `camtek_wafermap_design`, 소유자 세션)
+
+- 소유자: "값 범위에서 바 부분 마우스로 클릭이나 드래그해서 범위 지정할 수 있게 해. 지금은 숫자 입력해서 바꾸는 것밖에 안 돼."
+  → `docs/design/Camtek_Defect분류_시안_v2.html` 의 값 범위 막대(Contrast, Area, Width, Length, 흑백 GL)가 움직임. 동작 = KLA Wafer Map `Range`(`KlaWaferMap.tsx`)와 같음:
+  막대 누름 = 가까운 끝이 그 자리로, 끌기 = 따라감(끄는 동안 막대만 바뀌고 리스트는 놓을 때), 끝까지 끌기 = 그 쪽 제한 없음, 손잡이 ← → Home End, 숫자 칸과 서로 맞음, 바뀐 뒤 0.2초에 계산.
+  확인 = Chromium 으로 누르기, 끌기, 끝까지 끌기, 키보드(초점 유지), 숫자 입력, GL 막대.
+- 소유자: "KLA 곧 업데이트되니까 해당 브랜치에서 확인해서 추가로 Camtek 업데이트할 부분 체크할 준비해. 내가 KLA 업데이트되었다고 말할 거야."
+  - 기준: `version_v14_next` = **6bb2320**(12-03 확인), 이 브랜치와 갈린 곳 = **91ac476**. 91ac476 뒤 KLA 변경(이미 있는 것) = `KlaWaferMap.tsx`, `klawafermap.css`, `tools/test_klamap_ui.mjs`:
+    점 색 구분 [분류별 | Slot별 | 채널별 | 클러스터별](`AXES`), 범례 누르기 = 여러 개 강조(다시 누르면 뺌), wafer 줄 마우스 = 그 wafer 점 강조, 구분이 분류가 아니면 사진 없는 점 = 빈 원, PNG 범례에 구분 제목.
+  - 소유자가 "업데이트됐다"고 하면: `git fetch origin version_v14_next` → `git diff 6bb2320 FETCH_HEAD`(새것) 와 `git diff 91ac476 FETCH_HEAD -- frontend/src/KlaWaferMap.tsx frontend/src/klawafermap.css tools/test_klamap_ui.mjs param_manager/klamap.py param_manager/desktop_klamap.py`(전체)를 보고,
+    Camtek `CamtekWaferMap.tsx`, `camtekwafermap.css` 에 맞출 것 목록을 소유자에게 먼저 보임(구현은 확인 뒤). Camtek 구분 후보(확인 전) = 분류별, Slot별(+ 반복 스캔 비교의 스캔별).
+- 소유자: "나한테 Conder Scan 폴더 업로드해 줘야 한다는 거 기억해 놔." → 남은 일(아래). 받으면 폴더 구조만 보고 실제 자료는 저장소에 넣지 않음.
+- 남은 일: **소유자가 Conder Scan 폴더를 올려 줘야 함**(받는 곳은 소유자가 정함, 저장소 밖). KLA 업데이트 알림 기다림. v1 ②~⑤, v2 ⑥ ⑦ 답 기다림. 커밋은 로컬만(push 는 소유자 허락 뒤).
+
+## 최신 재개 — CAMTEK Defect 분류 시안 v2 (소유자 피드백 6개) (2026-12-03 KST, 브랜치 `camtek_wafermap_design`, 소유자 세션)
+
+- 시안 = **`docs/design/Camtek_Defect분류_시안_v2.html`**(v1 은 그대로 둠, 새 파일). 소유자 지시(2026-12-03, 아래는 **결정**):
+  1. 요약 줄 = '이름표 + 값' 한 덩어리(`cdc-si`, nowrap): 레시피 폴더 2개 / Recipe 1 (x20), 2 (x5) / µm 환산 0.3859. 줄바꿈은 덩어리 사이에서만.
+  2. **목록 CSV, 최종 목록 CSV 저장 삭제**. 저장 = 엑셀(사진 포함, 원본 이미지로 저장), 사진 zip.
+  3. 사진, 흑백 GL 이 시안에서 실제로 움직임: [📥 사진 모두 불러오기 (☑ n개)] = 줄 안 막대 + [멈춤](rev6 = 화면 전체 로딩창), 측정 원 반지름(바꾸면 잰 값 모두 다시 계산),
+     [⭕ 측정 원 그리기] 창(rev6 glDlg 와 같음: 원본 픽셀 확대 ×4/×8/×16, 가운데에서 끌기, 휠 0.5 px, ‹ › 예시 사진, 원 안 픽셀 수, 평균 GL), [흑백 GL 측정 (☑ 만)] → 필터 '흑백 GL' 줄 + 리스트 'GL' 열(Contrast 옆, GL 큰 순),
+     [측정 원 보기] = 사진의 하늘색 점선. 시안의 흑백 사진은 픽셀 값을 만들어(`gpx`) 측정 원, GL 이 진짜로 계산됨.
+  4. **사진 = 새 창**(rev6 photoWinOpen 과 같음): 창 하나를 다시 씀, 리스트에서 고르면 따라감. Color, Gray Crop, Gray 프레임(노란 점선 = Crop 범위), 휠 확대, 끌기 이동, 🔒 확대, 위치 고정(F), Defect 박스(B),
+     ↑↓ 다음 Defect, Space ☑, 0/Esc 창 맞춤, 크기 측정(M: 직선, 원, 사각형, 옮기기, Ctrl+Z, 0 전체, 픽셀 크기 = Gray 찍은 레시피, Color PixelSizeX, 참고 장비 값). 여는 곳 = 사진 정보 칸 사진, [🗗 새 창에서 크게], 리스트 두 번 누름, Enter, 격자 칸.
+  5. **Defect 리스트를 Lot 목록 옆으로**: 위 한 줄 = Lot 목록(280 px) | Defect 리스트 [리스트 | 사진 격자] | 사진 정보(380 px), 높이 660 px. 격자 보기 = 사진 정보 칸 없이 넓게. 1440 px 화면은 리스트가 가로 스크롤(Width 열까지 보임), 1920 px 은 모든 열.
+  6. **분포 그래프 = 필터 위, 접고 펴는 칸, 처음 = 접힘**. 접혀 있어도 고른 범위가 머리 줄에 보임. 그래서 v1 질문 ①(가운데 칸)은 끝남.
+- 소유자에게 새로 묻는 것(답 전): ⑥ CSV 를 없애면 Color-Gray 매칭 탭의 [최종 목록 CSV] 읽기(`cgm_csv`)가 읽을 파일이 없음 → (추천) Color-Gray 매칭이 최종 목록 엑셀을 읽게 바꿈 / 그 기능도 뺌.
+  ⑦ Defect Map 도 사진을 새 창으로 할지(지금 = 같은 창 안 크게 보기). KLA 최종 화면 보고 함께 정함(추천).
+- v1 질문 ②~⑤(5-1~5-3 단계 없앰, 로컬 캐시, 보통 여는 규모, rev6 HTML 단독 파일)는 아직 답 전.
+- 확인: Chromium 으로 시안 v2 를 열어 6개 모두 눌러 봄(요약 줄 덩어리 줄바꿈, CSV 단추 0개, 분포 접힘/펴기, 사진 모두 불러오기 1.9초, 측정 원 창 끌기 = 반지름 7 px,
+  GL 측정 1.9초 + GL 필터 150~ = 3,155개, 측정 원 보기 = 사진 바뀜, 새 창 ↑↓, Space, 휠, B, 리스트 따라감, 크기 측정 3가지 + Ctrl+Z). 오류 = 글꼴 파일(시안이 앱 CSS 의 /fonts 를 못 찾음)뿐.
+- 코드는 안 고침(시안, 문서만). 시안 원본(앱 CSS 넣기 전)은 그 session scratchpad 에만 있었고 지금은 없음. 고칠 때는 저장소의 v2 파일을 바로 고침(앱 CSS 가 바뀌었으면 그 부분만 새 빌드 CSS 로 바꿈).
+
+## 최신 재개 — CAMTEK Defect 분류도 같은 컨셉으로: 시안 v1 + 계획 (2026-12-03 KST, 브랜치 `camtek_wafermap_design`, 소유자 세션)
+
+- 소유자: "defect 분류도 지금 바꾼 탭 컨셉에 맞게 디자인 시안이랑 계획 세워봐. defect 분류는 수많은 lot 을 로딩해서 좀 다른 방식을 써야 해."
+- 시안 = **`docs/design/Camtek_Defect분류_시안_v1.html`**(가짜 자료: 화면이 Lot 48개, Slot 1,180개, Defect 31만 개를 열 배열로 만들어 실제로 필터, 그래프, 리스트를 계산.
+  CSS = 앱 빌드 결과 그대로 + 새 `cdc-*` 몇 줄). 화면 5개: 폴더 고르기, 읽는 중, 결과 리스트, 결과 사진 격자, 시안 설명(계획).
+- 지금 rev6 Defect 분류(앱 안)가 읽는 방식(코드로 확인): 폴더 핸들 길(`bigPickHandle` → `walkFast`, 폴더마다 /api/fs/list, 동시 4개),
+  Slot 마다 `readLight` = Surface.flt.md, Surface.flt, ProductInfo.ini, 매칭 파일(cgLoad), 분류 이름(clsLoad), 리뷰PC 이름 파일(rv5Load)을 하나씩 → Slot 1,000개면 요청 1만 개 넘음.
+  값은 이미 열 배열(`COLS`), 사진은 5-3 에서만 읽음.
+- 시안의 새 방식(계획, 모두 **소유자 확인 전**):
+  1. 화면 = 한 화면(5-1, 5-2, 5-3 단계 없음). 왼쪽 = Lot 목록(스크롤, 찾기, 정렬, 레시피 폴더로 묶음, ☑ = 포함, 종전 'Lot 제외' 대신), 가운데 = **분포 그래프**(지도 대신: Contrast, Area, Width, Length 중 하나의 구간별 개수,
+     끌기 = 값 범위 필터, 두 번 누르기 = 풀기, log 눈금 기본), 필터 칸(Defect Map 과 같은 줄), 새 칸 '최종 목록'(엑셀, CSV, zip, 사진 모두 불러오기, 흑백 GL), 리스트 칸 [리스트 | 사진 격자(한 쪽 24개, 칸 누름 = 크게 보기)], 정보 칸.
+  2. 5-2 '사진 있는지 확인'은 걸러진 Defect 가 2만 개 이하가 되면 저절로(이름만).
+  3. 읽기: 엔진 새 읽기 전용 통로 `/api/fs/slots`(Slot 폴더 찾기 한 번에) + `/api/fs/many`(작은 파일 여러 개를 한 번에), 처음 = Surface.flt + 이름 파일만, 사진 연결 파일 = 그 Slot 의 사진을 볼 때,
+     읽히는 대로 화면에 더함([멈춤] 해도 읽은 것까지), 로컬 캐시(크기, 시각 같으면 다시 안 읽음, 소유자 결정), 계산 = rev6core 로 rev6 함수 그대로, 100만 개가 넘어 멈추면 Web Worker(먼저 재 봄).
+  4. 지금 기능 → 새 자리 표 = 시안 '시안 설명' 4절(빠지는 것 없게).
+- 소유자에게 물은 것(답 전): ① 가운데 칸 = 분포 그래프(추천) 또는 사진 격자 ② 5-1~5-3 단계 없앰(추천) ③ 로컬 캐시 넣기(추천) ④ 보통 한 번에 여는 규모(Lot, Defect 수)
+  ⑤ rev6 HTML 단독 파일(앱 없는 PC)을 계속 지원할지(추천: 앱 안은 새 화면만, HTML 파일은 계산 원본으로 남김).
+- 구현 순서(계획): 재기(소유자 PC 실제 규모) → 엔진 slots, many → rev6core 에 분류 함수 더 뽑기 → 화면 뼈대(Defect Map 부품 공용으로) → 최종 목록 저장 → 흑백 GL, 크기 측정 → 캐시 → KLA 최종(version_v14_next) 맞춤 → 옛 rev6 화면 뺌.
+- 코드는 안 고침(시안, 문서만). 시안 화면 확인 = Chromium 스크린샷(가짜 자료 31만 개 필터 + 그래프 다시 그리기 약 0.1~0.4초).
+
+## 최신 재개 — CAMTEK Defect Map 새 화면 뼈대 구현 (2026-12-03 KST, 브랜치 `camtek_wafermap_design`, 소유자 세션)
+
+- 소유자: "일단 이대로(시안 v2) 구현해. 지금 version_v14_next 에서 KLA wafer map 탭을 개선하고 있으니 거기서 최종 완성된 KLA wafer map 탭을 보고 Camtek 도 개선할 것. 지금은 뼈대."
+  → **다음 단계 = `version_v14_next` 의 완성된 KLA › Wafer Map 을 보고 이 화면을 맞춤.** 그래서 이번에는 KLA 파일(`KlaWaferMap.tsx`, `klawafermap.css`)을 거의 안 고침(`Range`, `SearchIcon` 에 export 만 붙임 — 합칠 때 충돌 적게).
+- 자리: CAMTEK › Defect 분석 › [Defect Map] = 새 화면 `frontend/src/CamtekWaferMap.tsx` + `camtekwafermap.css`(cwm-*, 토큰만). 틀, 클래스 = KLA › Wafer Map 그대로(klm-*, wme-*, klf-*).
+  종전 rev6 기본 모드(Step 1 ~ 4)는 화면에서 빠짐(`DefectAnalysis.tsx` 가 더는 `Wizard mode="diagram"` 을 안 띄움). **rev6 HTML, DefectHost 의 diagram 코드는 소유자 확인 뒤 지움 — 아직 남김.** Mini 도 같은 화면(같은 코드).
+- 계산 = rev6 HTML 함수 그대로(손으로 옮기지 않음): `frontend/rev6core.mjs` 가 빌드 때 rev6 `<script>` 를 구문 분석해 EXPORTS 와 그것이 참조하는 최상위 선언만 모아 `virtual:rev6core` 모듈로 만든다(vite 플러그인).
+  화면 상태(S, $, BUSY, PARA, C5, PW, LS, UM, GLC)가 딸려 오면 빌드가 멈춘다. 그래서 `cgCropCanvas`, `mapGeom` 은 TS 로 따로(같은 식, 측정 원 없음). 타입 = `src/rev6core.d.ts`(느슨하게 any).
+  [Defect 분류] 탭(rev6 그대로)과 같은 계산: planUnits, buildScan, applyUnit, mapFrame, mapDie, toMap, linkColor, geoHit, cgCropSize, cgDefHalf, cgDefBox, sizePix, um2, buildVenn(같은 Slot, 좌표 차이 µm, 가까운 것부터 1:1) 등.
+- 파일 읽기 = Defect 분석과 같은 읽기 전용 통로: `desktop.ts` `defectPick`(Windows 고르기 창 → 그 폴더만 뿌리), `fsWalk`(이름만, 파일은 누를 때 /api/fs/file), `fsStat`. `defect_fs.stat` 에 `ctime`(만든 시각, Windows; 다른 OS 는 바뀐 시각) 추가 — 반복 스캔 순서.
+- 저장 = 엔진 `param_manager/desktop_camtekmap.py` `cwm_save`(IPC): 로컬 결과 폴더 `CAMTEK WaferMap\` 에 `<이름>_map.png`(보이는 지도 + 제목 + 범례, 2배) + `<이름>_defects.csv`(☑ defect, 반복 스캔 비교면 묶음의 스캔마다 한 줄 + 잡은스캔, 잡은횟수, 거리_um).
+  덮어쓰기 없음(png = 새 이름 `_2`, csv 첫 조각 = 'x' 열기), CSV 는 80만 자씩 나눠 보냄(4 MB IPC 안). OneDrive, 네트워크 거부(batchreport_store.local_root).
+- 뼈대에 있는 것: 폴더 고르기 → Lot 상자(Slot 이름 순, 사진 있음/없음 수) → 지도(Die 틀, Defect 있는 Die 색, Notch, 휠 확대, 끌어 이동, 점 누르기, 마우스 = die 와 mm) → 범례 → 필터(값 범위 4개, 사진, 리뷰 결과, 장비 스캔 분류, Recipe, Zone) + 검색
+  → Defect 리스트(보이는 줄만, ☑, ↑↓, Space) ↔ 사진 칸(Color + Gray Crop(Defect 박스)) → 크게 보기 창(Gray 프레임 + Color) → 리뷰PC 원문 창 → 저장.
+  [반복 스캔 비교](스캔 2개 이상): 스캔 칩(A, B, C = 생성 날짜 순, CA 칸, 빼기, ＋ 추가), 허용오차 µm, 왼쪽 = 같은 Slot 이름의 wafer, 점 색 = 잡은 횟수(모두 = 초록, 중간 = 노랑, 1번만 = 빨강), 벤다이어그램(4개까지, 영역 누름 = 필터 '영역' 줄과 같음), 리스트 '잡은 스캔' 열, 정보 칸에서 스캔 고르기.
+- 내가 정한 해석(확인 전): ⓐ 반복 스캔 비교의 필터, 검색 = 묶음의 대표(먼저 잡은 스캔의 defect) 값으로 ⓑ Wafer Map 모드에서 스캔이 여럿이면 스캔 칩의 [보기]로 하나 고름 ⓒ 저장 = PNG + CSV 만(최종 목록 엑셀, 사진 zip, 원본 이미지 = 다음 단계)
+  ⓓ 사진은 고른 defect 만 읽음(미리 받기 없음) ⓔ Contrast AVG 칸은 입력만 있고 아직 계산에 안 씀 ⓕ µm 로 보기 끄기 없음(Area, Width 는 늘 µm).
+- 남은 일: `version_v14_next` 의 KLA 최종 화면 보고 맞추기, 최종 목록 엑셀, 사진 미리 받기, 크기 측정(M), 흑백 GL, Conder Scan 리뷰 완료 폴더(소유자가 Google Drive 에 올린 뒤), 옛 Defect Map 코드 삭제(소유자 확인 뒤), 실제 자료(Windows)로 확인.
+- 발견(안 고침): 탭 밑줄 애니메이션(`motion.ts` `tab-ink`)이 Defect 분석의 Color-Gray 매칭, Defect 분류 탭에서도 가만히 있을 때 초당 60번 class 를 바꿈(이번 화면과 무관, 원래 있던 것). CPU 를 조금 씀. 소유자에게 알림.
+- 고친 버그(이번 화면 안): 다른 탭으로 가면 숨은 canvas 높이가 0 → 벤다이어그램 타원 반지름이 음수 → canvas 예외로 앱 전체가 사라짐 → 크기 60 px 미만이면 안 그림.
+- 시험: `tests/test_camtekmap.py`(새, 저장 4개), `tools/test_desktop_ui.mjs`(Defect Map 절을 새 화면으로 바꿈: 폴더 → 지도, 범례 → 필터, 검색 → 사진 → 크게 보기 → 반복 스캔 비교 → 저장 파일), `test_klamap_ui.mjs`, `test_defect_fs`, `test_desktop_ipc`, `test_no_middle_dot`, `test_design_tokens`, `test_defect_host`, `test_wafermap`, `test_klamap` 통과.
+  시험이 바꾼 `docs/screenshots` 는 되돌림. **Windows 실기, 실제 Camtek 결과 폴더로는 확인 못 함.** push 는 아직(지정 브랜치가 아님, 소유자 허락 필요).
+
+## 최신 재개 — CAMTEK Defect Map 을 KLA Wafer Map 처럼 새로 만들기: 시안 v2 (2026-12-03 KST, 브랜치 `camtek_wafermap_design` = `version_v14` @ `91ac476` 복사, 소유자 세션)
+
+- 소유자: "KLA wafer map 처럼 디자인 개선", "version_v14 에서 새 브랜치(Camtek wafer map design)", 시안 v1(rev6 HTML 꾸미기)을 보고
+  "KLA 탭처럼 전면 리빌딩, 기존 HTML 활용 말고. 사진 분석 로직은 달라도 결과 화면은 비슷하게", "Step 1~4 말고 KLA 와 같은 구성", "시안은 디자인 요소까지 동일해야".
+- 브랜치 이름: 공백이 안 되어 `camtek_wafermap_design`(내가 정함). 판 올림, 릴리스 없음. **push 는 자동 모드가 막음(지정 브랜치가 아님) — 소유자 허락 필요, 커밋은 로컬에만.**
+- 시안 = **`docs/design/Camtek_WaferMap_시안_v2.html`**(가짜 자료, 단독 파일, CSS = 앱 빌드 결과 `frontend/dist/assets/index-*.css` 를 그대로 넣음 + 새 `cwm-*` 몇 줄,
+  화면 틀과 KLA 부분은 실제 KLA 화면 DOM 의 클래스 그대로). 화면 3장(폴더 고르기, Wafer Map, 반복 스캔 비교) + [시안 설명] 칸(결정, KLA 와 다른 곳과 이유, 폴더 인식, 구현 순서).
+  옛 시안 v1 = `docs/design/Camtek_WaferMap_시안.html`(rev6 꾸미기 안, 기각, 기록으로 둠).
+- 소유자가 정한 것(2026-12-03):
+  1. rev6 HTML 을 꾸미지 않고 새 화면으로 만든다(계산은 rev6 것을 옮김: Surface.flt, Color/Gray 연결, Gray 위치, Die 지도).
+  2. 자리 = CAMTEK › Defect 분석 › [Defect Map] 칸을 새 화면으로 바꿈(A). 옛 화면은 소유자 확인 뒤 지움.
+  3. Step 1~4 없앰. KLA 처럼 폴더 화면 + 결과 화면.
+  4. 벤다이어그램 = 단계가 아니라 **모드**(결과 화면 [Wafer Map | 반복 스캔 비교]): 같은 Lot 을 여러 번 스캔했을 때 같은 Defect 를 몇 번 잡았는지.
+  5. 반복 스캔은 스캔마다 다른 폴더, **폴더 생성 날짜 순**으로 A, B, C.
+  6. 점 색 = 리뷰 결과 분류 색 + 사진 없으면 회색(KLA 와 같음). 최종 목록 ☑ 유지. Slot 번호가 파일에 없어 Wafer ID 이름 순.
+  7. 크기 측정(M), 흑백 GL 측정 = 나중 단계.
+  8. **계획에만**: Conder Scan 에서 리뷰 완료한 폴더를 올려도 같은 Wafer Map. 폴더 모양이 달라 읽는 법이 다름. 소유자가 실제 폴더를 Google Drive 에 올린 뒤 구조를 보고 만든다(실제 자료는 저장소에 넣지 않음).
+- 내가 정한 해석(확인 전): Contrast AVG 입력은 남김(소유자 답 "(가) ㄴㄴ" 을 '없애지 말 것' 으로 읽음, 반복 스캔 줄의 CA 칸). 지금 Step 4(Escape)와 쌍별 표는 벤다이어그램 영역 고르기 + 영역 표로 대신.
+  리뷰PC 원문은 정보 칸 링크 → 읽기 전용 창. 저장 = PNG + CSV + 최종 목록 엑셀(☑), 사진 zip 과 원본 이미지 저장은 다음 단계.
+- 구현 순서(계획): 1 rev6 계산 함수를 TS 로 옮기고 가짜 자료로 rev6 과 같은 결과인지 시험(Defect 분류(대규모) 탭은 rev6 그대로라) → 2 KLA 부품(범위 막대, 칩, 리스트, 사진 칸, 지도 확대) 공용으로 뽑고 KLA 화면 시험
+  → 3 Wafer Map 모드(Mini 포함) → 4 반복 스캔 비교 모드 → 5 소유자 확인 뒤 옛 Defect Map 삭제. 남은 일 = 소유자가 시안 v2 를 보고 고칠 곳을 말하면 반영, 그다음 구현.
 ## 최신 재개 — KLA › Wafer Map 여러 Lot + 확인 필요 창 (2026-12-03 KST, `version_v14_next`, 소유자 세션)
 
 - 소유자: 시안 확정("이걸로 확정할거야") → "version_v14_next 에 푸쉬까지만 하고 이상없는지 나한테 보고해 그 다음에 사용자한테 배포할거야".

@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { readFileSync } from 'node:fs';
+import { rev6CorePlugin } from './rev6core.mjs';
 
 /** Defect 분석 HTML(rev6) · para-skin.js 의 스크립트를 함수로 감싼 .js(dist/defect/*.run.js) — 프로그램 화면 안(DefectHost.ts)에서 돌린다.
  *  화면의 보안 정책(CSP script-src 'self' — 문자열 실행 금지)을 그대로 두려고 빌드 때 파일로 만든다. HTML 을 고치면 빌드가 다시 만든다.
@@ -23,4 +24,4 @@ function defectRun(): Plugin {
   };
 }
 // Static bundles only: project policy prohibits local HTTP/TCP dev servers.
-export default defineConfig({plugins:[react(), defectRun()],clearScreen:false,build:{target:'es2022'}});
+export default defineConfig({plugins:[react(), defectRun(), rev6CorePlugin()],clearScreen:false,build:{target:'es2022'}});

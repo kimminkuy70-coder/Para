@@ -32,7 +32,7 @@ export type Configuration = {machines: {id: string; folder: string; extra?: stri
 export type Reply = {version: number; id: number|null; event: string; code?: string; message?: string;
   job?: number; tables?: Table[]; summary?: Record<string, number>; rows?: (string|number|null)[][];
   artifacts?: Record<string,string>; collection?: {parsed: number; reused: number; errors: number; cached_only: number}; reports?: unknown;
-  current?: number; total?: number; recipe?: unknown; document?: unknown; commonality?: unknown; form?: unknown; cmsurvey?: unknown; history?: unknown; config?: unknown; update?: unknown; opened?: unknown; cmrun?: unknown; formnew?: unknown; appupdate?: unknown; watch?: unknown; pwatch?: unknown; cmwatch?: unknown; diag?: unknown; colorgray?: unknown; wafermap?: unknown; klamap?: unknown; kla?: unknown; tb500?: unknown; batch?: unknown; view?: unknown; notice?: WatchNotice} & Partial<Configuration>;
+  current?: number; total?: number; recipe?: unknown; document?: unknown; commonality?: unknown; form?: unknown; cmsurvey?: unknown; history?: unknown; config?: unknown; update?: unknown; opened?: unknown; cmrun?: unknown; formnew?: unknown; appupdate?: unknown; watch?: unknown; pwatch?: unknown; cmwatch?: unknown; diag?: unknown; colorgray?: unknown; wafermap?: unknown; klamap?: unknown; camtekmap?: unknown; kla?: unknown; tb500?: unknown; batch?: unknown; view?: unknown; notice?: WatchNotice} & Partial<Configuration>;
 
 // Native folder chooser (the engine opens the Windows dialog). Returns the user-selected
 // absolute path, or null if cancelled / not in the app window (then the user types the path).
@@ -52,6 +52,29 @@ export async function pickFile(kind: 'excel'|'zip' = 'excel'): Promise<string|nu
   if (!isDesktop()) return null;
   try { return (await native<string|null>('pick_file', {kind})) ?? null; }
   catch { return null; }
+}
+/** Camtek Wafer Map(2026-12-03): Defect 분석과 같은 읽기 전용 통로(defect_fs) — 고른 폴더만 뿌리가 되고, 내용은 쓸 때만 읽는다. */
+export type FsRoot = {id: string; name: string; path: string};
+export type LazyFile = {name: string; size: number; lastModified: number; getFile(): Promise<Blob>; arrayBuffer(): Promise<ArrayBuffer>; text(): Promise<string>};
+export async function defectPick(): Promise<FsRoot|null> {
+  const R = await native<FsRoot|null>('defect_pick');
+  return R && R.id ? R : null;
+}
+async function fsGet(kind: string, R: FsRoot, rel: string): Promise<Response> {
+  const r = await fetch(`/api/fs/${kind}?r=${encodeURIComponent(R.id)}&p=${encodeURIComponent(rel)}`, {headers: {'X-Para-Token': TOKEN}, cache: 'no-store'});
+  if (!r.ok) throw new Error(`${rel || R.name} (${r.status})`);
+  return r;
+}
+/** 고른 폴더(뿌리) 정보 — ctime = 만든 시각(ms, Windows), 반복 스캔 순서. */
+export async function fsStat(R: FsRoot): Promise<{mtime: number; ctime?: number}> { return (await fsGet('stat', R, '')).json(); }
+/** 고른 폴더 아래 모든 파일 → rev6 planUnits 항목 {path: '고른 폴더 이름/상대 경로', file}. */
+export async function fsWalk(R: FsRoot): Promise<{truncated: boolean; entries: {path: string; file: LazyFile}[]}> {
+  const j = await (await fsGet('walk', R, '')).json() as {truncated: boolean; files: [string, number, number][]};
+  return {truncated: !!j.truncated, entries: j.files.map(([rel, size, mt]) => {
+    const getFile = async () => (await fsGet('file', R, rel)).blob();
+    return {path: R.name + '/' + rel, file: {name: rel.split('/').pop() || rel, size, lastModified: mt || 0, getFile,
+      arrayBuffer: async () => (await getFile()).arrayBuffer(), text: async () => (await getFile()).text()}};
+  })};
 }
 /** Files dragged onto the window (issue #29). A browser gives the file contents, not its path,
  * so a dropped .zip is uploaded to the engine (local Temp) and listeners get that local path. */

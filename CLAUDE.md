@@ -11,6 +11,13 @@
   검사 `tests/test_no_middle_dot.py`, 고침 `tools/middle_dot.py --fix`, `tools/middle_dot.cjs --fix`. 새 문서, 커밋 글, 보고에도 쓰지 않는다(기존 문서는 그대로, 소유자 선택).
 - **v14.4.6(소유자 2026-12-02 "이거까지 작업 다하면 다음 버전 릴리즈")**: KLA › Wafer Map 사진 칸, 사진 미리 받기, wafer 목록 폭(아래 'KLA › Wafer Map' 끝 줄) → `version_v14` 로 옮겨 판 14.4.6(노트 `docs/release_notes/v14.4.6.md`).
 - **v14.4.5(소유자 2026-12-02 "design_rebuild 를 version_v14 로 옮겨 모두가 쓰게, 마지막 자리 1 올려 릴리스")**: `design_rebuild`(디자인 감사 정리, 중간점 쉼표 + 아래 KLA › Wafer Map)를 `version_v14` 로 옮기고 판 14.4.5(노트 `docs/release_notes/v14.4.5.md`).
+- **CAMTEK › Defect 분석 › Defect Map = 새 Wafer Map 화면(소유자 2026-12-03, 브랜치 `camtek_wafermap_design`, 뼈대, 진행 = `docs/AI_HANDOFF.md` 맨 위)**: `frontend/src/CamtekWaferMap.tsx` + `camtekwafermap.css`, 틀 = KLA › Wafer Map 클래스 그대로,
+  모드 [Wafer Map | 반복 스캔 비교](같은 Lot 을 다시 스캔한 폴더들, 폴더 생성 날짜 순 A, B, C). **계산 = rev6 HTML 함수를 빌드 때 뽑아 씀**(`frontend/rev6core.mjs` → `virtual:rev6core`, 손으로 옮기지 말 것 — rev6 를 고치면 두 화면이 같이 바뀜).
+  읽기 = defect_fs 읽기 전용 통로(`desktop.ts` `defectPick` `fsWalk` `fsStat`), 저장 = `cwm_save`(`desktop_camtekmap.py`, 로컬 `CAMTEK WaferMap\` PNG + CSV, 덮어쓰기 없음). 다음 = `version_v14_next` 의 완성된 KLA 화면 보고 맞춤.
+  시험 `tests/test_camtekmap.py` + `tools/test_desktop_ui.mjs`(Defect Map 절).
+- **CAMTEK › Defect 분석 › Defect 분류 = 새 화면(소유자 2026-12-03, 브랜치 `camtek_wafermap_design` 에만, 뼈대, 시안 = `docs/design/Camtek_Defect분류_시안_v2.html`)**: `frontend/src/CamtekDefectClass.tsx` + `camtekdefectclass.css`,
+  탭 맨 위 [새 화면 | 이전 화면 (rev6)](`DefectAnalysis.tsx` `Classify`, 이전 화면은 소유자 확인 뒤 뺌). 읽기 = Defect Map 과 같은 통로 + rev6 계산(`virtual:rev6core`), 엑셀, zip = rev6 `xlsxBlob`, `zipStore`,
+  저장 = `cdc_save`(`desktop_camtekmap.save_file`, 로컬 `CAMTEK Defect분류\`, 조각으로 이어 씀, 덮어쓰기 없음). 시험 `tests/test_camtekmap.py` + `tools/test_desktop_ui.mjs`(Defect 분류 새 화면 절). 아직 없는 것 = `docs/AI_HANDOFF.md` 맨 위.
 - **KLA › Wafer Map(소유자 2026-12-02, Mini 포함, 결정, 시안, 진행 = `docs/feature/이어서_하기.md`)**: KLA 스캔 결과(.001 = KLARF 1.2) 폴더를 고르면 하위 폴더의 .001 을 모두 읽어(원본 = 이름 .001, 리뷰 = 이름 = WaferID, 그 밖 = 알 수 없음)
   Lot 하나를 카세트(slot 25 → 1)로, 고른 wafer 의 defect 를 지도 하나에 겹쳐 그림(사진 있음 = 분류 색 점, 아니면 회색), 필터(크기 X, Y, INTENSITY, 사진 O/X, 분류, 클러스터, 채널) + 검색, Defect 리스트 ↔ 사진,
   [중복] = 같은 slot 의 다른 .001 비교 창(차이 표 + 원문 나란히), 저장 = 로컬 `KLA WaferMap\` 에 PNG + CSV. **원본은 절대 바꾸지 않는다(소유자)**: 엔진 `param_manager/klamap.py`(읽기만, 쓰기 코드 없음을 시험이 확인) +
@@ -1425,6 +1432,7 @@ python3 tests/test_batchview.py    # 15 (취합 = 묶음 넘어 최종 선정 wa
 python3 tests/test_lotmodel.py     # 21 (작업자 중단·스캔 안 한 슬롯 · 3D 스캔 · Recipe(s) 일치 · 연쇄 원인=trigger · Batch Report Lot 모델: S/M·Lot 코드·첫 문구 원인·연쇄·슬롯·12h 묶음·중복/선택·Lot ID 분리/판독오차·점검 스캔·호기 이동)
 python3 tests/test_wph_html.py     # 5  (WPH .html: 요약·호기/레시피별 WPH·에러 ①②③·Wafer scan 상태(정상/error/확인불가)·섹션 on/off·편집 제목·미리보기=HTML 동일 소스·파일 저장)
 python3 tests/test_commonality.py  # 27 (디바이스별 그룹핑·폴더생성일시 포함) (Lot계획·폴더해석(느슨매칭·변형후보전부·Scan일자)·슬롯 다중선택·폴더/SM변형·다중레시피/중간폴더·접두불일치사전감지·Scanresult백업다중·fail색칠·안전복사·구조diff·취합·이탈색칠·Zone정렬)
+python3 tests/test_camtekmap.py   # 4  (CAMTEK Defect Map 새 화면 저장: 로컬만, 덮어쓰기 없음, 잘못된 값 거부, 스캔 순서 ctime)
 python3 tests/test_kla.py         # 9  (KLA 자재 찾기: 폴더 이름만 · 상위 폴더 등록 · 열기 범위 · Defect 이미지 백업본 등록/켜고 끄기 · IPC)
 python3 tests/test_tb500.py       # 8  (TB500 Review 조회: 이름 규칙 · 조회 = HTML 시험과 같은 결과 · Lot History · Batch Report 보기 · 중단 · 읽기 전용 · 설정 · 폴더 열기 범위 · OneDrive 캐시 받기 · IPC)
 python3 tests/test_kla_cache.py   # 6  (KLA 캐시: 갱신 · 다시 읽기 규칙 · 끊긴 장비 유지 · 캐시 찾기 · 게시/목록/불러오기 · Camtek 캐시 무변경 · 최근 3개 · 합치기 · IPC)

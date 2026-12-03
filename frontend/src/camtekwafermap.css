@@ -1,0 +1,24 @@
+/* CAMTEK › Defect 분석 › Defect Map = 새 Wafer Map(CamtekWaferMap.tsx). 틀은 KLA › Wafer Map 클래스(klawafermap.css) 그대로,
+   여기는 Camtek 에만 있는 칸(Color + Gray 사진 둘, 반복 스캔 비교, 벤다이어그램). 색, 크기 = 토큰만. */
+.cwm-ph2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cwm-ph2 .klm-photo{position:relative;height:230px}
+.cwm-ph2 .klm-photo>span{position:absolute;left:8px;top:6px;z-index:1;font-size:11px;font-weight:700;color:var(--slate-50)}
+.cwm-ph2 .klm-photo>span.cwm-ph-t{color:var(--text-3)}
+.cwm-ph2 .klm-photo.dark{background:var(--slate-900);color:var(--slate-50)}
+.cwm-big.klm-photo{grid-template:minmax(0,1fr) minmax(0,1fr) auto/minmax(0,1fr);gap:8px}
+.cwm-big.klm-photo p{margin:0;color:var(--slate-50)}
+.cwm-venn{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.cwm-venn b{font-size:13px;color:var(--brand)}
+.cwm-venn canvas{display:block;width:100%;height:230px;cursor:pointer}
+.cwm-venn p{margin:4px 0 0;font-size:12px;color:var(--text-2)}
+.cwm-scans{margin:0 0 12px}
+.cwm-scans .klf-chip input[type=number]{width:62px;min-height:0;height:26px;padding:2px 6px;font-size:12px}
+.cwm-scans .klf-chip .ab{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:var(--r-full);color:var(--bg-surface);font-size:11px;font-weight:700}
+.cwm-scans .cwm-ca{font-size:11px;color:var(--text-3)}
+.cwm-tol{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-2)}
+.cwm-tol input{width:72px}
+.cwm-hit{font:700 12px var(--font-mono);letter-spacing:1px}
+.cwm-hit i{font-style:normal;color:var(--text-3)}
+.cwm-scansel{margin:0 0 8px}
+.cwm-pk em{font-size:12px;color:var(--text-3)}
+.klm-legend .cwm-die{background:var(--slate-800);opacity:.22;border-radius:2px}

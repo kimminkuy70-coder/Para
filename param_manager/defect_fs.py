@@ -107,7 +107,9 @@ def list_dir(path: Path) -> dict:
 def stat(path: Path) -> dict:
     st = os.stat(long_path(path))
     kind = "dir" if _stat.S_ISDIR(st.st_mode) else "file" if _stat.S_ISREG(st.st_mode) else "other"
-    return dict(kind=kind, size=st.st_size, mtime=_mtime_ms(st), name=path.name)
+    # ctime = 만든 시각(Windows; 다른 OS 는 바뀐 시각) — Camtek Wafer Map 반복 스캔 순서(폴더 생성 날짜, 소유자 2026-12-03)
+    made = getattr(st, "st_birthtime", None) or st.st_ctime
+    return dict(kind=kind, size=st.st_size, mtime=_mtime_ms(st), ctime=int(made * 1000), name=path.name)
 
 
 def open_file(path: Path):

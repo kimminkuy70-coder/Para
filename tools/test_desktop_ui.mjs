@@ -2,7 +2,7 @@
 // built screen (frontend/dist) and the real Python engine. Native dialogs are answered by the
 // fixture; native calls are echoed on the engine's stdout. Any other origin is refused.
 import {createRequire} from 'node:module';
-import {mkdtemp, readFile, rm, mkdir, writeFile} from 'node:fs/promises';
+import {mkdtemp, readFile, rm, mkdir, writeFile, cp, readdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join, resolve, extname} from 'node:path';
 import {spawn, execFileSync} from 'node:child_process';
@@ -863,6 +863,45 @@ try{
   // v14 Defect 분류 = AOI Contrast Wizard(HTML rev6) — 2026-11-25 부터 화면 안 칸(종전 iframe). 폴더 고르기 · 읽기는 엔진(브라우저 '업로드' 없음 · .ini 그대로 · 읽기 전용)
   // v14.1: HTML 파일은 그대로, 프로그램이 para-skin.css · js 를 넣어 프로그램 테마(머리 · 왼쪽 막대 없음, 스텝퍼, 설명글 = [? 설명 보기])
   await page.getByRole('tab',{name:'Defect 분류',exact:true}).click();
+  // 2026-12-03 Defect 분류 = 새 화면(CamtekDefectClass.tsx, 뼈대 — 시안 docs/design/Camtek_Defect분류_시안_v2.html). 옛 rev6 화면 = [이전 화면 (rev6)](아래 시험).
+  // 폴더 고르기 → Lot 목록 → 리스트(Contrast 큰 순) ↔ 사진 → 필터, 검색, 분포 그래프 → Lot 해제 → 사진 격자 → ☑ → 엑셀, zip 저장(로컬 CAMTEK Defect분류\)
+  {const cdc=page.locator('section.cdc'),rowsN=n=>page.waitForFunction(k=>document.querySelectorAll('section.cdc .klm-dlist tbody tr:not(.sp)').length===k,n);
+    await cdc.getByText(/Surface\.flt 가 있는 Slot 폴더를 모두 찾습니다/).waitFor();
+    assert.equal(await page.locator('.dfx-host[data-title="Defect 분류"]').count(),0,'rev6 is mounted only when [이전 화면] is opened');
+    await writeFile(join(fixture,'pick_folder.txt'),join(fixture,'defect','RCP'));
+    await cdc.getByRole('button',{name:'📁 폴더 고르기'}).click();
+    await cdc.locator('.cdc-lots .klm-row b',{hasText:'LOT_A'}).waitFor({timeout:30000});
+    await cdc.locator('.cdc-sum',{hasText:/Defect\s*2개/}).waitFor();await rowsN(2);
+    const ca=(await cdc.locator('.klm-dlist tbody tr:not(.sp) td:nth-child(7)').allInnerTexts()).map(Number);
+    assert(ca[0]>=ca[1],'default sort = Contrast, largest first: '+ca);
+    await cdc.locator('.cwm-ph2 img[alt="Color"]').waitFor();await cdc.locator('.cwm-ph2 img[alt="Gray Crop"]').waitFor();   // 첫 줄 = C1(Color, Gray 있음)
+    await cdc.getByRole('checkbox',{name:'없음',exact:true}).uncheck();await rowsN(1);
+    await cdc.getByRole('button',{name:'필터 지우기'}).click();await rowsN(2);
+    await cdc.getByLabel('Defect 검색').fill('c1.jpg');await cdc.getByLabel('Defect 검색').press('Enter');await rowsN(1);
+    await cdc.getByLabel('Defect 검색').fill('');await cdc.getByLabel('Defect 검색').press('Enter');await rowsN(2);
+    assert.equal(await cdc.locator('#cdcDist').isVisible(),false,'distribution starts closed');
+    await cdc.getByRole('button',{name:'분포 그래프'}).click();await cdc.locator('.cdc-dist svg rect').first().waitFor();
+    await cdc.getByRole('button',{name:'분포 그래프'}).click();
+    await cdc.locator('.cdc-lots .klm-row',{hasText:'LOT_A'}).click();await rowsN(0);
+    await cdc.locator('.cdc-lots .klm-row',{hasText:'LOT_A'}).click();await rowsN(2);
+    await cdc.getByRole('tab',{name:'사진 격자'}).click();assert.equal(await cdc.locator('.cdc-tile').count(),2);
+    await cdc.locator('.cdc-tile img[alt="Color"]').first().waitFor();await cdc.getByRole('tab',{name:'리스트'}).click();
+    await cdc.locator('.klm-dlist tbody tr:not(.sp)').filter({hasText:'X'}).first().locator('input.klm-ck').uncheck();   // 사진 없는 Defect 빼기
+    await cdc.locator('.cdc-fin .klm-kind',{hasText:'☑ 1 / 2개'}).waitFor();
+    await cdc.getByRole('button',{name:'💾 엑셀 저장 (사진 포함)'}).click();await cdc.locator('.cdc-note',{hasText:/저장함 \(Defect 1개, 사진 3장/}).waitFor({timeout:30000});
+    await cdc.getByRole('button',{name:'🗂 사진 zip'}).click();await cdc.locator('.cdc-note',{hasText:/저장함 \(color 1, gray 1, gray crop 1장/}).waitFor({timeout:30000});
+    const out=join(fixture,'local','CAMTEK Defect분류'),names=(await readdir(out)).sort();
+    assert.equal(names.length,2,names.join());assert.match(names[0],/^최종목록_\d{8}_\d{6}\.xlsx$/);assert.match(names[1],/^최종목록_사진_\d{8}_\d{6}\.zip$/);
+    const x=JSON.parse(execFileSync(python,['-c',`
+import sys,json,zipfile,openpyxl
+ws=openpyxl.load_workbook(sys.argv[1]).active;rows=[[c.value for c in r] for r in ws.iter_rows()]
+z=zipfile.ZipFile(sys.argv[2]);print(json.dumps({'n':len(rows),'head':rows[0][:12],'row':rows[1][:8],'state':rows[1][11],'media':len([n for n in zipfile.ZipFile(sys.argv[1]).namelist() if n.startswith('xl/media/')]),'zip':sorted(z.namelist())}))`,
+      join(out,names[0]),join(out,names[1])],{encoding:'utf-8',env:{...process.env,PYTHONPATH:join(root,'vendor')}}));
+    assert.deepEqual(x.head,['5-1 #','Lot','Slot','ID','장비 스캔 분류','리뷰 결과','Recipe','Contrast(실제)','Color','Gray Crop (Defect 박스)','Gray 프레임 (Defect 박스, 노란 상자 = Crop 범위)','상태'],JSON.stringify(x));
+    assert.deepEqual([x.n,x.row[1],x.row[2],x.state,x.media],[2,'LOT_A','W01','Color-Gray 매칭 완료',3],JSON.stringify(x));
+    assert.deepEqual(x.zip,['color/C1.jpg','gray crop/F1.t.1.jpg.png','gray/F1.t.1.jpg'],JSON.stringify(x));
+    await rm(join(fixture,'pick_folder.txt'));
+    await page.getByRole('tab',{name:'이전 화면 (rev6)'}).click()}
   // 2026-11-25(소유자 "프로그램에 제대로 이식"): iframe 없이 화면 안 칸(.dfx-host, Shadow DOM — DefectHost.ts). 칸 안 = locator 가 그대로 들어감,
   // 칸 안 함수 · document = defectIn(제목).evaluate · waitForFunction(종전 iframe frame 과 같은 모양)
   assert.equal(await page.locator('iframe').count(),0);
@@ -1051,112 +1090,42 @@ ws=openpyxl.load_workbook(p).active;rows=[[c.value for c in r] for r in ws.iter_
 z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state':rows[1][11],'calc':rows[1][27],'media':len([x for x in z.namelist() if x.startswith('xl/media/')])}))`,join(fixture,'local')],{encoding:'utf-8',env:{...process.env,PYTHONPATH:join(root,'vendor')}}));
   assert.deepEqual([xl.n,xl.state,xl.calc,xl.media],[2,'추출 완료','Para 프로그램',3],JSON.stringify(xl)+finalBook);
   assert.equal(xl.head[0],'Color');
-  // Defect Map = Step 1 ~ 4(종전 체크로 켜던 다이어그램 분석), Step 1 도 엔진 목록(이름 · 크기)으로
+  // 2026-12-03(소유자 "KLA wafer map 처럼, 지금은 뼈대"): Defect Map = 새 Wafer Map 화면(CamtekWaferMap.tsx, KLA › Wafer Map 모양 — 종전 rev6 Step 1 ~ 4 아님).
+  // 폴더 고르기(Windows 창) → Lot 상자 → 지도, 범례 → 리스트 ↔ 사진(Color + Gray Crop) → 필터, 검색 → 크게 보기 창 → 반복 스캔 비교(같은 Lot 다시 스캔한 폴더) → 저장(로컬 CAMTEK WaferMap\)
   await page.getByRole('tab',{name:'Defect Map',exact:true}).click();
-  const dg=page.locator('.dfx-host[data-title="Defect Map"]');
-  await dg.locator('#step1.on').waitFor();
-  await page.locator('.dfx-host.ready[data-title="Defect Map"]').waitFor();   // 겉모습(para-skin)을 넣은 뒤
-  assert.equal(await dg.locator('.dfx-body.pskin.pskin-diagram').count(),1);
-  assert.deepEqual(await dg.locator('nav button[data-step]').evaluateAll(b=>b.filter(x=>!x.hidden).map(x=>x.dataset.step)),['1','2','3','4']);
+  const cwm=page.locator('section.cwm'),cwmRows=cwm.locator('.klm-dlist tbody tr:not(.sp)');
+  await cwm.getByText(/Surface\.flt 가 있는 Slot 폴더를 모두 찾습니다/).waitFor();
+  assert.equal(await page.locator('.dfx-host[data-title="Defect Map"]').count(),0);
   await writeFile(join(fixture,'pick_folder.txt'),join(recipe,'SETUP1','LOT_A'));
-  await dg.locator('#addBtn').click();
-  const dgf=defectIn('Defect Map');
-  await dgf.waitForFunction(()=>window.__cw.state.scans.length===1,null,{timeout:30000});
-  assert.deepEqual(await dgf.evaluate(()=>window.__cw.state.scans.map(s=>[s.defects.length,s.colors.length,s.frames.length])),[[2,3,2]]);
-  // v14.3.12: Wafer Map = 웨이퍼 맵 기준(샘플 올리기 · Notch 고르기 · 지름/Edge 입력 없음), 안내 = X 왼쪽부터 0 · Y 아래부터 0
-  assert.deepEqual(await dgf.evaluate(()=>['mapBtn','notch','waferD','edgeEx'].map(i=>!!document.getElementById(i)).concat(/아래부터 0/.test(document.getElementById('mapHelp').textContent))),[false,false,false,false,true]);
-  // v14.1.8 Step 3 목록 · 쌍별 상세 표: 검색 · ☑(☐ = 흐리게 · ↑↓ 건너뜀 · CSV 에서 뺌)
-  await dg.locator('#to2').click();await dg.locator('#runBtn').click();await dgf.waitForFunction(()=>window.__cw.state.cmp,null,{timeout:30000});
-  await dg.locator('nav button[data-step="3"]').click();await dg.locator('#setPick input').first().check();await dg.locator('#vennBtn').click();
-  await dg.locator('#p3List .br').nth(1).waitFor();
-  assert.equal(await dg.locator('#p3Ls .lsn').innerText(),'☑ 2 / 2개');
-  await dg.locator('#p3List .br').first().locator('span.pk').click();
-  assert.deepEqual([await dg.locator('#p3Ls .lsn').innerText(),await dg.locator('#p3Ls [data-ls="csv"]').innerText(),await dg.locator('#p3List .br.off').count()],['☑ 1 / 2개','CSV 저장 (☑ 1개)',1]);
-  await dg.locator('#p3Ls input[type=search]').fill('c1.jpg');await dg.locator('#p3Ls input[type=search]').press('Enter');
-  assert.equal(await dg.locator('#p3List .br').count(),1);
-  await dg.locator('#p3Ls input[type=search]').fill('');await dg.locator('#p3Ls input[type=search]').press('Enter');
-  // 2026-11-25(소유자 "기본 · 대규모 차이는 wafer map 유무만, 이미지 관련 필터와 리스트 모두 동일"): 목록 = 대규모와 같은 표 · 열, 필터 = 같은 줄(사진 · 분류 칩)
-  await dg.locator('#p3List .br').nth(1).waitFor();
-  assert.deepEqual((await dg.locator('#p3List .bh span').allInnerTexts()).slice(0,12),['☑','#','구분','사진','Lot','Slot','ID','장비 스캔 분류','리뷰 결과','Recipe','Contrast(실제)','Area (µm²)']);
-  assert.deepEqual(await dg.locator('#p3Flt .fh').allInnerTexts(),['사진','장비 스캔 분류','리뷰 결과','값 범위','Recipe','Zone','정렬']);
-  assert.match(await dg.locator('#p3Flt [data-pclsbox]').innerText(),/Accept/);   // Defect 코드 표 이름(0 = Accept)
-  {const st=await dgf.evaluate(()=>window.__cw.PANELS.p3.items.map(it=>window.__cw.panelPh(it).st));
-    await dg.locator('#p3Flt [data-pst="ok"]').uncheck();await dgf.waitForFunction(n=>document.querySelectorAll('#p3List .br').length===n,st.filter(x=>x!=='ok').length);
-    await dg.locator('#p3Flt [data-pst="ok"]').check();await dgf.waitForFunction(()=>document.querySelectorAll('#p3List .br').length===2);
-    await dg.locator('#p3List .bh span[data-sort="c"]').click();assert.equal(await dg.locator('#p3Flt [data-f="sort"]').inputValue(),'c-d');   // 열 제목 = 정렬 칸
-    await dg.locator('#p3Flt [data-f="sort"]').selectOption('');await dgf.waitForFunction(()=>window.__cw.PANELS.p3.el('Flt').querySelector('[data-f="sort"]').value==='')}
-  // v14.4.1 µm 환산 픽셀(Slot 기준) · [µm 로 보기](처음 = 켬, 한 곳을 바꾸면 모든 목록 · 필터 · 열 제목이 같이)
-  assert.match(await dg.locator('#p3Pix').innerText(),/^µm 환산 픽셀 : [\d.]+$/);
-  // 소유자 2026-11-24: 기본 모드 필터도 같은 양방향 막대(막대 끝 = 이 목록 자료의 최소 · 최대, End = 최대 값을 최소 칸에, Home = 비움)
-  {const th=dg.locator('#p3Flt label.rng').first().locator('.prs-th').first(),c0=dg.locator('#p3Flt [data-f="c0"]');
-    assert.equal(await dg.locator('#p3Flt label.rng .prs').count(),4);
-    await th.focus();await th.press('End');assert.notEqual(await c0.inputValue(),'');await dgf.waitForFunction(()=>document.querySelectorAll('#p3List .br').length===1);
-    await th.press('Home');assert.equal(await c0.inputValue(),'');await dgf.waitForFunction(()=>document.querySelectorAll('#p3List .br').length===2)}
-  assert.deepEqual(await dg.locator('#p3Flt [data-umu]').allInnerTexts(),['µm²','µm']);
-  await dg.locator('#p3Flt input[data-um]').uncheck();assert.deepEqual(await dg.locator('#p3Flt [data-umu]').allInnerTexts(),['','']);
-  assert.deepEqual(await dgf.evaluate(()=>[...document.querySelectorAll('#detTbl th[data-umh]')].map(x=>x.textContent)),['Area','Width']);
-  await dg.locator('#p3Flt input[data-um]').check();
-  assert.deepEqual(await dgf.evaluate(()=>[...document.querySelectorAll('#detTbl th[data-umh]')].map(x=>x.textContent)),['Area (µm²)','Width (µm)']);
-  assert.match(await dg.locator('#p3Rv').innerText(),/µm 환산 픽셀: /);
-  // v14.4.1(#89): 기본 모드 새 창 = 대규모와 같은 창(한 창 · Color · Gray Crop · Gray 프레임 · 🔒 고정 · Defect 박스 B · ↑↓ = ☑ 줄만 · Space ☑), 측정 원 없음(소유자)
-  const [bp]=await Promise.all([page.waitForEvent('popup'),dg.locator('#p3List .br').nth(0).dblclick()]);   // 첫 줄 = C1(Color · Gray 있음, ☐)
-  await bp.locator('#ff canvas').waitFor();await bp.locator('#fx canvas').waitFor();await bp.locator('#fc canvas').waitFor();
-  assert.deepEqual(await bp.evaluate(()=>['pwBox','pwLock'].map(i=>!!document.getElementById(i))),[true,true]);
-  assert.match(await bp.locator('#hd').innerText(),/^1 \/ 2, /);
-  assert.doesNotMatch(await bp.locator('#ff figcaption .lg').innerText(),/측정 원/);
-  await bp.locator('#pwBox').uncheck();assert.match(await bp.locator('#ff figcaption .lg').innerText(),/Defect 박스 끔/);
-  await bp.keyboard.press('b');await bp.waitForFunction(()=>document.getElementById('pwBox').checked);
-  // v14.4.1 크기 측정(소유자): [크기 측정 (M)] → 사진 원래 픽셀 + 직선 · 원 · 사각형(µm · µm²), 사진 픽셀 크기는 이 화면에만, 보기만(저장 없음), Esc = 끝
-  await bp.locator('#pwMz').click();await bp.locator('#mz').waitFor();assert.equal(await bp.locator('.pv').isVisible(),false);
-  await bp.locator('#mzSide',{hasText:'사진 픽셀 크기'}).waitFor();assert.match(await bp.locator('#mzSide').innerText(),/Gray 사진, Recipe/);
-  {const bb=await bp.locator('#mzCv canvas').boundingBox();await bp.mouse.move(bb.x+bb.width/2-60,bb.y+bb.height/2);await bp.mouse.down();
-    await bp.mouse.move(bb.x+bb.width/2+60,bb.y+bb.height/2,{steps:5});await bp.mouse.up()}
-  await bp.locator('#mzSide',{hasText:'(1개)'}).waitFor();assert.match(await bp.locator('#mzSide li').first().innerText(),/직선, [\d.]+ px\s+[\d.]+ µm/);
-  await bp.keyboard.press('2');assert.equal(await bp.locator('[data-mzt="circle"]').getAttribute('class'),'on');
-  await bp.keyboard.press('Control+z');await bp.locator('#mzSide',{hasText:'(0개)'}).waitFor();
-  await bp.keyboard.press('Escape');await bp.locator('.pv').waitFor();assert.equal(await bp.locator('#mz').isVisible(),false);
-  await bp.keyboard.press(' ');await dg.locator('#p3Ls .lsn',{hasText:'☑ 2 / 2개'}).waitFor();            // Space = ☑/☐(목록과 같음)
-  await bp.keyboard.press(' ');await dg.locator('#p3Ls .lsn',{hasText:'☑ 1 / 2개'}).waitFor();
-  await bp.keyboard.press('ArrowDown');await bp.locator('#hd',{hasText:/^2 \/ 2, /}).waitFor();          // 새 창 ↓ = 목록도 따라감
-  assert.equal(await dgf.evaluate(()=>window.__cw.PANELS.p3.sel),1);
-  await bp.locator('#fx .ms',{hasText:'Gray'}).waitFor();                                                // C2 = 어느 프레임에도 없음 · Color 사진도 없음(시험 자료) → 칸에 이유
-  await bp.keyboard.press('ArrowUp');await bp.waitForTimeout(200);                                       // 첫 줄은 ☐ → 건너뜀(목록 ↑↓ 와 같음)
-  assert.equal(await dgf.evaluate(()=>window.__cw.PANELS.p3.sel),1);
-  const nPages=page.context().pages().length;await dg.locator('#p3List').press('Enter');await bp.waitForTimeout(300);
-  assert.equal(page.context().pages().length,nPages);                             // Enter 를 다시 눌러도 같은 창
-  await bp.close();
-  // 2026-11-25(소유자 "Defect Map 에도 5-3 기능 넣어"): 최종 목록(☑) CSV · 엑셀 · 사진 zip + 흑백 GL 측정(☑ 중 흑백 있는 것) — 대규모 5-3 과 같은 형식
-  assert.match(await dg.locator('#p3FinN').innerText(),/^☑ 1 \/ 2개$/);
-  await dg.locator('#p3List .br').first().locator('span.pk').click();await dg.locator('#p3FinN',{hasText:'☑ 2 / 2개'}).waitFor();
-  assert.match(await dg.locator('#p3Gl').innerText(),/☑ 만, 1개/);                                             // C1 만 흑백 사진 있음
-  await dg.locator('#p3Gl').click();await dg.locator('#p3GlSt',{hasText:/측정 1\/1개/}).waitFor();
-  assert.notEqual(await dgf.evaluate(()=>{const P=window.__cw.PANELS.p3;return P.items.find(it=>it.d.glv!=null)?.d.glv??null}),null);
-  assert.match(await dg.locator('#p3List .bh').innerText(),/흑백 GL \(원\)/);
-  await dgf.evaluate(()=>{window.__flc=null;window.showSaveFilePicker=async o=>({name:o.suggestedName,createWritable:async()=>({write:async b=>{window.__flc=await b.text()},close:async()=>{}})})});
-  await dg.locator('#p3FlCsv').click();await dgf.waitForFunction(()=>typeof window.__flc==='string');
-  {const L=(await dgf.evaluate(()=>window.__flc)).replace(/^\ufeff/,'').trim().split(/\r\n/);
-    assert.equal(L.length,3,'header + ☑ 2 rows');assert(L[0].startsWith('5-1 #,Lot,Slot,ID,장비 스캔 분류,리뷰 결과,Recipe,Contrast(실제),상태'),L[0]);
-    assert(L[0].includes('매칭폴더'),'Para Color-Gray 매칭이 읽는 최종 목록 CSV 열')}
-  await dgf.evaluate(()=>{window.__bin=null;window.showSaveFilePicker=async o=>({name:o.suggestedName,createWritable:async()=>({write:async b=>{window.__bin=Array.from(new Uint8Array(await b.arrayBuffer()))},close:async()=>{}})})});
-  await dg.locator('#p3Xlsx').click();await dgf.waitForFunction(()=>Array.isArray(window.__bin),null,{timeout:30000});
-  {const b=Buffer.from(await dgf.evaluate(()=>window.__bin));assert.equal(b.subarray(0,2).toString(),'PK');const xp=join(fixture,'defectmap_final.xlsx');await writeFile(xp,b);
-    // 사진 수 = 시트 그림 목록(drawingN.xml.rels)의 image 수 — openpyxl 의 ws._images 는 Pillow 가 없으면 늘 0 이라(읽을 때 그림을 버림) 쓰지 않는다(Pillow = 추가 패키지 금지).
-    // 2026-11-30(소유자): 둘째 시트 'Wafer Map' = 저장 때 화면의 지도 그림 1장(PNG, 체크 없이 늘).
-    const py="import sys,re,json,struct,zipfile,openpyxl\np=sys.argv[1];wb=openpyxl.load_workbook(p);ws=wb.worksheets[0];z=zipfile.ZipFile(p)\n"
-      +"img=lambda n:re.findall(r'relationships/image\" Target=\"../media/([^\"]+)\"',z.read('xl/drawings/_rels/drawing%d.xml.rels'%n).decode())\n"
-      +"m=img(2);png=z.read('xl/media/'+m[0]) if m else b''\n"
-      +"print(ws.max_row,ws.max_column,len(img(1)),ws.cell(1,1).value,ws.cell(1,9).value)\n"
-      +"print(json.dumps({'sheets':wb.sheetnames,'map':m,'png':png[:8]==b'\\x89PNG\\r\\n\\x1a\\n','wh':list(struct.unpack('>II',png[16:24])) if png else None,'a1':wb.worksheets[1]['A1'].value,'a2':wb.worksheets[1]['A2'].value},ensure_ascii=False))";
-    const [out,mapOut]=execFileSync(process.env.CODEX_PRIMARY_RUNTIME_PYTHON||'python',['-c',py,xp],{env:{...process.env,PYTHONPATH:join(root,'vendor')}}).toString().trim().split(/\r?\n/);
-    assert.match(out,/^3 36 \d+ 5-1 # Color$/,out);assert(+out.split(' ')[2]>=3,'C1 = Color, Gray Crop, Gray 프레임 사진: '+out);
-    const mp=JSON.parse(mapOut);assert.deepEqual(mp.sheets,['최종 목록','Wafer Map'],mapOut);assert.equal(mp.map.length,1,mapOut);assert(mp.png,mapOut);
-    assert(mp.wh[0]>=1000&&mp.wh[1]>=mp.wh[0],'지도 1100 × (1100 + 범례) 이상: '+mapOut);assert.match(mp.a1,/^Wafer Map, Defect Map Step 3, /,mapOut);assert.equal(mp.a2,await dg.locator('#p3Cnt').innerText(),mapOut);
-    assert.match(await dg.locator('#p3FinSt').innerText(),/, Wafer Map 시트/)}
-  await dgf.evaluate(()=>{window.__bin=null});await dg.locator('#p3Zip').click();await dgf.waitForFunction(()=>Array.isArray(window.__bin),null,{timeout:30000});
-  assert.equal(Buffer.from(await dgf.evaluate(()=>window.__bin)).subarray(0,2).toString(),'PK');
-  await dg.locator('#step3 details.card summary').click();
-  assert.equal(await dg.locator('#detLs .lsn').innerText(),'☑ 2 / 2개');
-  await dg.locator('#detTbl tbody tr td.pk').first().click();assert.equal(await dg.locator('#csvBtn').innerText(),'CSV 내보내기 (☑ 1개)');
+  await cwm.getByRole('button',{name:'📁 폴더 고르기'}).click();
+  await cwm.locator('.klm-row').first().waitFor({timeout:30000});
+  assert.deepEqual(await cwm.locator('.klm-row b').allInnerTexts(),['W01']);
+  await cwm.locator('.wme-counts',{hasText:/Defect\s*2, 사진 1/}).waitFor();
+  assert.equal(await cwm.locator('.wme-title h3').innerText(),'Lot LOT_A, W01');
+  assert.match(await cwm.locator('.klm-legend').innerText(),/0 Accept\s*1[\s\S]*사진 없음\s*1/);
+  assert.equal(await cwmRows.count(),2);
+  await cwm.locator('.cwm-ph2 img[alt="Color"]').waitFor();await cwm.locator('.cwm-ph2 img[alt="Gray Crop"]').waitFor();   // 첫 defect = C1(Color, Gray 있음)
+  await cwm.getByRole('checkbox',{name:'없음',exact:true}).uncheck();await cwm.locator('.wme-counts',{hasText:/Defect\s*1\s*\/\s*2/}).waitFor();
+  await cwm.getByRole('button',{name:'필터 지우기'}).click();await cwm.locator('.wme-counts',{hasText:/Defect\s*2, 사진 1/}).waitFor();
+  await cwm.getByLabel('Defect 검색').fill('c1.jpg');await cwm.getByLabel('Defect 검색').press('Enter');await page.waitForFunction(()=>document.querySelectorAll('section.cwm .klm-dlist tbody tr:not(.sp)').length===1);
+  await cwm.getByLabel('Defect 검색').fill('');await cwm.getByLabel('Defect 검색').press('Enter');await page.waitForFunction(()=>document.querySelectorAll('section.cwm .klm-dlist tbody tr:not(.sp)').length===2);
+  await cwm.locator('.cwm-ph2 button').first().click();const cwv=page.locator('.wm-viewer');await cwv.locator('img[alt="Gray 프레임"]').waitFor();
+  await page.keyboard.press('Escape');await cwv.waitFor({state:'detached'});
+  // 반복 스캔 비교: 같은 Lot 을 다시 스캔한 폴더(복사본 = 같은 defect, 생성 날짜가 늦어 B) → 2번 모두 2
+  const rescan=join(fixture,'defect_rescan','LOT_A');await cp(join(recipe,'SETUP1','LOT_A'),rescan,{recursive:true});
+  await writeFile(join(fixture,'pick_folder.txt'),rescan);
+  await cwm.getByRole('tab',{name:'반복 스캔 비교'}).click();await cwm.getByRole('button',{name:'＋ 스캔 폴더 추가'}).click();
+  await cwm.locator('.cwm-scans .ab',{hasText:'B'}).waitFor({timeout:30000});
+  await cwm.locator('.wme-counts',{hasText:'2번 모두 2'}).waitFor();
+  assert.equal(await cwm.locator('.cwm-venn canvas').count(),1);
+  assert.deepEqual((await cwm.locator('.klm-dlist .cwm-hit').allInnerTexts()).map(t=>t.trim()),['A B','A B']);
+  await cwmRows.nth(1).locator('input.klm-ck').uncheck();
+  await cwm.getByRole('button',{name:'💾 저장'}).click();await cwm.locator('.wme-hover',{hasText:'저장함 (☑ 1개)'}).waitFor({timeout:15000});
+  {const dir=join(fixture,'local','CAMTEK WaferMap'),names=(await readdir(dir)).sort();
+    assert.deepEqual(names,['LOT_A_반복스캔2개_wafer1장_defects.csv','LOT_A_반복스캔2개_wafer1장_map.png']);
+    const L=(await readFile(join(dir,names[0]),'utf8')).replace(/^﻿/,'').trim().split(/\r\n/);
+    assert.equal(L.length,3,'header + ☑ 1 묶음 x 스캔 2개');assert(L[0].startsWith('스캔,Lot,Slot,ID,'),L[0]);assert(L[0].endsWith('잡은스캔,잡은횟수,거리_um'),L[0]);
+    assert.equal((await readFile(join(dir,names[1]))).subarray(1,4).toString(),'PNG')}
   await rm(join(fixture,'pick_folder.txt'));
   // KLA 자재 찾기(#30): 상단 회사 탭 CAMTEK / KLA. KLA 장비 폴더 등록 → Lot 키워드로 폴더 이름만 찾기.
   const klaRoot=join(fixture,'J','2.K2');

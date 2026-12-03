@@ -2,6 +2,8 @@ import {useEffect, useRef, useState} from 'react';
 import {sessionToken} from './desktop';
 import {mountDefect, type DefectHostApi, type DefectMode} from './DefectHost';
 import {ColorGray} from './ColorGray';
+import {CamtekWaferMap} from './CamtekWaferMap';
+import {CamtekDefectClass} from './CamtekDefectClass';
 
 /* v14 Defect 분석 탭 — 하위 탭 3개(소유자 2026-11-15: "color gray 매칭, Defect 분석(대규모), Defect 분석(기본) 으로 탭 3개, 순서도 동일,
    다이어그램 보이기 체크 삭제, 프로그램 UX 디자인 테마에 맞게 재구성").
@@ -37,6 +39,18 @@ function Wizard({mode, title, hidden}: {mode: DefectMode; title: string; hidden:
   </>;
 }
 
+/** Defect 분류 = 새 화면(2026-12-03, 뼈대 — CamtekDefectClass.tsx). 옛 rev6 화면(5-1 ~ 5-3)은 새 화면이 다 갖출 때까지 [이전 화면 (rev6)] 으로 남김(소유자 확인 뒤 지움). */
+function Classify() {
+  const [old, setOld] = useState(false), [seen, setSeen] = useState(false);
+  return <>
+    <div className="wme cdc-ver"><span className="wme-seg" role="tablist" aria-label="Defect 분류 화면">
+      <button type="button" role="tab" aria-selected={!old} className={old ? '' : 'on'} onClick={() => setOld(false)}>새 화면</button>
+      <button type="button" role="tab" aria-selected={old} className={old ? 'on' : ''} onClick={() => { setOld(true); setSeen(true); }}>이전 화면 (rev6)</button></span></div>
+    <div hidden={old}><CamtekDefectClass/></div>
+    {seen && <Wizard mode="big" title="Defect 분류" hidden={!old}/>}
+  </>;
+}
+
 export function DefectAnalysis() {
   const [sub, setSub] = useState<Sub>('cg');
   const [opened, setOpened] = useState<Sub[]>(['cg']);
@@ -46,7 +60,8 @@ export function DefectAnalysis() {
       <button key={id} role="tab" aria-selected={sub === id} className={sub === id ? 'active' : ''} title={note} onClick={() => go(id)}>{label}</button>)}
     </div>
     {opened.includes('cg') && <div hidden={sub !== 'cg'}><ColorGray/></div>}
-    {opened.includes('big') && <Wizard mode="big" title="Defect 분류" hidden={sub !== 'big'}/>}
-    {opened.includes('basic') && <Wizard mode="diagram" title="Defect Map" hidden={sub !== 'basic'}/>}
+    {opened.includes('big') && <div hidden={sub !== 'big'}><Classify/></div>}
+    {/* Defect Map = 새 Wafer Map 화면(2026-12-03, 뼈대). 종전 rev6 기본 모드(Step 1 ~ 4)는 소유자 확인 뒤 지움 — 그때까지 코드는 남김 */}
+    {opened.includes('basic') && <div hidden={sub !== 'basic'}><CamtekWaferMap/></div>}
   </>;
 }
