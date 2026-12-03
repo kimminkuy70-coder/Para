@@ -1,6 +1,16 @@
 # AI 공통 인수인계
 
 
+## 최신 재개 — CAMTEK Defect Map 을 KLA Wafer Map 모양으로: 시안 v1 (2026-12-03 KST, 브랜치 `camtek_wafermap_design` = `version_v14` @ `91ac476` 복사, 소유자 세션)
+
+- 소유자: "KLA wafer map 처럼 디자인 개선", "version_v14 에서 새 브랜치(Camtek wafer map design)", "벤다이어그램 기능은 따로 분리", "예시 시안 HTML 로, 가능한 KLA 스타일, 안 되는 건 이유 포함".
+- 브랜치 이름: 공백이 안 되어 `camtek_wafermap_design`(내가 정함). 판 올림 · 릴리스 없음.
+- 시안 = `docs/design/Camtek_WaferMap_시안.html`(가짜 자료, 단독 파일). Defect Map Step 3 = [Wafer Map | 집합 비교 (벤다이어그램)] 탭, 왼쪽 Slot 목록(하나만 고름),
+  큰 지도 + 지도 위 범례, KLA 모양 필터(접기, 한 열, 영역 칩), 아래 리스트 + 사진 2장 · 정보. 맨 아래 표 = KLA 와 같게 한 것 / 못 한 것과 이유.
+- 확인 전(소유자 답 기다림): 지도 휠 확대 넣을지(JS 추가), 점 색(집합 색 유지 vs 분류 색), Zone · Recipe 여러 개 고르기, 리뷰PC 원문 접기, Defect 분류(대규모) 탭에도 같은 필터 · 리스트 모양.
+- 구현 방법(계획): rev6 HTML 은 안 고침. para-skin.css(모양) + para-skin.js(자리 옮기기 = 대규모 #bigFlt 옮기는 방식, 필터 머리 줄).
+
+
 ## 최신 재개 — KLA › Wafer Map wafer 목록 폭 + '전체 보기' 되돌림 + v14.4.6 릴리스 (2026-12-02 KST, `design_rebuild` → `version_v14`, 소유자 세션)
 
 - 소유자: "전체보기 작동 되네 그거는 빼"(→ 단추 글 '⤢ 전체 보기' 로 되돌림, 앞 절의 '원래대로' 는 내가 답을 잘못 읽은 것), "웨이퍼 리스트 12글자 정도인데 가로가 작아 다 안 보임, 최소 사이즈 수정",
