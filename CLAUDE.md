@@ -10,6 +10,9 @@
   모드 [Wafer Map | 반복 스캔 비교](같은 Lot 을 다시 스캔한 폴더들, 폴더 생성 날짜 순 A, B, C). **계산 = rev6 HTML 함수를 빌드 때 뽑아 씀**(`frontend/rev6core.mjs` → `virtual:rev6core`, 손으로 옮기지 말 것 — rev6 를 고치면 두 화면이 같이 바뀜).
   읽기 = defect_fs 읽기 전용 통로(`desktop.ts` `defectPick` `fsWalk` `fsStat`), 저장 = `cwm_save`(`desktop_camtekmap.py`, 로컬 `CAMTEK WaferMap\` PNG + CSV, 덮어쓰기 없음). 다음 = `version_v14_next` 의 완성된 KLA 화면 보고 맞춤.
   시험 `tests/test_camtekmap.py` + `tools/test_desktop_ui.mjs`(Defect Map 절).
+- **CAMTEK › Defect 분석 › Defect 분류 = 새 화면(소유자 2026-12-03, 브랜치 `camtek_wafermap_design` 에만, 뼈대, 시안 = `docs/design/Camtek_Defect분류_시안_v2.html`)**: `frontend/src/CamtekDefectClass.tsx` + `camtekdefectclass.css`,
+  탭 맨 위 [새 화면 | 이전 화면 (rev6)](`DefectAnalysis.tsx` `Classify`, 이전 화면은 소유자 확인 뒤 뺌). 읽기 = Defect Map 과 같은 통로 + rev6 계산(`virtual:rev6core`), 엑셀, zip = rev6 `xlsxBlob`, `zipStore`,
+  저장 = `cdc_save`(`desktop_camtekmap.save_file`, 로컬 `CAMTEK Defect분류\`, 조각으로 이어 씀, 덮어쓰기 없음). 시험 `tests/test_camtekmap.py` + `tools/test_desktop_ui.mjs`(Defect 분류 새 화면 절). 아직 없는 것 = `docs/AI_HANDOFF.md` 맨 위.
 - **KLA › Wafer Map(소유자 2026-12-02, Mini 포함, 결정, 시안, 진행 = `docs/feature/이어서_하기.md`)**: KLA 스캔 결과(.001 = KLARF 1.2) 폴더를 고르면 하위 폴더의 .001 을 모두 읽어(원본 = 이름 .001, 리뷰 = 이름 = WaferID, 그 밖 = 알 수 없음)
   Lot 하나를 카세트(slot 25 → 1)로, 고른 wafer 의 defect 를 지도 하나에 겹쳐 그림(사진 있음 = 분류 색 점, 아니면 회색), 필터(크기 X, Y, INTENSITY, 사진 O/X, 분류, 클러스터, 채널) + 검색, Defect 리스트 ↔ 사진,
   [중복] = 같은 slot 의 다른 .001 비교 창(차이 표 + 원문 나란히), 저장 = 로컬 `KLA WaferMap\` 에 PNG + CSV. **원본은 절대 바꾸지 않는다(소유자)**: 엔진 `param_manager/klamap.py`(읽기만, 쓰기 코드 없음을 시험이 확인) +

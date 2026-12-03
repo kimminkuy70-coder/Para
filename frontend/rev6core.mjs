@@ -10,7 +10,8 @@ export const EXPORTS = ['planUnits', 'applyUnit', 'buildScan', 'natCmp', 'lower'
   'mapFrame', 'mapDie', 'toMap', 'flatTag', 'WAFER_R', 'DIE_DEF_ALPHA', 'dieTxt', 'dieEq',
   'linkColor', 'colorWhy', 'CTOL', 'geoHit', 'geoWhy', 'geoPix', 'cgCropSize', 'hitW', 'hitH', 'cgDefHalf', 'cgDefBox', 'boxK',
   'sizePix', 'um2', 'rvText', 'codeName', 'zoneLbl', 'rcpName', 'DEFECT_DESC',
-  'matchBySlot', 'buildVenn', 'VENN_SHAPES', 'inEll', 'exv', 'fv', 'inR'];
+  'matchBySlot', 'buildVenn', 'VENN_SHAPES', 'inEll', 'exv', 'fv', 'inR',
+  'rvInfo', 'rawNum', 'ST5', 'xlCols', 'xlJpeg', 'cropPng', 'xlsxBlob', 'zipStore'];
 const FORBID = new Set(['S', '$', '$$', 'BUSY', 'PARA', 'C5', 'PW', 'LS', 'UM', 'GLC']);
 
 export function rev6Core(html = readFileSync(REV6, 'utf8')) {

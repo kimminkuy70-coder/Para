@@ -19,37 +19,37 @@ import './camtekwafermap.css';
    모드: [Wafer Map] = 스캔 하나의 Lot, [반복 스캔 비교] = 같은 Lot 을 여러 번 스캔한 폴더들(폴더 생성 날짜 순 A, B, C)에서 같은 Defect 를 몇 번 잡았는지. */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-type W={s:any;scan:number;lot:string;slot:string;key:string;D:D[];ph:number};
-type Ph='cg'|'c'|'g'|'x';
+export type W={s:any;scan:number;lot:string;slot:string;key:string;D:D[];ph:number};
+export type Ph='cg'|'c'|'g'|'x';
 /** defect 하나(rev6 defect d + 이 화면 값). X, Y = Wafer 좌표 µm(x, y), m = 맵 Die(mapDie). */
-type D={d:any;w:W;k:number;key:string;X:number;Y:number;slot:string;m:any;c:any;g:any;ph:Ph;cls:number;org:number;rcp:string;zn:string;
+export type D={d:any;w:W;k:number;key:string;X:number;Y:number;slot:string;m:any;c:any;g:any;ph:Ph;cls:number;org:number;rcp:string;zn:string;
   ca:number;area:number;wid:number;len:number;hay:string};
 type Scan={root:FsRoot;made:number;ca:number|null;ws:W[];sum:string;errs:string[]};
 /** 리스트, 지도의 한 줄: Wafer Map = defect 하나, 반복 스캔 비교 = 같은 Defect 묶음(mask = 잡은 스캔 비트). */
 type It={key:string;rep:D;mem:D[];mask:number;hit:number;dist:number};
-type Flt={r:Record<RKey,[number|null,number|null]>;ph:Set<Ph>;cls:Set<number>;org:Set<number>;rcp:Set<string>;zn:Set<string>;rg:Set<number>};
-type RKey='ca'|'area'|'wid'|'len';
+export type Flt={r:Record<RKey,[number|null,number|null]>;ph:Set<Ph>;cls:Set<number>;org:Set<number>;rcp:Set<string>;zn:Set<string>;rg:Set<number>};
+export type RKey='ca'|'area'|'wid'|'len';
 type View={k:number;px:number;py:number};
 type Pt={it:It;x:number;y:number};
 type Viewer={title:string;sub:string;body:ReactNode};
 
-const RK:[RKey,string,string][]=[['ca','Contrast(실제)',''],['area','Area','µm²'],['wid','Width','µm'],['len','Length','']];
-const F0=():Flt=>({r:{ca:[null,null],area:[null,null],wid:[null,null],len:[null,null]},ph:new Set(),cls:new Set(),org:new Set(),rcp:new Set(),zn:new Set(),rg:new Set()});
-const PH:[Ph,string][]=[['cg','Color, Gray'],['c','Color 만'],['g','Gray 만'],['x','없음']];
-const PHS:Record<Ph,string>={cg:'O',c:'C',g:'G',x:'X'};
-const ROW_H=26,TOL0=2;
-const fmt=(n:number)=>n.toLocaleString('ko-KR'),ab=(k:number)=>String.fromCharCode(65+k);
+export const RK:[RKey,string,string][]=[['ca','Contrast(실제)',''],['area','Area','µm²'],['wid','Width','µm'],['len','Length','']];
+export const F0=():Flt=>({r:{ca:[null,null],area:[null,null],wid:[null,null],len:[null,null]},ph:new Set(),cls:new Set(),org:new Set(),rcp:new Set(),zn:new Set(),rg:new Set()});
+export const PH:[Ph,string][]=[['cg','Color, Gray'],['c','Color 만'],['g','Gray 만'],['x','없음']];
+export const PHS:Record<Ph,string>={cg:'O',c:'C',g:'G',x:'X'};
+export const ROW_H=26;const TOL0=2;
+export const fmt=(n:number)=>n.toLocaleString('ko-KR');const ab=(k:number)=>String.fromCharCode(65+k);
 const dt=(ms:number)=>{if(!ms)return '-';const t=new Date(ms),p=(n:number)=>String(n).padStart(2,'0');return `${t.getFullYear()}-${p(t.getMonth()+1)}-${p(t.getDate())} ${p(t.getHours())}:${p(t.getMinutes())}`;};
 const bits=(m:number)=>{let n=0;for(;m;m&=m-1)n++;return n;};
-const tick=()=>new Promise(r=>setTimeout(r,0));
-function cssVar(el:Element,name:string,fallback:string){return getComputedStyle(el).getPropertyValue(name).trim()||fallback;}
-const fileOf=(s:any,name:string)=>name?s.files.get(R6.lower(R6.cleanName(name)))||null:null;
-const clsN=(s:any,code:number)=>R6.codeName(code,s?.rv?.cls)||'';
+export const tick=()=>new Promise(r=>setTimeout(r,0));
+export function cssVar(el:Element,name:string,fallback:string){return getComputedStyle(el).getPropertyValue(name).trim()||fallback;}
+export const fileOf=(s:any,name:string)=>name?s.files.get(R6.lower(R6.cleanName(name)))||null:null;
+export const clsN=(s:any,code:number)=>R6.codeName(code,s?.rv?.cls)||'';
 const fOn=(f:Flt,cmp:boolean)=>RK.some(([k])=>f.r[k][0]!=null||f.r[k][1]!=null)||[f.ph,f.cls,f.org,f.rcp,f.zn].some(x=>x.size>0)||(cmp&&f.rg.size>0);
 const fCount=(f:Flt,cmp:boolean)=>RK.filter(([k])=>f.r[k][0]!=null||f.r[k][1]!=null).length+[f.ph,f.cls,f.org,f.rcp,f.zn,...(cmp?[f.rg]:[])].filter(x=>x.size).length;
 
 /** rev6 Slot 하나 → 화면 defect 들(Color/Gray 연결, Die, µm 값, 검색 글 — 한 번만 계산). */
-function toW(s:any,scan:number):W{
+export function toW(s:any,scan:number):W{
   const w:W={s,scan,lot:s.lotName,slot:s.slotName,key:s.slot,D:[],ph:0},sp=R6.sizePix(s).pix,a2=R6.um2(s);
   for(const d of s.defects){
     d.X=d.x;d.Y=d.y;d.slot=s.slot;
@@ -115,7 +115,7 @@ function paintMap(c:CanvasRenderingContext2D,W:number,H:number,o:Paint,el:Elemen
 }
 
 /* ------------------------------------------------------------------ 사진(rev6 cgCropCanvas, cgFrameCanvas 와 같은 그림, 측정 원 없음) */
-async function grayBmp(d:D,cache:Map<string,Promise<ImageBitmap|null>>){
+export async function grayBmp(d:D,cache:Map<string,Promise<ImageBitmap|null>>){
   const f=d.g&&fileOf(d.w.s,d.g.frame.file);if(!f)return null;const k=d.w.scan+'|'+d.w.s.id+'|'+d.g.frame.file;
   let p=cache.get(k);if(!p){p=(f.getFile() as Promise<Blob>).then((b:Blob)=>createImageBitmap(b)).catch(()=>null);cache.set(k,p);
     if(cache.size>24){const [k0,p0]=cache.entries().next().value!;cache.delete(k0);void p0.then(b=>b?.close());}}
@@ -123,16 +123,21 @@ async function grayBmp(d:D,cache:Map<string,Promise<ImageBitmap|null>>){
 }
 function cropSize(d:D){const c=d.c?.c,G=d.w.s.geo,raw=c?Object.fromEntries([['ImageSizeX',c.w],['ImageSizeY',c.h],['PixelSizeX',c.psx],['PixelSizeY',c.psy]].filter(e=>e[1]!=null)):{};
   return R6.cgCropSize(raw,R6.geoPix(G,d.d.recipe),G?.rcpix?.get(d.d.recipe))||R6.cgCropSize({})!;}
-function cropCanvas(gray:ImageBitmap,d:D){
+/** Gray 원본 픽셀을 Crop 범위만큼 그대로(늘림, 흑백 필터, Defect 박스 없음, 프레임 밖 = 검정) — rev6 cgCropCanvas 의 raw. 엑셀 '원본', zip 'gray crop/' 도 이것. */
+export function cropRaw(gray:ImageBitmap,d:D){
   const hit=d.g,cs=cropSize(d),x=hit.px*gray.width/R6.hitW(hit),y=hit.py*gray.height/R6.hitH(hit),left=Math.round(x-cs.cw/2),top=Math.round(y-cs.ch/2);
   const raw=document.createElement('canvas');raw.width=cs.cw;raw.height=cs.ch;const r=raw.getContext('2d')!;r.fillStyle='#000';r.fillRect(0,0,cs.cw,cs.ch);
   const sl=Math.max(0,left),st=Math.max(0,top),sr=Math.min(gray.width,left+cs.cw),sb=Math.min(gray.height,top+cs.ch);
   if(sr>sl&&sb>st)r.drawImage(gray,sl,st,sr-sl,sb-st,sl-left,st-top,sr-sl,sb-st);
+  return {raw,cs,x,y,left,top,hit};
+}
+export function cropCanvas(gray:ImageBitmap,d:D){
+  const {raw,cs,x,y,left,top,hit}=cropRaw(gray,d);
   const out=document.createElement('canvas');out.width=cs.ow;out.height=cs.oh;const o=out.getContext('2d')!;o.imageSmoothingQuality='high';o.filter='grayscale(1)';o.drawImage(raw,0,0,cs.ow,cs.oh);o.filter='none';
   const fx=cs.ow/cs.cw,fy=cs.oh/cs.ch,[hw,hh]=R6.cgDefHalf(gray,d.d,hit);R6.cgDefBox(o,(x-left)*fx,(y-top)*fy,hw*fx,hh*fy,Math.max(cs.ow,cs.oh));
   return out;
 }
-function frameCanvas(gray:ImageBitmap,d:D){
+export function frameCanvas(gray:ImageBitmap,d:D){
   const hit=d.g,cs=cropSize(d),cv=document.createElement('canvas');cv.width=gray.width;cv.height=gray.height;const c=cv.getContext('2d')!;c.drawImage(gray,0,0);
   const x=hit.px*gray.width/R6.hitW(hit),y=hit.py*gray.height/R6.hitH(hit);
   c.strokeStyle='#ffd23f';c.lineWidth=Math.max(2,gray.width/700);c.strokeRect(x-cs.cw/2,y-cs.ch/2,cs.cw,cs.ch);

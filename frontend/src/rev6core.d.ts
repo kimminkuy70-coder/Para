@@ -42,4 +42,14 @@ declare module 'virtual:rev6core' {
   export const exv: (v: number) => number;
   export const fv: (v: number) => string;
   export const inR: (v: number, lo: number|null, hi: number|null) => boolean;
+  // Defect 분류 새 화면(CamtekDefectClass.tsx)의 최종 목록 엑셀, zip(rev6 5-3 과 같은 열, 같은 파일 모양)
+  export const rvInfo: (d: any) => {recipe: string; zoneNo: number; region: string; typeNo: number; clsNo: number; zoneName: string; typeName: string};
+  export const rawNum: (x: number) => string;
+  export const ST5: Record<'ok'|'color'|'gray'|'none'|'skip', string>;
+  export const xlCols: (orig: boolean) => [string, number, string?][];
+  export type XlPic = {data: Uint8Array; w: number; h: number; ext?: string; orig?: boolean};
+  export const xlJpeg: (src: CanvasImageSource & {width: number; height: number}, mw: number, mh: number) => Promise<XlPic>;
+  export const cropPng: (cv: HTMLCanvasElement) => Promise<XlPic>;
+  export const xlsxBlob: (sheet: string, cols: [string, number, string?][], rows: unknown[][], pics: (XlPic & {row: number; col: number})[]) => Blob;
+  export const zipStore: (files: [string, string|Uint8Array][], type: string) => Blob;
 }

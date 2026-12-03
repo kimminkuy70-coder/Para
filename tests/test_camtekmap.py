@@ -55,6 +55,22 @@ class CamtekMapSaveTest(unittest.TestCase):
                 self.cm.save(bad)
         self.assertEqual(list(self.local.rglob('*.csv')), [])
 
+    def test_defect_class_file_chunks(self):
+        # Defect 분류 최종 목록: 첫 조각 = 새 파일(zip 머리 확인), 다음 = 덧붙임, 같은 이름 = name_2(덮어쓰기 없음)
+        b64 = lambda b: base64.b64encode(b).decode()
+        r = self.cm.save_file({'name': '최종목록_1', 'kind': 'xlsx', 'data': b64(b'PK\x03\x04abc')})
+        self.cm.save_file({'name': r['stem'], 'kind': 'xlsx', 'data': b64(b'def'), 'append': True})
+        self.assertEqual(Path(r['path']), self.local / 'CAMTEK Defect분류' / '최종목록_1.xlsx')
+        self.assertEqual(Path(r['path']).read_bytes(), b'PK\x03\x04abcdef')
+        self.assertEqual(self.cm.save_file({'name': '최종목록_1', 'kind': 'xlsx', 'data': b64(b'PK\x03\x04')})['stem'], '최종목록_1_2')
+        z = self.cm.save_file({'name': '사진', 'kind': 'zip', 'data': b64(b'PK\x03\x04')})
+        self.assertTrue(z['path'].endswith('사진.zip'))
+        for bad in ({'name': 'x', 'kind': 'xlsx', 'data': b64(b'MZ')}, {'name': '../x', 'kind': 'zip', 'data': b64(b'PK\x03\x04')},
+                    {'name': 'x', 'kind': 'exe', 'data': b64(b'PK\x03\x04')}, {'name': 'none', 'kind': 'zip', 'data': b64(b'x'), 'append': True},
+                    {'name': 'x', 'kind': 'zip', 'data': '%%%'}, {'name': 'x', 'kind': 'zip', 'data': 'A' * 3_000_004}):
+            with self.assertRaises(ValueError, msg=str(bad)[:80]):
+                self.cm.save_file(bad)
+
     def test_result_folder_must_be_local(self):
         with self.assertRaises(ValueError):
             DesktopCamtekMap(Config('//server/share/local')).save({'name': 'x', 'kind': 'png', 'data': PNG})

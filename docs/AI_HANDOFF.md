@@ -1,6 +1,23 @@
 # AI 공통 인수인계
 
 
+## 최신 재개 — CAMTEK Defect 분류 새 화면 뼈대 구현 (2026-12-03 KST, 브랜치 `camtek_wafermap_design`, 소유자 세션)
+
+- 소유자: "Defect 분류도 camtek_wafermap_design 브랜치에만 업데이트해." → 시안 v2 를 앱에 뼈대로 구현, **이 브랜치에만**(version_v14, version_v14_next 안 고침), push 함.
+- 화면 = `frontend/src/CamtekDefectClass.tsx` + `camtekdefectclass.css`(토큰만, `cdc-*`), 틀 = KLA › Wafer Map, Defect Map 클래스 그대로.
+  CAMTEK › Defect 분석 › Defect 분류 맨 위 [새 화면 | 이전 화면 (rev6)](`DefectAnalysis.tsx` `Classify`, 처음 = 새 화면). **이전 화면은 지우지 않음**(옛 기능, 시험이 남아 있음, 소유자 확인 뒤 뺌 = 계획 마지막 단계).
+  - 폴더 고르기(여러 개) → 읽기 = Defect Map 과 같은 읽기 전용 통로(`defectPick`, `fsWalk`) + rev6 계산(`planUnits` → `buildScan` 동시 4개 → `toW`), 읽히는 대로 0.5초마다 화면에 더함, [■ 멈춤] = 읽은 것까지.
+  - 위 한 줄 = Lot 목록(찾기, 정렬, 레시피 폴더로 묶음, ☑ = 포함) | Defect 리스트 [리스트 | 사진 격자(24개씩)] | 사진 정보(Color, Gray Crop, Gray 프레임, 리뷰PC 원문, 크게 보기).
+    분포 그래프 = 필터 위 접는 칸(처음 접힘, Contrast, Area, Width, Length, log 눈금, 끌기 = 값 범위, 두 번 누름 = 풀기, 그 값의 범위 필터만 빼고 셈). 필터 = Defect Map 과 같음. 검색 = 0.3초(10만 줄 넘으면 0.7초).
+  - 최종 목록 = ☑ 줄([처음엔 모두 ☑]), [💾 엑셀 저장](사진 포함, [원본 이미지로 저장]) = rev6 `xlsxBlob`, `XL_COLS`(열 차례 = Para `colorgray.FINAL_COLS`), [🗂 사진 zip](color/, gray/ = 원본 바이트 한 번, gray crop/ = Defect 마다 PNG).
+  - 저장 = 엔진 `cdc_save`(`desktop_camtekmap.save_file`, 로컬 `CAMTEK Defect분류\` 만, 3 MB 조각으로 이어 씀, 첫 조각은 `PK` 시작이어야 함, 같은 이름 = `_2`, 덮어쓰기 없음).
+  - rev6core 에 더 뽑은 함수: `rvInfo`, `rawNum`, `ST5`, `xlCols`, `xlJpeg`, `cropPng`, `xlsxBlob`, `zipStore`(손으로 옮기지 않음). `CamtekWaferMap.tsx` 는 `cropRaw` 를 나누고 부품 몇 개를 export 만.
+- 내가 정한 해석(**확인 전**): 뼈대라 [📥 사진 모두 불러오기], 흑백 GL(측정 원, GL 필터), 사진 새 창, 크기 측정, 엔진 한 번에 읽기(`/api/fs/slots`, `many`), 로컬 캐시는 아직 없음(다음 단계).
+  엑셀의 흑백 GL, ROI 열은 빈칸(GL 측정이 생기면 채움), '5-1 #' 열 = 지금 리스트 차례. 사진 격자는 한 번에 24개만 사진을 읽음.
+- 시험: `tests/test_camtekmap.py`(5, `test_defect_class_file_chunks`), `tools/test_desktop_ui.mjs`(Defect 분류 새 화면 절: 고르기, 필터, 검색, 분포, Lot 끄기, 격자, ☑, 엑셀 열/사진 3장, zip 이름 3개 → 이전 화면으로 넘어가 옛 시험 그대로) 통과.
+  UI 시험은 한 번 TimeoutError 로 멈췄다가 다시 돌리면 통과(이전부터 있던 흔들림, 832줄 트레이 글 등, 이번 변경 밖).
+- 남은 일: **소유자가 Conder Scan 폴더를 올려 줘야 함**. KLA 업데이트 알림 기다림(아래 절 절차). 위 '확인 전' 기능 차례로. v1 ②~⑤, v2 ⑥ ⑦ 답 기다림(⑥ = `cgm_csv` 가 읽을 CSV 가 없어짐).
+
 ## 최신 재개 — 시안 v2 값 범위 막대 + KLA 업데이트 확인 준비 + Conder Scan 폴더 (2026-12-03 KST, 브랜치 `camtek_wafermap_design`, 소유자 세션)
 
 - 소유자: "값 범위에서 바 부분 마우스로 클릭이나 드래그해서 범위 지정할 수 있게 해. 지금은 숫자 입력해서 바꾸는 것밖에 안 돼."

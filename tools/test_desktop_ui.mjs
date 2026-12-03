@@ -863,6 +863,45 @@ try{
   // v14 Defect 분류 = AOI Contrast Wizard(HTML rev6) — 2026-11-25 부터 화면 안 칸(종전 iframe). 폴더 고르기 · 읽기는 엔진(브라우저 '업로드' 없음 · .ini 그대로 · 읽기 전용)
   // v14.1: HTML 파일은 그대로, 프로그램이 para-skin.css · js 를 넣어 프로그램 테마(머리 · 왼쪽 막대 없음, 스텝퍼, 설명글 = [? 설명 보기])
   await page.getByRole('tab',{name:'Defect 분류',exact:true}).click();
+  // 2026-12-03 Defect 분류 = 새 화면(CamtekDefectClass.tsx, 뼈대 — 시안 docs/design/Camtek_Defect분류_시안_v2.html). 옛 rev6 화면 = [이전 화면 (rev6)](아래 시험).
+  // 폴더 고르기 → Lot 목록 → 리스트(Contrast 큰 순) ↔ 사진 → 필터, 검색, 분포 그래프 → Lot 해제 → 사진 격자 → ☑ → 엑셀, zip 저장(로컬 CAMTEK Defect분류\)
+  {const cdc=page.locator('section.cdc'),rowsN=n=>page.waitForFunction(k=>document.querySelectorAll('section.cdc .klm-dlist tbody tr:not(.sp)').length===k,n);
+    await cdc.getByText(/Surface\.flt 가 있는 Slot 폴더를 모두 찾습니다/).waitFor();
+    assert.equal(await page.locator('.dfx-host[data-title="Defect 분류"]').count(),0,'rev6 is mounted only when [이전 화면] is opened');
+    await writeFile(join(fixture,'pick_folder.txt'),join(fixture,'defect','RCP'));
+    await cdc.getByRole('button',{name:'📁 폴더 고르기'}).click();
+    await cdc.locator('.cdc-lots .klm-row b',{hasText:'LOT_A'}).waitFor({timeout:30000});
+    await cdc.locator('.cdc-sum',{hasText:/Defect\s*2개/}).waitFor();await rowsN(2);
+    const ca=(await cdc.locator('.klm-dlist tbody tr:not(.sp) td:nth-child(7)').allInnerTexts()).map(Number);
+    assert(ca[0]>=ca[1],'default sort = Contrast, largest first: '+ca);
+    await cdc.locator('.cwm-ph2 img[alt="Color"]').waitFor();await cdc.locator('.cwm-ph2 img[alt="Gray Crop"]').waitFor();   // 첫 줄 = C1(Color, Gray 있음)
+    await cdc.getByRole('checkbox',{name:'없음',exact:true}).uncheck();await rowsN(1);
+    await cdc.getByRole('button',{name:'필터 지우기'}).click();await rowsN(2);
+    await cdc.getByLabel('Defect 검색').fill('c1.jpg');await cdc.getByLabel('Defect 검색').press('Enter');await rowsN(1);
+    await cdc.getByLabel('Defect 검색').fill('');await cdc.getByLabel('Defect 검색').press('Enter');await rowsN(2);
+    assert.equal(await cdc.locator('#cdcDist').isVisible(),false,'distribution starts closed');
+    await cdc.getByRole('button',{name:'분포 그래프'}).click();await cdc.locator('.cdc-dist svg rect').first().waitFor();
+    await cdc.getByRole('button',{name:'분포 그래프'}).click();
+    await cdc.locator('.cdc-lots .klm-row',{hasText:'LOT_A'}).click();await rowsN(0);
+    await cdc.locator('.cdc-lots .klm-row',{hasText:'LOT_A'}).click();await rowsN(2);
+    await cdc.getByRole('tab',{name:'사진 격자'}).click();assert.equal(await cdc.locator('.cdc-tile').count(),2);
+    await cdc.locator('.cdc-tile img[alt="Color"]').first().waitFor();await cdc.getByRole('tab',{name:'리스트'}).click();
+    await cdc.locator('.klm-dlist tbody tr:not(.sp)').filter({hasText:'X'}).first().locator('input.klm-ck').uncheck();   // 사진 없는 Defect 빼기
+    await cdc.locator('.cdc-fin .klm-kind',{hasText:'☑ 1 / 2개'}).waitFor();
+    await cdc.getByRole('button',{name:'💾 엑셀 저장 (사진 포함)'}).click();await cdc.locator('.cdc-note',{hasText:/저장함 \(Defect 1개, 사진 3장/}).waitFor({timeout:30000});
+    await cdc.getByRole('button',{name:'🗂 사진 zip'}).click();await cdc.locator('.cdc-note',{hasText:/저장함 \(color 1, gray 1, gray crop 1장/}).waitFor({timeout:30000});
+    const out=join(fixture,'local','CAMTEK Defect분류'),names=(await readdir(out)).sort();
+    assert.equal(names.length,2,names.join());assert.match(names[0],/^최종목록_\d{8}_\d{6}\.xlsx$/);assert.match(names[1],/^최종목록_사진_\d{8}_\d{6}\.zip$/);
+    const x=JSON.parse(execFileSync(python,['-c',`
+import sys,json,zipfile,openpyxl
+ws=openpyxl.load_workbook(sys.argv[1]).active;rows=[[c.value for c in r] for r in ws.iter_rows()]
+z=zipfile.ZipFile(sys.argv[2]);print(json.dumps({'n':len(rows),'head':rows[0][:12],'row':rows[1][:8],'state':rows[1][11],'media':len([n for n in zipfile.ZipFile(sys.argv[1]).namelist() if n.startswith('xl/media/')]),'zip':sorted(z.namelist())}))`,
+      join(out,names[0]),join(out,names[1])],{encoding:'utf-8',env:{...process.env,PYTHONPATH:join(root,'vendor')}}));
+    assert.deepEqual(x.head,['5-1 #','Lot','Slot','ID','장비 스캔 분류','리뷰 결과','Recipe','Contrast(실제)','Color','Gray Crop (Defect 박스)','Gray 프레임 (Defect 박스, 노란 상자 = Crop 범위)','상태'],JSON.stringify(x));
+    assert.deepEqual([x.n,x.row[1],x.row[2],x.state,x.media],[2,'LOT_A','W01','Color-Gray 매칭 완료',3],JSON.stringify(x));
+    assert.deepEqual(x.zip,['color/C1.jpg','gray crop/F1.t.1.jpg.png','gray/F1.t.1.jpg'],JSON.stringify(x));
+    await rm(join(fixture,'pick_folder.txt'));
+    await page.getByRole('tab',{name:'이전 화면 (rev6)'}).click()}
   // 2026-11-25(소유자 "프로그램에 제대로 이식"): iframe 없이 화면 안 칸(.dfx-host, Shadow DOM — DefectHost.ts). 칸 안 = locator 가 그대로 들어감,
   // 칸 안 함수 · document = defectIn(제목).evaluate · waitForFunction(종전 iframe frame 과 같은 모양)
   assert.equal(await page.locator('iframe').count(),0);
