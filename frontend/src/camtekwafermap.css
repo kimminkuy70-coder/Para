@@ -21,4 +21,12 @@
 .cwm-hit i{font-style:normal;color:var(--text-3)}
 .cwm-scansel{margin:0 0 8px}
 .cwm-pk em{font-size:12px;color:var(--text-3)}
-.klm-legend .cwm-die{background:var(--slate-800);opacity:.22;border-radius:2px}
+/* 시안 v3(12-03): 반복 스캔 A, B 표시, 같은 Slot 칸, 사진 새 창 세 칸(CamtekPhotoWin), Lot ⧉ 새 창 몸 */
+.cwm-ab,.klm-lot-head .cwm-ab{display:inline-grid;place-items:center;flex:none;width:20px;height:20px;border-radius:var(--r-full);color:var(--bg-surface);font:700 11px var(--font-mono)}
+.cwm-same .klm-id em{font-style:normal;font:700 11px var(--font-mono);color:var(--text-3);letter-spacing:1px}
+.cwm-pw3{flex:1;min-height:0;display:grid;grid-template:minmax(0,1.1fr) minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);gap:6px;padding:6px;background:var(--slate-900)}
+.cwm-pw3>.klm-pw-cv:first-child{grid-column:1/3}
+.cwm-pw3 .klm-pw-cv{border-radius:var(--r-s)}
+.cwm-pw-t{position:absolute;left:8px;top:6px;z-index:1;font-size:11px;font-weight:700;color:var(--grey-100);pointer-events:none}
+.cwm-leg-die{display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:2px;background:var(--slate-800);opacity:.22;vertical-align:-1px}
+body.cwm-lotdoc{margin:0;padding:16px;background:var(--bg-sunken)}

@@ -58,12 +58,56 @@ async function xlPhotos(d:D,orig:boolean,gc:Bmps):Promise<Pics>{
   else o.err.push(`Gray: ${d.w.s.geo?R6.geoWhy(d.w.s.geo):'위치 없음'}`);
   return o;
 }
-/** 화면이 만든 파일을 조각으로 엔진에 보냄(처음 = 새 이름, 다음 = 덧붙임). */
-async function sendFile(name:string,kind:'xlsx'|'zip',blob:Blob){
+/** 화면이 만든 파일을 조각으로 엔진에 보냄(처음 = 새 이름, 다음 = 덧붙임). cdc_save = CAMTEK Defect분류\, cwm_save = CAMTEK WaferMap\. */
+export async function sendFile(name:string,kind:'xlsx'|'zip',blob:Blob,method:'cdc_save'|'cwm_save'='cdc_save'){
   const u=new Uint8Array(await blob.arrayBuffer());let r:{stem:string;path:string;folder:string}|null=null;
   for(let i=0;i<u.length||!r;i+=CHUNK)
-    r=(await desktop.request('cdc_save',{name:r?r.stem:name,kind,data:b64(u.subarray(i,i+CHUNK)),append:!!r}).promise).camtekmap as {stem:string;path:string;folder:string};
+    r=(await desktop.request(method,{name:r?r.stem:name,kind,data:b64(u.subarray(i,i+CHUNK)),append:!!r}).promise).camtekmap as {stem:string;path:string;folder:string};
   return r;
+}
+
+/** 사진 파일의 전체 경로(고른 폴더 + 상대 경로). */
+function fullPath(d:D,name:string,root:FsRoot|undefined){if(!name)return '';const ents=d.w.s.ents as {path:string}[]|undefined,lo=R6.lower(name);
+  const e=ents?.find(x=>R6.lower(x.path.slice(x.path.lastIndexOf('/')+1))===lo);if(!e||!root)return name;
+  const sep=root.path.includes('\\')?'\\':'/';return root.path.replace(/[\\/]+$/,'')+sep+e.path.split('/').slice(1).join(sep);}
+/** rev6 xlRow0 과 같은 값(열 제목으로 짝지음 — 열 차례는 rev6 XL_COLS, Para colorgray.FINAL_COLS 와 같음). 흑백 GL, ROI 값은 GL 측정을 만든 뒤. */
+function xlRow(cols:[string,number,string?][],d:D,o:Pics,no:number,root:FsRoot|undefined){
+  const s=d.w.s,x=d.d,cn=d.c?R6.cleanName(d.c.c.file):'',gn=d.g?R6.cleanName(d.g.frame.file):'',n=(v:number)=>Number.isFinite(v)?+v.toFixed(3):'',v=R6.rvInfo(x);
+  const V:Record<string,unknown>={'5-1 #':no,Lot:d.w.lot,Slot:d.w.slot,ID:x.no??x.id,'장비 스캔 분류':clsTxt(s,d.org),'리뷰 결과':clsTxt(s,d.cls),Recipe:d.rcp,'Contrast(실제)':n(d.ca),
+    '상태':R6.ST5[ST[d.ph]],'Area µm²':n(d.area),Width:n(x.BlobBreadth),Length:n(x.BlobLength),'Box W×H':`${(+x.BoxWidth).toFixed(1)}×${(+x.BoxHeight).toFixed(1)}`,'Wafer X':n(d.X),'Wafer Y':n(d.Y),
+    'Die (장비 Col, Row)':d.m?.col!=null?`${d.m.col}, ${d.m.row}`:'-','Die (맵 X, Y)':d.m?.x!=null?`${d.m.x}, ${d.m.y}`:'-',
+    'Color 파일':cn,'Color 전체 경로':fullPath(d,cn,root),'Gray 파일':gn,'Gray 전체 경로':fullPath(d,gn,root),'사진 없음 이유':o.err.join(', '),'Lot 경로':s.lotPath||'',
+    Zone:R6.rawNum(v.zoneNo),Region:v.region,'판정 비트':R6.rawNum(v.typeNo),'분류 코드':R6.rawNum(v.clsNo),'Zone 이름':v.zoneName,'판정 종류':v.typeName};
+  return cols.map(([t,,k])=>k?(o[k as PK]?null:k==='go'||k==='fo'?'(원본 없음)':k==='c'?'(Color 사진 없음)':'(Gray 사진 없음)'):V[t]??'');
+}
+/** ☑ Defect([defect, 줄 번호]) → 엑셀(rev6 5-3 과 같은 열, 사진이 칸 안) 또는 사진 zip. Defect 분류, Defect Map 이 같이 씀. null = 멈춤(저장 안 함). */
+export async function makeFile(kind:'xlsx'|'zip',L:[D,number][],orig:boolean,rootOf:(d:D)=>FsRoot|undefined,halt:{current:boolean},tick:(k:number)=>void):Promise<{blob:Blob;what:string}|null>{
+  const gc:Bmps=new Map();
+  try{
+    let blob:Blob,what:string;
+    if(kind==='xlsx'){const cols=R6.xlCols(orig),rows:unknown[][]=[],pics:(XlPic&{row:number;col:number})[]=[];
+      for(const [d,no] of L){if(halt.current)break;const o=await xlPhotos(d,orig,gc);if(gc.size>4)dropBmps(gc);
+        const ri=rows.length+1;rows.push(xlRow(cols,d,o,no,rootOf(d)));cols.forEach(([,,k],ci)=>{const p=k&&o[k as PK];if(p)pics.push({row:ri,col:ci,...p});});tick(rows.length);}
+      if(halt.current){notify('멈췄습니다. 저장하지 않았습니다.','info');return null;}
+      blob=R6.xlsxBlob('최종 목록',cols,rows,pics);what=`Defect ${fmt(rows.length)}개, 사진 ${fmt(pics.length)}장`;
+    }else{
+      // rev6 c5SaveZip 과 같은 모양: color/, gray/ = 원본 파일 그대로(같은 원본은 한 번), gray crop/ = 흑백 원본을 Crop 범위로 자른 PNG(Defect 마다, 이름 겹치면 _2)
+      const files:[string,Uint8Array][]=[],seen=new Set<string>(),names=new Set<string>(),cnt={c:0,g:0,k:0};let k=0;
+      const put=(dir:string,nm:string,key:string|null,data:Uint8Array)=>{if(key){if(seen.has(dir+'\0'+key))return false;seen.add(dir+'\0'+key);}
+        const dot=nm.lastIndexOf('.'),st=dot>0?nm.slice(0,dot):nm,ext=dot>0?nm.slice(dot):'';let p=dir+nm,i=2;
+        while(names.has(p.toLowerCase()))p=`${dir}${st}_${i++}${ext}`;names.add(p.toLowerCase());files.push([p,data]);return true;};
+      for(const [d] of L){if(halt.current)break;const s=d.w.s;
+        const cf=d.c&&fileOf(s,d.c.c.file);if(cf){try{const cn=R6.cleanName(d.c.c.file);if(put('color/',cn,s.id+'|'+cn,new Uint8Array(await (await cf.getFile()).arrayBuffer())))cnt.c++;}catch{/* 못 읽은 원본 = 빼고 계속 */}}
+        if(d.g){const gn=R6.cleanName(d.g.frame.file),gf=fileOf(s,d.g.frame.file);
+          if(gf&&!seen.has('gray/\0'+s.id+'|'+gn)){try{if(put('gray/',gn,s.id+'|'+gn,new Uint8Array(await (await gf.getFile()).arrayBuffer())))cnt.g++;}catch{/* 위와 같음 */}}
+          const b=await grayBmp(d,gc);if(b){put('gray crop/',gn+'.png',null,(await R6.cropPng(cropRaw(b,d).raw)).data);cnt.k++;}if(gc.size>4)dropBmps(gc);}
+        tick(++k);}
+      if(halt.current){notify('멈췄습니다. 저장하지 않았습니다.','info');return null;}
+      if(!files.length){notify('☑ Defect 에 읽을 수 있는 사진이 없습니다.','error');return null;}
+      blob=R6.zipStore(files,'application/zip');what=`color ${fmt(cnt.c)}, gray ${fmt(cnt.g)}, gray crop ${fmt(cnt.k)}장`;
+    }
+    return {blob,what};
+  }finally{dropBmps(gc);}
 }
 
 /* ------------------------------------------------------------------ 화면 */
@@ -213,52 +257,18 @@ function Result({ws,folds,prog,addBtn,onRestart}:{ws:W[];folds:Fold[];prog:React
 
   /* ---------------- 저장(최종 목록 엑셀, 사진 zip — 로컬 CAMTEK Defect분류\) */
   const [orig,setOrig]=useState(false),[run,setRun]=useState<{t:string;done:number;n:number}|null>(null),halt=useRef(false),[msg,setMsg]=useState<ReactNode>(null);
-  const fullPath=(d:D,name:string)=>{if(!name)return '';const root=folds[d.w.scan]?.root,ents=d.w.s.ents as {path:string}[]|undefined,lo=R6.lower(name);
-    const e=ents?.find(x=>R6.lower(x.path.slice(x.path.lastIndexOf('/')+1))===lo);if(!e||!root)return name;
-    const sep=root.path.includes('\\')?'\\':'/';return root.path.replace(/[\\/]+$/,'')+sep+e.path.split('/').slice(1).join(sep);};
-  /** rev6 xlRow0 과 같은 값(열 제목으로 짝지음 — 열 차례는 rev6 XL_COLS, Para colorgray.FINAL_COLS 와 같음). 흑백 GL, ROI 값은 GL 측정을 만든 뒤. */
-  function xlRow(cols:[string,number,string?][],d:D,o:Pics,no:number){
-    const s=d.w.s,x=d.d,cn=d.c?R6.cleanName(d.c.c.file):'',gn=d.g?R6.cleanName(d.g.frame.file):'',n=(v:number)=>Number.isFinite(v)?+v.toFixed(3):'',v=R6.rvInfo(x);
-    const V:Record<string,unknown>={'5-1 #':no,Lot:d.w.lot,Slot:d.w.slot,ID:x.no??x.id,'장비 스캔 분류':clsTxt(s,d.org),'리뷰 결과':clsTxt(s,d.cls),Recipe:d.rcp,'Contrast(실제)':n(d.ca),
-      '상태':R6.ST5[ST[d.ph]],'Area µm²':n(d.area),Width:n(x.BlobBreadth),Length:n(x.BlobLength),'Box W×H':`${(+x.BoxWidth).toFixed(1)}×${(+x.BoxHeight).toFixed(1)}`,'Wafer X':n(d.X),'Wafer Y':n(d.Y),
-      'Die (장비 Col, Row)':d.m?.col!=null?`${d.m.col}, ${d.m.row}`:'-','Die (맵 X, Y)':d.m?.x!=null?`${d.m.x}, ${d.m.y}`:'-',
-      'Color 파일':cn,'Color 전체 경로':fullPath(d,cn),'Gray 파일':gn,'Gray 전체 경로':fullPath(d,gn),'사진 없음 이유':o.err.join(', '),'Lot 경로':s.lotPath||'',
-      Zone:R6.rawNum(v.zoneNo),Region:v.region,'판정 비트':R6.rawNum(v.typeNo),'분류 코드':R6.rawNum(v.clsNo),'Zone 이름':v.zoneName,'판정 종류':v.typeName};
-    return cols.map(([t,,k])=>k?(o[k as PK]?null:k==='go'||k==='fo'?'(원본 없음)':k==='c'?'(Color 사진 없음)':'(Gray 사진 없음)'):V[t]??'');
-  }
+  const rootOf=(d:D)=>folds[d.w.scan]?.root;
   async function save(kind:'xlsx'|'zip'){
     const L:[D,number][]=[];dl.forEach((d,i)=>{if(pkOn(d))L.push([d,i+1]);});
     if(!L.length)return notify('최종 목록(☑)이 비어 있습니다. 리스트에서 줄을 ☑ 하세요.','error');
     halt.current=false;setRun({t:kind==='xlsx'?'엑셀 만드는 중':'zip 만드는 중',done:0,n:L.length});setMsg(null);
-    const gc:Bmps=new Map(),tick=(k:number)=>setRun(r=>r&&{...r,done:k});
     try{
-      let blob:Blob,what:string;
-      if(kind==='xlsx'){const cols=R6.xlCols(orig),rows:unknown[][]=[],pics:(XlPic&{row:number;col:number})[]=[];
-        for(const [d,no] of L){if(halt.current)break;const o=await xlPhotos(d,orig,gc);if(gc.size>4)dropBmps(gc);
-          const ri=rows.length+1;rows.push(xlRow(cols,d,o,no));cols.forEach(([,,k],ci)=>{const p=k&&o[k as PK];if(p)pics.push({row:ri,col:ci,...p});});tick(rows.length);}
-        if(halt.current){notify('멈췄습니다. 저장하지 않았습니다.','info');return;}
-        blob=R6.xlsxBlob('최종 목록',cols,rows,pics);what=`Defect ${fmt(rows.length)}개, 사진 ${fmt(pics.length)}장`;
-      }else{
-        // rev6 c5SaveZip 과 같은 모양: color/, gray/ = 원본 파일 그대로(같은 원본은 한 번), gray crop/ = 흑백 원본을 Crop 범위로 자른 PNG(Defect 마다, 이름 겹치면 _2)
-        const files:[string,Uint8Array][]=[],seen=new Set<string>(),names=new Set<string>(),cnt={c:0,g:0,k:0};let k=0;
-        const put=(dir:string,nm:string,key:string|null,data:Uint8Array)=>{if(key){if(seen.has(dir+'\0'+key))return false;seen.add(dir+'\0'+key);}
-          const dot=nm.lastIndexOf('.'),st=dot>0?nm.slice(0,dot):nm,ext=dot>0?nm.slice(dot):'';let p=dir+nm,i=2;
-          while(names.has(p.toLowerCase()))p=`${dir}${st}_${i++}${ext}`;names.add(p.toLowerCase());files.push([p,data]);return true;};
-        for(const [d] of L){if(halt.current)break;const s=d.w.s;
-          const cf=d.c&&fileOf(s,d.c.c.file);if(cf){try{const cn=R6.cleanName(d.c.c.file);if(put('color/',cn,s.id+'|'+cn,new Uint8Array(await (await cf.getFile()).arrayBuffer())))cnt.c++;}catch{/* 못 읽은 원본 = 빼고 계속 */}}
-          if(d.g){const gn=R6.cleanName(d.g.frame.file),gf=fileOf(s,d.g.frame.file);
-            if(gf&&!seen.has('gray/\0'+s.id+'|'+gn)){try{if(put('gray/',gn,s.id+'|'+gn,new Uint8Array(await (await gf.getFile()).arrayBuffer())))cnt.g++;}catch{/* 위와 같음 */}}
-            const b=await grayBmp(d,gc);if(b){put('gray crop/',gn+'.png',null,(await R6.cropPng(cropRaw(b,d).raw)).data);cnt.k++;}if(gc.size>4)dropBmps(gc);}
-          tick(++k);}
-        if(halt.current){notify('멈췄습니다. 저장하지 않았습니다.','info');return;}
-        if(!files.length){notify('☑ Defect 에 읽을 수 있는 사진이 없습니다.','error');return;}
-        blob=R6.zipStore(files,'application/zip');what=`color ${fmt(cnt.c)}, gray ${fmt(cnt.g)}, gray crop ${fmt(cnt.k)}장`;
-      }
+      const made=await makeFile(kind,L,orig,rootOf,halt,k=>setRun(r=>r&&{...r,done:k}));if(!made)return;const {blob,what}=made;
       setRun(r=>r&&{...r,t:'로컬 폴더에 쓰는 중'});
       const r=await sendFile(kind==='xlsx'?`최종목록_${stamp()}`:`최종목록_사진_${stamp()}`,kind,blob),fn=r.path.split(/[\\/]/).pop();
       setMsg(<>저장함 ({what}, {(blob.size/1048576).toFixed(1)} MB): <button type="button" className="klm-link" onClick={()=>void openPath(r.folder)}>CAMTEK Defect분류</button>\<code>{fn}</code></>);
       notify(`저장했습니다: ${fn}`,'ok');
-    }catch(e){fail(e);}finally{dropBmps(gc);setRun(null);}
+    }catch(e){fail(e);}finally{setRun(null);}
   }
 
   /* ---------------- 그리기 */

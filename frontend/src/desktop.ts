@@ -65,8 +65,8 @@ async function fsGet(kind: string, R: FsRoot, rel: string): Promise<Response> {
   if (!r.ok) throw new Error(`${rel || R.name} (${r.status})`);
   return r;
 }
-/** 고른 폴더(뿌리) 정보 — ctime = 만든 시각(ms, Windows), 반복 스캔 순서. */
-export async function fsStat(R: FsRoot): Promise<{mtime: number; ctime?: number}> { return (await fsGet('stat', R, '')).json(); }
+/** 고른 폴더(뿌리) 또는 그 아래 폴더(rel) 정보 — ctime = 만든 시각(ms, Windows), 반복 스캔 순서, Lot 폴더 생성 날짜. */
+export async function fsStat(R: FsRoot, rel = ''): Promise<{mtime: number; ctime?: number}> { return (await fsGet('stat', R, rel)).json(); }
 /** 고른 폴더 아래 모든 파일 → rev6 planUnits 항목 {path: '고른 폴더 이름/상대 경로', file}. */
 export async function fsWalk(R: FsRoot): Promise<{truncated: boolean; entries: {path: string; file: LazyFile}[]}> {
   const j = await (await fsGet('walk', R, '')).json() as {truncated: boolean; files: [string, number, number][]};

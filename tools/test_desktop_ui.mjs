@@ -758,8 +758,8 @@ try{
   await recipeTab('신규 Recipe 만들기');
   await page.getByLabel('새 레시피 이름').fill('PI2');
   await page.locator('[role=group][aria-label="수집 호기"]:not([hidden] *)').getByLabel('AOI-01 선택').check();
-  await page.getByRole('button',{name:'수집 시작',exact:true}).click();
-  await page.locator('dialog[open]').getByRole('button',{name:'확인하고 계속',exact:true}).click();
+  for(let i=0;;i++){await page.getByRole('button',{name:'수집 시작',exact:true}).click();   // 첫 누름이 가끔 먹히지 않음(12-03 확인, 이번 변경 전부터) → 질문 창이 뜰 때까지 다시
+    try{await page.locator('dialog[open]').getByRole('button',{name:'확인하고 계속',exact:true}).click({timeout:8000});break;}catch(e){if(i>=4)throw e;}}
   // 이슈 #20: 수집 뒤 '하위 레시피 선택' 단계 — 기본은 전부 선택, 고른 것만 양식에 넣는다.
   const subPick=page.locator('[role=group][aria-label="양식에 넣을 하위 레시피"]:not([hidden] *)');
   await subPick.waitFor();
@@ -1091,7 +1091,7 @@ z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state
   assert.deepEqual([xl.n,xl.state,xl.calc,xl.media],[2,'추출 완료','Para 프로그램',3],JSON.stringify(xl)+finalBook);
   assert.equal(xl.head[0],'Color');
   // 2026-12-03(소유자 "KLA wafer map 처럼, 지금은 뼈대"): Defect Map = 새 Wafer Map 화면(CamtekWaferMap.tsx, KLA › Wafer Map 모양 — 종전 rev6 Step 1 ~ 4 아님).
-  // 폴더 고르기(Windows 창) → Lot 상자 → 지도, 범례 → 리스트 ↔ 사진(Color + Gray Crop) → 필터, 검색 → 크게 보기 창 → 반복 스캔 비교(같은 Lot 다시 스캔한 폴더) → 저장(로컬 CAMTEK WaferMap\)
+  // 폴더 고르기(Windows 창) → Lot 상자 → 지도, 범례 → 리스트 ↔ 사진(Color + Gray Crop) → 필터, 검색 → 사진 새 창 → Lot ⧉ 새 창 → [+ 폴더 추가] + 반복 스캔 비교 → ☑ 엑셀, 💾 저장(로컬 CAMTEK WaferMap\)
   await page.getByRole('tab',{name:'Defect Map',exact:true}).click();
   const cwm=page.locator('section.cwm'),cwmRows=cwm.locator('.klm-dlist tbody tr:not(.sp)');
   await cwm.getByText(/Surface\.flt 가 있는 Slot 폴더를 모두 찾습니다/).waitFor();
@@ -1109,23 +1109,44 @@ z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state
   await cwm.getByRole('button',{name:'필터 지우기'}).click();await cwm.locator('.wme-counts',{hasText:/Defect\s*2, 사진 1/}).waitFor();
   await cwm.getByLabel('Defect 검색').fill('c1.jpg');await cwm.getByLabel('Defect 검색').press('Enter');await page.waitForFunction(()=>document.querySelectorAll('section.cwm .klm-dlist tbody tr:not(.sp)').length===1);
   await cwm.getByLabel('Defect 검색').fill('');await cwm.getByLabel('Defect 검색').press('Enter');await page.waitForFunction(()=>document.querySelectorAll('section.cwm .klm-dlist tbody tr:not(.sp)').length===2);
-  await cwm.locator('.cwm-ph2 button').first().click();const cwv=page.locator('.wm-viewer');await cwv.locator('img[alt="Gray 프레임"]').waitFor();
-  await page.keyboard.press('Escape');await cwv.waitFor({state:'detached'});
+  // 사진 새 창(12-03, KLA 와 같이 진짜 새 창): Gray 프레임, Color, Gray Crop 세 칸, 처음 창은 그대로 보임(화면 안 창 없음)
+  {const [pw]=await Promise.all([page.waitForEvent('popup'),cwm.locator('.cwm-ph2 button').first().click()]);
+   await pw.locator('.klm-pw canvas').first().waitFor();
+   await pw.waitForFunction(()=>getComputedStyle(document.body).backgroundColor!=='rgba(0, 0, 0, 0)',null,{timeout:10000});   // 새 창에도 원래 화면 CSS, 토큰
+   assert.equal(await pw.locator('.cwm-pw3 canvas').count(),3);
+   assert.deepEqual(await pw.locator('.cwm-pw-t').allInnerTexts(),['Gray 프레임 (노란 칸 = Crop 범위)','Color','Gray Crop']);
+   assert(await cwm.locator('.klm-dlist').isVisible(),'사진 새 창을 열어도 처음 화면이 보임');
+   assert.equal(await page.locator('.klm-pwfloat, .wm-viewer').count(),0);
+   await pw.close();}
+  // Lot ⧉ 새 창(12-03 B8) = 같은 화면을 새 창에 그림(다시 읽지 않음), [창 닫기] = 그 창만 닫힘
+  {const [lw]=await Promise.all([page.waitForEvent('popup'),cwm.locator('.klm-win').first().click()]);
+   await lw.locator('section.cwm .klm-dlist tbody tr:not(.sp)').nth(1).waitFor();
+   assert.equal(await lw.locator('.wme-title h3').innerText(),'Lot LOT_A, W01');
+   assert.equal(await lw.locator('.klm-win').count(),0);
+   await lw.waitForFunction(()=>getComputedStyle(document.body).backgroundColor!=='rgba(0, 0, 0, 0)',null,{timeout:10000});
+   await Promise.all([lw.waitForEvent('close'),lw.getByRole('button',{name:'창 닫기'}).click()]);}
   // 반복 스캔 비교: 같은 Lot 을 다시 스캔한 폴더(복사본 = 같은 defect, 생성 날짜가 늦어 B) → 2번 모두 2
   const rescan=join(fixture,'defect_rescan','LOT_A');await cp(join(recipe,'SETUP1','LOT_A'),rescan,{recursive:true});
   await writeFile(join(fixture,'pick_folder.txt'),rescan);
-  await cwm.getByRole('tab',{name:'반복 스캔 비교'}).click();await cwm.getByRole('button',{name:'＋ 스캔 폴더 추가'}).click();
+  await cwm.getByRole('button',{name:'+ 폴더 추가'}).click();await cwm.locator('.klm-lot').nth(1).waitFor({timeout:30000});
+  assert.equal(await cwm.locator('.klm-lot').count(),2);   // 이름이 같은 Lot 폴더 둘 = 다른 Lot(뒤에 위 폴더 이름)
+  await cwm.getByRole('tab',{name:'반복 스캔 비교'}).click();
   await cwm.locator('.cwm-scans .ab',{hasText:'B'}).waitFor({timeout:30000});
   await cwm.locator('.wme-counts',{hasText:'2번 모두 2'}).waitFor();
   assert.equal(await cwm.locator('.cwm-venn canvas').count(),1);
   assert.deepEqual((await cwm.locator('.klm-dlist .cwm-hit').allInnerTexts()).map(t=>t.trim()),['A B','A B']);
-  await cwmRows.nth(1).locator('input.klm-ck').uncheck();
-  await cwm.getByRole('button',{name:'💾 저장'}).click();await cwm.locator('.wme-hover',{hasText:'저장함 (☑ 1개)'}).waitFor({timeout:15000});
+  // ☑ 저장 목록 = 처음 비어 있음(KLA 와 같음) → 첫 줄 ☑ → 엑셀(묶음의 스캔 모두), 💾 저장 = 보이는 지도 PNG + 보이는 defect CSV
+  assert.equal(await cwm.locator('.klm-dlist tbody input.klm-ck:checked').count(),0);
+  await cwmRows.first().locator('input.klm-ck').check();await cwm.locator('.klm-pkn',{hasText:'☑ 1 / 2개'}).waitFor();
+  await cwm.getByRole('button',{name:'📊 엑셀 저장'}).click();await cwm.locator('.klm-xmsg',{hasText:'저장함'}).waitFor({timeout:30000});
+  await cwm.getByRole('button',{name:'💾 저장'}).click();await cwm.locator('.wme-hover',{hasText:'저장함'}).waitFor({timeout:15000});
   {const dir=join(fixture,'local','CAMTEK WaferMap'),names=(await readdir(dir)).sort();
-    assert.deepEqual(names,['LOT_A_반복스캔2개_wafer1장_defects.csv','LOT_A_반복스캔2개_wafer1장_map.png']);
-    const L=(await readFile(join(dir,names[0]),'utf8')).replace(/^﻿/,'').trim().split(/\r\n/);
-    assert.equal(L.length,3,'header + ☑ 1 묶음 x 스캔 2개');assert(L[0].startsWith('스캔,Lot,Slot,ID,'),L[0]);assert(L[0].endsWith('잡은스캔,잡은횟수,거리_um'),L[0]);
-    assert.equal((await readFile(join(dir,names[1]))).subarray(1,4).toString(),'PNG')}
+    assert.deepEqual(names,['LOT_A_defect1개.xlsx','LOT_A_반복스캔2개_wafer1장_defects.csv','LOT_A_반복스캔2개_wafer1장_map.png']);
+    const L=(await readFile(join(dir,names[1]),'utf8')).replace(/^﻿/,'').trim().split(/\r\n/);
+    assert.equal(L.length,5,'header + 보이는 2 묶음 x 스캔 2개');assert(L[0].startsWith('스캔,Lot,Slot,ID,'),L[0]);assert(L[0].endsWith('잡은스캔,잡은횟수,거리_um'),L[0]);
+    assert(L[1].startsWith('A LOT_A'),L[1]);
+    assert.equal((await readFile(join(dir,names[2]))).subarray(1,4).toString(),'PNG');
+    assert.equal((await readFile(join(dir,names[0]))).subarray(0,2).toString(),'PK')}
   await rm(join(fixture,'pick_folder.txt'));
   // KLA 자재 찾기(#30): 상단 회사 탭 CAMTEK / KLA. KLA 장비 폴더 등록 → Lot 키워드로 폴더 이름만 찾기.
   const klaRoot=join(fixture,'J','2.K2');

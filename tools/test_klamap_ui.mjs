@@ -169,6 +169,7 @@ try{
   // 큰 창 = 사진 새 창(하나를 다시 씀): 사진 있는 defect 차례 n / 2, ↑ = 앞 사진(처음 창 리스트도 같이 움직임), 창을 닫아도 처음 창 그대로
   {const [pw]=await Promise.all([page.waitForEvent('popup'),page.locator('.klm-info .klm-photo button').click()]);
    await pw.locator('.klm-pw canvas').waitFor();
+   await pw.waitForFunction(()=>getComputedStyle(document.body).backgroundColor!=='rgba(0, 0, 0, 0)',null,{timeout:10000});   // 새 창에도 원래 화면 CSS, 토큰(서체는 보지 않음: route 를 건 시험에서는 빈 새 창의 요청이 멈춤, route 없이는 받아짐 12-03 확인)
    await pw.locator('.klm-pw-nav b').filter({hasText:'2 / 2'}).waitFor();
    await pw.locator('.klm-pw-cap b').filter({hasText:'LOTA-01_1_-1_23_2.jpg'}).waitFor();
    await pw.locator('.klm-pw-msg').waitFor({state:'detached'});

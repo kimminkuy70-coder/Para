@@ -6,16 +6,23 @@
 - **다음 판 진행(`version_v14_next`, 자세히 = `docs/feature/이어서_하기.md` '다음 판')**: KLA › Wafer Map **구분 [분류별 | Slot별 | 채널별 | 클러스터별](점 색, 범례, 문구 = 소유자 12-03) + 범례 줄 누르기 = 진하게(여러 개, 다시 누르면 뺌), wafer 줄 마우스 = 그 wafer 진하게**(소유자 12-02 시안 확정).
   **여러 Lot + 확인 필요 창(소유자 12-03 시안 확정, 12-03 push)**: 폴더 여러 개(`klm_add` `klm_remove` `klm_clear`, 고르기 창 `pick_folders`), Lot, Layer = `klamap.place`, 확인 필요(D A C E F G, 정한 것 = 로컬 `Cache/kla_wafermap_fixes.json`, `klm_fix`),
   Lot ⧉ 새 창(`main.tsx` `#klm=`, 엔진 요청 번호 = 겹치지 않음만 확인 `SEEN_IDS`), 사진 새 창(`KlaPhotoWin.tsx`), ☑ 저장 엑셀, zip(`klm_put` `klm_export`, 로컬 `KLA WaferMap\`). `version_v14` 합치기는 소유자가 말할 때만.
-  **Camtek wafer map 도 나중에 KLA Wafer Map 과 비슷한 디자인 구성으로 짠다**(소유자 12-02, 대상 = **CAMTEK › Defect 분석 › Defect Map**, 할 때는 소유자가 말할 때만).
+  **Camtek wafer map 도 KLA Wafer Map 과 비슷한 디자인 구성으로**(소유자 12-02) → 12-03 `camtek_wafermap_design` 을 이 브랜치로 합치고 구현(아래 'CAMTEK › Defect 분석 › Defect Map' 줄).
+  **사진 새 창 = 진짜 새 창, 원래 창 옆(KLA, Camtek 공통, 소유자 12-03 "원래 화면도 볼 수 있게")**: `KlaPhotoWin.tsx` `PopWin`(`besideRect` = 원래 창 오른쪽, 왼쪽, 자리 없으면 화면 오른쪽 절반),
+  창이 막히면 화면 오른쪽 칸(`.klm-pwfloat`, 모달 아님, 뒤도 누름). `.wm-viewer` 는 모달(뒤 스크롤 잠금)이라 사진 창에 쓰지 않음.
 - **중간점 금지(소유자 2026-12-02 "앞으로도 중간점은 절대 쓰지 마")**: 보이는 글(화면, 알림, 결과 HTML, 엑셀)에 `·` 를 쓰지 않는다. 나열 = 쉼표(붙어 쓴 나열도), 하이픈 = 이름 `Color-Gray 매칭` 만. 예외 = 레시피 이름 구분 기호(`Job · Recipe(s)`, 이름표라 그대로).
   검사 `tests/test_no_middle_dot.py`, 고침 `tools/middle_dot.py --fix`, `tools/middle_dot.cjs --fix`. 새 문서, 커밋 글, 보고에도 쓰지 않는다(기존 문서는 그대로, 소유자 선택).
 - **v14.4.6(소유자 2026-12-02 "이거까지 작업 다하면 다음 버전 릴리즈")**: KLA › Wafer Map 사진 칸, 사진 미리 받기, wafer 목록 폭(아래 'KLA › Wafer Map' 끝 줄) → `version_v14` 로 옮겨 판 14.4.6(노트 `docs/release_notes/v14.4.6.md`).
 - **v14.4.5(소유자 2026-12-02 "design_rebuild 를 version_v14 로 옮겨 모두가 쓰게, 마지막 자리 1 올려 릴리스")**: `design_rebuild`(디자인 감사 정리, 중간점 쉼표 + 아래 KLA › Wafer Map)를 `version_v14` 로 옮기고 판 14.4.5(노트 `docs/release_notes/v14.4.5.md`).
-- **CAMTEK › Defect 분석 › Defect Map = 새 Wafer Map 화면(소유자 2026-12-03, 브랜치 `camtek_wafermap_design`, 뼈대, 진행 = `docs/AI_HANDOFF.md` 맨 위)**: `frontend/src/CamtekWaferMap.tsx` + `camtekwafermap.css`, 틀 = KLA › Wafer Map 클래스 그대로,
-  모드 [Wafer Map | 반복 스캔 비교](같은 Lot 을 다시 스캔한 폴더들, 폴더 생성 날짜 순 A, B, C). **계산 = rev6 HTML 함수를 빌드 때 뽑아 씀**(`frontend/rev6core.mjs` → `virtual:rev6core`, 손으로 옮기지 말 것 — rev6 를 고치면 두 화면이 같이 바뀜).
-  읽기 = defect_fs 읽기 전용 통로(`desktop.ts` `defectPick` `fsWalk` `fsStat`), 저장 = `cwm_save`(`desktop_camtekmap.py`, 로컬 `CAMTEK WaferMap\` PNG + CSV, 덮어쓰기 없음). 다음 = `version_v14_next` 의 완성된 KLA 화면 보고 맞춤.
-  시험 `tests/test_camtekmap.py` + `tools/test_desktop_ui.mjs`(Defect Map 절).
-- **CAMTEK › Defect 분석 › Defect 분류 = 새 화면(소유자 2026-12-03, 브랜치 `camtek_wafermap_design` 에만, 뼈대, 시안 = `docs/design/Camtek_Defect분류_시안_v2.html`)**: `frontend/src/CamtekDefectClass.tsx` + `camtekdefectclass.css`,
+- **CAMTEK › Defect 분석 › Defect Map = 새 Wafer Map 화면(소유자 2026-12-03, 시안 v3 = `docs/design/Camtek_WaferMap_시안_v3.html` 확정, `version_v14_next` 에 구현, 진행 = `docs/AI_HANDOFF.md` 맨 위)**: `frontend/src/CamtekWaferMap.tsx` + `camtekwafermap.css`, 틀 = KLA › Wafer Map 클래스 그대로,
+  모드 [Wafer Map | 반복 스캔 비교]. **계산 = rev6 HTML 함수를 빌드 때 뽑아 씀**(`frontend/rev6core.mjs` → `virtual:rev6core`, 손으로 옮기지 말 것 — rev6 를 고치면 두 화면이 같이 바뀜).
+  폴더 여러 개([+ 폴더 추가]), Lot = Lot 폴더(경로가 다르면 이름이 같아도 다른 Lot, 화면 이름 뒤 (위 폴더 이름)), Lot 카드(☑ = 지도에 보기, 폴더 생성 날짜), 지도 [겹쳐 보기 | 나란히 보기], die 배치가 다른 맵 = 맵 A, B 칸(`W.sig` = Die 칸 크기 + 맵 범위).
+  구분 [분류별 | 장비 스캔 분류별 | Lot별 | Slot별 | Recipe별](장비 스캔 분류 색 = 리뷰 결과와 같은 표), 범례 줄 = 진하게(여러 개), [나머지 숨김], wafer 줄 마우스 = 그 wafer 진하게.
+  반복 스캔 비교 대상 = 지도에 ☑ 한 Lot 폴더(생성 날짜 순 A, B, C, 4개까지, 같은 Slot 이름끼리, rev6 `buildVenn`). ☑ 저장 목록 = 처음 비어 있음(KLA 와 같음) → [📊 엑셀 저장], [🗂 사진 zip 저장](`CamtekDefectClass` `makeFile`, `sendFile(…,'cwm_save')`,
+  쓸 때 `import()` = 두 파일이 서로 import 하므로), [💾 저장] = 보이는 지도 PNG + 보이는 defect CSV. 사진 새 창 = `CamtekPhotoWin.tsx`(Gray 프레임, Color, Gray Crop 세 칸, 칸마다 휠 확대, B = Defect 박스, 크기 측정 M),
+  사진 미리 받기(`PHOTO_AHEAD` 200, `PHOTO_KEEP` 300). **Lot ⧉ 새 창 = 같은 화면을 새 창에 portal 로 그림**(소유자 12-03 B8 후보 5: 다시 읽지 않음, 0초, 처음 창을 닫으면 같이 닫힘, `WinCtx` = 그 창의 ResizeObserver, 배율, 키).
+  읽기 = defect_fs 읽기 전용 통로(`desktop.ts` `defectPick` `fsWalk` `fsStat`), 저장 = `cwm_save`(`desktop_camtekmap.py`, 로컬 `CAMTEK WaferMap\` PNG, CSV, xlsx, zip, 덮어쓰기 없음).
+  하지 않음(소유자 12-03) = 확인 필요 창, 채널별, 클러스터별. 같은 Lot 이름이 여러 폴더(Conder Scan) 규칙 = 예시 자료가 오면 나중에. 시험 `tests/test_camtekmap.py` + `tools/test_desktop_ui.mjs`(Defect Map 절).
+- **CAMTEK › Defect 분석 › Defect 분류 = 새 화면(소유자 2026-12-03, `camtek_wafermap_design` 에서 만들어 12-03 `version_v14_next` 로 합침, 뼈대, 시안 = `docs/design/Camtek_Defect분류_시안_v2.html`)**: `frontend/src/CamtekDefectClass.tsx` + `camtekdefectclass.css`,
   탭 맨 위 [새 화면 | 이전 화면 (rev6)](`DefectAnalysis.tsx` `Classify`, 이전 화면은 소유자 확인 뒤 뺌). 읽기 = Defect Map 과 같은 통로 + rev6 계산(`virtual:rev6core`), 엑셀, zip = rev6 `xlsxBlob`, `zipStore`,
   저장 = `cdc_save`(`desktop_camtekmap.save_file`, 로컬 `CAMTEK Defect분류\`, 조각으로 이어 씀, 덮어쓰기 없음). 시험 `tests/test_camtekmap.py` + `tools/test_desktop_ui.mjs`(Defect 분류 새 화면 절). 아직 없는 것 = `docs/AI_HANDOFF.md` 맨 위.
 - **KLA › Wafer Map(소유자 2026-12-02, Mini 포함, 결정, 시안, 진행 = `docs/feature/이어서_하기.md`)**: KLA 스캔 결과(.001 = KLARF 1.2) 폴더를 고르면 하위 폴더의 .001 을 모두 읽어(원본 = 이름 .001, 리뷰 = 이름 = WaferID, 그 밖 = 알 수 없음)

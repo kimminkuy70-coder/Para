@@ -71,6 +71,18 @@ class CamtekMapSaveTest(unittest.TestCase):
             with self.assertRaises(ValueError, msg=str(bad)[:80]):
                 self.cm.save_file(bad)
 
+    def test_wafer_map_pick_file(self):
+        # Defect Map ☑ 목록 엑셀, 사진 zip(cwm_save kind xlsx, zip) = CAMTEK WaferMap 폴더, Defect 분류와 같은 규칙
+        b64 = lambda b: base64.b64encode(b).decode()
+        r = self.cm.save({'name': 'LOT_A_defect2개', 'kind': 'xlsx', 'data': b64(b'PK\x03\x04ab')})
+        self.cm.save({'name': r['stem'], 'kind': 'xlsx', 'data': b64(b'cd'), 'append': True})
+        self.assertEqual(Path(r['path']), self.local / 'CAMTEK WaferMap' / 'LOT_A_defect2개.xlsx')
+        self.assertEqual(Path(r['path']).read_bytes(), b'PK\x03\x04abcd')
+        self.assertEqual(self.cm.save({'name': 'LOT_A_defect2개', 'kind': 'xlsx', 'data': b64(b'PK\x03\x04')})['stem'], 'LOT_A_defect2개_2')
+        with self.assertRaises(ValueError):
+            self.cm.save({'name': 'x', 'kind': 'zip', 'data': b64(b'MZ')})
+        self.assertFalse((self.local / 'CAMTEK Defect분류').exists())
+
     def test_result_folder_must_be_local(self):
         with self.assertRaises(ValueError):
             DesktopCamtekMap(Config('//server/share/local')).save({'name': 'x', 'kind': 'png', 'data': PNG})

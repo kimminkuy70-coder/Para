@@ -76,7 +76,7 @@ const sepAt=(p:string)=>Math.max(p.lastIndexOf('\\'),p.lastIndexOf('/'));   // W
 const baseName=(p:string)=>p.slice(sepAt(p)+1)||p;
 const mapSig=(w:WInfo)=>w.map?`${w.map.pitch.map(v=>v.toFixed(1)).join('x')}|${w.map.center.map(v=>v.toFixed(1)).join(',')}|${w.map.dies}`:'';
 /** 긴 경로 줄이기(소유자 12-03 ⑦): 드라이브 또는 \\서버 + … + 끝 폴더 2개, 아주 긴 폴더 이름은 가운데를 …(전체 = 마우스 title, 누르면 탐색기). */
-function shortPath(p:string,mid=22,last=36){
+export function shortPath(p:string,mid=22,last=36){
   const unc=p.startsWith('\\\\'),parts=(unc?p.slice(2):p).split('\\'),head=(unc?'\\\\':'')+parts[0],rest=parts.slice(1);
   const cut=(t:string,m:number)=>t.length>m?t.slice(0,Math.ceil(m/2)-1)+'…'+t.slice(-Math.floor(m/2)):t;
   const tail=rest.length>3?['…',...rest.slice(-2)]:rest;

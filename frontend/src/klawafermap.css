@@ -254,8 +254,10 @@
 /* 사진 새 창(KlaPhotoWin, 새 창 문서에 이 CSS 를 복사해 씀, 막히면 같은 창 칸 .klm-pwfloat) = Camtek 새 창과 같은 어두운 사진 화면 */
 body.klm-pwdoc{margin:0;height:100vh;overflow:hidden;background:var(--slate-900)}
 .klm-pwroot{height:100%}
-.klm-pwfloat{padding:16px}
-.klm-pwfloat>.klm-pw{width:min(1500px,100%);height:100%;border-radius:var(--r-l);overflow:hidden;box-shadow:var(--sh-1)}
+/* 새 창이 막혔을 때 = 화면 오른쪽 칸(원래 화면을 가리지 않음, 뒤 화면도 누를 수 있음, 소유자 12-03) */
+.klm-pwfloat{position:fixed;top:12px;right:12px;bottom:12px;z-index:60;width:min(760px,52vw);border-radius:var(--r-l);overflow:hidden;box-shadow:var(--sh-3)}
+.klm-pwfloat>.klm-pw{height:100%}
+.klm-pw:focus{outline:none}
 .klm-pw{display:flex;flex-direction:column;height:100%;min-height:0;background:var(--slate-900);color:var(--grey-100);font-size:13px}
 .klm-pw-tb{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;padding:8px 12px;background:var(--slate-800);border-bottom:1px solid var(--slate-700)}
 .klm-pw button,.klm-pw .klm-pw-b{display:inline-flex;align-items:center;gap:6px;min-height:30px;height:30px;padding:0 12px;border:1px solid var(--slate-700);border-radius:var(--btn-s);background:var(--slate-900);color:var(--grey-100);font-size:13px;font-weight:700;box-shadow:none;cursor:pointer;white-space:nowrap}

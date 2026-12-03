@@ -1,34 +1,47 @@
 # AI 공통 인수인계
 
 
-## 새 session 시작 = 여기부터 (CAMTEK Defect Map, Defect 분류 새 화면, 2026-12-03 KST 준비)
+## 새 session 시작 = 여기부터 (`version_v14_next`, 2026-12-03 KST)
 
-- **작업 브랜치 = `camtek_wafermap_design`**(소유자 지정, push 허락 받음). session 이 정해 주는 `claude/...` 브랜치가 아니라 이 브랜치에서 이어 함.
-  version_v14, version_v14_next, design_rebuild 는 고치지 않음. 판 올림, 릴리스, PR 은 소유자가 말할 때만.
+- **작업 브랜치 = `version_v14_next`**(소유자 지정, push 허락 받음, CI 릴리스는 `version_v14` push 때만이라 이 브랜치 push 는 안전).
+  `camtek_wafermap_design` 은 12-03 이 브랜치로 합침(`5419222`), 앞으로 Camtek 작업도 여기서. `version_v14` 로 옮기기, 판 올림, 릴리스, PR 은 소유자가 말할 때만.
   ```
-  git fetch origin camtek_wafermap_design && git checkout -B camtek_wafermap_design origin/camtek_wafermap_design
+  git fetch origin version_v14_next && git checkout -B version_v14_next origin/version_v14_next
   ```
-- **지금 하던 일 = 아래 절 'Defect Map 시안 v3'**(KLA 514a2f3 에 맞추기, 소유자 답 기다림).
-- 기준: 마지막 코드 커밋 = 아래 절 'Defect 분류 새 화면 뼈대'(`d140e0d`), 뿌리 = version_v14 `91ac476`(v14.4.6, 그 뒤 version_v14 새 커밋 없음).
-- 먼저 읽을 것: `CLAUDE.md` 맨 위 'CAMTEK › Defect 분석 › Defect Map', 'Defect 분류' 두 줄 → 이 파일 아래 네 절(Defect 분류 뼈대, 값 범위 막대, 시안 v2, 시안 v1, Defect Map 뼈대).
-  시안 = `docs/design/Camtek_WaferMap_시안_v2.html`, `docs/design/Camtek_Defect분류_시안_v2.html`(앱 CSS 가 파일 안에 들어 있음, 고칠 때는 이 파일을 바로 고침. 예전 session 의 scratchpad 원본은 없음).
+- 먼저 읽을 것: `CLAUDE.md` 맨 위 '다음 판 진행', 'CAMTEK › Defect 분석 › Defect Map', 'Defect 분류' 줄 → 아래 절 'Camtek Defect Map 구현'.
 - 시험(고친 뒤 늘):
   ```
-  python3 tests/test_camtekmap.py && python3 tests/test_no_middle_dot.py && python3 tests/test_design_tokens.py
-  cd frontend && npm run build && cd ..
+  python3 tests/test_camtekmap.py && python3 tests/test_klamap.py && python3 tests/test_no_middle_dot.py && python3 tests/test_design_tokens.py
+  cd frontend && npx tsc --noEmit && npm run build && cd ..
   PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON=python3 node tools/test_desktop_ui.mjs; git checkout -- docs/screenshots
+  PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON=python3 node tools/test_klamap_ui.mjs
   ```
-  UI 시험은 가끔 TimeoutError 로 멈춤(이번 변경 전부터, 다시 돌리면 통과). 시험이 `docs/screenshots` 를 바꾸므로 끝나면 되돌림. dist 빌드 결과도 커밋.
-- **KLA 업데이트가 version_v14_next 에 올라와 있음**: `514a2f3`(2026-12-03 15:56 UTC, "KLA Wafer Map 여러 Lot, 확인 필요 창, 새 창, 엑셀과 zip 저장", 21개 파일: `KlaWaferMap.tsx`, 새 `KlaPhotoWin.tsx`, `klawafermap.css`,
-  `desktop_klamap.py`, `klamap.py`, `desktop_ipc.py`, `winnative.py`, `webserver.py`, 시험). 소유자가 12-03 "업데이트됐다"고 말함 → 맞출 목록 = 아래 '시안 v3' 절.
-  미리 본 합치기(`git merge-tree`, 12-03): 충돌 = `docs/AI_HANDOFF.md`(두 쪽 맨 위 절, 둘 다 남김), `param_manager/desktop_ipc.py`(두 쪽 새 IPC, 둘 다 남김), `frontend/dist/*`(합친 뒤 `npm run build` 로 다시 만듦). `KlaWaferMap.tsx` 는 저절로 합쳐짐.
-  합칠지(version_v14_next 를 이 브랜치로 merge) 는 소유자에게 먼저 물음.
+  `test_desktop_ui.mjs` 는 Recipe 양식 수집 단계(760줄 근처 '확인하고 계속', '양식에 넣을 하위 레시피')에서 가끔 TimeoutError(이번 변경 밖, 다시 돌리면 통과). 끝나면 `docs/screenshots` 되돌림, dist 빌드 결과도 커밋.
 - 남은 일(차례):
-  1. 소유자가 Conder Scan 폴더를 올려 줘야 함(받는 곳은 소유자가 정함, 실제 자료는 저장소에 넣지 않음).
-  2. KLA 업데이트 반영(위).
-  3. Defect 분류 '확인 전' 기능: 사진 모두 불러오기, 흑백 GL(측정 원, GL 필터, 엑셀 GL/ROI 열), 사진 새 창, 크기 측정, 엔진 한 번에 읽기(`/api/fs/slots`, `many`), 로컬 캐시. 계획 = 시안 v1 절 '구현 순서'.
-  4. 답 기다림: Defect 분류 v1 ②~⑤, v2 ⑥ ⑦, Defect Map ⓐ~ⓕ(아래 각 절).
-  5. 소유자 확인 뒤 이전 화면(rev6 Defect 분류, Defect Map Step) 빼기.
+  1. 소유자 확인: Camtek Defect Map 새 화면(아래 절 '확인 전' 해석).
+  2. Conder Scan 예시 자료가 오면 같은 Lot 이름이 여러 폴더일 때 규칙(소유자 12-03).
+  3. Defect 분류 '확인 전' 기능(아래 '시안 v1' 절 '구현 순서'): 사진 모두 불러오기, 흑백 GL, 사진 새 창(CamtekPhotoWin 재사용 가능), 크기 측정, 엔진 한 번에 읽기, 로컬 캐시.
+  4. 소유자 확인 뒤 이전 화면(rev6 Defect 분류) 빼기.
+
+## 최신 재개 — Camtek Defect Map 구현(시안 v3 A~D, B8) + 사진 새 창 = 원래 화면도 보임(KLA, Camtek) (2026-12-03 KST, `version_v14_next`, 소유자 세션)
+
+- 소유자: "version_v14_next 에 camtek 업데이트 사항을 추가해", B8 = 추천 5, "리스트 ☑ 는 KLA 처럼 비어 있음, 나머지 해석은 맞음", "camtek, kla wafer map 공통: 이미지 새 창에서 열기 = 새 창에서 열어 기존 화면도 볼 수 있게".
+- 합치기 = `5419222`(camtek_wafermap_design → version_v14_next, 충돌 = AI_HANDOFF 두 쪽 맨 위 절 둘 다 남김, desktop_ipc 두 쪽 IPC 둘 다, dist = 다시 빌드).
+- **Camtek Defect Map**(`CamtekWaferMap.tsx` 새로 씀, 클래스 = KLA 그대로 + `cwm-*`): 자세히 = CLAUDE.md 'CAMTEK › Defect 분석 › Defect Map' 줄.
+  - 자료 모양: `Fold`(넣은 폴더) → `Lot`(Lot 폴더, key = 폴더 id + lotPath, `made` = `fsStat` ctime) → `W`(Slot, `sig` = 맵 A/B, `lk` = Lot key) → `D`. `It` = 리스트, 지도 한 줄(비교 = 같은 Defect 묶음, `mask` = 잡은 스캔).
+  - `Result` 하나가 처음 창과 Lot ⧉ 새 창(`solo`) 둘 다 그림. 새 창 = `PopWin` + `createPortal` + `WinCtx`(그 창의 window: ResizeObserver, devicePixelRatio, keydown, 리뷰PC 원문 창 portal).
+  - 저장: 💾 = 보이는 지도(칸 여럿 = 한 장 + 범례 띠) PNG + 보이는 defect CSV(비교 = 묶음의 스캔마다 한 줄, 스캔 칸 = 'A Lot'), 엑셀, zip = ☑ 줄(비교 = 묶음의 스캔 모두), `cwm_save` kind png, csv, xlsx, zip.
+  - `CamtekDefectClass.tsx` 는 `makeFile`, `sendFile(name,kind,blob,method)` 를 export 하고 이 파일의 `toW`, `cropCanvas` 등을 씀 → CamtekWaferMap 은 저장할 때만 `import('./CamtekDefectClass')`(처음 읽을 때 서로 기다리는 문제 피함).
+  - `cropCanvas`, `frameCanvas` 셋째 인자 `box`(기본 켬) = 사진 새 창 B 키. 노란 Crop 칸은 늘 그림.
+- **사진 새 창(KLA, Camtek 공통)**: `KlaPhotoWin.tsx` 를 부품으로 나눔(`PopWin`, `ImgCanvas`, `MeasList`, `useWinKeys`, `besideRect`). 새 창 자리 = 원래 창 오른쪽 → 왼쪽 → 화면 오른쪽 절반(원래 화면 왼쪽 늘 보임).
+  창이 막히면 화면 오른쪽 칸 `.klm-pwfloat`(모달 아님). Camtek = `CamtekPhotoWin.tsx`(Gray 프레임 위 넓게 + Color, Gray Crop 아래, 칸마다 휠 확대와 🔒 고정, M = 크기 측정 [Gray 프레임 | Color], Space = ☑, ↑↓ = 사진 있는 줄 차례).
+  예전 Camtek 의 화면 안 크게 보기 창(`.wm-viewer` 모달)은 Defect Map 에서 없앰(Defect 분류 새 화면은 그대로 `cwm-big`).
+  새 창 CSS = 처음 창의 `document.styleSheets` 규칙을 글로 옮긴 `<style>`(url() 은 절대 주소). `<link>` 복사는 시험(Playwright route)에서 빈 새 창의 요청이 멈춰 CSS 가 안 먹음(route 없이는 받아짐, 서체도 같음, 12-03 확인).
+  그래서 UI 시험은 새 창의 CSS(body 배경)만 보고 서체는 보지 않음.
+- 내가 정한 해석(**확인 전**): Lot 카드 ☑ 를 다 끄면 지도 비움, 반복 스캔 비교에서 ☑ 가 4개 넘으면 생성 날짜 앞 4개만(안내 문구), Lot ⧉ 새 창 안에서는 폴더 넣기, 빼기, 반복 스캔 비교 없음(처음 창에서),
+  사진 새 창 ↑↓ = 리스트(필터, 검색 그대로)의 사진 있는 줄, 비교 묶음은 사진 있는 첫 스캔(정보 칸의 스캔 고르기를 따름).
+- 시험: `tests/test_camtekmap.py`(6, `test_wafer_map_pick_file`), `tools/test_desktop_ui.mjs` Defect Map 절(사진 새 창 = popup 세 칸 + 처음 화면 보임, Lot ⧉ 새 창, [+ 폴더 추가] + 반복 스캔 비교, ☑ 처음 0, 엑셀, 💾 PNG + CSV 5줄),
+  `tools/test_klamap_ui.mjs`(사진 새 창 popup, `.klm-pwfloat` 0) 통과.
 
 ## 최신 재개 — CAMTEK Defect Map 시안 v3: KLA 12-03 업데이트(514a2f3)에 맞추기 (2026-12-03 KST, 브랜치 `camtek_wafermap_design`, 소유자 세션)
 

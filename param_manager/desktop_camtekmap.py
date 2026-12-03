@@ -3,6 +3,7 @@
 화면이 원본 폴더를 읽는 길은 Defect 분석과 같은 읽기 전용 통로(defect_fs, /api/fs/*)다. 엔진 일은 저장 하나:
   cwm_save(name, kind='png', data)          → 로컬 결과 폴더 `CAMTEK WaferMap\\` 에 `<stem>_map.png` (stem = name, 있으면 name_2 …)
   cwm_save(name=stem, kind='csv', data, append) → 같은 stem 의 `<stem>_defects.csv` (글이 길면 화면이 나눠 보냄: 처음 append=False)
+  cwm_save(name, kind='xlsx'|'zip', data=base64 조각, append) → 같은 폴더에 ☑ defect 엑셀, 사진 zip(아래 cdc_save 와 같은 규칙, 소유자 12-03)
 
 안전(원본 절대 훼손 금지): 쓰는 곳은 엔진이 정한 로컬 결과 폴더뿐(OneDrive, 네트워크 거부 = batchreport_store.local_root),
 앞서 저장한 파일은 덮어쓰지 않는다(png = 새 stem, csv 첫 조각 = 새 파일만).
@@ -34,8 +35,8 @@ class DesktopCamtekMap:
         local = Path(self.config.local_state()['root']) if self.config else Path.cwd()
         return batchreport_store.local_root(local, []) / sub
 
-    def save_file(self, params):
-        """Defect 분류 최종 목록 엑셀(xlsx), 사진 zip. 처음 = 새 파일(덮어쓰기 없음), 다음 조각 = 같은 이름 뒤에 붙임."""
+    def save_file(self, params, sub=CDC_DIR):
+        """Defect 분류 최종 목록(sub = CAMTEK Defect분류), Defect Map ☑ 목록(sub = CAMTEK WaferMap) 엑셀(xlsx), 사진 zip. 처음 = 새 파일(덮어쓰기 없음), 다음 조각 = 같은 이름 뒤에 붙임."""
         kind = params.get('kind')
         if kind not in ('xlsx', 'zip') or set(params) - {'name', 'kind', 'data', 'append'}:
             raise ValueError('저장할 내용을 확인하세요')
@@ -46,7 +47,7 @@ class DesktopCamtekMap:
             raw = base64.b64decode(data, validate=True)
         except (binascii.Error, ValueError) as exc:
             raise ValueError('저장할 내용을 확인하세요') from exc
-        out = self._out(CDC_DIR)
+        out = self._out(sub)
         if append:
             path = out / f'{name}.{kind}'
             if not path.is_file():
@@ -66,6 +67,8 @@ class DesktopCamtekMap:
 
     def save(self, params):
         kind = params.get('kind')
+        if kind in ('xlsx', 'zip'):
+            return self.save_file(params, OUT_DIR)
         if kind not in ('png', 'csv') or set(params) - {'name', 'kind', 'data', 'append'}:
             raise ValueError('저장할 내용을 확인하세요')
         name, data, append = clean_name(params.get('name')), params.get('data'), params.get('append', False)
