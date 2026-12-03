@@ -8,7 +8,8 @@
   ```
   git fetch origin camtek_wafermap_design && git checkout -B camtek_wafermap_design origin/camtek_wafermap_design
   ```
-- 기준: 마지막 커밋 = 아래 절 'Defect 분류 새 화면 뼈대'(`d140e0d`), 뿌리 = version_v14 `91ac476`(v14.4.6, 그 뒤 version_v14 새 커밋 없음).
+- **지금 하던 일 = 아래 절 'Defect Map 시안 v3'**(KLA 514a2f3 에 맞추기, 소유자 답 기다림).
+- 기준: 마지막 코드 커밋 = 아래 절 'Defect 분류 새 화면 뼈대'(`d140e0d`), 뿌리 = version_v14 `91ac476`(v14.4.6, 그 뒤 version_v14 새 커밋 없음).
 - 먼저 읽을 것: `CLAUDE.md` 맨 위 'CAMTEK › Defect 분석 › Defect Map', 'Defect 분류' 두 줄 → 이 파일 아래 네 절(Defect 분류 뼈대, 값 범위 막대, 시안 v2, 시안 v1, Defect Map 뼈대).
   시안 = `docs/design/Camtek_WaferMap_시안_v2.html`, `docs/design/Camtek_Defect분류_시안_v2.html`(앱 CSS 가 파일 안에 들어 있음, 고칠 때는 이 파일을 바로 고침. 예전 session 의 scratchpad 원본은 없음).
 - 시험(고친 뒤 늘):
@@ -19,7 +20,7 @@
   ```
   UI 시험은 가끔 TimeoutError 로 멈춤(이번 변경 전부터, 다시 돌리면 통과). 시험이 `docs/screenshots` 를 바꾸므로 끝나면 되돌림. dist 빌드 결과도 커밋.
 - **KLA 업데이트가 version_v14_next 에 올라와 있음**: `514a2f3`(2026-12-03 15:56 UTC, "KLA Wafer Map 여러 Lot, 확인 필요 창, 새 창, 엑셀과 zip 저장", 21개 파일: `KlaWaferMap.tsx`, 새 `KlaPhotoWin.tsx`, `klawafermap.css`,
-  `desktop_klamap.py`, `klamap.py`, `desktop_ipc.py`, `winnative.py`, `webserver.py`, 시험). 소유자는 아직 "업데이트됐다"고 말하지 않음 → **말하면** 아래 '값 범위 막대' 절 절차대로 diff 를 보고 Camtek 에 맞출 목록을 먼저 보임(구현은 확인 뒤).
+  `desktop_klamap.py`, `klamap.py`, `desktop_ipc.py`, `winnative.py`, `webserver.py`, 시험). 소유자가 12-03 "업데이트됐다"고 말함 → 맞출 목록 = 아래 '시안 v3' 절.
   미리 본 합치기(`git merge-tree`, 12-03): 충돌 = `docs/AI_HANDOFF.md`(두 쪽 맨 위 절, 둘 다 남김), `param_manager/desktop_ipc.py`(두 쪽 새 IPC, 둘 다 남김), `frontend/dist/*`(합친 뒤 `npm run build` 로 다시 만듦). `KlaWaferMap.tsx` 는 저절로 합쳐짐.
   합칠지(version_v14_next 를 이 브랜치로 merge) 는 소유자에게 먼저 물음.
 - 남은 일(차례):
@@ -28,6 +29,19 @@
   3. Defect 분류 '확인 전' 기능: 사진 모두 불러오기, 흑백 GL(측정 원, GL 필터, 엑셀 GL/ROI 열), 사진 새 창, 크기 측정, 엔진 한 번에 읽기(`/api/fs/slots`, `many`), 로컬 캐시. 계획 = 시안 v1 절 '구현 순서'.
   4. 답 기다림: Defect 분류 v1 ②~⑤, v2 ⑥ ⑦, Defect Map ⓐ~ⓕ(아래 각 절).
   5. 소유자 확인 뒤 이전 화면(rev6 Defect 분류, Defect Map Step) 빼기.
+
+## 최신 재개 — CAMTEK Defect Map 시안 v3: KLA 12-03 업데이트(514a2f3)에 맞추기 (2026-12-03 KST, 브랜치 `camtek_wafermap_design`, 소유자 세션)
+
+- 소유자: "KLA 업데이트됐어(design rebuild 브랜치)" → 실제 새것은 design_rebuild 가 아니라 **`version_v14_next` `514a2f3`**(소유자에게 알림). diff 를 보고 맞출 목록 A~E 를 보임.
+- 소유자 결정: **A 점 색과 범례, B 여러 Lot, C 엑셀과 zip 저장, D 사진 새 창과 사진 미리 받기 = 추천대로. E 확인 필요 창, 채널별, 클러스터별 = 하지 않음.**
+  구분 항목 = 분류별(리뷰 결과), 장비 스캔 분류별, Lot별(Lot 2개 이상일 때), Slot별, Recipe별. 같은 Lot 이름이 여러 폴더에 있을 때의 규칙 = Conder Scan 에만 해당, 예시 자료가 준비되면 나중에 넣음.
+- 시안 = `docs/design/Camtek_WaferMap_시안_v3.html`(CSS = version_v14_next 앱 빌드 그대로 + camtekwafermap.css + 새 몇 줄, 가짜 자료, 화면 [1 폴더 고르기 | 2 Wafer Map | 3 반복 스캔 비교 | 4 사진 새 창 | 시안 설명]).
+  시안 설명 칸에 바뀌는 곳 표(A1~D11), 내 해석 ①~⑤, B8 후보 표가 있음. 새 CSS 는 시안 `<style>` 끝 '시안 v3 새 CSS'(구현 때 camtekwafermap.css 끝으로).
+- **Lot ⧉ 새 창이 느린 문제(B8)**: Camtek 은 읽은 자료가 엔진이 아니라 화면 메모리에 있어 KLA 처럼 주소로 새 창을 열면 그 Lot 을 다시 읽어야 함. 후보 5개(시안 설명 표) 중
+  **추천 = 5 같은 화면을 새 창에 portal 로 그림**(KlaPhotoWin 과 같은 방식: 처음 창이 `window.open('')` 뒤 CSS 복사 + `createPortal`, 0초, 다시 읽지 않음, 사진 캐시와 ☑ 공유. 단점 = 처음 창을 닫으면 새 창도 닫힘).
+  처음 읽기 자체를 빠르게 하는 것(후보 2 엔진 한 번에 읽기 `/api/fs/slots`)은 Defect 분류 계획과 같이. 소유자 답 기다림.
+- 답 기다림: ① `version_v14_next` 를 이 브랜치로 합칠지(미리 본 충돌 = 위 '새 session 시작' 절), ② 시안의 '확인 전' 해석 ①~⑤(반복 스캔 비교 대상 = 지도에 ☑ 한 Lot 폴더들 생성 날짜 순 A, B, C 4개까지, 리스트 ☑ 처음 = 모두, 장비 스캔 분류 색 = 리뷰 결과와 같은 표, 사진 새 창 휠 = 칸마다, 맵 A/B 기준), ③ B8 추천 5.
+- 구현 순서(확인 뒤): 0 합치기 → A 구분, 범례 → B Lot 카드, 여러 Lot 지도 → C 엑셀, zip(Defect 분류 새 화면 부품 재사용) → D 사진 새 창, 미리 받기 → B8. 시험 = `tests/test_camtekmap.py` + `tools/test_desktop_ui.mjs` Defect Map 절에 더함.
 
 ## 최신 재개 — CAMTEK Defect 분류 새 화면 뼈대 구현 (2026-12-03 KST, 브랜치 `camtek_wafermap_design`, 소유자 세션)
 
