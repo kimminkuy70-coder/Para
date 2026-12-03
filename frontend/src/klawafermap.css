@@ -110,7 +110,7 @@
 .klm-legend button:hover{background:var(--hover)}
 .klm-legend button[aria-pressed="true"]{background:var(--accent-weak);font-weight:700}
 .klm-leg-note{margin:6px 0 0;font-size:11px;color:var(--text-2)}
-/* 지도 도구 줄 '범례 기준' 묶음 선택(맵 편집기 .wme-seg 와 같은 모양) */
+/* 지도 도구 줄 '구분' 묶음 선택(맵 편집기 .wme-seg 와 같은 모양) */
 .klm-bar-l{font-size:12px;font-weight:700;color:var(--text-2)}
 .klm-mapcol .wme-seg button{min-height:30px;height:30px;padding:0 12px;border:0;border-radius:var(--btn-s);background:transparent;color:var(--text-2);font-size:13px;font-weight:700;box-shadow:none}
 .klm-mapcol .wme-seg button:hover:not(.on){background:color-mix(in srgb,var(--bg-surface) 60%,transparent);color:var(--text-1)}

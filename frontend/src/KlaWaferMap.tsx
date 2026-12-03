@@ -33,9 +33,9 @@ type Viewer={name:string;path:string;body:ReactNode};
 const F0=():Flt=>({x0:null,x1:null,y0:null,y1:null,i0:null,i1:null,chOff:new Set(),clsOff:new Set(),cluOff:new Set(),phOff:new Set()});
 type FKey='x'|'y'|'i';
 const FK:[FKey,string,string,(d:D)=>number][]=[['x','크기 X (XSIZE)','µm',d=>d.xs],['y','크기 Y (YSIZE)','µm',d=>d.ys],['i','INTENSITY','',d=>d.it]];
-/* 범례 기준(소유자 12-02 ①, 문구 = 소유자 선택): 점 색, 범례 = 고른 기준. 범례 줄 누르기 = 진하게(③, 여러 개 겹쳐 고름, 고른 줄을 다시 누르면 뺌), wafer 줄에 마우스 = 그 wafer 진하게. */
+/* 구분(소유자 12-02 ①, 문구 = 소유자 12-03 선택 '구분 [분류별 | Slot별 | …]'): 점 색, 범례 = 고른 기준. 범례 줄 누르기 = 진하게(③, 여러 개 겹쳐 고름, 고른 줄을 다시 누르면 뺌), wafer 줄에 마우스 = 그 wafer 진하게. */
 type AxisKey='cls'|'slot'|'ch'|'clu';
-const AXES:[AxisKey,string][]=[['cls','분류'],['slot','Slot'],['ch','채널'],['clu','클러스터']];
+const AXES:[AxisKey,string][]=[['cls','분류별'],['slot','Slot별'],['ch','채널별'],['clu','클러스터별']];
 type Item={k:string;name:string;color:string};
 const ROW_H=26,PHOTO_AHEAD=200,PHOTO_KEEP=300;   // 사진 미리 받기: 고른 줄 둘레 200장, 손에 쥐는 것 300장까지(한 장 약 0.3 MB)
 const two=(n:number)=>String(n).padStart(2,'0'),fmt=(n:number)=>n.toLocaleString('ko-KR');
@@ -505,8 +505,8 @@ function LotView({scan,onRestart}:{scan:Scan;onRestart:()=>void}){
       <div className="klm-mapcol">
         <header className="wme-head"><div className="wme-title"><h3>{tText}</h3>{tOne?<p>{pathOf(tOne)}</p>:tSub?<p>{tSub}</p>:null}</div>
           <div className="wme-actions"><button type="button" className="primary" disabled={!on.size||saving||waiting} onClick={()=>void save()}>{saving?'저장 중…':'💾 저장'}</button></div></header>
-        <div className="wme-bar" role="toolbar" aria-label="지도 도구"><span className="klm-bar-l">범례 기준</span>
-          <div className="wme-seg" role="radiogroup" aria-label="범례 기준">{AXES.map(([k,t])=><button key={k} type="button" role="radio" aria-checked={ax===k} className={ax===k?'on':''}
+        <div className="wme-bar" role="toolbar" aria-label="지도 도구"><span className="klm-bar-l">구분</span>
+          <div className="wme-seg" role="radiogroup" aria-label="구분 기준">{AXES.map(([k,t])=><button key={k} type="button" role="radio" aria-checked={ax===k} className={ax===k?'on':''}
             onClick={()=>{setAx(k);setHi(new Set());}}>{t}</button>)}</div><span className="wme-sep" aria-hidden="true"/>
           <button type="button" className="wme-tb" title="휠 = 확대, 끌기 = 이동" onClick={()=>setView({k:1,px:0,py:0})}>⤢ 전체 보기</button>
           <span className="wme-zoom">확대 {view.k.toFixed(1)}×</span></div>
