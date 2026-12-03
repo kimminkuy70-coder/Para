@@ -1,6 +1,20 @@
 # AI 공통 인수인계
 
 
+## 최신 재개 — 시안 v2 값 범위 막대 + KLA 업데이트 확인 준비 + Conder Scan 폴더 (2026-12-03 KST, 브랜치 `camtek_wafermap_design`, 소유자 세션)
+
+- 소유자: "값 범위에서 바 부분 마우스로 클릭이나 드래그해서 범위 지정할 수 있게 해. 지금은 숫자 입력해서 바꾸는 것밖에 안 돼."
+  → `docs/design/Camtek_Defect분류_시안_v2.html` 의 값 범위 막대(Contrast, Area, Width, Length, 흑백 GL)가 움직임. 동작 = KLA Wafer Map `Range`(`KlaWaferMap.tsx`)와 같음:
+  막대 누름 = 가까운 끝이 그 자리로, 끌기 = 따라감(끄는 동안 막대만 바뀌고 리스트는 놓을 때), 끝까지 끌기 = 그 쪽 제한 없음, 손잡이 ← → Home End, 숫자 칸과 서로 맞음, 바뀐 뒤 0.2초에 계산.
+  확인 = Chromium 으로 누르기, 끌기, 끝까지 끌기, 키보드(초점 유지), 숫자 입력, GL 막대.
+- 소유자: "KLA 곧 업데이트되니까 해당 브랜치에서 확인해서 추가로 Camtek 업데이트할 부분 체크할 준비해. 내가 KLA 업데이트되었다고 말할 거야."
+  - 기준: `version_v14_next` = **6bb2320**(12-03 확인), 이 브랜치와 갈린 곳 = **91ac476**. 91ac476 뒤 KLA 변경(이미 있는 것) = `KlaWaferMap.tsx`, `klawafermap.css`, `tools/test_klamap_ui.mjs`:
+    점 색 구분 [분류별 | Slot별 | 채널별 | 클러스터별](`AXES`), 범례 누르기 = 여러 개 강조(다시 누르면 뺌), wafer 줄 마우스 = 그 wafer 점 강조, 구분이 분류가 아니면 사진 없는 점 = 빈 원, PNG 범례에 구분 제목.
+  - 소유자가 "업데이트됐다"고 하면: `git fetch origin version_v14_next` → `git diff 6bb2320 FETCH_HEAD`(새것) 와 `git diff 91ac476 FETCH_HEAD -- frontend/src/KlaWaferMap.tsx frontend/src/klawafermap.css tools/test_klamap_ui.mjs param_manager/klamap.py param_manager/desktop_klamap.py`(전체)를 보고,
+    Camtek `CamtekWaferMap.tsx`, `camtekwafermap.css` 에 맞출 것 목록을 소유자에게 먼저 보임(구현은 확인 뒤). Camtek 구분 후보(확인 전) = 분류별, Slot별(+ 반복 스캔 비교의 스캔별).
+- 소유자: "나한테 Conder Scan 폴더 업로드해 줘야 한다는 거 기억해 놔." → 남은 일(아래). 받으면 폴더 구조만 보고 실제 자료는 저장소에 넣지 않음.
+- 남은 일: **소유자가 Conder Scan 폴더를 올려 줘야 함**(받는 곳은 소유자가 정함, 저장소 밖). KLA 업데이트 알림 기다림. v1 ②~⑤, v2 ⑥ ⑦ 답 기다림. 커밋은 로컬만(push 는 소유자 허락 뒤).
+
 ## 최신 재개 — CAMTEK Defect 분류 시안 v2 (소유자 피드백 6개) (2026-12-03 KST, 브랜치 `camtek_wafermap_design`, 소유자 세션)
 
 - 시안 = **`docs/design/Camtek_Defect분류_시안_v2.html`**(v1 은 그대로 둠, 새 파일). 소유자 지시(2026-12-03, 아래는 **결정**):

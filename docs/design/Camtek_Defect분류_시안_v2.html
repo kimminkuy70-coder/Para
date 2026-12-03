@@ -223,6 +223,7 @@ body{padding-bottom:70px}
     <li>새 창: 창 하나를 다시 씀. Color, Gray Crop, Gray 프레임, 휠 확대, 끌기 이동, 🔒 확대, 위치 고정 (F), Defect 박스 (B), ↑↓ 다음 Defect, Space ☑, 크기 측정 (M: 직선, 원, 사각형, 옮기기). 리스트에서 고르면 새 창도 따라감.</li>
     <li>Defect 리스트를 Lot 목록 옆으로: 위 한 줄 = Lot 목록 | Defect 리스트 | 사진 정보 (사진 격자로 보면 사진 정보 칸 없이 넓게).</li>
     <li>분포 그래프 = 필터 위, 접고 펴는 칸, 처음 = 접힘. 접혀 있어도 고른 범위는 머리 줄에 보임.</li>
+    <li>값 범위 막대 (Contrast, Area, Width, Length, 흑백 GL): 막대를 누르면 가까운 쪽 끝이 그 자리로, 끌면 따라감 (리스트는 끄는 동안 0.2초마다), 양 끝까지 끌면 그쪽 = 제한 없음, 끝 막대에서 ← → Home End. 숫자 칸과 같이 바뀜 (앱 KLA, Defect Map 의 막대와 같은 동작).</li>
   </ol>
 
   <h3>1. 소유자가 정할 것 (내 추천)</h3>
@@ -414,22 +415,45 @@ function chip(label,n,off,flip,dot){const l=document.createElement('label');l.cl
   l.querySelector('input').onchange=()=>{flip();upd()};return l}
 function frow(title,kids,extra=''){const r=document.createElement('div');r.className='frow';r.innerHTML=`<span class="fh">${title}</span><div class="fb"><div class="klf-chips"></div>${extra}</div>`;kids.forEach(k=>r.querySelector('.klf-chips').append(k));return r}
 const tg=(s,v)=>()=>s.has(v)?s.delete(v):s.add(v);
-const rng=(t,lo,hi,a,c,u,attr)=>{const on=a!=null||c!=null,p=v=>((v-lo)/(hi-lo)*100).toFixed(1);
-  return `<label class="klf-rng${on?' on':''}"><b>${t}</b><span class="prs"><span class="prs-lo">${Math.round(lo*10)/10}</span><span class="prs-hi">${Math.round(hi*10)/10}</span><i class="prs-fill" style="left:${a!=null?p(a):0}%;right:${c!=null?100-p(c):0}%"></i><span class="prs-th" style="left:calc(${a!=null?p(a):0}% + 10px)"><i></i></span><span class="prs-th" style="left:calc(${c!=null?p(c):100}% - 10px)"><i></i></span></span><input type="number" ${attr} data-e="0" placeholder="최소" value="${a??''}"> ~ <input type="number" ${attr} data-e="1" placeholder="최대" value="${c??''}"><span class="prs-u">${u}</span></label>`};
-function filters(){const b=$('#fbody');b.innerHTML='';
-  const rr=document.createElement('div');rr.className='frow';rr.innerHTML=`<span class="fh">값 범위</span><div class="fb frng">`+MET.map(([k,t,u])=>rng(t,SPAN[k][0],SPAN[k][1],F.r[k][0],F.r[k][1],u,`data-k="${k}"`)).join('')
+const rng=(t,lo,hi,u,key)=>`<label class="klf-rng" data-rk="${key}"><b>${t}</b><span class="prs"><span class="prs-lo">${Math.round(lo*10)/10}</span><span class="prs-hi">${Math.round(hi*10)/10}</span><i class="prs-fill"></i>`
+  +[0,1].map(j=>`<span class="prs-th" tabindex="0" role="slider" aria-label="${t} ${j?'최대':'최소'} 막대" aria-valuemin="${lo}" aria-valuemax="${hi}"><i></i></span>`).join('')
+  +`</span><input type="number" step="any" placeholder="최소" aria-label="${t} 최소"> ~ <input type="number" step="any" placeholder="최대" aria-label="${t} 최대"><span class="prs-u">${u}</span></label>`;
+// 값 범위 막대 = 앱 KlaWaferMap Range 와 같은 동작: 누르면 가까운 쪽 끝이 그 자리로, 끌면 따라감 (0.2초마다 리스트 갱신), 양 끝까지 끌면 그쪽 = 제한 없음, 끝 막대에서 ← → Home End
+const nice=sp=>{const e=Math.pow(10,Math.floor(Math.log10(sp/200)));return [1,2,5,10].map(m=>m*e).find(x=>sp/x<=200)||sp};
+const Lp=p=>`calc(${p*100}% + ${10-20*p}px)`;
+let rngDrag=false;
+function bindRng(lb,sp,cur,set){const tr=lb.querySelector('.prs'),fill=tr.querySelector('.prs-fill'),th=tr.querySelectorAll('.prs-th'),ins=lb.querySelectorAll('input[type=number]');
+  let [a,b]=cur(),drag=null,tm=0;const st=nice(sp[1]-sp[0]),dec=Math.max(0,-Math.floor(Math.log10(st))),fr=v=>Math.min(1,Math.max(0,(v-sp[0])/(sp[1]-sp[0])));
+  const paint=()=>{const p0=a!=null?fr(a):0,p1=b!=null?fr(b):1;fill.style.left=p0?Lp(p0):'0px';fill.style.right=p1<1?Lp(1-p1):'0px';th[0].style.left=Lp(p0);th[1].style.left=Lp(p1);
+    if(document.activeElement!==ins[0])ins[0].value=a??'';if(document.activeElement!==ins[1])ins[1].value=b??'';lb.classList.toggle('on',a!=null||b!=null);th.forEach((t,j)=>t.setAttribute('aria-valuenow',(j?b:a)??sp[j]))};
+  const commit=now=>{clearTimeout(tm);if(now)set(a,b);else tm=setTimeout(()=>set(a,b),200)};
+  const setVal=(j,f,now)=>{let v=(j===0&&f<=.001)||(j===1&&f>=.999)?null:+(sp[0]+Math.round(Math.min(1,Math.max(0,f))*(sp[1]-sp[0])/st)*st).toFixed(dec);
+    const o=j?a:b;if(v!=null&&o!=null)v=j?Math.max(v,o):Math.min(v,o);if(j)b=v;else a=v;paint();commit(now)};
+  const at=x=>{const r=tr.getBoundingClientRect();return r.width>20?(x-r.left-10)/(r.width-20):0};
+  tr.onpointerdown=e=>{if(e.button)return;e.preventDefault();const f=at(e.clientX),pv=j=>{const v=j?b:a;return v!=null?fr(v):j};drag=Math.abs(f-pv(0))<=Math.abs(f-pv(1))?0:1;rngDrag=true;tr.setPointerCapture(e.pointerId);th[drag].focus({preventScroll:true});setVal(drag,f)};
+  tr.onpointermove=e=>{if(drag!==null)setVal(drag,at(e.clientX))};
+  tr.onpointerup=tr.onpointercancel=()=>{if(drag===null)return;drag=null;rngDrag=false;commit(true)};
+  tr.onclick=e=>e.preventDefault();   // label 안이라 누름이 숫자 칸으로 가지 않게
+  th.forEach((t,j)=>t.onkeydown=e=>{const c=(j?b:a)??sp[j];let v;if(e.key==='ArrowLeft'||e.key==='ArrowDown')v=c-st;else if(e.key==='ArrowRight'||e.key==='ArrowUp')v=c+st;else if(e.key==='Home')v=sp[0];else if(e.key==='End')v=sp[1];else return;e.preventDefault();setVal(j,(v-sp[0])/(sp[1]-sp[0]))});
+  ins.forEach((x,j)=>x.onchange=()=>{const v=x.value.trim()===''||!isFinite(+x.value)?null:+x.value;if(j)b=v;else a=v;paint();commit(true)});
+  paint()}
+function filters(){const b=$('#fbody'),ae=document.activeElement,fk=ae&&ae.closest&&ae.closest('[data-rk]')?[ae.closest('[data-rk]').dataset.rk,[...ae.closest('[data-rk]').querySelectorAll('.prs-th')].indexOf(ae)]:null;
+  if(rngDrag){$('#fnote').textContent=`필터에 맞는 defect ${fmt(R.shown.length)} / ${fmt(R.total)}개`;return}   // 막대를 끄는 동안 = 칸을 다시 만들지 않음 (손을 떼면 다시)
+  b.innerHTML='';
+  const rr=document.createElement('div');rr.className='frow';rr.innerHTML=`<span class="fh">값 범위</span><div class="fb frng">`+MET.map(([k,t,u])=>rng(t,SPAN[k][0],SPAN[k][1],u,k)).join('')
     +`<label class="klf-chip" style="align-self:flex-start"><input type="checkbox" class="klm-ck" checked><span class="nm">µm 로 보기</span></label></div>`;
-  rr.querySelectorAll('input[data-k]').forEach(x=>x.onchange=()=>{F.r[x.dataset.k][+x.dataset.e]=x.value===''?null:+x.value;upd()});b.append(rr);
+  rr.querySelectorAll('[data-rk]').forEach(lb=>{const k=lb.dataset.rk;bindRng(lb,SPAN[k],()=>F.r[k],(a,c)=>{F.r[k]=[a,c];upd()})});b.append(rr);
   const loading=loadedLots<48,phOk=!loading&&R.shown.length<=20000;
   b.append(frow('사진',phOk?PH.map((t,v)=>chip(t,R.cnt.ph[v],F.ph.has(v),tg(F.ph,v))):[],phOk?'':'<span style="font-size:13px;color:var(--text-2)">걸러진 Defect 가 2만 개 이하가 되면 사진 이름을 확인해 나옵니다</span>'));
   b.append(frow('리뷰 결과 (reclassify)',CODES.map(c=>chip(`${c} ${CLS[c]}`,R.cnt.cls[c],F.cls.has(c),tg(F.cls,c),CC[c]))));
   b.append(frow('장비 스캔 분류 (orgReclassify)',CODES.map(c=>chip(`${c} ${CLS[c]}`,R.cnt.org[c],F.org.has(c),tg(F.org,c)))));
   b.append(frow('Recipe',RCPN.map((t,v)=>chip(t,R.cnt.rcp[v],F.rcp.has(v),tg(F.rcp,v)))));
   b.append(frow('Zone',ZN.map((t,v)=>chip(`${v+1} ${t}`,R.cnt.zn[v],F.zn.has(v),tg(F.zn,v)))));
-  if(glDone){const r=frow('흑백 GL',[],`<div class="frng" style="display:flex">${rng('GL (0~255)',0,255,F.gl[0],F.gl[1],'','data-g')}</div><span style="font-size:12px;color:var(--text-2)">범위를 정하면 측정한 Defect 만 남음</span>`);
-    r.querySelectorAll('input[data-g]').forEach(x=>x.onchange=()=>{F.gl[+x.dataset.e]=x.value===''?null:Math.max(0,Math.min(255,+x.value));upd()});b.append(r)}
+  if(glDone){const r=frow('흑백 GL',[],`<div class="frng" style="display:flex">${rng('GL (0~255)',0,255,'','gl')}</div><span style="font-size:12px;color:var(--text-2)">범위를 정하면 측정한 Defect 만 남음</span>`);
+    bindRng(r.querySelector('[data-rk]'),[0,255],()=>F.gl,(a,c)=>{F.gl=[a,c];upd()});b.append(r)}
   const nOn=Object.values(F.r).filter(([a,c])=>a!=null||c!=null).length+[F.cls,F.org,F.rcp,F.zn,F.ph].filter(s=>s.size).length+(glOn()?1:0);
-  $('#fN').textContent=nOn||'';$('#fN').hidden=!nOn;$('#fnote').textContent=`필터에 맞는 defect ${fmt(R.shown.length)} / ${fmt(R.total)}개`}
+  $('#fN').textContent=nOn||'';$('#fN').hidden=!nOn;$('#fnote').textContent=`필터에 맞는 defect ${fmt(R.shown.length)} / ${fmt(R.total)}개`;
+  if(fk){const t=b.querySelector(`[data-rk="${fk[0]}"]`);if(t&&fk[1]>=0)t.querySelectorAll('.prs-th')[fk[1]].focus({preventScroll:true})}}
 $('#fclr').onclick=()=>{for(const k in F.r)F.r[k]=[null,null];F.gl=[null,null];[F.cls,F.org,F.rcp,F.zn,F.ph].forEach(s=>s.clear());upd()};
 $('#ftog').onclick=()=>{const o=$('#fbody').hidden=!$('#fbody').hidden;$('#flt').classList.toggle('closed',o);$('#ftog').setAttribute('aria-expanded',String(!o))};
 // ---- 최종 목록, 사진 모두 불러오기, 흑백 GL ----
