@@ -8,6 +8,9 @@
   ```
   git fetch origin version_v14_next && git checkout -B version_v14_next origin/version_v14_next
   ```
+- **12-04 Wafer Stack 시안(세션 브랜치 `claude/pensive-goodall-ppwyqw` = 이 브랜치 + 시안만, 앱 코드 변경 없음)**: TB500 한 장의 Layer 8개(desktop_tb500.STAGES 차례)를 쌓아
+  아래 Layer 같은 자리(0.10 mm 안) 결함이 이어지는지 봄. `docs/design/WaferStack_시안_v2.html`(탑뷰, 사진, Layer 별 연결, 스프링 움직임, KLA .001 좌표와 Camtek 장비 좌표를 같은 TB500 좌표로),
+  v1 = 첫 시안(어두운 테마). 임시값 = TB500 die 배치, 장비별 좌표 보정, 같은 자리 기준, Layer 별 검사 장비(소유자 자료 기다림). 앱에 넣는 곳(탭)도 소유자 답 기다림.
 - **12-04(소유자)**: 하위 탭 Defect Map → Wafer Map, 맨 위 탭 Wafer Map 수정하기 → Wafer Map .txt 수정하기(글만, id 그대로), Wafer Map 에도 분포 그래프(`DistPanel` 공용).
   시험판 zip = CI run 47203455767(아티팩트 15772813758, `디자인시험판_1204`, 이 변경 전 `c829c23`). Defect 분류 읽기 속도 재구성은 **제안만**(소유자 답 기다림, 이 대화 끝 제안 참고).
   UI 시험 흔들림: Recipe 화면 '연결 확인 ▶' 첫 누름도 가끔 먹히지 않음(알림 없음) → '수집 시작'처럼 다시 누르기.

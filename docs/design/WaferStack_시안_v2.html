@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TB500 Wafer Stack 시안 v2</title>
+<!-- 시안 v2 (2026-12-04, version_v14_next 기준). 자료와 사진은 모두 가짜.
+     토큰 = frontend/src/styles.css 맨 위 그대로(쓰는 것만). 지도 점 색 = Wafer Map 그림 색(DESIGN.md 12절 예외), 이어진 결함 #d0652a 는 흰 바탕 대비 3:1 이상.
+     구현 때 옮길 것: TB500 고정값, 장비 좌표 변환(klaToMm, camToMm), 같은 자리 찾기(track), 그리기(paintStack, paintTop). -->
+<style>
+@font-face{font-family:Pretendard;src:url(../../frontend/public/fonts/PretendardVariable.woff2) format("woff2-variations"),url(../../frontend/public/fonts/PretendardVariable.woff2) format("woff2");font-weight:45 920;font-style:normal;font-display:swap}
+:root{
+  --slate-900:#263238;--slate-800:#37474f;--slate-700:#455a64;--slate-100:#cfd8dc;--slate-50:#eceff1;
+  --emerald-800:#0b5e46;--emerald-700:#047857;--emerald-600:#0d9668;--emerald-500:#10b981;--emerald-50:#eafaf3;
+  --grey-900:#1f2937;--grey-700:#425872;--grey-600:#5f6b7a;--grey-500:#7a8798;--grey-400:#94a3b8;--grey-300:#cfd8e3;--grey-200:#e6ebf0;--grey-100:#eef2f4;--grey-50:#f7f9fb;
+  --amber-800:#79471c;--amber-50:#fff4e7;
+  --bg-page:var(--grey-100);--bg-surface:#fff;--bg-sunken:var(--grey-50);--line:var(--grey-200);--line-strong:var(--grey-300);
+  --text-1:var(--grey-900);--text-2:var(--grey-600);--text-3:var(--grey-400);--text-th:var(--grey-700);
+  --brand:var(--slate-800);--accent:var(--emerald-500);--accent-press:var(--emerald-600);--accent-weak:var(--emerald-50);--focus:var(--emerald-600);
+  --hover:rgba(38,50,56,.05);--press:rgba(38,50,56,.10);
+  --r-s:6px;--btn-s:8px;--r-m:10px;--r-l:14px;--r-full:999px;
+  --sh-3:0 16px 40px rgba(38,50,56,.18),0 2px 8px rgba(38,50,56,.08);
+  --ease-std:cubic-bezier(.22,.61,.36,1);--ease-soft:cubic-bezier(.23,1,.32,1);--ease-out:cubic-bezier(.16,1,.3,1);
+  --font:'Pretendard','Pretendard Variable','Malgun Gothic','맑은 고딕',system-ui,sans-serif;--font-mono:Consolas,'D2Coding',monospace;
+  --map-carry:#d0652a;--map-new:#7a8798;   /* 아래 Layer 에서 이어진 결함, 이 Layer 에서 처음 나온 결함 */
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg-page);color:var(--text-1);font:400 14px/1.6 var(--font)}
+main{max-width:1880px;margin:0 auto;padding:30px 32px 48px;display:grid;gap:20px}
+@media (max-width:760px){main{padding:22px 16px}}
+.eyebrow{margin:0 0 8px;font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--emerald-700)}
+h1{margin:0 0 8px;font-size:28px;font-weight:700;line-height:1.3;letter-spacing:-.02em;text-wrap:balance}
+.lede{margin:0;max-width:72ch;color:var(--text-2)}
+.heading{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px 24px}
+.badges{display:flex;flex-wrap:wrap;gap:8px}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:var(--r-full);background:var(--grey-100);color:var(--slate-800);font-size:12px;font-weight:700;white-space:nowrap}
+.badge.warn{background:var(--amber-50);color:var(--amber-800)}
+.badge.ven{background:var(--slate-50);color:var(--slate-700)}
+button{font:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:4px 12px;border:1px solid var(--line);border-radius:var(--btn-s);background:#fff;color:var(--brand);font-size:13px;font-weight:700;white-space:nowrap;transition:background .2s var(--ease-std),transform .12s var(--ease-soft)}
+button:hover{background:var(--grey-100)}
+button:active{transform:scale(.98);background:var(--press)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.card{min-width:0;padding:20px 22px;background:var(--bg-surface);border:1px solid var(--line);border-radius:var(--r-l);animation:rise .32s var(--ease-out) both;animation-delay:calc(var(--i,0)*45ms)}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+.card-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:12px}
+.card-h h3{margin:0;font-size:16px;font-weight:700}
+.card-h .sp{flex:1}
+.sub{margin:0;font-size:12px;color:var(--text-2)}
+.cap{margin:0 0 8px;font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--text-2)}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--text-2)}
+.key i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:50%;background:var(--c);vertical-align:-1px}
+.key i.ring{box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px var(--c)}
+kbd{display:inline-block;min-width:18px;padding:0 5px;border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:4px;background:var(--bg-sunken);font:700 11px var(--font-mono);text-align:center;color:var(--text-1)}
+.num{font-variant-numeric:tabular-nums}
+
+/* 로트 슬롯: Slot 마다 막대 하나(아래 = 이어진 결함, 위 = 신규, 전 Layer 합계) */
+.slots{display:grid;grid-template-columns:repeat(25,minmax(24px,1fr));gap:4px}
+.slot{all:unset;cursor:pointer;display:grid;grid-template-rows:60px auto;justify-items:center;gap:4px;padding:6px 0 4px;border-radius:var(--btn-s);transition:background .2s var(--ease-std)}
+.slot:hover{background:var(--hover)}
+.slot:focus-visible{outline:2px solid var(--focus)}
+.slot[aria-pressed=true]{background:var(--accent-weak);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.slot .bar{display:flex;flex-direction:column-reverse;gap:2px;align-self:end;width:12px;transform-origin:bottom;animation:grow .52s var(--ease-soft) both;animation-delay:calc(var(--i)*45ms)}
+@keyframes grow{from{transform:scaleY(0)}}
+.slot .bar b:first-child{background:var(--map-carry)}
+.slot .bar b:last-child{background:var(--grey-300);border-radius:4px 4px 0 0}
+.slot .no{font-size:12px;color:var(--text-2);font-variant-numeric:tabular-nums}
+.slot[aria-pressed=true] .no{color:var(--text-1);font-weight:700}
+
+/* 세 칸: 스택, 탑뷰, 결함 정보. 1360 아래 = 결함 정보가 스택 아래로, 1100 아래 = 한 줄 */
+.grid{display:grid;grid-template-columns:400px minmax(0,1fr) 380px;grid-template-areas:"stack top side";gap:20px;align-items:start}
+@media (max-width:1360px){.grid{grid-template-columns:380px minmax(0,1fr);grid-template-areas:"stack top" "side top"}}
+@media (max-width:1100px){.grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"stack" "top" "side"}}
+.stack-card{grid-area:stack}.top-card{grid-area:top}.side{grid-area:side}
+.stage{position:relative;aspect-ratio:400/470;border-radius:var(--r-m);background:var(--bg-sunken);overflow:hidden}
+.stage canvas,.topv canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.stage canvas{cursor:pointer}
+.hint{margin:10px 0 0;font-size:12px;color:var(--text-2)}
+.topv{position:relative;aspect-ratio:1;max-height:720px;margin:0 auto;border-radius:var(--r-m);overflow:hidden}
+.topv canvas{cursor:crosshair}
+.topv canvas.grab{cursor:grabbing}
+.tip{position:absolute;z-index:2;pointer-events:none;padding:6px 10px;border-radius:var(--r-m);background:var(--slate-900);color:#fff;font-size:12px;line-height:1.5;white-space:nowrap;opacity:0;transform:translateY(4px);transition:opacity .12s var(--ease-std),transform .12s var(--ease-std)}
+.tip.on{opacity:1;transform:none}
+.tip b{font-family:var(--font-mono)}
+.stat{margin:0;font-size:13px;color:var(--text-2)}
+.stat b{color:var(--text-1);font-variant-numeric:tabular-nums}
+
+/* 오른쪽 칸 */
+.side{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-content:start}
+.side>*{animation:rise .26s var(--ease-soft) both;animation-delay:calc(var(--i,0)*22ms)}
+.side h3{margin:0;font-size:16px;font-weight:700}
+dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+dt{font-size:12px;color:var(--text-2)}
+dd{margin:2px 0 0;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.bars,.tracks,.chain{margin:0;padding:0;list-style:none;display:grid}
+.bars{gap:2px}
+.bars li{display:grid;grid-template-columns:64px 52px 1fr 64px;align-items:center;gap:8px;padding:4px 8px;border-radius:var(--btn-s);font-size:12px;cursor:pointer;transition:background .12s var(--ease-std)}
+.bars li:hover{background:var(--hover)}
+.bars li.now{background:var(--accent-weak)}
+.bars li b{font-weight:700}
+.bars .bar{display:flex;gap:2px;height:10px}
+.bars .bar i{border-radius:2px;transform-origin:left;animation:growx .52s var(--ease-soft) both;animation-delay:calc(var(--i)*45ms)}
+@keyframes growx{from{transform:scaleX(0)}}
+.bars .bar i:first-child{background:var(--map-carry)}
+.bars .bar i:last-child{background:var(--grey-300)}
+.bars em,.tracks em{font-style:normal;text-align:right;color:var(--text-2);font-variant-numeric:tabular-nums}
+.ven{font-size:11px;font-weight:700;color:var(--slate-700)}
+.tracks{gap:2px}
+.tracks li{display:grid;grid-template-columns:12px 1fr auto;align-items:center;gap:10px;padding:5px 8px;border-radius:var(--btn-s);font-size:13px;cursor:pointer}
+.tracks li:hover{background:var(--hover)}
+.tracks i{width:10px;height:10px;border-radius:50%;background:var(--map-carry)}
+.empty{margin:0;font-size:13px;color:var(--text-2)}
+
+/* 결함 하나: 사진 + Layer 별 연결 */
+.dhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.dhead .sp{flex:1}
+.say{margin:0;font-size:14px}
+.say b{font-weight:700}
+.photo{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:10px;border-radius:var(--r-m);background:var(--slate-900);color:var(--grey-100)}
+.photo .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.photo figure{margin:0;display:grid;gap:4px}
+.photo canvas{width:100%;aspect-ratio:1808/1572;border-radius:var(--r-s);background:var(--grey-900)}
+.photo figcaption{font-size:12px;color:var(--grey-300)}
+.photo .none{display:grid;place-items:center;aspect-ratio:1808/1572;border:1px dashed var(--slate-700);border-radius:var(--r-s);font-size:12px;color:var(--grey-400)}
+.photo .tb{display:flex;align-items:center;gap:8px}
+.photo .tb .sp{flex:1}
+.photo .tb span{min-width:0;font:12px var(--font-mono);color:var(--grey-300);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.photo button{min-height:28px;padding:0 10px;border-color:var(--slate-700);background:var(--slate-900);color:var(--grey-100);font-size:12px}
+.photo button:hover{background:var(--slate-700)}
+.chain li{display:grid;grid-template-columns:16px 56px 1fr auto;align-items:center;gap:10px;padding:6px 8px;border-radius:var(--r-m);cursor:pointer;animation:rise .26s var(--ease-soft) both;animation-delay:calc(var(--i)*22ms);transition:background .12s var(--ease-std)}
+.chain li:hover{background:var(--hover)}
+.chain li.now{background:var(--accent-weak)}
+.chain .node{position:relative;align-self:stretch}
+.chain .node i{position:absolute;left:2px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;border:2px solid var(--line-strong);background:var(--bg-surface)}
+.chain li.in .node i{border-color:var(--map-carry);background:var(--map-carry)}
+.chain li.in.first .node i{background:var(--bg-surface)}
+.chain li.up .node::before,.chain li.down .node::after{content:"";position:absolute;left:7px;width:2px;background:var(--map-carry)}
+.chain li.up .node::before{top:-6px;bottom:calc(50% + 6px)}
+.chain li.down .node::after{top:calc(50% + 6px);bottom:-6px}
+.chain .th{width:56px;height:49px;border-radius:var(--r-s);overflow:hidden;background:var(--grey-900)}
+.chain .th canvas{width:100%;height:100%;display:block}
+.chain .th.none{display:grid;place-items:center;border:1px dashed var(--line-strong);background:none;font-size:11px;font-weight:700;color:var(--text-3)}
+.chain b{font-size:13px}
+.chain small{display:block;font-size:12px;color:var(--text-2)}
+.chain .st{font-size:12px;font-weight:700;color:var(--text-2)}
+.chain li.in .st{color:var(--text-1)}
+
+.note{margin:0;padding:10px 14px;border-radius:var(--r-m);background:var(--amber-50);font-size:13px;color:var(--amber-800)}
+.note code{font:12px var(--font-mono)}
+.toast{position:fixed;right:20px;bottom:20px;z-index:20;max-width:420px;padding:12px 16px;border-radius:var(--r-l);background:var(--slate-900);color:#fff;font-size:13px;box-shadow:var(--sh-3);opacity:0;transform:translateY(10px);pointer-events:none;transition:opacity .32s var(--ease-out),transform .32s var(--ease-out)}
+.toast.on{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<header class="heading">
+<div>
+<p class="eyebrow">TB500 WAFER STACK</p>
+<h1>Wafer Stack</h1>
+<p class="lede">TB500 웨이퍼 한 장의 Layer 8개를 공정 순서대로 쌓았습니다(아래 RDL4, 위 FS UBM). KLA 와 Camtek 좌표를 같은 TB500 좌표로 바꿔 겹치고, 바로 아래 Layer 의 같은 자리에 있던 결함은 주황으로 표시합니다. Layer 를 누르면 탑뷰가 열리고, 탑뷰에서 결함을 누르면 사진과 이어진 Layer 가 나옵니다.</p>
+</div>
+<div class="badges"><span class="badge">Lot A2417</span><span class="badge">Device TB500</span><span class="badge num" id="tolBadge"></span><span class="badge warn">TB500 Die 배치 임시값</span></div>
+</header>
+
+<section class="card" style="--i:0" aria-label="로트 슬롯">
+<div class="card-h"><h3>Slot</h3><p class="sub">Slot 별 결함 수, 전 Layer 합계</p><span class="sp"></span>
+<div class="key"><span><i style="--c:var(--map-carry)"></i>이어진 결함</span><span><i style="--c:var(--grey-300)"></i>신규 결함</span></div></div>
+<div class="slots"></div>
+</section>
+
+<div class="grid">
+<section class="card stack-card" style="--i:1">
+<div class="card-h"><h3>Layer 스택</h3><span class="sp"></span><span class="badge" id="waferBadge"></span></div>
+<div class="stage" tabindex="0" role="group" aria-label="Layer 스택. 위아래 화살표로 Layer, 좌우 화살표로 웨이퍼를 바꿉니다."><canvas></canvas></div>
+<p class="hint"><kbd>↑</kbd> <kbd>↓</kbd> Layer, <kbd>←</kbd> <kbd>→</kbd> 웨이퍼, <kbd>Esc</kbd> 선택 해제</p>
+</section>
+
+<section class="card top-card" style="--i:2">
+<div class="card-h"><h3 id="topTitle"></h3><span class="badge ven" id="topVen"></span><span class="sp"></span><button type="button" id="fitBtn">⤢ 전체 보기</button></div>
+<div class="card-h" style="margin-bottom:8px"><p class="stat" id="topStat" aria-live="polite"></p><span class="sp"></span>
+<div class="key"><span><i class="ring" style="--c:var(--map-carry)"></i>아래 Layer 에서 이어짐</span><span><i style="--c:var(--map-new)"></i>이 Layer 에서 처음</span></div></div>
+<div class="topv"><canvas aria-label="선택한 Layer 의 탑뷰 Wafer Map"></canvas><div class="tip"></div></div>
+<p class="hint">결함을 누르면 오른쪽에 사진과 이어진 Layer 가 나옵니다. 휠 = 확대, 끌기 = 이동.</p>
+</section>
+
+<section class="card side" style="--i:3" aria-live="polite"></section>
+</div>
+
+<p class="note" id="note"></p>
+</main>
+<div class="toast" role="status"></div>
+
+<script>
+'use strict';
+// ===================================================================== TB500 고정값
+// shortcut: die 크기, 배치, 장비별 보정은 임시값. 소유자가 TB500 die 배치와 예시 자료(KLA .001, Camtek 스캔 폴더)를 주면 바꾼다.
+const TB500={
+  device:'TB500',diameter:300,edge:3,                  // mm, Notch 아래
+  die:{w:26,h:33},                                      // mm (임시값)
+  origin:{x:-13,y:-16.5},                               // die (0, 0) 의 왼쪽 아래(mm, 웨이퍼 중심 기준, 임시값 = 가운데 die 가 중심)
+  // Layer = desktop_tb500.STAGES 차례(공정 번호 순, 아래 → 위)
+  layers:[['RDL4','6305'],['PIDS3','6311'],['RDL3','6312'],['PIDS5','6313'],['RDL2','6314'],['PIDS7','6315'],['RDL1','6316'],['FS UBM','6317']],
+  align:{KLA:{dx:0,dy:0,rot:0},Camtek:{dx:0,dy:0,rot:0}}, // 장비 좌표 → TB500 좌표 보정(mm, 도). 예시 자료로 맞출 자리
+};
+const TOL=0.10;   // mm. 바로 아래 Layer 결함과 이 거리 안이면 같은 결함(임시값)
+const LAYERS=TB500.layers.map(l=>l[0]), NL=LAYERS.length;
+const dieOf=(x,y)=>[Math.floor((x-TB500.origin.x)/TB500.die.w),Math.floor((y-TB500.origin.y)/TB500.die.h)];
+const DIES=(()=>{const {w,h}=TB500.die,{x:ox,y:oy}=TB500.origin,r=TB500.diameter/2-TB500.edge,out=[];
+  for(let i=Math.floor((-r-ox)/w);i*w+ox<r;i++)for(let j=Math.floor((-r-oy)/h);j*h+oy<r;j++){const x=ox+i*w,y=oy+j*h;
+    if([[0,0],[w,0],[0,h],[w,h]].every(([a,b])=>Math.hypot(x+a,y+b)<=r))out.push([x,y]);}
+  return out;})();
+
+// ===================================================================== 장비 좌표 → TB500 좌표(mm, 웨이퍼 중심, +y 위, Notch 아래)
+function align(v,x,y){const a=TB500.align[v],r=a.rot*Math.PI/180;return[x*Math.cos(r)-y*Math.sin(r)+a.dx,x*Math.sin(r)+y*Math.cos(r)+a.dy];}
+// KLA .001: X, Y = µm, 웨이퍼 중심 기준(klamap.ROW_COLS). 방향 = KlaWaferMap.tsx fwd 와 같은 식.
+function klaToMm(h,X,Y){let x=X/1000,y=Y/1000;if(h.mirrored==='YES')x=-x;
+  [x,y]=h.orient==='UP'?[-x,-y]:h.orient==='LEFT'?[-y,x]:h.orient==='RIGHT'?[y,-x]:[x,y];return align('KLA',x,y);}
+// Camtek: X, Y = 장비 µm. rev6 toMap(맵 왼쪽 아래 = 0, 0, 위 = +) 뒤 원 중심(mapFrame cx, cy)을 뺌. Flat Pos 3 = Notch 아래.
+const camMap=(f,X,Y)=>[X-f.offX-f.cMin*f.px,(f.rMax+1)*f.py-(Y-f.offY)];
+function camToMm(f,X,Y){const [mx,my]=camMap(f,X,Y),[cx,cy]=camMap(f,f.cx,f.cy);return align('Camtek',(mx-cx)/1000,(my-cy)/1000);}
+
+// ===================================================================== 예시 자료(가짜): 장비마다 원래 꼴로 만든 뒤 위 변환으로 읽음
+const seeded=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+const VENDOR=['Camtek','KLA','Camtek','KLA','Camtek','KLA','Camtek','KLA'];   // 시안 예시: Layer 마다 검사 장비
+const LOT=(()=>{
+  const rnd=seeded(2417),R=146,pt=()=>{for(;;){const x=(rnd()*2-1)*R,y=(rnd()*2-1)*R;if(x*x+y*y<R*R)return[x,y];}};
+  const frame={px:TB500.die.w*1000,py:TB500.die.h*1000,offX:1500,offY:-800,cMin:-6,cMax:5,rMin:-5,rMax:4,cx:3000,cy:-1200};
+  const wafers=[];
+  for(let w=0;w<25;w++){
+    const id='A2417-'+String(w+1).padStart(2,'0'),bad=w===6||w===17,truth=[],layers=[];
+    for(let l=0;l<NL;l++){
+      const keep=bad?.42:.12+rnd()*.25,list=[];
+      if(l)for(const d of truth[l-1])if(rnd()<keep)list.push({x:d.x+(rnd()-.5)*.06,y:d.y+(rnd()-.5)*.06,size:d.size*(.9+rnd()*.3),seed:d.seed});
+      for(let n=20+Math.floor(rnd()*(bad?70:45));n--;){const [x,y]=pt();list.push({x,y,size:8+rnd()*40,seed:Math.floor(rnd()*1e9)});}
+      truth.push(list);
+      let D;
+      if(VENDOR[l]==='KLA'){           // .001 머리 + 줄(X, Y µm), 한 Layer 는 Notch 위(UP)로 찍힌 파일
+        const h={orient:l===3?'UP':'DOWN',mirrored:'NO'};
+        D=list.map((d,i)=>{const [X,Y]=h.orient==='UP'?[-d.x*1000,-d.y*1000]:[d.x*1000,d.y*1000],[x,y]=klaToMm(h,X,Y);
+          return{id:i+1,x,y,size:d.size,seed:d.seed,file:`${id}.001`,img:[`${id}_${LAYERS[l]}_${i+1}.jpg`]};});
+      }else{                            // Camtek Slot: 장비 µm(Y 아래로 +)
+        const [cx,cy]=camMap(frame,frame.cx,frame.cy);
+        D=list.map((d,i)=>{const mx=d.x*1000+cx,my=d.y*1000+cy,X=mx+frame.offX+frame.cMin*frame.px,Y=frame.offY+(frame.rMax+1)*frame.py-my,[x,y]=camToMm(frame,X,Y);
+          return{id:i+1,x,y,size:d.size,seed:d.seed,file:`${id}\\Surface.flt`,img:[`TB500_${id}_${i+1}_C.jpg`,`TB500_${id}_${i+1}_G.bmp`]};});
+      }
+      console.assert(D.every((d,i)=>Math.abs(d.x-list[i].x)<1e-9&&Math.abs(d.y-list[i].y)<1e-9),'장비 좌표 변환이 맞지 않음',LAYERS[l]);
+      layers.push({vendor:VENDOR[l],D});
+    }
+    wafers.push({slot:w+1,id,layers});
+  }
+  return{lot:'A2417',device:'TB500',wafers};
+})();
+
+// ===================================================================== 같은 자리 찾기: Layer 마다 바로 아래 Layer 와 격자 해시로 비교(결함 수에 비례)
+function track(layers){
+  const prev=[],tid=[],tracks=[];
+  layers.forEach(({D},l)=>{
+    prev[l]=new Int32Array(D.length).fill(-1);tid[l]=new Int32Array(D.length);
+    if(l){
+      const below=layers[l-1].D,grid=new Map(),key=(i,j)=>i*100003+j,used=new Uint8Array(below.length);
+      below.forEach((d,k)=>{const g=key(Math.floor(d.x/TOL),Math.floor(d.y/TOL));(grid.get(g)||grid.set(g,[]).get(g)).push(k);});
+      D.forEach((d,k)=>{const i=Math.floor(d.x/TOL),j=Math.floor(d.y/TOL);let best=-1,bd=TOL*TOL;
+        for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(const m of grid.get(key(i+a,j+b))||[]){const q=(below[m].x-d.x)**2+(below[m].y-d.y)**2;if(q<=bd&&!used[m]){bd=q;best=m;}}
+        if(best>=0){used[best]=1;prev[l][k]=best;}});
+    }
+    D.forEach((d,k)=>{const t=prev[l][k]>=0?tid[l-1][prev[l][k]]:tracks.push({from:l,to:l,idx:[]})-1;tid[l][k]=t;tracks[t].idx.push(k);tracks[t].to=l;});
+  });
+  const stats=layers.map(({D},l)=>({n:D.length,inn:prev[l].reduce((s,v)=>s+(v>=0),0),out:l+1<layers.length?prev[l+1].reduce((s,v)=>s+(v>=0),0):null}));
+  const long=tracks.map((t,i)=>({t,i})).filter(o=>o.t.to>o.t.from).sort((a,b)=>(b.t.to-b.t.from)-(a.t.to-a.t.from)||a.t.from-b.t.from);
+  return{prev,tid,tracks,stats,long,total:stats.reduce((s,v)=>s+v.n,0),carried:stats.reduce((s,v)=>s+v.inn,0)};
+}
+{const L=[{D:[{x:0,y:0},{x:10,y:10}]},{D:[{x:.05,y:0},{x:50,y:50}]},{D:[{x:.06,y:.01}]}],t=track(L);
+ console.assert(t.prev[1][0]===0&&t.prev[1][1]===-1&&t.prev[2][0]===0&&t.long.length===1&&t.long[0].t.from===0&&t.long[0].t.to===2,'같은 자리 찾기 자체 시험',t);}
+// shortcut: 25장을 처음에 한 번에 계산(예시 = 수 ms). 실제 Lot 이 100 ms 를 넘으면 Worker 로 옮긴다.
+const T=LOT.wafers.map(w=>track(w.layers));
+
+// ===================================================================== 움직임: 스프링 하나의 rAF 고리, 움직일 것이 없으면 쉰다
+const RM=matchMedia('(prefers-reduced-motion: reduce)'),SPR=[];
+const sp=(v,k=260,c=24)=>{const s={v,t:v,u:0,k,c,at:0};SPR.push(s);return s;};
+let raf=0,lastT=0;
+function kick(){if(!raf){lastT=0;raf=requestAnimationFrame(tick);}}
+function tick(t){
+  const dt=lastT?Math.min(.034,(t-lastT)/1000):1/60;lastT=t;let live=false;
+  for(const s of SPR){
+    if(s.v===s.t&&!s.u)continue;
+    if(t<s.at){live=true;continue;}
+    if(RM.matches){s.v=s.t;s.u=0;continue;}
+    for(let n=0;n<2;n++){const a=s.k*(s.t-s.v)-s.c*s.u;s.u+=a*dt/2;s.v+=s.u*dt/2;}
+    if(Math.abs(s.t-s.v)<.004&&Math.abs(s.u)<.004){s.v=s.t;s.u=0;}else live=true;
+  }
+  paintStack();paintTop();
+  raf=live?requestAnimationFrame(tick):0;
+}
+
+// ===================================================================== 상태
+const css=getComputedStyle(document.documentElement),tok=n=>css.getPropertyValue(n).trim();
+const C={carry:tok('--map-carry'),nw:tok('--map-new'),line:tok('--line'),strong:tok('--line-strong'),sunk:tok('--bg-sunken'),t1:tok('--text-1'),t2:tok('--text-2'),t3:tok('--text-3'),brand:tok('--brand'),edge:tok('--slate-100'),wash:'rgba(238,242,244,.62)'};
+let wafer=6,layer=NL-1,hov=-1,inStage=false,sel=null,hiTrack=-1;   // sel = {l, k(-1 = 이 Layer 에 없음), t(트랙), x, y}
+const Wf=()=>LOT.wafers[wafer],Tr=()=>T[wafer];
+const fmt=n=>n.toLocaleString('ko-KR'),pct=(a,b)=>b?(a/b*100).toFixed(1)+'%':'-';
+
+// ===================================================================== 스택(캔버스 하나, 맵 그림은 웨이퍼를 바꿀 때만 다시 그림)
+const A0=62*Math.PI/180,B0=-45*Math.PI/180,K0=Math.cos(A0),V0=Math.sin(A0);
+const VW=400,VH=470,SD=210,SR=SD/2,SS=2,G0=20,EX=64;
+const G1=Math.min(40,(VH-56-SD*K0-EX*V0)/(NL-1)/V0);
+const stage=document.querySelector('.stage'),scv=stage.querySelector('canvas'),sctx=scv.getContext('2d');
+const zs=LAYERS.map((_,l)=>sp(l*G0)),drop=LAYERS.map(()=>sp(0,220,22));
+const maps=LAYERS.map(()=>{const c=document.createElement('canvas');c.width=c.height=SD*SS;return c;});
+const MM=SD/TB500.diameter;
+function drawMaps(){
+  Wf().layers.forEach(({D},l)=>{
+    const c=maps[l].getContext('2d');c.setTransform(SS,0,0,SS,SR*SS,SR*SS);c.clearRect(-SR,-SR,SD,SD);
+    c.beginPath();c.arc(0,0,SR-.5,0,7);c.fillStyle='#fff';c.fill();
+    c.beginPath();for(const [x,y] of DIES)c.rect(x*MM,-(y+TB500.die.h)*MM,TB500.die.w*MM,TB500.die.h*MM);c.strokeStyle=C.line;c.lineWidth=.7;c.stroke();
+    [[C.nw,false,1.3],[C.carry,true,2.1]].forEach(([col,car,r])=>{c.beginPath();
+      D.forEach((d,k)=>{if((Tr().prev[l][k]>=0)===car){c.moveTo(d.x*MM+r,-d.y*MM);c.arc(d.x*MM,-d.y*MM,r,0,7);}});c.fillStyle=col;c.fill();});
+  });
+}
+const isOpen=()=>inStage||hov>=0||hiTrack>=0;   // 오른쪽 칸 줄에 마우스를 올려도 펼침
+const zTarget=()=>{const c=hov>=0?hov:layer,o=isOpen();return LAYERS.map((_,l)=>o?l*G1+(l>c?EX:0):l*G0+(l>layer?14:0));};
+const baseOf=zTop=>VH/2+8+zTop*V0/2;
+function layoutStack(){zTarget().forEach((v,l)=>zs[l].t=v);kick();}
+const toScr=(x,y)=>{const u=x*MM,v=-y*MM;return[u*Math.cos(B0)-v*Math.sin(B0),(u*Math.sin(B0)+v*Math.cos(B0))*K0];};
+function ell(c,y,r=SR){c.beginPath();c.ellipse(VW/2,y,r,r*K0,0,0,7);}
+function paintStack(){
+  const c=sctx,dpr=scv.width/VW,base=baseOf(zs[NL-1].v),cur=hov>=0?hov:layer,tr=Tr(),open=isOpen();
+  c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,VW,VH);
+  ell(c,base+14,SR*1.04);c.fillStyle='rgba(38,50,56,.07)';c.fill();               // 바닥 그림자(한 색)
+  c.font='700 13px Pretendard, "Malgun Gothic", sans-serif';c.textBaseline='middle';
+  for(let l=0;l<NL;l++){
+    const y=base-zs[l].v*V0-drop[l].v,a=Math.max(0,1-drop[l].v/48);if(a<=0)continue;
+    c.globalAlpha=a;
+    ell(c,y+4);c.fillStyle=C.edge;c.fill();                                          // 두께
+    c.save();c.setTransform(dpr,0,0,dpr*K0,VW/2*dpr,y*dpr);c.rotate(B0);c.drawImage(maps[l],-SR,-SR,SD,SD);c.restore();
+    ell(c,y);c.lineWidth=l===layer?2:1;c.strokeStyle=l===layer?C.brand:C.strong;c.stroke();
+    if(l!==cur&&(open||sel)){ell(c,y);c.fillStyle=C.wash;c.fill();}
+    if(open||l===layer){
+      c.textAlign='right';c.fillStyle=l===cur||l===layer?C.t1:C.t2;c.font=(l===layer?'700':'400')+' 13px Pretendard, "Malgun Gothic", sans-serif';
+      c.fillText(LAYERS[l],VW/2-SR-12,y);
+      c.textAlign='left';c.fillStyle=C.t2;c.font='700 11px Pretendard, "Malgun Gothic", sans-serif';
+      c.fillText(`${Wf().layers[l].vendor}  ${tr.stats[l].inn}/${tr.stats[l].n}`,VW/2+SR+10,y);
+    }
+  }
+  c.globalAlpha=1;
+  // 이어진 결함 = 선. 고른 결함이 있으면 그 선만, Layer 를 보면 그 Layer 를 지나는 선만 진하게
+  const hot=t=>hiTrack>=0?t===hiTrack:sel?t===sel.t:open?tr.tracks[t].from<=cur&&tr.tracks[t].to>=cur:true;
+  const focus=hiTrack>=0||!!sel||open,enter=Math.min(...drop.map(s=>Math.max(0,1-s.v/48)));   // 웨이퍼를 바꿀 때 Layer 가 다 내려앉은 뒤 선이 나타남
+  [false,true].forEach(on=>{
+    const p=new Path2D(),nodes=new Path2D();
+    for(const {t,i} of tr.long){if(focus&&hot(i)!==on||!focus&&on)continue;
+      t.idx.forEach((k,n)=>{const l=t.from+n,d=Wf().layers[l].D[k],[sx,sy]=toScr(d.x,d.y),px=VW/2+sx,py=base+sy-zs[l].v*V0-drop[l].v;
+        n?p.lineTo(px,py):p.moveTo(px,py);if(on){nodes.moveTo(px+4.5,py);nodes.ellipse(px,py,4.5,2.4,0,0,7);}});}
+    c.strokeStyle=C.carry;c.globalAlpha=(on?1:focus?.16:.7)*enter;c.lineWidth=on?1.8:1.1;c.stroke(p);
+    if(on){c.lineWidth=1.4;c.stroke(nodes);}
+  });
+  c.globalAlpha=1;
+}
+// 마우스가 어느 Layer 위인지 = 움직임이 끝난 자리(목표)로 판단: 움직이는 중에 Layer 가 바뀌며 떨리지 않게
+function layerAt(e){
+  const r=scv.getBoundingClientRect(),x=(e.clientX-r.left)*VW/r.width-VW/2,y=(e.clientY-r.top)*VH/r.height,zt=zTarget(),base=baseOf(zt[NL-1]);
+  for(let l=NL-1;l>=0;l--){const dy=(y-base+zt[l]*V0)/K0;if(x*x+dy*dy<=SR*SR)return l;}
+  return -1;
+}
+let leaveT=0;
+scv.addEventListener('pointerenter',()=>{clearTimeout(leaveT);inStage=true;layoutStack();});
+scv.addEventListener('pointermove',e=>{const l=layerAt(e);if(l!==hov&&l>=0){hov=l;layoutStack();}});
+// 터치는 누른 뒤 바로 pointerleave 가 오므로 마우스만 닫음. 0.25초 늦게 닫아 경계에서 깜빡이지 않게
+scv.addEventListener('pointerleave',e=>{if(e.pointerType!=='mouse')return;leaveT=setTimeout(()=>{inStage=false;hov=-1;layoutStack();},250);});
+scv.addEventListener('click',e=>{const l=layerAt(e);if(l>=0)setLayer(l);});
+new ResizeObserver(()=>{const d=devicePixelRatio||1;scv.width=Math.round(stage.clientWidth*d);scv.height=Math.round(stage.clientWidth*VH/VW*d);paintStack();}).observe(stage);
+
+// ===================================================================== 탑뷰: 같은 원판이 기울어진 자리에서 정면으로 돌아오며 열림
+const topv=document.querySelector('.topv'),tcv=topv.querySelector('canvas'),tctx=tcv.getContext('2d'),tip=topv.querySelector('.tip');
+const flip=sp(1,170,20),lift=sp(0,170,20),zoom=sp(1,300,30),panX=sp(0,300,30),panY=sp(0,300,30),pulse=sp(0,120,14);
+let tW=0,tH=0,hovD=-1,flipDir=1;
+function view(){const f=flip.v,k=zoom.v,sc=(Math.min(tW,tH)-56)/TB500.diameter*k*(1-.3*f);return{f,sc,K:Math.cos(A0*f),B:B0*f,cx:tW/2+panX.v,cy:tH/2+panY.v-lift.v};}
+function paintTop(){
+  if(tW<80)return;   // 크기를 재기 전
+  const c=tctx,dpr=tcv.width/(tW||1),v=view(),D=Wf().layers[layer].D,prev=Tr().prev[layer],R=TB500.diameter/2;
+  c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,tW,tH);c.globalAlpha=Math.max(0,1-.7*v.f);
+  c.save();c.setTransform(dpr*v.sc,0,0,dpr*v.sc*v.K,dpr*v.cx,dpr*v.cy);c.rotate(v.B);c.scale(1,-1);   // 이제부터 mm, +y 위
+  const px=1/v.sc;
+  c.beginPath();c.arc(0,0,R,-Math.PI/2+.03,3*Math.PI/2-.03);c.lineTo(0,-R+5);c.closePath();             // Notch 아래
+  c.fillStyle=C.sunk;c.fill();c.lineWidth=1.5*px;c.strokeStyle=C.strong;c.stroke();
+  c.beginPath();for(const [x,y] of DIES)c.rect(x,y,TB500.die.w,TB500.die.h);c.fillStyle='#fff';c.fill();c.lineWidth=px;c.strokeStyle=C.strong;c.stroke();
+  [[C.nw,false,2.6],[C.carry,true,3.6]].forEach(([col,car,r])=>{const p=new Path2D();
+    D.forEach((d,k)=>{if((prev[k]>=0)===car){p.moveTo(d.x+r*px,d.y);p.arc(d.x,d.y,r*px,0,7);}});
+    c.fillStyle=col;c.fill(p);if(car){c.lineWidth=px;c.strokeStyle='#fff';c.stroke(p);}});
+  if(hovD>=0){const d=D[hovD];c.beginPath();c.arc(d.x,d.y,7*px,0,7);c.lineWidth=1.5*px;c.strokeStyle=C.t2;c.stroke();}
+  if(sel){
+    const r=(9+14*pulse.v)*px;c.beginPath();c.arc(sel.x,sel.y,r,0,7);c.lineWidth=2*px;c.strokeStyle=C.brand;
+    if(sel.k<0)c.setLineDash([4*px,3*px]);c.globalAlpha*=1-.6*pulse.v;c.stroke();c.setLineDash([]);
+    c.beginPath();for(const s of [-1,1]){c.moveTo(sel.x+s*14*px,sel.y);c.lineTo(sel.x+s*22*px,sel.y);c.moveTo(sel.x,sel.y+s*14*px);c.lineTo(sel.x,sel.y+s*22*px);}c.stroke();
+  }
+  c.restore();
+  if(v.f<.05){c.globalAlpha=1;c.fillStyle=C.t2;c.font='400 12px Pretendard, "Malgun Gothic", sans-serif';c.textAlign='left';c.textBaseline='middle';c.fillText('Notch',v.cx+10,v.cy+R*v.sc-4);}
+  c.globalAlpha=1;
+}
+const toMm=e=>{const r=tcv.getBoundingClientRect(),v=view();return[(e.clientX-r.left-v.cx)/v.sc,-(e.clientY-r.top-v.cy)/v.sc,v.sc];};
+function defAt(e){
+  if(flip.v>.05)return -1;
+  const [x,y,sc]=toMm(e),D=Wf().layers[layer].D;let best=-1,bd=(9/sc)**2;
+  D.forEach((d,k)=>{const q=(d.x-x)**2+(d.y-y)**2;if(q<bd){bd=q;best=k;}});
+  return best;
+}
+let drag=null;
+tcv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,px:panX.t,py:panY.t,moved:false};tcv.setPointerCapture(e.pointerId);});
+tcv.addEventListener('pointermove',e=>{
+  if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>4)drag.moved=true;
+    if(drag.moved){tcv.classList.add('grab');panX.v=panX.t=drag.px+dx;panY.v=panY.t=drag.py+dy;tip.classList.remove('on');kick();return;}}
+  const k=defAt(e);if(k!==hovD){hovD=k;kick();}
+  if(k<0){tip.classList.remove('on');return;}
+  const d=Wf().layers[layer].D[k],t=Tr().tracks[Tr().tid[layer][k]],[ci,cj]=dieOf(d.x,d.y),r=topv.getBoundingClientRect();
+  tip.innerHTML=`<b>#${d.id}</b> ${Wf().layers[layer].vendor}, (${d.x.toFixed(2)}, ${d.y.toFixed(2)}) mm, die ${ci}, ${cj}<br>`+
+    (t.to>t.from?`이어짐 ${LAYERS[t.from]} → ${LAYERS[t.to]}, ${t.to-t.from+1}개 Layer`:'이 Layer 에만 있음');
+  const tx=Math.min(e.clientX-r.left+14,r.width-tip.offsetWidth-8),ty=e.clientY-r.top+16;
+  tip.style.left=tx+'px';tip.style.top=(ty+tip.offsetHeight>r.height?ty-tip.offsetHeight-28:ty)+'px';tip.classList.add('on');
+});
+tcv.addEventListener('pointerup',e=>{const was=drag;drag=null;tcv.classList.remove('grab');if(was&&!was.moved){const k=defAt(e);k>=0?select(layer,k):setSel(null);}});
+tcv.addEventListener('pointerleave',()=>{if(hovD>=0){hovD=-1;kick();}tip.classList.remove('on');});
+tcv.addEventListener('wheel',e=>{e.preventDefault();const r=tcv.getBoundingClientRect(),k0=zoom.t,k1=Math.min(40,Math.max(1,k0*Math.pow(1.2,-e.deltaY/100))),
+  mx=e.clientX-r.left-tW/2,my=e.clientY-r.top-tH/2;
+  panX.t=mx-(mx-panX.t)*k1/k0;panY.t=my-(my-panY.t)*k1/k0;zoom.t=k1;if(k1===1){panX.t=panY.t=0;}kick();},{passive:false});
+document.getElementById('fitBtn').addEventListener('click',()=>{zoom.t=1;panX.t=panY.t=0;kick();});
+new ResizeObserver(()=>{const d=devicePixelRatio||1;tW=topv.clientWidth;tH=topv.clientHeight;tcv.width=Math.round(tW*d);tcv.height=Math.round(tH*d);paintTop();}).observe(topv);
+
+// ===================================================================== 가짜 사진(실제 = KLA 리뷰 사진 1장, Camtek Color + Gray Crop). 같은 결함 = 같은 모양
+const PH=new Map(),PW=360,PHH=313;
+function photo(kind,seed,l,size){
+  const key=kind+':'+seed+':'+l;let cv=PH.get(key);
+  if(cv){PH.delete(key);PH.set(key,cv);return cv;}
+  cv=document.createElement('canvas');cv.width=PW;cv.height=PHH;const g=cv.getContext('2d'),col=kind==='color',p=PHH/5;
+  g.fillStyle=col?'#3b3524':kind==='kla'?'#5d6266':'#505050';g.fillRect(0,0,PW,PHH);
+  g.fillStyle=col?'#c58b3c':kind==='kla'?'#9aa0a6':'#8c8c8c';
+  for(let i=-1;i<7;i++)l%2?g.fillRect(i*p+p*.25,0,p*.45,PHH):g.fillRect(0,i*p+p*.25,PW,p*.45);
+  const r=seeded(seed),rad=PHH*(.07+Math.min(size,50)/50*.12);g.beginPath();
+  for(let i=0;i<10;i++){const a=i/10*Math.PI*2,q=rad*(.6+r()*.7);g.lineTo(PW/2+Math.cos(a)*q,PHH/2+Math.sin(a)*q);}
+  g.closePath();g.fillStyle=col?'#16130b':'#262626';g.fill();
+  if(kind==='gray'){g.strokeStyle='#ffd23f';g.lineWidth=3;g.strokeRect(PW/2-rad*1.7,PHH/2-rad*1.7,rad*3.4,rad*3.4);}
+  g.fillStyle='rgba(255,255,255,.55)';g.font='700 18px Pretendard, sans-serif';g.fillText('가짜 사진',12,28);
+  PH.set(key,cv);if(PH.size>300)PH.delete(PH.keys().next().value);   // 손에 쥐는 사진 = 300장(앱 PHOTO_KEEP 과 같음)
+  return cv;
+}
+function photoCanvas(kind,d,l,w){const src=photo(kind,d.seed,l,d.size),c=document.createElement('canvas');c.width=w*2;c.height=Math.round(w*2*PHH/PW);c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c;}
+const kinds=v=>v==='KLA'?[['kla','리뷰 사진']]:[['color','Color'],['gray','Gray Crop']];
+
+// ===================================================================== 오른쪽 칸
+const side=document.querySelector('.side');
+function renderSide(){
+  const w=Wf(),tr=Tr();
+  if(!sel){
+    const m=Math.max(1,...tr.stats.map(s=>s.n)),longest=tr.long[0]?tr.long[0].t.to-tr.long[0].t.from+1:1;
+    const nK=w.layers.filter(x=>x.vendor==='KLA').length;
+    side.innerHTML=`<div style="--i:0"><h3>${w.id}</h3><p class="sub">결함을 누르면 사진과 이어진 Layer 가 여기에 나옵니다.</p></div>`+
+      `<dl style="--i:1"><div><dt>Layer</dt><dd>${NL}개 (KLA ${nK}, Camtek ${NL-nK})</dd></div><div><dt>결함, 전 Layer</dt><dd>${fmt(tr.total)}개</dd></div>`+
+      `<div><dt>이어진 결함</dt><dd>${fmt(tr.carried)}개, ${pct(tr.carried,tr.total)}</dd></div><div><dt>가장 길게 이어짐</dt><dd>${longest}개 Layer</dd></div></dl>`+
+      `<div style="--i:2"><p class="cap">LAYER 별 이어짐 / 전체</p><ul class="bars">`+
+      tr.stats.map((s,l)=>({s,l})).reverse().map(({s,l},i)=>`<li data-l="${l}" class="${l===layer?'now':''}"><b>${LAYERS[l]}</b><span class="ven">${w.layers[l].vendor}</span>`+
+        `<span class="bar"><i style="--i:${i};width:${s.inn/m*100}%"></i><i style="--i:${i};width:${(s.n-s.inn)/m*100}%"></i></span><em>${s.inn} / ${s.n}</em></li>`).join('')+`</ul></div>`+
+      `<div style="--i:3"><p class="cap">길게 이어진 결함</p>`+(tr.long.length?`<ul class="tracks">`+tr.long.slice(0,6).map(({t,i})=>{const d=w.layers[t.from].D[t.idx[0]];
+        return`<li data-t="${i}"><i></i><span><b>${LAYERS[t.from]} → ${LAYERS[t.to]}</b></span><em>${t.to-t.from+1}개 Layer, (${d.x.toFixed(1)}, ${d.y.toFixed(1)})</em></li>`;}).join('')+`</ul>`
+        :`<p class="empty">이어진 결함이 없습니다.</p>`)+`</div>`;
+    return;
+  }
+  const t=tr.tracks[sel.t],d=sel.k>=0?w.layers[sel.l].D[sel.k]:null,below=sel.l>t.from&&sel.l<=t.to?w.layers[sel.l-1].D[t.idx[sel.l-1-t.from]]:null,[ci,cj]=dieOf(sel.x,sel.y),ven=w.layers[sel.l].vendor;
+  const say=t.to>t.from?`<b>${LAYERS[t.from]}</b> 에서 처음 나와 <b>${LAYERS[t.to]}</b> 까지 <b>${t.to-t.from+1}개 Layer</b> 에 이어졌습니다.`
+    :`<b>${LAYERS[t.from]}</b> 에만 있습니다. 아래, 위 Layer 같은 자리에는 결함이 없습니다.`;
+  side.innerHTML=`<div class="dhead" style="--i:0"><h3>${d?'Defect #'+d.id:'이 자리'}</h3><span class="badge">${LAYERS[sel.l]}</span><span class="badge ven">${ven}</span><span class="sp"></span><button type="button" data-act="clear">선택 해제</button></div>`+
+    `<p class="say" style="--i:1">${say}${d?'':' <b>'+LAYERS[sel.l]+'</b> 에는 이 자리 결함이 없습니다.'}</p>`+
+    `<dl style="--i:2"><div><dt>TB500 좌표</dt><dd>${sel.x.toFixed(2)}, ${sel.y.toFixed(2)} mm</dd></div><div><dt>TB500 die</dt><dd>${ci}, ${cj}</dd></div>`+
+    (d?`<div><dt>크기</dt><dd>${d.size.toFixed(1)} µm</dd></div><div><dt>파일</dt><dd style="font:12px var(--font-mono)">${d.file}</dd></div>`:'')+`</dl>`+
+    `<div class="photo" style="--i:3"><div class="tb"><span>${d?d.img.join(', '):'사진 없음'}</span><span class="sp"></span><button type="button" data-act="win">⧉ 사진 새 창</button></div>`+
+    `<div class="row">${kinds(ven).map(([k,n])=>`<figure>${d?`<span data-ph="${k}"></span>`:`<div class="none">이 Layer 에는 결함 없음</div>`}<figcaption>${n}</figcaption></figure>`).join('')}`+
+    (kinds(ven).length<2?`<figure>${below?`<span data-below></span>`:`<div class="none">${sel.l?'아래 Layer 에 없음':'맨 아래 Layer'}</div>`}<figcaption>아래 Layer${sel.l?', '+LAYERS[sel.l-1]:''}</figcaption></figure>`:'')+`</div></div>`+
+    `<div style="--i:4"><p class="cap">LAYER 별 연결 (위 = 나중 공정)</p><ul class="chain">`+
+    LAYERS.map((_,l)=>l).reverse().map((l,i)=>{const inn=l>=t.from&&l<=t.to,dd=inn?w.layers[l].D[t.idx[l-t.from]]:null;
+      const cls=[inn?'in':'',l===t.from&&t.to>t.from?'first':'',inn&&l<t.to?'up':'',inn&&l>t.from?'down':'',l===sel.l?'now':''].join(' ');
+      const st=!inn?'없음':l===t.from?(t.to>t.from?'처음':'여기만'):'이어짐';
+      return`<li data-l="${l}" class="${cls}" style="--i:${i}"><span class="node"><i></i></span>${dd?`<span class="th" data-th="${l}"></span>`:'<span class="th none">없음</span>'}`+
+        `<span><b>${LAYERS[l]}</b><small>${w.layers[l].vendor}${dd?', #'+dd.id+', '+dd.size.toFixed(0)+' µm':''}</small></span><span class="st">${st}</span></li>`;}).join('')+`</ul></div>`;
+  if(d)side.querySelectorAll('[data-ph]').forEach(e=>e.replaceWith(photoCanvas(e.dataset.ph,d,sel.l,160)));
+  if(below)side.querySelector('[data-below]')?.replaceWith(photoCanvas(kinds(w.layers[sel.l-1].vendor)[0][0],below,sel.l-1,160));
+  side.querySelectorAll('[data-th]').forEach(e=>{const l=+e.dataset.th;e.append(photoCanvas(kinds(w.layers[l].vendor)[0][0],w.layers[l].D[t.idx[l-t.from]],l,56));});
+}
+side.addEventListener('click',e=>{
+  const a=e.target.closest('[data-act]');
+  if(a){if(a.dataset.act==='clear')setSel(null);else toast('앱에서는 사진 새 창(KLA, Camtek 공통)이 원래 창 옆에 열립니다. 시안에서는 열지 않습니다.');return;}
+  const li=e.target.closest('li[data-l]');if(li){setLayer(+li.dataset.l);return;}
+  const tl=e.target.closest('li[data-t]');if(tl){const t=Tr().tracks[+tl.dataset.t];setLayer(t.from,false);select(t.from,t.idx[0]);}
+});
+side.addEventListener('pointerover',e=>{const li=e.target.closest('li[data-l]'),tl=e.target.closest('li[data-t]');
+  const h=li?+li.dataset.l:-1,ht=tl?+tl.dataset.t:-1;if(h!==hov||ht!==hiTrack){hov=h;hiTrack=ht;layoutStack();}});
+side.addEventListener('pointerleave',()=>{hov=-1;hiTrack=-1;layoutStack();});
+
+// ===================================================================== 바꾸기
+function select(l,k){const d=Wf().layers[l].D[k];sel={l,k,t:Tr().tid[l][k],x:d.x,y:d.y};pulse.v=1;pulse.t=0;renderSide();renderTopHead();layoutStack();}
+function setSel(s){sel=s;renderSide();layoutStack();}
+function setLayer(l,keep=true){
+  if(l<0||l>=NL)return;
+  if(l!==layer){flipDir=l>layer?1:-1;flip.v=.35;flip.u=0;flip.t=0;lift.v=14*flipDir;lift.t=0;}
+  layer=l;hovD=-1;
+  if(sel&&keep){const t=Tr().tracks[sel.t],inn=l>=t.from&&l<=t.to;
+    sel=inn?(()=>{const k=t.idx[l-t.from],d=Wf().layers[l].D[k];return{l,k,t:sel.t,x:d.x,y:d.y};})():{...sel,l,k:-1};}
+  else if(!keep)sel=null;
+  renderTopHead();renderSide();layoutStack();
+}
+function setWafer(w){
+  if(w<0||w>=LOT.wafers.length||w===wafer&&maps.ready)return;
+  const dir=w>wafer?1:-1;wafer=w;sel=null;hiTrack=-1;hovD=-1;maps.ready=true;drawMaps();
+  drop.forEach((s,l)=>{s.v=48;s.u=0;s.t=0;s.at=performance.now()+(dir>0?l:NL-1-l)*45;});   // Layer 가 차례로 내려앉음
+  flip.v=1;flip.t=0;zoom.t=1;panX.t=panY.t=0;
+  [...slots.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===w));
+  document.getElementById('waferBadge').textContent=`${Wf().id}, Slot ${String(Wf().slot).padStart(2,'0')}`;
+  renderTopHead();renderSide();layoutStack();
+}
+function renderTopHead(){
+  const s=Tr().stats[layer];
+  document.getElementById('topTitle').textContent=`${LAYERS[layer]} 탑뷰`;
+  document.getElementById('topVen').textContent=`${Wf().layers[layer].vendor}, 공정 ${TB500.layers[layer][1]}`;
+  document.getElementById('topStat').innerHTML=`결함 <b>${s.n}</b>, 아래서 이어짐 <b>${layer?s.inn+' ('+pct(s.inn,s.n)+')':'-'}</b>, 위로 이어짐 <b>${s.out===null?'-':s.out+' ('+pct(s.out,s.n)+')'}</b>`;
+}
+
+// ===================================================================== 로트 슬롯, 키, 처음
+const slots=document.querySelector('.slots'),maxT=Math.max(1,...T.map(t=>t.total));
+slots.innerHTML=LOT.wafers.map((w,i)=>`<button class="slot" aria-pressed="false" style="--i:${i}" aria-label="Slot ${w.slot}, 결함 ${T[i].total}개 중 ${T[i].carried}개 이어짐" title="${w.id}, 이어짐 ${T[i].carried} / ${T[i].total}">`+
+  `<span class="bar"><b style="height:${T[i].carried/maxT*56}px"></b><b style="height:${(T[i].total-T[i].carried)/maxT*56}px"></b></span><span class="no">${String(w.slot).padStart(2,'0')}</span></button>`).join('');
+slots.addEventListener('click',e=>{const b=e.target.closest('.slot');if(b)setWafer([...slots.children].indexOf(b));});
+document.addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('input,textarea,select'))return;
+  if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();setLayer(layer+(e.key==='ArrowUp'?1:-1));}
+  else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();setWafer(wafer+(e.key==='ArrowRight'?1:-1));}
+  else if(e.key==='Escape'){sel?setSel(null):(zoom.t=1,panX.t=panY.t=0,kick());}
+});
+let toastT=0;
+function toast(m){const t=document.querySelector('.toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600);}
+document.getElementById('tolBadge').textContent=`같은 자리 ${TOL.toFixed(2)} mm 안`;
+document.getElementById('note').innerHTML=`시안 전용: 자료와 사진은 가짜입니다. TB500 die 크기(${TB500.die.w} × ${TB500.die.h} mm), 장비별 좌표 보정(0), 같은 자리 기준(${TOL.toFixed(2)} mm), Layer 별 검사 장비(Camtek, KLA 번갈아)는 임시값이고, `+
+  `소유자 자료로 바꿀 자리입니다(스크립트 맨 위 <code>TB500</code>, <code>TOL</code>). KLA 는 .001 좌표를, Camtek 은 장비 좌표를 원래 꼴로 만든 뒤 앱과 같은 식으로 읽어 겹칩니다.`;
+setWafer(6);
+document.fonts.load('700 13px Pretendard').then(()=>{paintStack();paintTop();});
+</script>
+</body>
+</html>
