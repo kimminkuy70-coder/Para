@@ -1,7 +1,16 @@
 # AI 공통 인수인계
 
 
-## 새 session 시작 = 여기부터 (`version_v14_next`, 2026-12-03 KST)
+## 새 session 시작 = 여기부터 (`version_v14`, 2026-12-04 KST)
+
+- **작업 브랜치 = `version_v14`(최신 브랜치, 소유자 2026-12-04)**. `version_v14_next` 는 v14.4.7(`02acbbf`)로 `version_v14` 에 다 옮겼고 소유자가 나중에 지운다. 그 브랜치에서 작업하지 말 것.
+  ```
+  git fetch origin version_v14 && git checkout -B version_v14 origin/version_v14
+  ```
+- `version_v14` push = CI 시험 + 설치 zip, `docs/release_notes/v{판}.md` 가 있고 그 릴리스가 없으면 릴리스까지 만든다. 판 올림, 릴리스는 소유자가 말할 때만.
+- v14.4.7 릴리스(12-04): Defect 분석 Wafer Map, Defect 분류 새 화면, rev6 탭 뺌, KLA Wafer Map 여러 Lot, 사진 새 창. 남은 소유자 결정 = Wafer Map 탭 반복 스캔 비교(둘지, 뺄지, 합칠지).
+
+## (지난 기록) `version_v14_next` 작업 (2026-12-03 KST)
 
 - **작업 브랜치 = `version_v14_next`**(소유자 지정, push 허락 받음, CI 릴리스는 `version_v14` push 때만이라 이 브랜치 push 는 안전).
   `camtek_wafermap_design` 은 12-03 이 브랜치로 합침(`5419222`), 앞으로 Camtek 작업도 여기서. `version_v14` 로 옮기기, 판 올림, 릴리스, PR 은 소유자가 말할 때만.
