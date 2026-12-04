@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wafer Stack · Layer Tracking</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: lot strip (25 slots) on top, one wafer's layer stack on the left, layer / track info on the right. */
+:root{
+  --bg:#0d1322; --panel:#141c30; --line:#25304a; --text:#e6ecf8; --muted:#8a98b5; --accent:#6fb3f2;
+  --carry:#e76624; --new:#c9d3e6;   /* defect seen on the layer below at the same spot / first seen on this layer */
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --sans:"IBM Plex Sans","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+  --ease:cubic-bezier(.22,.8,.25,1);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(rgb(255 255 255 / .06) 1px,transparent 1px) 0 0/22px 22px,var(--bg);color:var(--text);font:400 15px/1.6 var(--sans)}
+main{max-width:1080px;margin:0 auto;padding:40px 16px 56px;display:grid;gap:24px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.eyebrow{margin:0;font:500 12px var(--mono);letter-spacing:.12em;color:var(--accent)}
+h1{margin:4px 0 8px;font:500 32px/1.1 var(--mono);text-wrap:balance}
+.lede{margin:0;max-width:72ch;color:var(--muted)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.sub{margin:0;font:500 12px var(--mono);letter-spacing:.06em;color:var(--muted)}
+.key{display:flex;gap:16px;font:12px var(--mono);color:var(--muted)}
+.key i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:50%;background:var(--c);vertical-align:-1px}
+kbd{padding:0 5px;border:1px solid var(--line);border-radius:4px;font:12px var(--mono);color:var(--text)}
+
+/* Lot strip: one column per slot, carried (bottom) + new stacked, height = defects summed over all layers. */
+.lot{padding:16px 20px 12px;display:grid;gap:10px}
+.lot-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px}
+.slots{display:grid;grid-template-columns:repeat(25,minmax(20px,1fr));gap:4px;overflow-x:auto}
+.slot{all:unset;cursor:pointer;display:grid;grid-template-rows:56px auto;gap:4px;justify-items:center;padding:4px 0;border-radius:6px}
+.slot:hover{background:rgb(255 255 255 / .05)}
+.slot:focus-visible{outline:2px solid var(--accent)}
+.slot .bar{width:10px;display:flex;flex-direction:column-reverse;gap:2px;align-self:end}
+.slot .bar b:first-child{background:var(--carry)}
+.slot .bar b:last-child{background:rgb(201 211 230 / .35);border-radius:2px 2px 0 0}
+.slot .no{font:11px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.slot[aria-pressed=true]{background:rgb(111 179 242 / .14)}
+.slot[aria-pressed=true] .no{color:var(--text)}
+
+.layout{display:grid;grid-template-columns:minmax(0,560px) minmax(260px,1fr);gap:24px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
+
+/* Stage: one canvas draws the whole stack, so 25 wafers x N layers never means 25 x N DOM nodes. */
+.stage{position:relative;width:100%;max-width:560px;aspect-ratio:560/420;overflow:hidden}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.stage:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hint{position:absolute;left:14px;top:10px;margin:0;font:12px var(--mono);color:var(--muted);pointer-events:none}
+
+.info{display:grid;align-content:start;gap:16px;min-height:420px;padding:20px}
+.fade{animation:in .25s ease both}
+@keyframes in{from{opacity:0;translate:0 4px}}
+.head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 12px}
+.head h2{margin:0;font:500 22px var(--mono)}
+.pill{padding:2px 10px;border:1px solid var(--accent);border-radius:99px;font:500 12px var(--mono);color:var(--accent)}
+dl{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 20px}
+dt{font:12px var(--mono);letter-spacing:.04em;color:var(--muted)}
+dd{margin:2px 0 0;font:500 15px var(--mono);font-variant-numeric:tabular-nums}
+
+/* Per-layer bars, top layer first like the stack. */
+.layers{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+.layers li{display:grid;grid-template-columns:64px 1fr 72px;align-items:center;gap:10px;padding:3px 6px;border-radius:6px;font:12px var(--mono);cursor:pointer}
+.layers li:hover,.layers li.on{background:rgb(255 255 255 / .06)}
+.layers li.on b{color:var(--text)}
+.layers b{font-weight:500;color:var(--muted)}
+.layers .bar{display:flex;gap:2px;height:10px}
+.layers .bar i{border-radius:2px}
+.layers .bar i:first-child{background:var(--carry)}
+.layers .bar i:last-child{background:rgb(201 211 230 / .35)}
+.layers em{font-style:normal;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+
+.tracks{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.tracks li{display:grid;grid-template-columns:12px auto 1fr;align-items:center;gap:10px;padding:2px 6px;border-radius:6px;font:12px var(--mono);cursor:default;transition:opacity .2s}
+.tracks li:hover{background:rgb(255 255 255 / .06)}
+.tracks li.off{opacity:.3}
+.tracks i{width:10px;height:10px;border-radius:50%;background:var(--carry);box-shadow:0 0 8px var(--carry)}
+.tracks span{color:var(--muted);text-align:right}
+.note{margin:0;font-size:13px;color:var(--muted)}
+.note code{font:12px var(--mono);color:var(--text)}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+<p class="eyebrow">LOT A2417 · LAYER DEFECT TRACKING</p>
+<h1>Wafer Stack</h1>
+<p class="lede">한 웨이퍼의 공정 layer를 아래부터 쌓았습니다. 아래 layer와 같은 위치에 다시 나온 결함은 주황색으로 표시되고, 선이 layer를 관통합니다. 위의 슬롯을 눌러 웨이퍼를 바꾸고, 스택 위에 마우스를 올리면 펼쳐집니다. layer를 클릭하면 펼친 채로 고정됩니다.</p>
+</header>
+
+<section class="card lot" aria-label="로트 슬롯">
+<div class="lot-head">
+<p class="sub">LOT A2417 · 슬롯별 결함 (전 layer 합계)</p>
+<div class="key"><span><i style="--c:var(--carry)"></i>이어진 결함</span><span><i style="--c:rgb(201 211 230 / .6)"></i>신규 결함</span></div>
+</div>
+<div class="slots"></div>
+</section>
+
+<div class="layout">
+<div class="stage card" tabindex="0" role="group" aria-label="layer 스택. 위아래 화살표로 layer, 좌우 화살표로 웨이퍼를 바꿉니다.">
+<canvas></canvas>
+<p class="hint"><kbd>↑</kbd><kbd>↓</kbd> layer · <kbd>←</kbd><kbd>→</kbd> 웨이퍼 · <kbd>Esc</kbd> 닫기</p>
+</div>
+<section class="info card">
+<div class="top" aria-live="polite"></div>
+<p class="sub">LAYER별 결함 · 이어짐 / 전체</p>
+<ul class="layers"></ul>
+<p class="sub">오래 이어진 결함</p>
+<ul class="tracks"></ul>
+</section>
+</div>
+
+<p class="note">예시 데이터입니다. 결함 좌표는 웨이퍼 중심 기준 mm이고, 바로 아래 layer의 결함과 <code>0.10 mm</code> 안에 있으면 같은 결함이 이어진 것으로 봅니다. 실제 데이터는 스크립트의 <code>LOT</code> 객체를 같은 모양으로 채우면 됩니다.</p>
+
+</main>
+<script>
+// ---- data: replace LOT with real data in the same shape. Coordinates in mm from wafer center, +y up, notch at the bottom.
+// LOT = {id, diameter, die:{w,h}, layers:[name, ... bottom→top], wafers:[{slot, id, layers:[[[x,y], ...], ...]}]}
+const TOL=0.10;   // mm; a defect within this of one on the layer below counts as the same defect
+const LOT=(()=>{  // seeded sample lot: 25 wafers, 6 layers, some defects survive into the next layer
+  const rnd=(a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296})(2417);
+  const layers=['PI-1','RDL-1','PI-2','RDL-2','UBM','BUMP'], R=146;
+  const pt=()=>{for(;;){const x=(rnd()*2-1)*R,y=(rnd()*2-1)*R;if(x*x+y*y<R*R)return[x,y]}};
+  const wafers=Array.from({length:25},(_,w)=>{
+    const bad=w===6||w===17, ls=[];
+    layers.forEach((_,l)=>{
+      const keep=bad?.42:.12+rnd()*.25, list=[];
+      if(l)ls[l-1].forEach(([x,y])=>{if(rnd()<keep)list.push([x+(rnd()-.5)*.08,y+(rnd()-.5)*.08])});
+      for(let n=30+Math.floor(rnd()*(bad?90:60));n--;)list.push(pt());
+      ls.push(list);
+    });
+    return{slot:w+1,id:'A2417-'+String(w+1).padStart(2,'0'),layers:ls};
+  });
+  return{id:'A2417',diameter:300,die:{w:12,h:15},layers,wafers};
+})();
+
+// ---- tracking: match each layer against the one below with a grid hash, O(defects) per wafer
+function track(wafer){
+  const L=wafer.layers, prev=[], tracks=[], tid=[];
+  L.forEach((list,l)=>{
+    prev[l]=new Int32Array(list.length).fill(-1);tid[l]=new Int32Array(list.length);
+    if(l){
+      const grid=new Map(), key=(i,j)=>i*100003+j, used=new Uint8Array(L[l-1].length);
+      L[l-1].forEach(([x,y],k)=>{const g=key(Math.floor(x/TOL),Math.floor(y/TOL));(grid.get(g)||grid.set(g,[]).get(g)).push(k)});
+      list.forEach(([x,y],k)=>{
+        const i=Math.floor(x/TOL), j=Math.floor(y/TOL);let best=-1,bd=TOL*TOL;
+        for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(const m of grid.get(key(i+a,j+b))||[]){
+          const p=L[l-1][m], d=(p[0]-x)**2+(p[1]-y)**2;if(d<=bd&&!used[m]){bd=d;best=m}
+        }
+        if(best>=0){used[best]=1;prev[l][k]=best}
+      });
+    }
+    list.forEach((p,k)=>{
+      const t=prev[l][k]>=0?tid[l-1][prev[l][k]]:tracks.push({from:l,pts:[]})-1;
+      tid[l][k]=t;tracks[t].pts.push(p);
+    });
+  });
+  const stats=L.map((list,l)=>{
+    const carriedIn=prev[l].reduce((s,v)=>s+(v>=0),0);
+    return{n:list.length,carriedIn,carriedOut:l+1<L.length?prev[l+1].reduce((s,v)=>s+(v>=0),0):null};
+  });
+  const long=tracks.filter(t=>t.pts.length>1).map(t=>(t.to=t.from+t.pts.length-1,t)).sort((a,b)=>b.pts.length-a.pts.length||a.from-b.from);
+  return{prev,stats,long,total:stats.reduce((s,v)=>s+v.n,0),carried:stats.reduce((s,v)=>s+v.carriedIn,0)};
+}
+// shortcut: all wafers are tracked up front (a few ms for the sample); move to a Worker if a real lot takes >100 ms.
+const T=LOT.wafers.map(track);
+console.assert(T[6].carried>T[0].carried,'sample: slot 7 should carry more defects than slot 1');
+{const t=track({layers:[[[0,0],[10,10]],[[0.05,0],[50,50]],[[0.06,0.01]]]});
+ console.assert(t.prev[1][0]===0&&t.prev[1][1]===-1&&t.prev[2][0]===0&&t.long.length===1&&t.long[0].from===0&&t.long[0].to===2,'tracking self-check',t)}
+
+// ---- projection: rotateX(62deg) rotateZ(-45deg), orthographic, same as the earlier stack
+const A=62*Math.PI/180, B=-45*Math.PI/180, K=Math.cos(A), VZ=Math.sin(A);
+const VW=560, VH=420, D=250, S=2, MM=D/LOT.diameter;   // view size, wafer diameter px, map canvas scale, px per mm
+const NL=LOT.layers.length, G0=14, EX=70;                // gap at rest, extra gap that opens the hovered layer
+const G1=Math.min(44,(VH-60-D*K-EX*VZ)/Math.max(1,NL-1)/VZ); // open gap, shrunk so any layer count fits the stage
+const toScreen=(x,y)=>{const u=x*MM,v=-y*MM;return[u*Math.cos(B)-v*Math.sin(B),(u*Math.sin(B)+v*Math.cos(B))*K]};
+
+// ---- wafer maps: die grid drawn once, then one offscreen map per layer, redrawn only when the wafer changes
+const R=D/2, css=getComputedStyle(document.documentElement), color=n=>css.getPropertyValue(n).trim();
+const CARRY=color('--carry'), NEW=color('--new'), TEXT=color('--text'), MUTED=color('--muted');
+function waferPath(c,r){c.beginPath();c.arc(0,0,r,Math.PI/2+.035,Math.PI/2-.035+2*Math.PI);c.lineTo(0,r-6);c.closePath()} // notch at 6 o'clock
+const grid=document.createElement('canvas');grid.width=grid.height=D*S;
+{
+  const c=grid.getContext('2d'), w=LOT.die.w*MM, h=LOT.die.h*MM, er=R-3*MM;  // 3 mm edge exclusion
+  c.scale(S,S);c.translate(R,R);waferPath(c,R-1);c.clip();
+  c.strokeStyle='rgb(255 255 255 / .14)';c.lineWidth=.6;
+  for(let x=-Math.ceil(R/w)*w;x<R;x+=w)for(let y=-Math.ceil(R/h)*h;y<R;y+=h)
+    if([[0,0],[w,0],[0,h],[w,h]].every(([a,b])=>Math.hypot(x+a,y+b)<=er))c.strokeRect(x,y,w,h);
+}
+const maps=LOT.layers.map(()=>{const c=document.createElement('canvas');c.width=c.height=D*S;return c});
+function drawMaps(w){
+  LOT.wafers[w].layers.forEach((list,l)=>{
+    const c=maps[l].getContext('2d');
+    c.setTransform(S,0,0,S,R*S,R*S);c.clearRect(-R,-R,D,D);
+    waferPath(c,R);c.fillStyle=`hsl(213 48% ${30-l*1.2}%)`;c.fill();c.lineWidth=1.5;c.strokeStyle='rgb(255 255 255 / .25)';c.stroke();
+    c.drawImage(grid,-R,-R,D,D);
+    [[NEW,false,1.3],[CARRY,true,2.2]].forEach(([col,car,r])=>{   // one path per class keeps thousands of points cheap
+      c.beginPath();
+      list.forEach(([x,y],k)=>{if((T[w].prev[l][k]>=0)===car){c.moveTo(x*MM+r,-y*MM);c.arc(x*MM,-y*MM,r,0,7)}});
+      c.fillStyle=col;c.fill();
+    });
+  });
+}
+
+// ---- stage
+const stage=document.querySelector('.stage'), cv=stage.querySelector('canvas'), ctx=cv.getContext('2d');
+let wafer=6, hov=-1, pin=-1, inStage=false, hiTrack=null;
+let z=LOT.layers.map((_,l)=>l*G0), zT=z.slice(), raf=0, last=0;
+const cur=()=>hov>=0?hov:pin;
+const target=()=>{const c=cur(), open=inStage||c>=0;return z.map((_,l)=>open?l*G1+(c>=0&&l>c?EX:0):l*G0)};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+
+function frame(t){
+  const dt=Math.min(64,t-(last||t));last=t;
+  const f=reduce.matches?1:1-Math.exp(-dt/110);let moving=false;
+  z=z.map((v,l)=>{const d=zT[l]-v;if(Math.abs(d)>.2){moving=true;return v+d*f}return zT[l]});
+  paint();
+  raf=moving?requestAnimationFrame(frame):0;if(!moving)last=0;
+}
+const kick=()=>{zT=target();if(!raf)raf=requestAnimationFrame(frame)};
+const cy=()=>VH/2+8+(z[NL-1]*VZ)/2;   // keep the stack centered while it grows
+
+function ellipse(c,y,grow=0){c.beginPath();c.ellipse(VW/2,y,R+grow,(R+grow)*K,0,0,7)}
+function paint(){
+  const dpr=cv.width/VW, c=ctx, c0=cur(), base=cy();
+  c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,VW,VH);
+  c.save();c.translate(VW/2,base+16);c.scale(1,K);                         // ground shadow
+  const g=c.createRadialGradient(0,0,R*.5,0,0,R*1.15);g.addColorStop(0,'rgb(0 0 0 / .55)');g.addColorStop(1,'rgb(0 0 0 / 0)');
+  c.fillStyle=g;c.fillRect(-R*1.2,-R*1.2,R*2.4,R*2.4);c.restore();
+  c.font='500 12px "IBM Plex Mono",monospace';c.textBaseline='middle';c.textAlign='right';
+  const open=inStage||c0>=0;
+  for(let l=0;l<NL;l++){
+    const y=base-z[l]*VZ, lt=30-l*1.2;
+    ellipse(c,y+5);c.fillStyle=`hsl(214 55% ${lt-14}%)`;c.fill();                   // thickness
+    c.save();c.setTransform(dpr,0,0,dpr*K,VW/2*dpr,y*dpr);c.rotate(B);c.drawImage(maps[l],-R,-R,D,D);c.restore();
+    if(l===c0){ellipse(c,y);c.lineWidth=2;c.strokeStyle='#fff';c.stroke()}
+    if(c0>=0&&l!==c0){ellipse(c,y);c.fillStyle='rgb(13 19 34 / .38)';c.fill()}
+    if(open){c.fillStyle=l===c0?TEXT:MUTED;c.fillText(LOT.layers[l],VW/2-R-14,y)}
+  }
+  // beams: one stroked path per emphasis level, drawn above the faces so they read as passing through
+  // with nothing focused every beam is thin; a focused layer or track lifts its beams (glow + rings) and fades the rest
+  const long=T[wafer].long, focus=hiTrack||c0>=0, hot=t=>hiTrack?t===hiTrack:t.from<=c0&&t.to>=c0;
+  [false,true].forEach(on=>{
+    if(on&&!focus)return;
+    const p=new Path2D(), nodes=new Path2D();
+    long.forEach(t=>{if(focus&&hot(t)!==on)return;t.pts.forEach(([x,y],i)=>{
+      const[sx,sy]=toScreen(x,y), px=VW/2+sx, py=base+sy-z[t.from+i]*VZ;
+      i?p.lineTo(px,py):p.moveTo(px,py);nodes.moveTo(px+5,py);nodes.ellipse(px,py,5,2.5,0,0,7);
+    })});
+    c.strokeStyle=CARRY;
+    if(on){c.globalAlpha=.3;c.lineWidth=5;c.stroke(p);c.globalAlpha=1;c.lineWidth=1.4;c.stroke(nodes)}
+    c.globalAlpha=on?1:focus?.14:.75;c.lineWidth=on?1.6:1.1;c.stroke(p);
+  });
+  c.globalAlpha=1;
+}
+
+// hit test: topmost layer whose face contains the pointer, at the current (animated) heights
+function layerAt(e){
+  const r=cv.getBoundingClientRect(), x=(e.clientX-r.left)*VW/r.width-VW/2, y=(e.clientY-r.top)*VH/r.height, base=cy();
+  for(let l=NL-1;l>=0;l--){const dy=(y-base+z[l]*VZ)/K;if(x*x+dy*dy<=R*R)return l}
+  return -1;
+}
+stage.addEventListener('pointerenter',()=>{inStage=true;kick()});
+stage.addEventListener('pointermove',e=>{const l=layerAt(e);if(l>=0&&l!==hov){hov=l;update()}});
+// A touch pointer also fires pointerleave right after the tap, so only the mouse closes the stack.
+stage.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){inStage=false;hov=-1;update()}});
+stage.addEventListener('click',e=>{const l=layerAt(e);pin=l===pin?-1:l;hov=l;update()});
+
+new ResizeObserver(()=>{const d=devicePixelRatio||1;cv.width=Math.round(stage.clientWidth*d);cv.height=Math.round(stage.clientWidth*VH/VW*d);paint()}).observe(stage);
+
+// ---- lot strip
+const slots=document.querySelector('.slots'), maxTotal=Math.max(1,...T.map(t=>t.total));
+slots.innerHTML=LOT.wafers.map((w,i)=>`<button class="slot" aria-pressed="false" aria-label="슬롯 ${w.slot}, 결함 ${T[i].total}개 중 ${T[i].carried}개 이어짐" title="${w.id} · 이어짐 ${T[i].carried} / ${T[i].total}"><span class="bar"><b style="height:${T[i].carried/maxTotal*52}px"></b><b style="height:${(T[i].total-T[i].carried)/maxTotal*52}px"></b></span><span class="no">${String(w.slot).padStart(2,'0')}</span></button>`).join('');
+slots.addEventListener('click',e=>{const b=e.target.closest('.slot');if(b)setWafer([...slots.children].indexOf(b))});
+
+// ---- info panel: wafer-level parts rebuild on wafer change, layer-level parts on hover
+const info=document.querySelector('.info'), head=info.querySelector('.top'), lyr=info.querySelector('.layers'), trk=info.querySelector('.tracks');
+let shownTracks=[];
+const pct=(a,b)=>b?(a/b*100).toFixed(1)+'%':'—';
+function panelWafer(){
+  const t=T[wafer], m=Math.max(1,...t.stats.map(s=>s.n));
+  lyr.innerHTML=t.stats.map((s,l)=>({s,l})).reverse().map(({s,l})=>
+    `<li data-l="${l}"><b>${LOT.layers[l]}</b><div class="bar"><i style="width:${s.carriedIn/m*100}%"></i><i style="width:${(s.n-s.carriedIn)/m*100}%"></i></div><em>${s.carriedIn} / ${s.n}</em></li>`).join('');
+  const shown=t.long.slice(0,6);
+  trk.innerHTML=shown.length?shown.map((k,i)=>{const[x,y]=k.pts[0];
+    return`<li data-i="${i}"><i></i><b>${LOT.layers[k.from]} → ${LOT.layers[k.to]}</b><span>${k.pts.length}층 · (${x.toFixed(1)}, ${y.toFixed(1)})</span></li>`}).join('')
+    :'<li><span>이어진 결함이 없습니다</span></li>';
+  shownTracks=shown;
+  [lyr,trk].forEach(e=>{e.classList.remove('fade');void e.offsetWidth;e.classList.add('fade')});
+}
+function panelLayer(){
+  const t=T[wafer], c=cur(), w=LOT.wafers[wafer];
+  const longest=t.long[0]?t.long[0].pts.length:1;
+  const rows=c>=0
+    ?{'결함 수':t.stats[c].n+'개','신규':(t.stats[c].n-t.stats[c].carriedIn)+'개',
+      '아래서 이어짐':c?`${t.stats[c].carriedIn}개 · ${pct(t.stats[c].carriedIn,t.stats[c].n)}`:'—',
+      '위로 이어짐':t.stats[c].carriedOut===null?'—':`${t.stats[c].carriedOut}개 · ${pct(t.stats[c].carriedOut,t.stats[c].n)}`}
+    :{'layer':NL+'개','결함 (전 layer)':t.total+'개','이어진 결함':`${t.carried}개 · ${pct(t.carried,t.total)}`,'최장 이어짐':longest+'층'};
+  head.innerHTML=`<div class="head"><h2>${c>=0?LOT.layers[c]:w.id}</h2><span class="pill">${c>=0?`L${c+1} / ${NL}`+(pin===c?' · 고정':''):'슬롯 '+String(w.slot).padStart(2,'0')}</span></div>`+
+    '<dl>'+Object.entries(rows).map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')+'</dl>';
+  [...lyr.children].forEach(li=>li.classList.toggle('on',+li.dataset.l===c));
+  [...trk.children].forEach(li=>{const k=shownTracks[li.dataset.i];li.classList.toggle('off',!!k&&c>=0&&!(k.from<=c&&k.to>=c))});
+}
+lyr.addEventListener('pointerover',e=>{const li=e.target.closest('li');if(li&&+li.dataset.l!==hov){hov=+li.dataset.l;update()}});
+lyr.addEventListener('pointerleave',()=>{hov=-1;update()});
+lyr.addEventListener('click',e=>{const li=e.target.closest('li');if(li){pin=+li.dataset.l===pin?-1:+li.dataset.l;update()}});
+trk.addEventListener('pointerover',e=>{const li=e.target.closest('li[data-i]');hiTrack=li?shownTracks[li.dataset.i]:null;paint()});
+trk.addEventListener('pointerleave',()=>{hiTrack=null;paint()});
+
+let shown='';
+function update(){
+  const k=wafer+'/'+cur()+'/'+pin;
+  if(k!==shown){shown=k;panelLayer()}
+  kick();
+}
+function setWafer(w){
+  if(w<0||w>=LOT.wafers.length)return;
+  wafer=w;hiTrack=null;
+  [...slots.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===w));
+  drawMaps(w);panelWafer();update();paint();
+}
+
+// keyboard: ↑↓ layer, ←→ wafer, Esc closes
+document.addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('input,textarea,select'))return;
+  const c=cur();
+  if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();pin=Math.max(0,Math.min(NL-1,(c<0?(e.key==='ArrowUp'?-1:NL):c)+(e.key==='ArrowUp'?1:-1)));hov=-1;update()}
+  else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();setWafer(wafer+(e.key==='ArrowRight'?1:-1))}
+  else if(e.key==='Escape'){pin=hov=-1;inStage=false;update()}
+});
+
+setWafer(wafer);
+document.fonts.ready.then(paint);
+</script>
+</body>
+</html>
