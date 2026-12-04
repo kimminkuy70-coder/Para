@@ -130,7 +130,8 @@ button.pick-item:hover{background:var(--bg-sunken)}
 .activity .elapsed{font-variant-numeric:tabular-nums;color:var(--muted,var(--text-2));font-weight:400}
 .activity li p{margin:3px 0 0;color:var(--muted,var(--text-2));font-size:12px;overflow-wrap:anywhere}
 .activity-hint{margin:8px 0 0;font-size:12px;color:var(--amber-800);background:var(--amber-50);border-radius:8px;padding:8px}
-.spinner{width:14px;height:14px;border-radius:50%;border:2px solid var(--line-strong);border-top-color:var(--brand);animation:spin .9s linear infinite;flex:none}
+/* 글 줄 안(span)에서도 제 크기로 돌게 inline-block(소유자 12-04: 종전 = 세로 회색 막대로 보임) */
+.spinner{display:inline-block;vertical-align:-2px;width:14px;height:14px;border-radius:50%;border:2px solid var(--line-strong);border-top-color:var(--brand);animation:spin .9s linear infinite;flex:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.spinner{animation:none}}
 .current-settings{border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0;background:#f8fafc}
@@ -1261,10 +1262,6 @@ main{padding-top:24px}
 .wm-codes .hint{margin:8px 0}
 .wm-codes .wm-code{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
 .wm-sw{display:inline-block;width:22px;height:14px;border-radius:4px;border:1px solid var(--line-strong);vertical-align:middle}
-/* Defect 분석 칸(DefectHost.ts — iframe 대신 Shadow DOM, 2026-11-25) */
-.dfx-host{display:block;width:100%;min-width:0}
-.dfx-host:not(.ready){visibility:hidden;min-height:60vh}
-.dfx-host[hidden]{display:none!important}
 /* 설정 > 정보: 시험판 표시(설치 zip 의 app/build_label.txt — 소유자 2026-11-27) */
 .build-label{color:var(--amber-800);font-weight:700}
 

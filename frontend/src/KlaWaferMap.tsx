@@ -584,8 +584,9 @@ function LotView({scan,solo,busy,stop,onBrowse,onRemove,onRestart,onFix,onClose}
   /** 사진 새 창(소유자 12-03 ④): 열면 지금 고른 defect, 창에서 ↑↓ = 리스트(필터, 검색 그대로)의 사진 있는 줄 차례, 지도, 리스트도 같이 움직임. */
   const selW=sel?byId.get(sel.ix)??null:null;
   function openPhoto(d:D){setSel(d);scrollTo.current=true;setPw(t=>t+1);}
-  const phList=useMemo(()=>dl.filter(d=>d.photo),[dl]),phK=sel?phList.indexOf(sel):-1;
-  const pwItem:PwItem|null=sel&&sel.photo&&selW?{key:pkey(sel),name:sel.img,path:selW.dir+'\\'+sel.img,load:()=>photoUrl(sel),checked:chk.has(dk(sel)),
+  const phList=dl,phK=sel?phList.indexOf(sel):-1;   // 사진 없는 줄도 차례에 들어감(소유자 12-04)
+  const pwItem:PwItem|null=sel&&selW?{key:pkey(sel),name:sel.img||`DEFECTID ${sel.id}`,path:selW.dir+(sel.img?'\\'+sel.img:''),load:()=>photoUrl(sel),checked:chk.has(dk(sel)),
+    why:sel.photo?undefined:sel.img?`사진 파일이 폴더에 없음 (${sel.img})`:'.001 에 리뷰 사진이 없는 Defect',
     head:<>{gOfIx.get(sel.ix)?.lotLabel}, {gOfIx.get(sel.ix)?.layer}, {slotName(selW)}, DEFECTID {sel.id}, 분류 <b>{sel.cls} {clsName[sel.cls]??''}</b>, 크기 {sel.xs} × {sel.ys} µm</>,
     ref:<>XSIZE × YSIZE <b>{sel.xs} × {sel.ys} µm</b>{isFinite(sel.area)&&<>, DEFECTAREA <b>{sel.area} µm²</b></>}{isFinite(sel.ds)&&<>, DSIZE <b>{sel.ds} µm</b></>}</>}:null;
   const fileBtn=(label:string,open:()=>void)=><button type="button" className="klm-link" title="읽기 전용으로 열기" onClick={e=>{e.stopPropagation();open();}}>{label}</button>;

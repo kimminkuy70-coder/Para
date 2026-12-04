@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import type {ReactNode} from 'react';
+import {HelpQ} from './DefectParts';
 import {createPortal} from 'react-dom';
 import {notify} from './ui';
 
@@ -11,7 +12,10 @@ import {notify} from './ui';
    창 = 진짜 새 창(빈 창에 이 화면을 그림, 원래 창 옆에 놓아 원래 화면도 보임, 소유자 12-03), 막히면 화면 오른쪽 칸(원래 화면을 가리지 않음, 뒤도 누를 수 있음).
    PopWin, ImgCanvas = CAMTEK › Defect Map 사진 새 창(CamtekPhotoWin.tsx), Lot ⧉ 새 창도 같이 씀. */
 
-export type PwItem={key:string;head:ReactNode;name:string;path:string;ref:ReactNode;load:()=>Promise<string|null>;checked:boolean};
+/** why = 사진이 없는 Defect 의 이유 한 줄(소유자 12-04: 사진 없는 줄도 ↑↓ 차례에 들어감, 칸에 '사진 없음' + 이유). */
+export type PwItem={key:string;head:ReactNode;name:string;path:string;ref:ReactNode;load:()=>Promise<string|null>;checked:boolean;why?:string};
+/** 사진 없는 칸 글. */
+export const noPhoto=(why:string)=><><b>사진 없음</b>{why}</>;
 type P2=[number,number];
 export type Sh={t:'line'|'circle'|'rect';a:P2;b:P2};
 export type Tool=Sh['t']|'pan';
@@ -104,7 +108,7 @@ export function measVal(q:Sh,u:number){const dx=q.b[0]-q.a[0],dy=q.b[1]-q.a[1];
 type Lk={z:number;cx:number;cy:number}|null;
 const readLk=(k:string):Lk=>{try{return JSON.parse(ls.get(k)||'null');}catch{return null;}};
 /** fit = 바뀌면 창 맞춤(Esc, 0), lock = 확대, 보는 곳 고정(lockKey 에 기억), mz = 측정(sh 그리기, 고치기). onView = (배율, 확대함). */
-export function ImgCanvas({img,msg,win,lock,lockKey,fit,mz=false,tool='pan',sh,setSh,um=0,deco,onView,cls,children}:{img:Src|null;msg:string;win:Window|null;lock:boolean;lockKey:string;fit:number;
+export function ImgCanvas({img,msg,win,lock,lockKey,fit,mz=false,tool='pan',sh,setSh,um=0,deco,onView,cls,children}:{img:Src|null;msg:ReactNode;win:Window|null;lock:boolean;lockKey:string;fit:number;
   mz?:boolean;tool?:Tool;sh?:Sh[];setSh?:React.Dispatch<React.SetStateAction<Sh[]>>;um?:number;deco?:{x:number;y:number;w:number;h:number;text:string}|null;onView?:(s:number,zoomed:boolean)=>void;cls?:string;children?:ReactNode}){
   const wv=win??window,shs=sh??[];
   const [v,setV]=useState<Vw|null>(null);   // null = 창 맞춤
@@ -219,7 +223,7 @@ export const typing=(t:EventTarget|null)=>{const x=t as HTMLInputElement|null;re
 
 function PhotoView({n,k,item,go,onClose,win,nChk,onCheck}:{n:number;k:number;item:PwItem|null;go:(k:number)=>void;onClose:()=>void;win:Window|null;nChk:number;onCheck:()=>void}){
   const doc=win?.document??document;
-  const [img,setImg]=useState<HTMLImageElement|null>(null),[err,setErr]=useState(''),[bar,setBar]=useState<Bar|null>(null);
+  const [img,setImg]=useState<HTMLImageElement|null>(null),[err,setErr]=useState<ReactNode>(''),[bar,setBar]=useState<Bar|null>(null);
   const [lock,setLock]=useState(()=>ls.get('klm.pwLock')==='1'),[fit,setFit]=useState(0),[zv,setZv]=useState<[number,boolean]>([0,false]);
   const [mz,setMz]=useState(false),[tool,setTool]=useState<Tool>('line'),[sh,setSh]=useState<Sh[]>([]);
   const [barUm,setBarUm]=useState(''),[fovUm,setFovUm]=useState(''),[basis,setBasis]=useState<'bar'|'fov'>(()=>ls.get('klm.pwBasis')==='fov'?'fov':'bar');
@@ -229,6 +233,7 @@ function PhotoView({n,k,item,go,onClose,win,nChk,onCheck}:{n:number;k:number;ite
   useEffect(()=>{
     let stop=false;setSh([]);setErr('');
     if(!item){setImg(null);return;}
+    if(item.why!=null){setImg(null);setErr(noPhoto(item.why));return;}
     void item.load().then(u=>{if(stop)return;if(!u){setImg(null);setErr('사진을 읽지 못함');return;}
       const im=new Image();im.onload=()=>{if(stop)return;const b=barOf(im);setBar(b);setImg(im);
         setBarUm(b?ls.get('klm.barUm.'+b.w)??'':'');setFovUm(ls.get('klm.fovUm.'+im.naturalWidth)??'');};
@@ -266,15 +271,15 @@ function PhotoView({n,k,item,go,onClose,win,nChk,onCheck}:{n:number;k:number;ite
   const pickBasis=(b:'bar'|'fov')=>{setBasis(b);ls.set('klm.pwBasis',b);};
   return <div className={'klm-pw'+(mz?' mz':'')} ref={root} tabIndex={-1}>
     <div className="klm-pw-tb">
-      <label className={'klm-pw-b'+(lock?' on':'')} title="켜면 지금 확대 배율과 보는 곳을 다음 사진에도 그대로 씁니다 (F). 끄면 사진을 바꿀 때 창 맞춤.">
+      <label className={'klm-pw-b'+(lock?' on':'')} title="다음 Defect 에도 같은 확대, 위치 (F)">
         <input type="checkbox" checked={lock} onChange={e=>flipLock(e.target.checked)}/> 🔒 확대, 위치 고정</label>
-      <button type="button" className={'klm-pw-b'+(mz?' on':'')} onClick={()=>setMz(x=>!x)} title="사진 픽셀로 크게 띄워 직선, 원, 사각형으로 길이와 넓이를 잽니다 (M). 보기만, 저장 없음">{mz?'측정 끝내기 (Esc)':'크기 측정 (M)'}</button>
+      <button type="button" className={'klm-pw-b'+(mz?' on':'')} onClick={()=>setMz(x=>!x)} title="길이, 넓이 재기 (M)">{mz?'측정 끝내기 (Esc)':'크기 측정 (M)'}</button>
       <span className="klm-pw-nav"><button type="button" aria-label="앞 사진" disabled={!n||k<=0} onClick={()=>go(Math.max(0,k-1))}>‹</button>
         <b>{k>=0?k+1:'–'} / {n}</b><button type="button" aria-label="다음 사진" disabled={!n||k>=n-1} onClick={()=>go(k<0?0:k+1)}>›</button></span>
-      <div className="klm-pw-hd">{item?item.head:'이 defect 는 사진 없음 (↓ = 사진 있는 defect)'}</div>
+      <div className="klm-pw-hd">{item?item.head:'고른 Defect 없음'}</div>
       {item&&<label className={'klm-pw-b klm-pw-ck'+(item.checked?' on':'')} title="저장 목록에 넣기, 빼기 (Space). 엑셀, zip 저장은 처음 창 Defect 리스트에서">
         <input type="checkbox" checked={item.checked} onChange={onCheck}/> 저장 ☑ (Space)</label>}<span className="klm-pw-n">☑ {nChk}개</span>
-      {!win&&<button type="button" className="klm-pw-b" onClick={onClose}>닫기</button>}
+      <HelpQ k="pwk"/>{!win&&<button type="button" className="klm-pw-b" onClick={onClose}>닫기</button>}
     </div>
     {item&&<div className="klm-pw-cap"><b>{item.name}</b><span>{item.path}</span></div>}
     <div className="klm-pw-main">
@@ -301,11 +306,9 @@ function PhotoView({n,k,item,go,onClose,win,nChk,onCheck}:{n:number;k:number;ite
         </div>
         {pct!==null&&<p className={'klm-pw-diff'+(Math.abs(pct)>=.1?' warn':'')}>두 값 차이 {f(Math.abs(pct),2)} % ({basis==='bar'?'FOV':'막대'} 기준으로 바꾸면 100 µm 가 {f(basis==='bar'?100/uBar*uFov:100/uFov*uBar,2)} µm)</p>}
         <MeasList sh={sh} setSh={setSh} um={um}/>
-        {item&&<><h4>참고, 장비 값 (.001)</h4><p className="ref">{item.ref}</p></>}
-        <p className="hp">휠 = 확대 (사진 픽셀의 64배까지, 12배부터 픽셀 격자), 오른쪽 끌기 또는 [옮기기] = 사진 옮기기, 네모 점 끌기 = 고치기, 1 2 3 4 = 도구, Ctrl+Z = 되돌리기, 0 = 사진 전체, ↑↓ = 다음 사진 (측정 비움), Esc = 측정 끝</p>
+        {item&&<><h4>장비 값</h4><p className="ref">{item.ref}</p></>}
       </aside>}
     </div>
-    {!mz&&<p className="klm-pw-help">↑↓ ←→ = 다음 사진 (지도, 리스트도 같이), Space = 저장 ☑, 누르기 = 2배, Shift 또는 오른쪽 누르기 = 절반, 휠 = 확대, 끌기 = 옮기기, Esc 또는 0 = 창 맞춤, F = 확대, 위치 고정, M = 크기 측정</p>}
   </div>;
 }
 

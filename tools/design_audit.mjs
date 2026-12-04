@@ -286,36 +286,12 @@ async function tb500Run(page,path,edition){
 }
 const DEFECT_HOOKS={
   async 'Defect 분류'(page,path,edition){
-    const wz=page.locator('.dfx-host[data-title="Defect 분류"]');
+    const cdc=page.locator('section.cdc');
     try{
       await writeFile(join(fixture,'pick_folder.txt'),join(fixture,'defect','RCP'));
-      await wz.locator('#bigAdd').click();await wz.locator('#bigMsg',{hasText:/Slot 1개/}).waitFor({timeout:30000});
-      await audit(page,[...path,'5-1 목록(자료 있음)'].join(' › '),edition);
-      await wz.locator('#toB2').click();await wz.locator('#b5p2:not([hidden])').waitFor();await wz.locator('#b5pairSt .msg').first().waitFor({timeout:30000});
-      await audit(page,[...path,'5-2 결과 목록'].join(' › '),edition);
-      await wz.locator('#toB3').click();await wz.locator('#b5p3:not([hidden])').waitFor();
-      await audit(page,[...path,'5-3 사진 정밀 조사, 리스트'].join(' › '),edition);
-      await wz.locator('[data-v5="grid"]').click();await settle(page);
-      await audit(page,[...path,'5-3 사진 정밀 조사, 격자 구조'].join(' › '),edition);
-      await wz.locator('[data-v5="one"]').click();
-    }catch(e){log('defect big: '+e.message)}
-  },
-  async 'Defect Map'(page,path,edition){
-    const dg=page.locator('.dfx-host[data-title="Defect Map"]');
-    try{
-      await writeFile(join(fixture,'pick_folder.txt'),join(fixture,'defect','RCP','SETUP1','LOT_A'));
-      await dg.locator('#addBtn').click();
-      await page.waitForFunction(()=>{const h=document.querySelector('.dfx-host[data-title="Defect Map"]');return !!(h&&h.__dfx&&h.__dfx.win.__cw&&h.__dfx.win.__cw.state.scans.length)},null,{timeout:30000});
-      await audit(page,[...path,'Step 1 (Lot 1개 넣음)'].join(' › '),edition);
-      await dg.locator('#to2').click();await settle(page);await audit(page,[...path,'Step 2'].join(' › '),edition);
-      await dg.locator('#runBtn').click();
-      await page.waitForFunction(()=>{const h=document.querySelector('.dfx-host[data-title="Defect Map"]');return !!(h&&h.__dfx&&h.__dfx.win.__cw.state.cmp)},null,{timeout:30000});
-      await dg.locator('nav button[data-step="3"]').click();await dg.locator('#setPick input').first().check();await dg.locator('#vennBtn').click();
-      await dg.locator('#p3List .br').first().waitFor({timeout:30000});await settle(page);
-      await audit(page,[...path,'Step 3 (영역, 목록, 최종 목록)'].join(' › '),edition);
-      await dg.locator('nav button[data-step="4"]').click();await settle(page);
-      await audit(page,[...path,'Step 4'].join(' › '),edition);
-    }catch(e){log('defect map: '+e.message)}
+      await cdc.getByRole('button',{name:'📁 폴더 고르기'}).click();await cdc.locator('.cdc-lots .klm-row').first().waitFor({timeout:30000});
+      await audit(page,[...path,'목록(자료 있음)'].join(' › '),edition);
+    }catch(e){log('defect 분류: '+e.message)}
   },
 };
 async function waferMapEditor(page,path,edition){

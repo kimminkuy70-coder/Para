@@ -33,17 +33,6 @@ async function feature(name){
   if(!(await page.locator('.navigation button').allInnerTexts()).includes(name))await page.getByRole('button',{name:'CAMTEK',exact:true}).click();
   await page.locator('.navigation').getByRole('button',{name,exact:true}).click();
 }
-/** Defect 분석 칸(.dfx-host) 안에서 함수를 부른다 — 함수 안 window · document = 그 칸의 것(DefectHost.ts 의 host.__dfx). 종전 iframe Frame 과 같은 모양. */
-function defectIn(title){
-  const sel=`.dfx-host[data-title="${title}"]`;
-  // 화면 보안 정책(script-src 'self')이 페이지 안 문자열 실행을 막으므로, 함수를 감싼 식 하나를 Playwright 가 바로 보낸다(페이지 안 eval 없음)
-  const expr=(fn,arg)=>`(()=>{const h=document.querySelector(${JSON.stringify(sel)}),H=h&&h.__dfx;if(!H)return false;`+
-    `return ((window,document,arg)=>(${fn.toString()})(arg))(H.win,H.doc,${JSON.stringify(arg===undefined?null:arg)})})()`;
-  // waitForFunction = 여기서 되풀이(Playwright 의 문자열 waitForFunction 은 페이지 안에서 eval 을 써 막힘)
-  const evaluate=(fn,arg)=>page.evaluate(expr(fn,arg));
-  return {evaluate,async waitForFunction(fn,arg,opt){const end=Date.now()+((opt&&opt.timeout)||30000);
-    for(;;){const v=await evaluate(fn,arg);if(v)return v;if(Date.now()>end)throw new Error('defectIn.waitForFunction timeout: '+fn.toString().slice(0,120));await new Promise(r=>setTimeout(r,60))}}};
-}
 async function recipeTab(name){await feature('Recipe 관리');await page.getByRole('tab',{name,exact:true}).click();}
 let stderr='',background={enabled:false,tooltip:''};engine.stderr.on('data',d=>stderr+=d);
 try{
@@ -863,29 +852,40 @@ try{
   const cgRows=await cg.getByLabel('Wafer별 결과').getByRole('row').allInnerTexts();
   assert(cgRows.slice(1).every(t=>/\t1\t2\t/.test(t)),'each wafer: 1 matched, 2 failed — '+JSON.stringify(cgRows));
   await page.screenshot({path:join(root,'docs/screenshots/rev1-colorgray.png'),fullPage:true});
-  // v14 Defect 분류 = AOI Contrast Wizard(HTML rev6) — 2026-11-25 부터 화면 안 칸(종전 iframe). 폴더 고르기 · 읽기는 엔진(브라우저 '업로드' 없음 · .ini 그대로 · 읽기 전용)
-  // v14.1: HTML 파일은 그대로, 프로그램이 para-skin.css · js 를 넣어 프로그램 테마(머리 · 왼쪽 막대 없음, 스텝퍼, 설명글 = [? 설명 보기])
   await page.getByRole('tab',{name:'Defect 분류',exact:true}).click();
-  // 2026-12-03 Defect 분류 = 새 화면(CamtekDefectClass.tsx, 뼈대 — 시안 docs/design/Camtek_Defect분류_시안_v2.html). 옛 rev6 화면 = [이전 화면 (rev6)](아래 시험).
+  // Defect 분류 = CamtekDefectClass.tsx(소유자 12-04 최종 시안 docs/design/Camtek_DefectWaferMap_정리_시안.html: 이전 화면(rev6) 없음, 폴더 경로 칸 + [?], 읽는 중 = LoadE,
+  // 사진 연결 → 사진 불러오기, 최종 목록 → 저장 목록(처음 = 모두 ☐), 사진 = 새 창 CamtekPhotoWin(사진 없는 줄도 ↑↓ 차례)).
   // 폴더 고르기 → Lot 목록 → 리스트(Contrast 큰 순) ↔ 사진 → 필터, 검색, 분포 그래프 → Lot 해제 → 사진 격자 → ☑ → 엑셀, zip 저장(로컬 CAMTEK Defect분류\)
   {const cdc=page.locator('section.cdc'),rowsN=n=>page.waitForFunction(k=>document.querySelectorAll('section.cdc .klm-dlist tbody tr:not(.sp)').length===k,n);
-    await cdc.getByText(/Surface\.flt 가 있는 Slot 폴더를 모두 찾습니다/).waitFor();
-    assert.equal(await page.locator('.dfx-host[data-title="Defect 분류"]').count(),0,'rev6 is mounted only when [이전 화면] is opened');
-    await writeFile(join(fixture,'pick_folder.txt'),join(fixture,'defect','RCP'));
-    await cdc.getByRole('button',{name:'📁 폴더 고르기'}).click();
+    await cdc.getByText(/스캔 결과 폴더를 고르세요/).waitFor();
+    await cdc.getByRole('button',{name:'사용법'}).click();await cdc.locator('.hp-pop',{hasText:'사진 불러오기'}).waitFor();
+    await page.keyboard.press('Escape');assert.equal(await cdc.locator('.hp-pop').count(),0);
+    // 사람이 적은 경로(엔진 defect_root): 없는 폴더 = 알림, 있는 폴더 = 고르기 창과 같게 읽음
+    assert(await cdc.getByRole('button',{name:'읽기',exact:true}).isDisabled(),'[읽기] is off while the path is empty');
+    await cdc.getByLabel('폴더 경로').fill(join(fixture,'nope'));await cdc.getByLabel('폴더 경로').press('Enter');
+    await page.locator('.toast',{hasText:'폴더를 찾지 못했습니다'}).first().waitFor();
+    await cdc.getByLabel('폴더 경로').fill(join(fixture,'defect','RCP'));await cdc.getByRole('button',{name:'읽기',exact:true}).click();
     await cdc.locator('.cdc-lots .klm-row b',{hasText:'LOT_A'}).waitFor({timeout:30000});
     await cdc.locator('.cdc-sum',{hasText:/Defect\s*2개/}).waitFor();await rowsN(2);
     const ca=(await cdc.locator('.klm-dlist tbody tr:not(.sp) td:nth-child(7)').allInnerTexts()).map(Number);
     assert(ca[0]>=ca[1],'default sort = Contrast, largest first: '+ca);
-    // 소유자 12-04 재구성: ① 폴더 읽기 = Defect 값만(사진 목록 안 만듦) → ② 거르기 → ③ [📷 사진 연결] = 남은 Defect 의 Slot 만 → ④ 사진, 최종 목록
+    // 소유자 12-04 재구성: ① 폴더 읽기 = Defect 값만(사진 목록 안 만듦) → ② 거르기 → ③ [📷 사진 불러오기] = 필터에 맞는 Defect 의 Slot 만 → ④ 사진, 최종 목록
     assert.deepEqual(await cdc.locator('.klm-dlist tbody tr:not(.sp) td.klm-ox').allInnerTexts(),['-','-'],'no photo state before linking');
     assert.equal(await cdc.getByRole('checkbox',{name:'없음',exact:true}).count(),0,'photo filter is empty before linking');
-    await cdc.getByText('사진 연결 전',{exact:true}).first().waitFor();                       // 처음 고른 줄 = 그 Slot 을 저절로 읽지 않음
+    await cdc.getByRole('button',{name:'📷 이 Slot 사진 불러오기'}).waitFor();                // 처음 고른 줄 = 그 Slot 을 저절로 읽지 않음
     await cdc.getByLabel('Defect 검색').fill('c1.jpg');await cdc.getByLabel('Defect 검색').press('Enter');await rowsN(0);   // 사진 이름 = 연결 뒤
     await cdc.getByLabel('Defect 검색').fill('');await cdc.getByLabel('Defect 검색').press('Enter');await rowsN(2);
-    await cdc.getByRole('button',{name:'📷 사진 연결 (2개)'}).click();
-    await cdc.locator('.cdc-link',{hasText:'남은 Defect 는 모두 사진 연결함'}).waitFor({timeout:30000});
+    await cdc.getByRole('button',{name:'📷 사진 불러오기 (2개)'}).click();
+    await cdc.locator('.cdc-link',{hasText:'사진을 모두 불러왔습니다.'}).waitFor({timeout:30000});
     await cdc.locator('.cwm-ph2 img[alt="Color"]').waitFor();await cdc.locator('.cwm-ph2 img[alt="Gray Crop"]').waitFor();   // 첫 줄 = C1(Color, Gray 있음)
+    // 사진 새 창(Wafer Map 과 같은 CamtekPhotoWin, 진짜 새 창): ↓ = 다음 줄, 사진 없는 줄도 건너뛰지 않고 칸마다 '사진 없음'
+    {const [pw]=await Promise.all([page.waitForEvent('popup'),cdc.getByRole('button',{name:'⧉ 새 창'}).click()]);
+     await pw.locator('.klm-pw-nav b',{hasText:/^1 \/ 2$/}).waitFor();await pw.locator('.cwm-pw3 canvas').first().waitFor();
+     assert.equal(await page.locator('.wm-viewer').count(),0,'no in-page photo modal');
+     await pw.locator('.klm-pw').press('ArrowDown');await pw.locator('.klm-pw-nav b',{hasText:/^2 \/ 2$/}).waitFor();
+     await pw.locator('.klm-pw-msg',{hasText:'사진 없음'}).first().waitFor();
+     await pw.getByRole('button',{name:'사용법'}).click();await pw.locator('.hp-pop',{hasText:'Defect 박스'}).waitFor();
+     await pw.close();}
     await cdc.getByRole('checkbox',{name:'없음',exact:true}).uncheck();await rowsN(1);
     await cdc.getByRole('button',{name:'필터 지우기'}).click();await rowsN(2);
     await cdc.getByLabel('Defect 검색').fill('c1.jpg');await cdc.getByLabel('Defect 검색').press('Enter');await rowsN(1);
@@ -897,10 +897,13 @@ try{
     await cdc.locator('.cdc-lots .klm-row',{hasText:'LOT_A'}).click();await rowsN(2);
     await cdc.getByRole('tab',{name:'사진 격자'}).click();assert.equal(await cdc.locator('.cdc-tile').count(),2);
     await cdc.locator('.cdc-tile img[alt="Color"]').first().waitFor();await cdc.getByRole('tab',{name:'리스트'}).click();
+    await cdc.locator('.cdc-fin .klm-kind',{hasText:'☑ 0 / 2개'}).waitFor();                 // 저장 목록 처음 = 모두 ☐(Wafer Map 과 같음)
+    assert.equal(await cdc.getByText('처음엔 모두 ☑').count(),0);
+    await cdc.locator('.cdc-fin').getByRole('button',{name:'전체 선택'}).click();await cdc.locator('.cdc-fin .klm-kind',{hasText:'☑ 2 / 2개'}).waitFor();
     await cdc.locator('.klm-dlist tbody tr:not(.sp)').filter({hasText:'X'}).first().locator('input.klm-ck').uncheck();   // 사진 없는 Defect 빼기
     await cdc.locator('.cdc-fin .klm-kind',{hasText:'☑ 1 / 2개'}).waitFor();
-    await cdc.getByRole('button',{name:'💾 엑셀 저장 (사진 포함)'}).click();await cdc.locator('.cdc-note',{hasText:/저장함 \(Defect 1개, 사진 3장/}).waitFor({timeout:30000});
-    await cdc.getByRole('button',{name:'🗂 사진 zip'}).click();await cdc.locator('.cdc-note',{hasText:/저장함 \(color 1, gray 1, gray crop 1장/}).waitFor({timeout:30000});
+    await cdc.getByRole('button',{name:'📊 엑셀 저장'}).click();await cdc.locator('.cdc-note',{hasText:/저장함 \(Defect 1개, 사진 3장/}).waitFor({timeout:30000});
+    await cdc.getByRole('button',{name:'🗂 사진 zip 저장'}).click();await cdc.locator('.cdc-note',{hasText:/저장함 \(color 1, gray 1, gray crop 1장/}).waitFor({timeout:30000});
     const out=join(fixture,'local','CAMTEK Defect분류'),names=(await readdir(out)).sort();
     assert.equal(names.length,2,names.join());assert.match(names[0],/^최종목록_\d{8}_\d{6}\.xlsx$/);assert.match(names[1],/^최종목록_사진_\d{8}_\d{6}\.zip$/);
     const x=JSON.parse(execFileSync(python,['-c',`
@@ -911,177 +914,22 @@ z=zipfile.ZipFile(sys.argv[2]);print(json.dumps({'n':len(rows),'head':rows[0][:1
     assert.deepEqual(x.head,['5-1 #','Lot','Slot','ID','장비 스캔 분류','리뷰 결과','Recipe','Contrast(실제)','Color','Gray Crop (Defect 박스)','Gray 프레임 (Defect 박스, 노란 상자 = Crop 범위)','상태'],JSON.stringify(x));
     assert.deepEqual([x.n,x.row[1],x.row[2],x.state,x.media],[2,'LOT_A','W01','Color-Gray 매칭 완료',3],JSON.stringify(x));
     assert.deepEqual(x.zip,['color/C1.jpg','gray crop/F1.t.1.jpg.png','gray/F1.t.1.jpg'],JSON.stringify(x));
-    // 줄 하나를 누르면 그 Slot 만 바로 사진 연결(단추 없이)
-    await cdc.getByRole('button',{name:'⟲ 새로 시작하기'}).click();await cdc.getByRole('button',{name:'📁 폴더 고르기'}).click();await rowsN(2);
-    await cdc.getByRole('button',{name:'📷 사진 연결 (2개)'}).waitFor();
+    // 줄 하나를 누르면 그 Slot 만 바로 사진 불러오기(단추 없이). 고르기 창으로 고른 경로는 경로 칸에 보임
+    await cdc.getByRole('button',{name:'⟲ 새로 시작하기'}).click();assert.equal(await cdc.getByLabel('폴더 경로').inputValue(),'');
+    await writeFile(join(fixture,'pick_folder.txt'),join(fixture,'defect','RCP'));
+    await cdc.getByRole('button',{name:'📁 폴더 고르기'}).click();await rowsN(2);
+    await cdc.getByRole('button',{name:'📷 사진 불러오기 (2개)'}).waitFor();
     await cdc.locator('.klm-dlist tbody tr:not(.sp)').first().click();await cdc.locator('.cwm-ph2 img[alt="Color"]').waitFor({timeout:30000});
-    assert.equal(await cdc.getByRole('button',{name:/사진 연결 \(/}).count(),0,'the only Slot is linked by the row click');
+    assert.equal(await cdc.getByRole('button',{name:/사진 불러오기 \(/}).count(),0,'the only Slot is loaded by the row click');
     await rm(join(fixture,'pick_folder.txt'));
-    await page.getByRole('tab',{name:'이전 화면 (rev6)'}).click()}
-  // 2026-11-25(소유자 "프로그램에 제대로 이식"): iframe 없이 화면 안 칸(.dfx-host, Shadow DOM — DefectHost.ts). 칸 안 = locator 가 그대로 들어감,
-  // 칸 안 함수 · document = defectIn(제목).evaluate · waitForFunction(종전 iframe frame 과 같은 모양)
-  assert.equal(await page.locator('iframe').count(),0);
-  const wz=page.locator('.dfx-host[data-title="Defect 분류"]');
-  await wz.locator('#step5.on').waitFor();
-  await page.locator('.dfx-host.ready[data-title="Defect 분류"]').waitFor();
-  const wzf=defectIn('Defect 분류');
-  assert.equal(await wz.locator('.dfx-body.pskin.pskin-big').count(),1);
-  // 소유자 2026-11-27: 로딩창 = 프로그램 화면 전체를 어둡게(맨 위 머리 · 탭까지 — 종전 = Defect 칸의 보이는 부분만)
-  {const r=await wzf.evaluate(()=>{window.__cw.busy({title:'시험',steps:['a'],step:0,done:0,total:1,unit:'x',files:'',detail:'',reset:true});
-      const b=document.getElementById('busy').getBoundingClientRect();return {b:[b.left,b.top,b.width,b.height].map(Math.round),w:innerWidth,h:innerHeight}});
-    const cover=await page.evaluate(()=>{const e=document.elementFromPoint(20,10);return !!(e&&e.closest('.dfx-host'))});   // 맨 위 머리 자리 = 로딩 막
-    await wzf.evaluate(()=>window.__cw.busy(null));
-    assert.deepEqual(r.b,[0,0,r.w,r.h],JSON.stringify(r));assert(cover,'busy overlay covers the app header')}
-  assert.equal(await wz.locator('header h1').isVisible(),false);
-  assert.equal(await wz.locator('nav').isVisible(),false);
-  assert.equal(await wz.locator('#b5p1 .card>p.muted').isVisible(),false);          // 설명글은 숨김(기본)
-  await wz.locator('#pHelp').check();
-  assert.equal(await wz.locator('#b5p1 .card>p.muted').isVisible(),true);
-  assert.equal(await wz.locator('.pguide',{hasText:'Contrast 도움말'}).isVisible(),true);
-  await wz.locator('#pHelp').uncheck();
-  assert.equal(await wz.locator('.pguide').isVisible(),false);
-  assert.deepEqual(await wz.locator('nav button[data-step]').evaluateAll(b=>b.filter(x=>!x.hidden).map(x=>x.dataset.step)),['5']);   // Step 5 만
+  }
+  // 이전 화면(rev6)은 소유자 12-04 에 뺐다. Color-Gray 매칭이 읽는 최종 목록 CSV(열 = rev6 FL_HEAD)는 시험이 직접 쓴다.
   const recipe=join(fixture,'defect','RCP'),slotDir=join(recipe,'SETUP1','LOT_A','W01');
-  await writeFile(join(fixture,'pick_folder.txt'),recipe);
-  await wz.locator('#bigAdd').click();
-  await wz.locator('#bigMsg',{hasText:/Slot 1개/}).waitFor({timeout:30000});
-  assert(nativeCalls.includes('defect_pick'),'folder picked through the engine: '+nativeCalls.join());
-  const s51=await wzf.evaluate(()=>{const c=window.__cw,s=c.BIG.scans[0];return {name:s.name,n:s.cols.n,ci:s.cg&&s.cg.colors.length,plan:!!(s.cg&&s.cg.plan),para:!!c.PARA,warn:s.warns}});
-  assert.deepEqual([s51.name,s51.n,s51.ci,s51.plan,s51.para],['RCP/SETUP1/LOT_A/W01',2,3,true,true],JSON.stringify(s51));
-  assert.match(await wz.locator('#bigPix').innerText(),/^µm 환산 픽셀 : [\d.]+$/);                              // v14.4.1
-  await wzf.evaluate(()=>window.__cw.b5Pair(null));
-  const pairs=await wzf.evaluate(()=>window.__cw.BIG.pairs.map(p=>[p.i,p.st,p.c&&p.c.file,p.g&&p.g.file]));
-  assert.deepEqual(pairs.find(p=>p[0]===0),[0,'ok','C1.jpg','F1.t.1.jpg'],JSON.stringify(pairs));
-  assert.equal(await wzf.evaluate(()=>window.__cw.pcPath('RCP/SETUP1/LOT_A/W01/C1.jpg')),join(slotDir,'C1.jpg'));   // 전체 경로 = 엔진이 아는 고른 폴더
-  assert.equal(await wz.locator('#bigBase').isVisible(),false);                                                      // [원본 폴더 경로] 칸 없음
-  // v14.1.5 5-1 필터 = 줄마다 제목 · 내용(Lot 제외 · 분류 따로 줄), 값 범위 4개는 한 줄, 분류 이름 = 장비 스캔 분류 · 리뷰 결과
-  assert.deepEqual(await wz.locator('#bigFlt .frow>.fh').allInnerTexts(),['Lot, Slot','Lot 제외','장비 스캔 분류','리뷰 결과','값 범위','Recipe','Zone','정렬']);
-  const rngY=await wz.locator('#bigFltIn label.rng').evaluateAll(l=>l.map(x=>Math.round(x.getBoundingClientRect().top)));
-  assert.equal(rngY.length,4);assert.equal(new Set(rngY).size,4,'값 범위 = 한 줄에 하나(막대 + 숫자 칸, 소유자 2026-11-24): '+rngY);
-  assert.equal(await wz.locator('#bigFltIn label.rng .prs .prs-th[role=slider]').count(),8);
-  assert.equal(await wz.locator('#bigCls .frow .chipgrid .clsck').count(),2);
-  const bigHead=await wz.locator('#bigList .bh').innerText();
-  assert(bigHead.includes('장비 스캔 분류')&&bigHead.includes('리뷰 결과')&&!/첫번째|재분류/.test(bigHead),bigHead);
-  // v14.1.8 목록 위 검색(모든 열 값 + 사진 이름, Enter) · ☑(처음 = 모두 ☑): ☐ 는 다음 단계 · CSV 에서 빠지고, 검색으로 숨었다 다시 보여도 그대로
-  assert.equal(await wz.locator('#bigLs .lsn').innerText(),'☑ 2 / 2개');
-  const q=async(bar,list,v)=>{await wz.locator(`#${bar} input[type=search]`).fill(v);await wz.locator(`#${bar} input[type=search]`).press('Enter');return wz.locator(`#${list} .br`).count()};
-  assert.deepEqual([await q('bigLs','bigList','45'),await q('bigLs','bigList','c1.jpg'),await q('bigLs','bigList','lot_a w01'),await q('bigLs','bigList','zzz')],[1,1,2,0]);   // 숫자 열(#83 실제 값 45 — 종전 45.00) · Color 사진 이름 · 두 단어 · 없음
-  await q('bigLs','bigList','');
-  // #83 후속: 5-1 Zone 고르기(번호 + Zones.ini 이름 + 개수) — 고르면 그 Zone 만, 비우면 전체
-  {const zs=wz.locator('#bigFlt select[data-f="zn"]'),zo=await zs.locator('option').allInnerTexts(),n0=await wz.locator('#bigList .br').count();
-    assert(zo.length>=2&&zo[0]==='전체',JSON.stringify(zo));await zs.selectOption({index:1});await new Promise(r=>setTimeout(r,400));
-    const n1=await wz.locator('#bigList .br').count();assert(n1>0&&n1<=n0,`zone ${n1}/${n0}`);await zs.selectOption('');await new Promise(r=>setTimeout(r,400));
-    assert.equal(await wz.locator('#bigList .br').count(),n0)}
-  // 소유자 2026-11-24 양방향 막대: 막대 끝 = 자료의 실제 최소 · 최대(Contrast 30 ~ 45), 손잡이 = 숫자 칸에 적음, 끝(Home) = 칸 비움(제한 없음)
-  {const th=wz.locator('#bigFltIn label.rng').first().locator('.prs-th').first(),c0=wz.locator('#bigFlt [data-f="c0"]');
-    assert.deepEqual([await th.getAttribute('aria-valuemin'),await th.getAttribute('aria-valuemax')],['30','45']);
-    await th.focus();await th.press('ArrowRight');assert.equal(await c0.inputValue(),'30.1');await wzf.waitForFunction(()=>document.querySelectorAll('#bigList .br').length===1);
-    assert.equal(await wz.locator('#bigFltIn label.rng.on').count(),1);
-    await th.press('Home');assert.equal(await c0.inputValue(),'');await wzf.waitForFunction(()=>document.querySelectorAll('#bigList .br').length===2)}
-  await wz.locator('#bigList .br').first().locator('span.pk').click();
-  assert.equal(await wz.locator('#bigLs .lsn').innerText(),'☑ 1 / 2개');assert.match(await wz.locator('#toB2').innerText(),/☑ 1개/);
-  await q('bigLs','bigList','zzz');await q('bigLs','bigList','');assert.equal(await wz.locator('#bigLs .lsn').innerText(),'☑ 1 / 2개');
-  await wz.locator('#bigLs [data-ls="none"]').click();assert.equal(await wz.locator('#toB2').isDisabled(),true);
-  await wz.locator('#bigLs [data-ls="all"]').click();assert.equal(await wz.locator('#bigLs .lsn').innerText(),'☑ 2 / 2개');
-  // 스크롤 한 겹: 칸 높이 = 내용 높이(칸 안 스크롤 없음 — 페이지만 스크롤)
-  assert(await wz.evaluate(h=>{const b=h.shadowRoot.querySelector('.dfx-body').getBoundingClientRect().height,r=h.getBoundingClientRect().height;return b>400&&Math.abs(r-b)<=1&&h.scrollHeight<=h.clientHeight+1}),'host grows with content');
-  await wz.locator('[data-b5="2"]').click();
-  await wz.locator('#b5list .br',{hasText:'Color-Gray 매칭 완료'}).first().waitFor();                                // 종전 '짝 완료'
-  // 소유자 2026-11-24: 대규모 필터 = 5-1 · 5-2 · 5-3 모두 — 필터 카드 한 벌이 지금 단계 목록 위로 따라가고 값은 그대로, 5-2 · 5-3 목록 = 넘어온 Defect 중 필터에 맞는 것
-  {const rows=n=>wzf.waitForFunction(k=>document.querySelectorAll('#b5list .br').length===k,n);
-    assert.equal(await wz.locator('#b5p2 #bigFlt').count(),1);assert.equal(await wz.locator('#bigCsv').isVisible(),false);
-    await wz.locator('#bigFlt [data-f="c0"]').fill('40');await rows(1);
-    assert.match(await wz.locator('#bigFltNote').innerText(),/넘어온 Defect 2개 중 필터에 맞는 것 1개/);
-    await wz.locator('[data-b5="1"]').click();assert.equal(await wz.locator('#b5p1 #bigFlt [data-f="c0"]').inputValue(),'40');
-    assert.equal(await wz.locator('#bigFltNote').isVisible(),false);assert.equal(await wz.locator('#bigList .br').count(),1);
-    await wz.locator('[data-b5="2"]').click();assert.equal(await wz.locator('#b5p2 #bigFlt [data-f="c0"]').inputValue(),'40');await rows(1);
-    await wz.locator('#bigFlt [data-f="clear"]').click();await rows(2)}
-  assert.deepEqual([await q('b5Ls','b5list','f1.t.1'),await q('b5Ls','b5list','zzz')],[1,0]);await q('b5Ls','b5list','');   // Gray 프레임 이름
-  assert.equal(await wz.locator('#b5Ls .lsn').innerText(),'☑ 2 / 2개');
-  await wz.locator('#b5list .br',{hasText:'Color-Gray 매칭 완료'}).locator('span.pk').click();assert.match(await wz.locator('#toB3').innerText(),/☑ 1개/);   // 5-3 으로 = 보이는 ☑ 줄
-  await wz.locator('#b5Ls [data-ls="all"]').click();assert.match(await wz.locator('#toB3').innerText(),/☑ 2개/);
-  await wz.locator('#toB3').click();await wz.locator('#c5Color canvas').waitFor({timeout:30000});   // 사진 = 엔진에서
-  {const rows=n=>wzf.waitForFunction(k=>document.querySelectorAll('#c5list .br').length===k,n);   // 5-3 도 같은 필터(값 유지)
-    assert.equal(await wz.locator('#b5p3 #bigFlt').count(),1);await wz.locator('#bigFlt [data-f="c0"]').fill('50');await rows(0);   // Contrast 45 · 30 둘 다 빠짐
-    await wz.locator('[data-b5="2"]').click();assert.equal(await wz.locator('#b5p2 #bigFlt [data-f="c0"]').inputValue(),'50');assert.equal(await wz.locator('#b5list .br').count(),0);
-    assert.equal(await wz.locator('[data-b5="3"]').isDisabled(),true);   // 필터에 맞는 Defect 가 없으면 5-3 으로 갈 것이 없음
-    await wz.locator('#bigFlt [data-f="c0"]').fill('45');await wzf.waitForFunction(()=>document.querySelectorAll('#b5list .br').length===1);
-    await wz.locator('[data-b5="3"]').click();await rows(1);assert.equal(await wz.locator('#b5p3 #bigFlt [data-f="c0"]').inputValue(),'45');
-    await wz.locator('#bigFlt [data-f="c0"]').fill('');await rows(1);await wz.locator('#c5Color canvas').waitFor()}
-  // v14.1.5 흑백 GL 측정 = 따로 박스, [⭕ 측정 원 보기] 를 끄면 5-3 사진에서 측정 원만 빠짐(켜면 다시)
-  for(const id of ['glShow','glR','glSet','glRun','glHist'])assert.equal(await wz.locator(`#glBox #${id}`).count(),1,id);
-  await wz.locator('#c5Gray canvas').waitFor();
-  const grayPx=()=>wzf.evaluate(()=>document.querySelector('#c5Gray canvas').toDataURL());
-  const ringOn=await grayPx();await wz.locator('#glShow').uncheck();
-  await wzf.waitForFunction(o=>{const c=document.querySelector('#c5Gray canvas');return c&&c.toDataURL()!==o},ringOn);
-  await wz.locator('#glShow').check();await wzf.waitForFunction(o=>{const c=document.querySelector('#c5Gray canvas');return c&&c.toDataURL()===o},ringOn);
-  const [pop]=await Promise.all([page.waitForEvent('popup'),wz.locator('#c5list .br').nth(0).dblclick()]);
-  await pop.locator('#fx canvas').waitFor();
-  // v14.1.5 새 창 [Defect 박스](v14.4.1 이름 — 종전 빨간 네모): 끄면 Gray Crop · Gray 프레임에서 Defect 박스만 빠지고(같은 캔버스 — 확대 그대로), B 키로 다시 켬
-  assert.equal(await pop.locator('#pwBox').isChecked(),true);
-  const popPx=()=>pop.evaluate(()=>[...document.querySelectorAll('#fx canvas,#ff canvas')].map(c=>c.toDataURL()));
-  await pop.locator('#fx canvas').click();                                                           // 2배 확대
-  const zoomed=await pop.evaluate(()=>document.querySelector('#fx canvas').style.width);assert(zoomed,'zoomed in');
-  const boxOn=await popPx();await pop.locator('#pwBox').uncheck();
-  const boxOff=await popPx();assert(boxOff[0]!==boxOn[0]&&boxOff[1]!==boxOn[1],'red box removed from both gray pictures');
-  assert.equal(await pop.evaluate(()=>document.querySelector('#fx canvas').style.width),zoomed);      // 확대 그대로
-  assert.match(await pop.locator('#ff figcaption .lg').innerText(),/Defect 박스 끔/);
-  await pop.keyboard.press('b');await pop.waitForFunction(()=>document.getElementById('pwBox').checked);
-  assert.deepEqual(await popPx(),boxOn);
-  await pop.close();
-  // v14.1.6 5-3: [리스트 | 격자 구조] · [사진 모두 불러오기] · 보기 박스 · [전체 선택/해제] · 개수 배지, [← 5-2] · 화면 테마 · 같은 창 보기 없음
-  assert.deepEqual(await wz.locator('#b5p3 .viewtabs button').allInnerTexts(),['리스트','격자 구조']);
-  assert.match(await wz.locator('#b5prep.c5load').innerText(),/사진 모두 불러오기/);
-  assert.equal(await wz.locator('.c5stbox #c5stF [data-st5]').count(),4);
-  assert.deepEqual([await wz.locator('#c5pickAll').innerText(),await wz.locator('#c5pickNone').innerText()],['전체 선택','전체 해제']);
-  assert.equal(await wz.locator('#toB2b').count(),0);
-  assert.equal(await wz.locator('#themeBtn').isVisible(),false);assert.equal(await wz.locator('#inWin').isVisible(),false);
-  assert.equal(await wz.locator('#pHelp').isVisible(),true);
-  assert.equal(await wz.locator('#c5pickN.on').innerText(),'☑ 1 / 1개');   // v14.1.8: 5-3 최종 목록도 처음 = 모두 ☑(소유자)
-  assert.deepEqual([await q('c5Ls','c5list','c1.jpg'),await q('c5Ls','c5list','zzz')],[1,0]);await q('c5Ls','c5list','');
-  // v14.1.7 측정 원 그리기 창: 보이는 부분 안에 다 들어오고(잘리지 않음), 사진 양옆 ‹ › · ← → 로 다른 예시 사진
-  await wzf.evaluate(()=>{const c=window.__cw.C5;c.items.push(Object.assign({},c.items[0],{k:c.items.length}))});   // 예시 후보 2개
-  await wz.locator('#glSet').click();await wz.locator('#glDlg:not([hidden])').waitFor();
-  const dlgFit=await wzf.evaluate(()=>{const b=document.querySelector('#glDlg .bx').getBoundingClientRect(),o=document.querySelector('#glDlg').getBoundingClientRect();return b.top>=o.top-1&&b.bottom<=o.bottom+1});
-  assert(dlgFit,'measure-circle dialog fits the visible part');
-  assert.match(await wz.locator('#glDPos').innerText(),/예시 사진 1 \/ 2/);
-  await wz.locator('#glNext').click();await wz.locator('#glDPos',{hasText:'예시 사진 2 / 2'}).waitFor();
-  await wz.locator('#glCv').press('ArrowLeft');await wz.locator('#glDPos',{hasText:'예시 사진 1 / 2'}).waitFor();
-  await wz.locator('#glDNo').click();await wzf.evaluate(()=>window.__cw.C5.items.pop());
-  await wz.locator('#c5list').focus();await wz.locator('#c5list').press('Home');await wz.locator('#c5list').press(' ');
-  await wz.locator('#c5pickN',{hasText:'☑ 0 / 1개'}).waitFor();await wz.locator('#c5list').press(' ');
-  await wz.locator('#c5pickN.on',{hasText:'☑ 1 / 1개'}).waitFor();
-  // #84 흑백 GL 측정 = 최종 목록(☑) 중 흑백 사진이 있는 Defect 만(5-3 목록 전체가 아님)
-  const glT=await wzf.evaluate(async()=>{const cw=window.__cw,C=cw.C5,old=C.base;
-    C.base=[{pick:true,st:'ok'},{pick:false,st:'ok'},{pick:true,st:'color'},{pick:true,st:'gray'},{pick:false,st:'gray'}];const n=cw.glTargets().length;
-    C.base=[{pick:false,st:'ok'}];await cw.glRun();const msg=document.querySelector('#glSt').textContent;C.base=old;document.querySelector('#glSt').textContent='';return {n,msg}});
-  assert.equal(glT.n,2,'GL targets = picked rows with a gray image');
-  assert.match(glT.msg,/최종 목록\(☑\)에 흑백 사진이 있는 Defect 가 없습니다/);
-  await wzf.evaluate(()=>{window.showSaveFilePicker=async o=>({name:o.suggestedName,createWritable:async()=>({write:async b=>{window.__flc=await b.text()},close:async()=>{}})})});
-  await wz.locator('#c5saveCsv').click();await wzf.waitForFunction(()=>typeof window.__flc==='string');
-  // #86 [🗂 최종 목록 사진 파일.zip 저장] = color · gray · gray crop 폴더(원본 바이트 그대로) + 엑셀 [원본 이미지로 저장] = Color 열 원본 · 흑백 원본 2열 추가
-  await wzf.evaluate(()=>{window.showSaveFilePicker=async o=>({name:o.suggestedName,createWritable:async()=>({write:async b=>{window.__bin=Array.from(new Uint8Array(await b.arrayBuffer()))},close:async()=>{}})})});
-  await wz.locator('#c5saveZip').click();await wzf.waitForFunction(()=>Array.isArray(window.__bin));
-  const zipPath=join(fixture,'final_photos_test.zip');await writeFile(zipPath,Buffer.from(await wzf.evaluate(()=>window.__bin)));
-  const zl=JSON.parse(execFileSync(python,['-c','import sys,json,zipfile;z=zipfile.ZipFile(sys.argv[1]);print(json.dumps(z.namelist()))',zipPath],{encoding:'utf-8'}));
-  assert(zl.some(n=>n.startsWith('color/'))&&zl.some(n=>n.startsWith('gray/'))&&zl.some(n=>n.startsWith('gray crop/')),'zip has color, gray, gray crop folders: '+zl);
-  assert(zl.some(n=>n.toLowerCase()==='color/c1.jpg'),'color file keeps the original name: '+zl);
-  const zsame=execFileSync(python,['-c',`
-import sys,os,zipfile
-z=zipfile.ZipFile(sys.argv[1]);d=sys.argv[2];bad=[]
-for n in z.namelist():
-    if n.startswith('color/') or n.startswith('gray/'):
-        src=[os.path.join(r,f) for r,_,fs in os.walk(d) for f in fs if f==n.split('/')[-1]]
-        if not src or open(src[0],'rb').read()!=z.read(n): bad.append(n)
-print('ok' if not bad else 'bad '+','.join(bad))`,zipPath,slotDir],{encoding:'utf-8'}).trim();
-  assert.equal(zsame,'ok','zip color/gray = original file bytes');
-  await wzf.evaluate(()=>{window.__bin=null;window.__cw.xlOrigSet(true)});await wz.locator('#c5save').click();await wzf.waitForFunction(()=>Array.isArray(window.__bin));
-  const xlo=join(fixture,'final_orig_test.xlsx');await writeFile(xlo,Buffer.from(await wzf.evaluate(()=>window.__bin)));await wzf.evaluate(()=>window.__cw.xlOrigSet(false));
-  const xs=execFileSync(python,['-c','import sys,zipfile;print(zipfile.ZipFile(sys.argv[1]).read("xl/worksheets/sheet1.xml").decode("utf-8"))',xlo],{encoding:'utf-8'});
-  assert(xs.includes('Color 원본 (파일 그대로)')&&xs.includes('Gray Crop 원본')&&xs.includes('Gray 프레임 원본')&&xs.includes('Gray Crop (Defect 박스'),'excel original columns');
-  await wzf.evaluate(()=>{window.showSaveFilePicker=async o=>({name:o.suggestedName,createWritable:async()=>({write:async b=>{window.__flc=await b.text()},close:async()=>{}})})});
-  const finalCsv=join(fixture,'final_list_test.csv');await writeFile(finalCsv,'\ufeff'+await wzf.evaluate(()=>window.__flc),'utf-8');
-  assert((await readFile(finalCsv,'utf-8')).includes(slotDir),'final list CSV carries the absolute matching folder');
+  const flHead=JSON.parse((await readFile(join(root,'frontend/public/defect/AOI_Contrast_Wizard_rev6.html'),'utf-8')).match(/const FL_HEAD=(\[[\s\S]*?\]);/)[1].replace(/'/g,'"'));
+  const flVal={'5-1 #':1,'Lot':'LOT_A','Slot':'W01','ID':1,'상태':'Color-Gray 매칭 완료','Color 파일':'C1.jpg','Color 전체 경로':join(slotDir,'C1.jpg'),'매칭폴더':slotDir};
+  const csvQ=v=>/[",\r\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':String(v);
+  const finalCsv=join(fixture,'final_list_test.csv');
+  await writeFile(finalCsv,'\ufeff'+flHead.map(csvQ).join(',')+'\r\n'+flHead.map(h=>csvQ(flVal[h]??'')).join(',')+'\r\n','utf-8');
   // 기존 Color·Gray 매칭이 최종 목록 CSV 를 인식 → 그 Defect 만 + 최종 목록 엑셀(사진 3장)
   await page.getByRole('tab',{name:'Color-Gray 매칭',exact:true}).click();
   await cg.getByRole('button',{name:'새 작업'}).click();
@@ -1110,8 +958,7 @@ z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state
   // 폴더 고르기(Windows 창) → Lot 상자 → 지도, 범례 → 리스트 ↔ 사진(Color + Gray Crop) → 필터, 검색 → 사진 새 창 → Lot ⧉ 새 창 → [+ 폴더 추가] + 반복 스캔 비교 → ☑ 엑셀, 💾 저장(로컬 CAMTEK WaferMap\)
   await page.getByRole('tab',{name:'Wafer Map',exact:true}).click();
   const cwm=page.locator('section.cwm'),cwmRows=cwm.locator('.klm-dlist tbody tr:not(.sp)');
-  await cwm.getByText(/Surface\.flt 가 있는 Slot 폴더를 모두 찾습니다/).waitFor();
-  assert.equal(await page.locator('.dfx-host[data-title="Defect Map"]').count(),0);
+  await cwm.getByText(/스캔 결과 폴더를 고르세요/).waitFor();
   await writeFile(join(fixture,'pick_folder.txt'),join(recipe,'SETUP1','LOT_A'));
   await cwm.getByRole('button',{name:'📁 폴더 고르기'}).click();
   await cwm.locator('.klm-row').first().waitFor({timeout:30000});

@@ -1,8 +1,8 @@
 """디자인 토큰 값 일치(작업 3, 소유자 2026-12-02 '가볍게').
 
-같은 팔레트가 세 곳에 이름을 달리해 복사돼 있다: 앱 styles.css(:root), Defect 칸 para-skin.css(밝은 테마 body.pskin),
-저장 결과 HTML report_theme.py(body.app-rpt). 한 곳만 고치면 어긋나므로, 세 곳의 색 변수가 DESIGN.md 머리말 값과 같은지 본다.
-색을 일부러 바꿀 때는 DESIGN.md 와 세 파일을 같이 고치고, 새 변수를 만들면 아래 대응표에 더한다.
+같은 팔레트가 두 곳에 이름을 달리해 복사돼 있다: 앱 styles.css(:root), 저장 결과 HTML report_theme.py(body.app-rpt).
+(12-04 이전 화면(rev6)을 빼면서 para-skin.css 는 없앰.) 한 곳만 고치면 어긋나므로, 두 곳의 색 변수가 DESIGN.md 머리말 값과 같은지 본다.
+색을 일부러 바꿀 때는 DESIGN.md 와 두 파일을 같이 고치고, 새 변수를 만들면 아래 대응표에 더한다.
 """
 import re
 import unittest
@@ -11,15 +11,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 # 다른 이름의 변수 → DESIGN.md 토큰 이름(값으로 짝지음)
-SKIN = {  # para-skin.css 밝은 테마
-    '--bg': 'grey-100', '--panel': 'white', '--ink': 'grey-900', '--sub': 'grey-600', '--line': 'grey-200', '--navy': 'slate-800',
-    '--acc': 'emerald-500', '--chip': 'grey-100', '--okbg': 'emerald-50', '--ok': 'emerald-800', '--warnbg': 'amber-50', '--warn': 'amber-800',
-    '--errbg': 'red-50', '--err': 'red-700', '--pri': 'emerald-500', '--pri2': 'emerald-600', '--onpri': 'on-emerald', '--hov': 'fill-hover',
-    '--th': 'grey-50', '--thk': 'grey-700', '--hl': 'grey-50', '--sel': 'emerald-50', '--chipon': 'emerald-50', '--dot': 'grey-100',
-    '--faint': 'grey-400', '--band': 'grey-50', '--lbl': 'grey-600', '--bd2': 'grey-300', '--btn2': 'fill', '--slate50': 'slate-50',
-    '--emerald700': 'emerald-700', '--slate900': 'slate-900',
-}
-STATE = {'--keep': 'emerald-500', '--new': 'amber-500', '--gone': 'red-600'}   # Defect 상태 색(소유자 12-01 결정 ⑳)
 REPORT = {  # report_theme.py 결과 HTML
     '--ink': 'grey-900', '--soft': 'grey-600', '--faint': 'grey-400', '--line': 'grey-200', '--line2': 'grey-100', '--bg': 'grey-100',
     '--paper': 'white', '--navy': 'slate-800', '--teal': 'emerald-800', '--amber': 'amber-800', '--rust': 'red-700', '--slate': 'grey-600',
@@ -68,21 +59,10 @@ class DesignTokenTest(unittest.TestCase):
             if val.startswith('#') and name != 'white':
                 self.assertEqual(got.get(name), val, f'styles.css --{name} 는 DESIGN.md 와 같아야 함')
 
-    def test_defect_skin(self):
-        css = (ROOT / 'frontend/public/defect/para-skin.css').read_text(encoding='utf-8')
-        light = re.search(r':root:not\(\[data-theme="dark"\]\) body\.pskin\{([^}]*)\}', css).group(1)
-        self.check('para-skin.css 밝은 테마', block_vars(light), SKIN)
-        state = re.search(r':root\{(--keep[^}]*)\}', css).group(1)
-        self.check('para-skin.css 상태 색', block_vars(state), STATE)
-
     def test_report_theme(self):
         src = (ROOT / 'param_manager/report_theme.py').read_text(encoding='utf-8')
         body = re.search(r'body\.app-rpt\{([^}]*)\}', src).group(1)
         self.check('report_theme.py 결과 HTML', block_vars(body), REPORT, skip=SHADOW)
-
-    def test_dist_matches_skin(self):
-        a = (ROOT / 'frontend/public/defect/para-skin.css').read_bytes()
-        self.assertEqual(a, (ROOT / 'frontend/dist/defect/para-skin.css').read_bytes(), 'para-skin.css 를 고치면 npm run build 로 dist 도')
 
 
 if __name__ == '__main__':

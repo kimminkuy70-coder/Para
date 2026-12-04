@@ -23,8 +23,6 @@ class FontTest(unittest.TestCase):
         self.assertIn("url('/fonts/PretendardVariable.woff2')", face)
         self.assertNotIn('http', face)
         self.assertIn(":root{font-family:'Pretendard','Pretendard Variable','Malgun Gothic'", css)
-        skin = (FE / 'public/defect/para-skin.css').read_text(encoding='utf-8')
-        self.assertIn("font:14px/1.55 'Pretendard','Pretendard Variable','Malgun Gothic'", skin)
         idx = (FE / 'index.html').read_text(encoding='utf-8')
         self.assertNotIn('fonts.googleapis', idx)
         self.assertNotRegex(re.search(r'Content-Security-Policy" content="([^"]+)"', idx).group(1), r'font-src[^;]*http')

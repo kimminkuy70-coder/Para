@@ -68,19 +68,14 @@ try{
   await clickFeature(page,'Defect 분석');
   await page.getByRole('tab',{name:'Color-Gray 매칭',exact:true}).click();await shot(page,'Defect 분석 - Color-Gray 매칭');
   await page.getByRole('tab',{name:'Defect 분류',exact:true}).click();
-  await page.locator('.dfx-host.ready[data-title="Defect 분류"]').waitFor({timeout:30000});
-  await shot(page,'Defect 분류 - 5-1 빈 화면');
+  await shot(page,'Defect 분류 - 빈 화면');
   try{
-    const wz=page.locator('.dfx-host[data-title="Defect 분류"]');
+    const cdc=page.locator('section.cdc');
     await writeFile(join(fixture,'pick_folder.txt'),join(fixture,'defect','RCP'));
-    await wz.locator('#bigAdd').click();await wz.locator('#bigMsg',{hasText:/Slot 1개/}).waitFor({timeout:30000});
-    await shot(page,'Defect 분류 - 5-1 목록');
-    await wz.locator('#toB2').click();await wz.locator('#b5p2:not([hidden])').waitFor();
-    await wz.locator('#b5pairSt .msg').first().waitFor({timeout:30000});await shot(page,'Defect 분류 - 5-2 결과 목록');
-    await wz.locator('#toB3').click();await wz.locator('#b5p3:not([hidden])').waitFor();await shot(page,'Defect 분류 - 5-3 사진 정밀 조사');
-  }catch(e){process.stdout.write('defect big: '+e.message+'\n')}
+    await cdc.getByRole('button',{name:'📁 폴더 고르기'}).click();await cdc.locator('.cdc-lots .klm-row').first().waitFor({timeout:30000});
+    await shot(page,'Defect 분류 - 목록');
+  }catch(e){process.stdout.write('defect 분류: '+e.message+'\n')}
   await page.getByRole('tab',{name:'Wafer Map',exact:true}).click();
-  await page.locator('.dfx-host.ready[data-title="Defect Map"]').waitFor({timeout:30000}).catch(()=>{});
   await shot(page,'Defect 분석 Wafer Map');
   await clickFeature(page,'Wafer Map .txt 수정하기');await shot(page,'Wafer Map .txt 수정하기');
   // KLA · TB500 · 설정 · 메모

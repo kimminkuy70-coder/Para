@@ -1,7 +1,9 @@
 import {createContext,useContext,useEffect,useMemo,useRef,useState} from 'react';
 import type {Dispatch,ReactNode,SetStateAction} from 'react';
 import {createPortal} from 'react-dom';
-import {desktop,defectPick,fsStat,fsWalk} from './desktop';
+import {desktop,defectPick,defectRoot,fsStat,fsList,fsLazy} from './desktop';
+import {LoadE,HelpQ,lotTiles,useThrottle} from './DefectParts';
+import type {Load,LotCnt} from './DefectParts';
 import type {FsRoot} from './desktop';
 import {notify,fail} from './ui';
 import {openPath} from './OpenPath';
@@ -173,60 +175,87 @@ export function frameCanvas(gray:ImageBitmap,d:D,box=true){
   return cv;
 }
 
+/** 고른 폴더 아래 모든 파일 = 엔진 fsWalk 와 같은 결과, 같은 차례(폴더마다 파일 이름 순, 그다음 하위 폴더). 폴더마다 나열해(4개씩) 진행을 보임(소유자 12-04).
+    나열 못 한 폴더 = 건너뜀(엔진과 같음). slot = Surface.flt 가 있는 폴더를 찾으면 그 상대 경로. */
+async function walkTree(R:FsRoot,stop:{current:boolean},prog:(dirs:number,slot:string|null)=>void){
+  const L=new Map<string,{dirs:string[];files:[string,number,number][]}>(),q:[string,number][]=[['',0]];let dirs=0,active=0;
+  await new Promise<void>(res=>{const next=()=>{
+    while(!stop.current&&active<4&&q.length){const [rel,dp]=q.shift()!;active++;
+      fsList(R,rel).then(d=>{L.set(rel,d);dirs++;prog(dirs,d.files.some(f=>f[0].toLowerCase()==='surface.flt')?rel:null);
+        if(dp<30)for(const c of d.dirs)q.push([rel?rel+'/'+c:c,dp+1]);},()=>{dirs++;prog(dirs,null);}).finally(()=>{active--;next();});}   // 30 단계 = 링크 폴더 고리 막기(엔진은 경로로 막음)
+    if(!active&&(!q.length||stop.current))res();};next();});
+  const entries:{path:string;file:ReturnType<typeof fsLazy>}[]=[];let truncated=false;
+  const put=(rel:string)=>{const d=L.get(rel);if(!d||truncated)return;
+    for(const [n,size,mt] of d.files){if(entries.length>=2_000_000){truncated=true;return;}const r=rel?rel+'/'+n:n;entries.push({path:R.name+'/'+r,file:fsLazy(R,r,size,mt)});}
+    for(const c of d.dirs)put(rel?rel+'/'+c:c);};
+  put('');return {entries,truncated};
+}
+
 /* ------------------------------------------------------------------ 화면 */
 export function CamtekWaferMap(){
-  const [folds,setFolds]=useState<Fold[]>([]),[busy,setBusy]=useState(''),stop=useRef(false),seq=useRef(0);
+  const [folds,setFolds]=useState<Fold[]>([]),stop=useRef(false),seq=useRef(0);
   const [wins,setWins]=useState<{key:string;id:number;n:number}[]>([]);
-  /** 폴더 하나 더하기: 고르기(Windows 창) → 파일 목록(이름만) → Slot 마다 rev6 buildScan(4개씩) → Lot 폴더마다 묶고 폴더 생성 날짜. */
-  async function addFold(){
-    let R:FsRoot|null;try{R=await defectPick();}catch(e){fail(e);return;}if(!R)return;
-    if(folds.some(f=>f.root.path.toLowerCase()===R!.path.toLowerCase()))return notify('이미 넣은 폴더입니다.','info');
-    stop.current=false;setBusy('폴더 목록 만드는 중 (이름만)…');
+  const [ld,setLd]=useState<Load|null>(null),job=useRef<()=>Load|null>(()=>null),[pathIn,setPathIn]=useState('');
+  const flush=useThrottle(()=>setLd(job.current()));
+  /** 폴더 하나 더하기: 폴더마다 나열(이름만, 4개씩, 진행 보임) → Slot 마다 rev6 buildScan(4개씩) → Lot 폴더마다 묶고 폴더 생성 날짜. */
+  async function addRoot(R:FsRoot){
+    if(folds.some(f=>f.root.path.toLowerCase()===R.path.toLowerCase()))return notify('이미 넣은 폴더입니다.','info');
+    stop.current=false;const t0=performance.now(),P={ph:0,dirs:0,found:0,done:0,n:0,nd:0,lot:0,nl:0,lots:new Map<string,LotCnt>(),news:t0};
+    const lotOf=(rel:string)=>{const k=rel.includes('/')?rel.slice(0,rel.lastIndexOf('/')):'';let c=P.lots.get(k);if(!c)P.lots.set(k,c={name:k?k.slice(k.lastIndexOf('/')+1):R.name,n:0,read:0});return c;};
+    const tick=()=>{P.news=performance.now();flush();};
+    job.current=()=>({title:'폴더 읽는 중',t0,news:P.news,tiles:lotTiles(P.lots,P.ph===0),
+      det:P.ph===0?`폴더 ${fmt(P.dirs)}개 확인, Slot ${fmt(P.found)}개 찾음`:P.ph===1?`Slot ${fmt(P.done)} / ${fmt(P.n)}, Defect ${fmt(P.nd)}개`:`Lot ${fmt(P.lot)} / ${fmt(P.nl)} 날짜 확인`,
+      pct:P.ph===0?null:P.ph===1?P.done/Math.max(1,P.n)*95:95+P.lot/Math.max(1,P.nl)*5});
+    setLd(job.current());setPathIn(R.path);
     try{
-      const Wk=await fsWalk(R),{units}=R6.planUnits(Wk.entries);
-      if(!units.length)return notify('고른 폴더에 Surface.flt 가 없습니다. Lot 폴더나 그 위 폴더를 고르세요.','error');
-      const k=++seq.current,known=new Map<string,any>(),ws:W[]=[],errs:string[]=[];let i=0,done=0;
+      const Wk=await walkTree(R,stop,(d,rel)=>{P.dirs=d;if(rel!=null){P.found++;lotOf(rel).n++;}tick();}),{units}=R6.planUnits(Wk.entries);
+      if(!units.length)return notify(stop.current?'멈췄습니다.':'이 폴더에서 스캔 결과를 찾지 못했습니다. Lot 폴더나 그 위 폴더를 고르세요.',stop.current?'info':'error');
+      const k=++seq.current,known=new Map<string,any>(),ws:W[]=[],errs:string[]=[];let i=0;
+      Object.assign(P,{ph:1,n:units.length});flush(true);
       if(Wk.truncated)errs.push('파일이 너무 많아 일부만 받았습니다. 더 아래 폴더를 고르세요.');
       const one=async()=>{while(i<units.length&&!stop.current){const u=units[i++];
-        try{const s=await R6.buildScan(u.dir.replace(/\/$/,'')||R!.name,u.files);R6.applyUnit(s,u,known);s.ents=u.files;   // ents = 전체 경로(엑셀)용
+        try{const s=await R6.buildScan(u.dir.replace(/\/$/,'')||R.name,u.files);R6.applyUnit(s,u,known);s.ents=u.files;   // ents = 전체 경로(엑셀)용
           for(const e of [...s.errors,...s.warns])errs.push(`${s.slotName}: ${e}`);
-          if(!s.errors.length)ws.push(toW(s,k));}catch(e){errs.push(`${u.dir}: ${(e as Error).message}`);}
-        setBusy(`Slot ${++done} / ${units.length} 읽는 중 (${R!.name})`);}};
+          if(!s.errors.length){const w=toW(s,k);ws.push(w);P.nd+=w.D.length;}}catch(e){errs.push(`${u.dir}: ${(e as Error).message}`);}
+        P.done++;lotOf(u.dir.slice(R.name.length+1).replace(/\/$/,'')).read++;tick();}};
       await Promise.all(Array.from({length:Math.min(4,units.length)},one));   // rev6 5-1 과 같은 4개씩
       if(stop.current)errs.unshift('읽기를 멈췄습니다. 그때까지 읽은 Slot 만 보입니다.');
-      if(!ws.length)return notify('읽은 Slot 이 없습니다'+(errs[0]?`: ${errs[0]}`:'.'),'error');
-      setBusy('Lot 폴더 생성 날짜 읽는 중…');
+      if(!ws.length)return notify(stop.current?'멈췄습니다.':'읽은 Slot 이 없습니다'+(errs[0]?`: ${errs[0]}`:'.'),stop.current?'info':'error');
       const by=new Map<string,W[]>();for(const w of ws){const p=w.s.lotPath||w.lot;if(!by.has(p))by.set(p,[]);by.get(p)!.push(w);}
+      Object.assign(P,{ph:2,nl:by.size});flush(true);
       const lots:Lot[]=[],sep=R.path.includes('\\')?'\\':'/';
       for(const [lp,lw] of by){
         const rel=lp.startsWith(R.name+'/')?lp.slice(R.name.length+1):'',st=await fsStat(R,rel).catch(()=>({mtime:0,ctime:0}));
         const key=R.id+'\u0001'+lp,m=R6.CA_RE.exec(lw[0].lot);lw.sort((a,b)=>R6.natCmp(a.slot,b.slot));for(const w of lw)w.lk=key;
         lots.push({key,root:R,path:rel?R.path.replace(/[\\/]+$/,'')+sep+rel.split('/').join(sep):R.path,name:lw[0].lot,made:st.ctime||st.mtime||0,ws:lw,
           rcp:[...new Set(lw.map(w=>w.s.rv?.recipe).filter(Boolean))].sort(R6.natCmp) as string[],sigs:[...new Set(lw.map(w=>w.sig||''))],
-          n:lw.reduce((a,w)=>a+w.D.length,0),ph:lw.reduce((a,w)=>a+w.ph,0),ca:m?+m[1]:null});}
+          n:lw.reduce((a,w)=>a+w.D.length,0),ph:lw.reduce((a,w)=>a+w.ph,0),ca:m?+m[1]:null});
+        P.lot++;tick();}
       lots.sort((a,b)=>R6.natCmp(a.path,b.path));
-      setFolds(x=>[...x,{root:R!,errs,lots}]);
+      setFolds(x=>[...x,{root:R,errs,lots}]);
       notify(`${R.name} 추가: Lot 폴더 ${lots.length}개, wafer ${fmt(ws.length)}장`,'ok');
-    }catch(e){fail(e);}finally{setBusy('');}
+    }catch(e){fail(e);}finally{job.current=()=>null;flush(true);}
   }
+  const pickAdd=async()=>{let R:FsRoot|null;try{R=await defectPick();}catch(e){fail(e);return;}if(R)await addRoot(R);};
+  const typedAdd=async()=>{const t=pathIn.trim();if(!t)return;let R:FsRoot|null;try{R=await defectRoot(t);}catch(e){fail(e);return;}
+    if(!R)return notify('폴더를 찾지 못했습니다. 경로를 확인하세요.','error');await addRoot(R);};
   const remove=(r:FsRoot)=>{setFolds(x=>x.filter(f=>f.root!==r));setWins(x=>x.filter(w=>!w.key.startsWith(r.id+'\u0001')));};
-  const restart=()=>{setFolds([]);setWins([]);};
+  const restart=()=>{setFolds([]);setWins([]);setPathIn('');};
   const lotWin=(key:string)=>setWins(x=>{const o=x.find(w=>w.key===key);return o?x.map(w=>w===o?{...w,n:w.n+1}:w):[...x,{key,id:++seq.current,n:0}];});
-  const busyLine=busy&&<p className="hint" role="status"><span className="spinner" aria-hidden="true"/> {busy}{' '}
-    <button type="button" onClick={()=>{stop.current=true;}}>읽기 멈춤</button></p>;
+  const busyLine=ld&&<LoadE ld={ld} onStop={()=>{stop.current=true;}}/>;
   const lotsAll=folds.flatMap(f=>f.lots);
   return <section className="panel wm-panel cwm">
     {!folds.length?<>
-      <div className="section-heading"><div><span className="step">CAMTEK</span><h2>Wafer Map</h2></div><span className="count">원본 읽기 전용</span></div>
-      <p className="hint">폴더를 여러 개 넣을 수 있습니다. 하위 폴더에서 Surface.flt 가 있는 Slot 폴더를 모두 찾습니다. 폴더 이름 = Wafer ID, 그 위 폴더 = Lot.</p>
+      <div className="section-heading"><div><span className="step">CAMTEK</span><h2>Wafer Map<HelpQ k="cwm"/></h2></div><span className="count">원본 읽기 전용</span></div>
+      <p className="hint">스캔 결과 폴더를 고르세요. Lot 폴더나 그 위 폴더 모두 가능합니다. 자세한 사용법은 제목 옆 [?] 참고하세요.</p>
       <div className="wme-pickrow">
-        <label className="field">폴더 경로<input aria-label="폴더 경로" readOnly value="" placeholder="[📁 폴더 고르기] 로 고릅니다 (고른 폴더 안만 읽음)"/></label>
-        <button type="button" className="primary" disabled={!!busy} onClick={()=>void addFold()}>{busy?'읽는 중…':'📁 폴더 고르기'}</button>
+        <label className="field">폴더 경로<input aria-label="폴더 경로" value={pathIn} disabled={!!ld} placeholder="경로를 붙여 넣거나 [📁 폴더 고르기]"
+          onChange={e=>setPathIn(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();void typedAdd();}}}/></label>
+        <button type="button" disabled={!!ld||!pathIn.trim()} onClick={()=>void typedAdd()}>읽기</button>
+        <button type="button" className="primary" disabled={!!ld} onClick={()=>void pickAdd()}>{ld?'읽는 중…':'📁 폴더 고르기'}</button>
       </div>
-      <ul className="klm-ways"><li><b>상위 폴더 하나</b> = 그 아래 Lot 폴더, Slot 폴더를 모두 찾음</li><li><b>더 넣기</b> = 지도 화면의 [+ 폴더 추가] (다른 호기, 다른 위치도)</li>
-        <li><b>반복 스캔 비교</b> = 같은 Lot 을 다시 스캔한 폴더를 더 넣고 [반복 스캔 비교]</li></ul>
       {busyLine}
-    </>:<Result folds={folds} busy={!!busy} busyLine={busyLine} onAdd={()=>void addFold()} onRemove={remove} onRestart={restart} onLotWin={lotWin}/>}
+    </>:<Result folds={folds} busy={!!ld} busyLine={busyLine} onAdd={()=>void pickAdd()} onRemove={remove} onRestart={restart} onLotWin={lotWin}/>}
     {wins.map(x=>{const L=lotsAll.find(l=>l.key===x.key);if(!L)return null;const close=()=>setWins(w=>w.filter(y=>y.id!==x.id));
       return <PopWin key={x.id} name={'cwm_lot_'+x.id} title={`Lot ${L.name}, CAMTEK Wafer Map`} size={[1500,1000]} bodyCls="cwm-lotdoc" rootCls="cwm-lotroot" focus={x.n} onClose={close}>
         {w=>w&&<WinCtx.Provider value={w}><section className="panel wm-panel cwm"><Result folds={folds} solo={x.key} wid={String(x.id)} busy={false} onClose={close}/></section></WinCtx.Provider>}</PopWin>;})}
@@ -405,11 +434,11 @@ function Result({folds,solo,wid='',busy,busyLine,onAdd,onRemove,onRestart,onLotW
   }
   const pc=selD?cache.current.get(selD.key):undefined;
 
-  /* ---------------- 사진 새 창(소유자 12-03 D10): 열면 지금 고른 defect, 창에서 ↑↓ = 리스트(필터, 검색 그대로)의 사진 있는 줄 차례, 지도, 리스트도 같이 움직임 */
+  /* ---------------- 사진 새 창(소유자 12-03 D10): 열면 지금 고른 defect, 창에서 ↑↓ = 리스트(필터, 검색 그대로) 차례(사진 없는 줄도, 12-04), 지도, 리스트도 같이 움직임 */
   const [pw,setPw]=useState(0);
   const openPhoto=()=>setPw(t=>t+1);
-  const phList=useMemo(()=>dl.filter(it=>it.mem.some(m=>m.ph!=='x')),[dl]),phK=sel?phList.indexOf(sel):-1;
-  const pwD=selD&&selD.ph!=='x'?selD:sel?phD(sel):null;
+  const phList=dl,phK=sel?phList.indexOf(sel):-1;
+  const pwD=selD&&selD.ph!=='x'?selD:sel?phD(sel)??selD??sel.rep:null;
   const pwItem:CpItem|null=sel&&pwD?(()=>{const d=pwD,x=d.d,G=d.w.s.geo,L=lotBy.get(d.w.lk!);
     return{key:d.key,checked:chk.has(sel.key),hasC:!!d.c,hasG:!!d.g,whyC:d.c?'':R6.colorWhy(x,d.w.s,R6.CTOL)||'Color 사진 없음',whyG:d.g?'':`Gray: ${G?R6.geoWhy(G):'위치 없음'}`,
       name:R6.cleanName(d.g?.frame.file||d.c?.c.file||''),path:L?`${L.path}${L.path.includes('\\')?'\\':'/'}${d.w.slot}`:d.w.slot,
@@ -540,17 +569,17 @@ function Result({folds,solo,wid='',busy,busyLine,onAdd,onRemove,onRestart,onLotW
   const paneEl=(c:Cell)=><MapPane key={c.key} {...paint(c)} setView={setView} onHover={setHover} onPick={choose}/>;
   const seg=!solo&&<span className="wme" style={{display:'inline-flex'}}><span className="wme-seg" role="tablist" aria-label="보기">
     <button type="button" role="tab" aria-selected={!cmp} className={cmp?'':'on'} onClick={()=>setMode('map')}>Wafer Map</button>
-    <button type="button" role="tab" aria-selected={cmp} className={cmp?'on':''} onClick={()=>{setMode('cmp');if(vis.length<2)notify('반복 스캔 비교 = 왼쪽 Lot 폴더 ☑ 2개 이상(같은 Lot 을 다시 스캔한 폴더). 더 넣기 = [+ 폴더 추가].','info');}}>반복 스캔 비교</button></span></span>;
+    <button type="button" role="tab" aria-selected={cmp} className={cmp?'on':''} onClick={()=>{setMode('cmp');if(vis.length<2)notify('같은 Lot 을 다시 스캔한 폴더를 2개 이상 ☑ 하세요.','info');}}>반복 스캔 비교</button></span></span>;
 
   return <>
-    <div className="section-heading"><div><span className="step">CAMTEK</span><h2>Wafer Map</h2></div>
+    <div className="section-heading"><div><span className="step">CAMTEK</span><h2>Wafer Map{!solo&&<HelpQ k="cwm"/>}</h2></div>
       <span className="count">{solo?`새 창, Lot ${lab(lots[0])}`:`Lot 폴더 ${lotsAll.length}개, wafer ${fmt(lotsAll.reduce((a,L)=>a+L.ws.length,0))}장`}</span></div>
     {!solo?<div className="klm-roots" role="group" aria-label="불러온 폴더"><span className="klm-bar-l">불러온 폴더 {folds.length}개</span>
       {folds.map(f=><span key={f.root.id} className="klm-root"><span aria-hidden="true">📁</span><code>{dirBtn(f.root.path,shortPath(f.root.path))}</code><em>{fmt(f.lots.reduce((a,L)=>a+L.ws.length,0))}장</em>
         <button type="button" className="klm-x" aria-label={`${f.root.path} 빼기`} title="목록에서 빼기 (원본 폴더는 그대로)" disabled={busy} onClick={()=>onRemove?.(f.root)}>✕</button></span>)}
       <button type="button" className="primary klm-add" disabled={busy} onClick={onAdd}>{busy?'읽는 중…':'+ 폴더 추가'}</button>{seg}
       <button type="button" style={{marginLeft:'auto'}} disabled={busy} onClick={onRestart}>⟲ 새로 시작하기</button></div>
-    :<div className="klm-roots"><span className="klm-kind rev">새 창</span><span className="hint" style={{margin:0}}>Lot {lab(lots[0])} 만 보입니다. 폴더 넣기, 빼기, 반복 스캔 비교는 처음 창에서 합니다.</span>
+    :<div className="klm-roots"><span className="klm-kind rev">새 창</span><span className="hint" style={{margin:0}}>Lot {lab(lots[0])} 만 보는 창</span>
       <button type="button" style={{marginLeft:'auto'}} onClick={onClose}>창 닫기</button></div>}
     {busyLine}
     <div className="klm-sum">
@@ -565,9 +594,9 @@ function Result({folds,solo,wid='',busy,busyLine,onAdd,onRemove,onRestart,onLotW
           <em>{dt(L.made)}</em><span className="cwm-ca">CA</span><input type="number" step="any" aria-label={`${lab(L)} Contrast AVG`} value={(L.key in ca?ca[L.key]:L.ca)??''}
             onChange={e=>{const v=e.target.value;setCa(o=>({...o,[L.key]:v===''?null:+v}));}}/></span>)}
         {!N&&<span className="hint">왼쪽 Lot 폴더를 2개 이상 ☑ 하세요</span>}</div>
-        <p className="hint" style={{margin:'6px 0 0'}}>비교할 스캔 = 왼쪽 Lot 폴더 ☑ (생성 날짜 순 A, B, C, 4개까지). 더 넣기 = 위 [+ 폴더 추가].{vis.length>CMP_MAX?` 지금 ☑ ${vis.length}개 중 앞 ${CMP_MAX}개만 비교합니다.`:''}</p></div></div>
-      <div className="frow"><span className="fh">같은 Defect</span><div className="fb"><label className="cwm-tol">같은 Slot, 좌표 차이 <input type="number" step="0.5" min="0" value={tolIn} aria-label="허용오차"
-        onChange={e=>{setTolIn(e.target.value);const v=+e.target.value;if(e.target.value!==''&&v>=0)setTol(v);}}/> µm 이내 (가까운 것부터 1:1)</label></div></div>
+        <p className="hint" style={{margin:'6px 0 0'}}>왼쪽에서 비교할 Lot 폴더를 ☑ 하세요 (4개까지).{vis.length>CMP_MAX?` 지금 ☑ ${vis.length}개 중 앞 ${CMP_MAX}개만 비교합니다.`:''}</p></div></div>
+      <div className="frow"><span className="fh">같은 Defect</span><div className="fb"><label className="cwm-tol">좌표 차이 <input type="number" step="0.5" min="0" value={tolIn} aria-label="허용오차"
+        onChange={e=>{setTolIn(e.target.value);const v=+e.target.value;if(e.target.value!==''&&v>=0)setTol(v);}}/> µm 이내 = 같은 Defect</label></div></div>
     </div></div>}
 
     <div className="klm-two" style={{['--maph' as string]:'600px'}}>
@@ -622,7 +651,7 @@ function Result({folds,solo,wid='',busy,busyLine,onAdd,onRemove,onRestart,onLotW
               onClick={()=>{setAx(k);setHi(new Set());}}>{t}</button>)}</div><span className="wme-sep" aria-hidden="true"/></>}
           <button type="button" className="wme-tb" title="휠 = 확대, 끌기 = 이동" onClick={()=>setView({k:1,px:0,py:0})}>⤢ 전체 보기</button>
           <span className="wme-zoom">확대 {view.k.toFixed(1)}×{multi?', 칸 모두 같이':''}</span></div>
-        {byMap&&<p className="klm-bymap">die 배치가 다른 맵 {cells.length}종: 다른 맵은 겹치지 않고 맵마다 칸 (같은 맵끼리는 겹침)</p>}
+        {byMap&&<p className="klm-bymap">Die 배치가 다른 맵 {cells.length}종은 칸을 나눠 그립니다.</p>}
         {multi&&legend(true)}
         <div className="wme-canvas" ref={area} style={{background:'var(--bg-surface)'}}>
           {!multi?<>
@@ -655,8 +684,8 @@ function Result({folds,solo,wid='',busy,busyLine,onAdd,onRemove,onRestart,onLotW
         <div className="frow"><span className="fh">값 범위</span><div className="fb frng">{RK.map(([k,t,u])=><Range key={k} label={t} unit={u} span={spans[k]} v0={flt.r[k][0]} v1={flt.r[k][1]}
           onChange={(a,b)=>setFlt(f=>({...f,r:{...f.r,[k]:[a,b]}}))}/>)}</div></div>
         <div className="frow"><span className="fh">사진</span><div className="fb"><div className="klf-chips">{PH.map(([v,t])=>chip(v,!flt.ph.has(v),t,chipN.ph[v],flipSet('ph',v)))}</div></div></div>
-        <div className="frow"><span className="fh">리뷰 결과 (reclassify)</span><div className="fb"><div className="klf-chips">{codes(chipN.cls).map(c=>chip('c'+c,!flt.cls.has(c),`${c} ${clsName[c]??''}`.trim(),chipN.cls[c],flipSet('cls',c),clsColor[c]))}</div></div></div>
-        <div className="frow"><span className="fh">장비 스캔 분류 (orgReclassify)</span><div className="fb"><div className="klf-chips">{codes(chipN.org).map(c=>chip('o'+c,!flt.org.has(c),`${c} ${clsName[c]??''}`.trim(),chipN.org[c],flipSet('org',c),clsColor[c]))}</div></div></div>
+        <div className="frow"><span className="fh">리뷰 결과</span><div className="fb"><div className="klf-chips">{codes(chipN.cls).map(c=>chip('c'+c,!flt.cls.has(c),`${c} ${clsName[c]??''}`.trim(),chipN.cls[c],flipSet('cls',c),clsColor[c]))}</div></div></div>
+        <div className="frow"><span className="fh">장비 스캔 분류</span><div className="fb"><div className="klf-chips">{codes(chipN.org).map(c=>chip('o'+c,!flt.org.has(c),`${c} ${clsName[c]??''}`.trim(),chipN.org[c],flipSet('org',c),clsColor[c]))}</div></div></div>
         <div className="frow"><span className="fh">Recipe</span><div className="fb"><div className="klf-chips">{strs(chipN.rcp).map(r=>chip('p'+r,!flt.rcp.has(r),r,chipN.rcp[r],flipSet('rcp',r)))}</div></div></div>
         <div className="frow"><span className="fh">Zone</span><div className="fb"><div className="klf-chips">{strs(chipN.zn).map(z=>chip('z'+z,!flt.zn.has(z),z,chipN.zn[z],flipSet('zn',z)))}</div></div></div>
       </div>
@@ -665,7 +694,7 @@ function Result({folds,solo,wid='',busy,busyLine,onAdd,onRemove,onRestart,onLotW
     <div className="klm-below">
       <div className="klm-card"><h4>Defect 리스트<em>{fmt(dl.length)}개</em></h4>
         <div className="klm-ls" role="search"><label className={'lsq'+(qIn.trim()?' on':'')}><SearchIcon/>
-          <input type="search" placeholder="찾기: Lot, Slot, ID, 분류, Zone, 사진 이름 … (여러 단어 = 모두 포함)" aria-label="Defect 검색" value={qIn}
+          <input type="search" placeholder="찾기 (Lot, Slot, ID, 분류, Zone, 사진 이름)" aria-label="Defect 검색" value={qIn}
             onChange={e=>{const v=e.target.value;setQIn(v);win.clearTimeout(qT.current);qT.current=win.setTimeout(()=>setQ(v),300);}}
             onKeyDown={e=>{if(e.key==='Enter'){win.clearTimeout(qT.current);setQ(qIn);}else if(e.key==='Escape'&&qIn){e.preventDefault();e.stopPropagation();win.clearTimeout(qT.current);setQIn('');setQ('');}}}/></label></div>
         <div className="klm-pick" role="group" aria-label="저장할 defect">
@@ -673,10 +702,10 @@ function Result({folds,solo,wid='',busy,busyLine,onAdd,onRemove,onRestart,onLotW
           <button type="button" className="wme-tb" disabled={!dl.length} onClick={()=>setChk(s=>{const n=new Set(s);for(const it of dl)n.add(it.key);return n;})}>전체 선택</button>
           <button type="button" className="wme-tb" disabled={!picks.length} onClick={()=>setChk(s=>{const n=new Set(s);for(const it of dl)n.delete(it.key);return n;})}>전체 해제</button>
           <span className="sp"/>
-          <label className="klm-xo" title="켜면 엑셀 사진 칸에 Color, Gray 프레임 원본 파일을 그대로 넣습니다. 끄면 줄인 사진. 원본 파일은 읽기만 합니다">
-            <input type="checkbox" className="klm-ck" checked={xlOrig} onChange={e=>setXo(e.target.checked)}/>원본 이미지 저장</label>
+          <label className="klm-xo" title="켜면 엑셀에 원본 사진을 그대로 넣습니다">
+            <input type="checkbox" className="klm-ck" checked={xlOrig} onChange={e=>setXo(e.target.checked)}/>원본 이미지로 저장</label>
           <button type="button" className="primary" disabled={saving||!picks.length} onClick={()=>void exportPicks('xlsx')}>📊 엑셀 저장</button>
-          <button type="button" disabled={saving||!picks.some(it=>it.mem.some(m=>m.ph!=='x'))} title="☑ 한 defect 의 사진 파일을 묶어 zip 하나로 (color/, gray/ = 원본 그대로, gray crop/ = Defect 마다 PNG)" onClick={()=>void exportPicks('zip')}>🗂 사진 zip 저장</button></div>
+          <button type="button" disabled={saving||!picks.some(it=>it.mem.some(m=>m.ph!=='x'))} title="☑ 한 Defect 의 사진을 zip 하나로" onClick={()=>void exportPicks('zip')}>🗂 사진 zip 저장</button></div>
         {(chkOut>0||xMsg)&&<p className="klm-xmsg" role="status">{xMsg}{chkOut>0&&<span>{xMsg?', ':''}필터, 검색 밖 ☑ {fmt(chkOut)}개는 저장하지 않음</span>}</p>}
         <div className="klm-dlist" ref={list} tabIndex={0} aria-label="defect 리스트 (Space = ☑, Enter = 사진 새 창)" onScroll={e=>setTop(e.currentTarget.scrollTop)} onKeyDown={listKey}>
           <table className="tbl"><thead><tr><th className="klm-cktd" title="☑ = 저장 목록 (Space)">☑</th>{!cmp&&vis.length>1&&<th>Lot</th>}<th>Slot</th><th>ID</th><th>die</th>{cmp&&<th>잡은 스캔</th>}<th>리뷰 결과</th><th>장비 스캔 분류</th><th>Contrast</th><th>Area (µm²)</th><th>Width (µm)</th><th>Zone</th><th style={{textAlign:'center'}}>사진</th></tr></thead>
@@ -696,9 +725,9 @@ function Result({folds,solo,wid='',busy,busyLine,onAdd,onRemove,onRestart,onLotW
         {cmp&&<div className="wme cwm-scansel"><span className="wme-seg">{scansC.map((L,k)=>{const i=sel.mem.findIndex(m=>kOf(m)===k);
           return <button key={k} type="button" className={kOf(selD)===k?'on':''} disabled={i<0} onClick={()=>setPick(i)}>{ab(k)} {lab(L)}</button>;})}</span></div>}
         <div className="cwm-ph2">
-          {selD.c?<div className="klm-photo dark"><span>Color</span>{pc?.c?<button type="button" title="새 창으로 크게 (↑↓ = 다음 사진, 확대 고정, 크기 측정)" onClick={openPhoto}><img src={pc.c} alt="Color"/></button>:pc?'읽지 못함':'읽는 중…'}</div>
+          {selD.c?<div className="klm-photo dark"><span>Color</span>{pc?.c?<button type="button" title="새 창으로 크게" onClick={openPhoto}><img src={pc.c} alt="Color"/></button>:pc?'읽지 못함':'읽는 중…'}</div>
             :<div className="klm-photo"><span className="cwm-ph-t">Color</span>Color 사진 없음</div>}
-          {selD.g?<div className="klm-photo dark"><span>Gray Crop (Defect 박스)</span>{pc?.g?<button type="button" title="새 창으로 크게 (↑↓ = 다음 사진, 확대 고정, 크기 측정)" onClick={openPhoto}><img src={pc.g} alt="Gray Crop"/></button>:pc?'읽지 못함':'읽는 중…'}</div>
+          {selD.g?<div className="klm-photo dark"><span>Gray Crop (Defect 박스)</span>{pc?.g?<button type="button" title="새 창으로 크게" onClick={openPhoto}><img src={pc.g} alt="Gray Crop"/></button>:pc?'읽지 못함':'읽는 중…'}</div>
             :<div className="klm-photo"><span className="cwm-ph-t">Gray Crop</span>Gray 위치 없음</div>}
         </div>
         <dl className="klm-dl2"><dt>Lot 폴더</dt><dd>{labOf(selD)}</dd><dt>Wafer</dt><dd>{selD.w.slot}</dd>
@@ -780,7 +809,7 @@ function Venn({n,names,counts,off,onToggle}:{n:number;names:string[];counts:Reco
     {sh?<canvas ref={cv} aria-label="반복 스캔 벤다이어그램" title={names.map((s,i)=>`${ab(i)} = ${s}`).join(', ')}
       onClick={e=>{const b=e.currentTarget.getBoundingClientRect(),m=maskAt(e.clientX-b.left,e.clientY-b.top);if(m)onToggle(m);}}/>
       :<p>스캔 {n}개: 벤다이어그램은 4개까지 그립니다. 아래 필터 '영역' 줄에서 고르세요.</p>}
-    {sh&&<p>영역을 누르면 그 영역만 빼거나 다시 넣습니다 (아래 필터 '영역' 줄과 같음).</p>}</div>;
+    {sh&&<p>영역을 누르면 빼거나 다시 넣습니다.</p>}</div>;
 }
 
 /** 보이는 defect CSV(엑셀에서 바로 열리게 BOM). 반복 스캔 비교면 잡은 스캔 열 + 각 스캔의 같은 Defect. scanOf = 스캔 칸 글(비교 = 'A Lot', 아니면 Lot). */
@@ -812,14 +841,12 @@ export function DistPanel<T>({id,items,val,pass,spans,flt,setFlt}:{id:string;ite
     <div className={'klm-flt cdc-distp'+(dOpen?'':' closed')} role="group" aria-label="분포 그래프">
       <div className="klf-head"><button type="button" className="klf-tog" aria-expanded={dOpen} aria-controls={id} onClick={()=>setDOpen(x=>!x)}>
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>분포 그래프</button>
-        <span className="note">{dOpen?'막대 = 구간마다 Defect 수 (이 값 범위를 뺀 다른 필터에 맞는 것), 진한 막대 = 고른 범위'
-          :flt.r[met][0]!=null||flt.r[met][1]!=null?`${metT[1]} ${flt.r[met][0]??''} ~ ${flt.r[met][1]??''} 고름, 펴면 Contrast, Area, Width, Length 의 구간별 개수`
-          :'펴면 Contrast, Area, Width, Length 의 구간별 개수. 막대를 끌면 값 범위 필터가 됩니다'}</span></div>
+        <span className="note">{flt.r[met][0]!=null||flt.r[met][1]!=null?`${metT[1]} ${flt.r[met][0]??''} ~ ${flt.r[met][1]??''} 고름`:dOpen?'':'막대를 끌어 값 범위를 고릅니다'}</span></div>
       <div className="cdc-distb" id={id} hidden={!dOpen}>
         <div className="wme-bar" role="toolbar" aria-label="분포 도구"><span className="wme"><span className="wme-seg" role="tablist" aria-label="분포 값">
           {RK.map(([k,t,u])=><button key={k} type="button" role="tab" aria-selected={met===k} className={met===k?'on':''} onClick={()=>setMet(k)}>{t}{u?` (${u})`:''}</button>)}</span></span>
           <label className="klf-chip cdc-sm"><input type="checkbox" className="klm-ck" checked={logY} onChange={e=>setLogY(e.target.checked)}/><span className="nm">log 눈금</span></label>
-          <button type="button" className="wme-tb" onClick={()=>setFlt(f=>({...f,r:{...f.r,[met]:[null,null]}}))}>범위 풀기</button><span className="wme-zoom">끌기 = 범위 고르기, 두 번 누르기 = 풀기</span></div>
+          <button type="button" className="wme-tb" onClick={()=>setFlt(f=>({...f,r:{...f.r,[met]:[null,null]}}))}>범위 풀기</button></div>
         <div className="wme-canvas cdc-distc">{hist?<Dist hist={hist} label={metT[1]} log={logY} range={flt.r[met]}
           onRange={(a,b)=>setFlt(f=>({...f,r:{...f.r,[met]:[a,b]}}))}/>:<p className="hint" style={{margin:10}}>{metT[1]} 값이 없습니다.</p>}</div>
       </div>

@@ -1,13 +1,5 @@
 /* CAMTEK › Defect 분석 › Defect 분류 = 새 화면(CamtekDefectClass.tsx). 틀은 KLA › Wafer Map(klawafermap.css), Defect Map(camtekwafermap.css) 클래스 그대로,
    여기는 Defect 분류에만 있는 칸(시안 docs/design/Camtek_Defect분류_시안_v2.html 의 cdc-* 와 같음). 색, 크기 = 토큰만. */
-.cdc-ver{display:flex;margin:0 0 12px}
-.cdc-prog{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 16px;align-items:center;margin:0 0 12px;padding:12px 18px;border:1px solid var(--line);border-radius:var(--r-l);background:var(--bg-surface);font-size:13px}
-.cdc-prog b{color:var(--brand)}
-.cdc-prog .bar{grid-column:1/-1;height:6px;border-radius:var(--r-full);background:var(--grey-100);overflow:hidden}
-.cdc-prog .bar i{display:block;height:100%;background:var(--accent);border-radius:var(--r-full)}
-.cdc-prog ol{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 18px;margin:0;padding:0;list-style:none;color:var(--text-2);font-size:12px}
-.cdc-prog ol li.done{color:var(--accent-text)}
-.cdc-prog ol li.now{color:var(--text-1);font-weight:700}
 /* 요약 줄: '이름표 + 값' 한 덩어리(줄바꿈은 덩어리 사이에서만) */
 /* ③ 사진 연결 줄(남은 Defect + 단추 + 안내) */
 .cdc-link{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 12px;padding:10px 16px;border:1px solid var(--line);border-radius:var(--r-l);background:var(--bg-surface)}
@@ -37,7 +29,6 @@
 .cdc-view{margin-left:auto;display:inline-flex}
 .cdc-th{cursor:pointer}
 .cdc-th.on{color:var(--brand)}
-.cdc .klm-dlist tr.off td{color:var(--text-3)}
 .cdc-info .klm-info{flex:1;overflow:auto}
 .cdc-info .cwm-ph2 .klm-photo{height:170px}
 .cdc-info .klm-dl2{grid-template-columns:auto minmax(0,1fr)!important}
@@ -47,7 +38,6 @@
 .cdc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;overflow:auto;padding:2px}
 .cdc-tile{position:relative;display:grid;gap:4px;padding:6px;border:1.5px solid var(--line);border-radius:var(--r-m);background:var(--bg-surface);cursor:pointer;font-size:11px}
 .cdc-tile.sel{border-color:var(--brand)}
-.cdc-tile.off{opacity:.45}
 .cdc-tile .ph{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .cdc-tile .ph img,.cdc-tile .ph span{display:block;width:100%;aspect-ratio:4/3;border-radius:var(--r-xs);background:var(--slate-900);object-fit:cover}
 .cdc-tile .ph span{display:grid;place-items:center;background:var(--bg-sunken);color:var(--text-3)}

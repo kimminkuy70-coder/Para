@@ -148,6 +148,16 @@ class Natives:
             return None
         return self.server.fsroots.add(path)
 
+    def defect_root(self, args):
+        """사람이 화면에 적은 경로(12-04): 고르기 창과 같은 규칙 — 있는 폴더만, 그 폴더 안만 읽기 전용 뿌리. 없으면 None."""
+        path = str(args.get("path") or "").strip().strip('"')
+        if not path or len(path) > 1000 or "\0" in path:
+            return None
+        try:
+            return self.server.fsroots.add(path)
+        except (ValueError, OSError):
+            return None
+
     def set_background(self, args):
         self.background = {"enabled": bool(args.get("enabled")), "tooltip": str(args.get("tooltip", ""))[:120]}
         return None
@@ -158,6 +168,7 @@ class Natives:
 
     def call(self, command: str, args: dict):
         fn = {"pick_folder": self.pick_folder, "pick_folders": self.pick_folders, "pick_file": self.pick_file, "defect_pick": self.defect_pick,
+              "defect_root": self.defect_root,
               "set_background": self.set_background, "app_exit": self.app_exit}.get(command)
         if fn is None:
             raise KeyError(command)

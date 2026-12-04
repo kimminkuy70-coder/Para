@@ -125,6 +125,17 @@ class WebFsTest(unittest.TestCase):
         self.assertEqual(st, 200)
         return json.loads(data)["result"]
 
+    def test_typed_path_root_same_rules(self):
+        """12-04: 사람이 적은 경로 = 고르기 창과 같은 규칙(있는 폴더만 뿌리, 그 안만 읽음). 없는 경로, 파일, 빈 칸 = None."""
+        root = lambda p: json.loads(self.req("POST", "/api/native", {"command": "defect_root", "args": {"path": p}})[1])["result"]   # noqa: E731
+        R = root(f'"{self.root}"  ')
+        self.assertEqual((R["name"], R["path"]), ("RCP", str(self.root)))
+        self.assertEqual(root(str(self.root))["id"], R["id"])                                  # 같은 폴더 = 같은 뿌리
+        for bad in ["", str(self.root / "nope"), str(self.root / "note.ini"), "a\0b"]:
+            self.assertIsNone(root(bad), bad)
+        st, d = self.req("GET", f"/api/fs/list?r={R['id']}&p=..%2F")
+        self.assertEqual(st, 400)
+
     def test_pick_then_read_only_below_it(self):
         R = self.pick()
         self.assertEqual((R["name"], R["path"]), ("RCP", str(self.root)))

@@ -187,8 +187,6 @@ class MapStatic(unittest.TestCase):
         for gone in ("function badDiesOf", "function parseScanLog", "g.bad.has", "function sampleFit", "function dieCells", "function notchInfo", 'id="mapBtn"', 'id="notch"', 'id="waferD"',
                      'id="edgeEx"', "cw.sampleMap", "parseWaferMap", "Params_WaferInfo.ini [Geometric] Center"):
             self.assertNotIn(gone, code)
-        self.assertNotIn("psample", (PUB / "para-skin.js").read_text(encoding="utf-8"))
-        self.assertNotIn("psample", (PUB / "para-skin.css").read_text(encoding="utf-8"))
         self.assertIn("아래부터 0", self.html[self.html.index('id="mapHelp"'):][:400])
         self.assertIn("Defect 있는 Die", code)                                    # v14.3.14 지도 왼쪽 위 색 설명
 
@@ -209,7 +207,7 @@ class MapStatic(unittest.TestCase):
         self.assertIn(">Die (맵 X, Y)</th>", self.html)                         # 쌍별 상세 표
 
     def test_dist_matches_public(self):
-        for n in ("AOI_Contrast_Wizard_rev6.html", "para-skin.js", "para-skin.css"):
+        for n in ("AOI_Contrast_Wizard_rev6.html",):
             if (DIST / n).exists():
                 self.assertEqual((DIST / n).read_bytes(), (PUB / n).read_bytes(), n)
 

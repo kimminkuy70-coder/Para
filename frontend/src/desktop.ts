@@ -60,6 +60,11 @@ export async function defectPick(): Promise<FsRoot|null> {
   const R = await native<FsRoot|null>('defect_pick');
   return R && R.id ? R : null;
 }
+/** 사람이 적은 경로(소유자 12-04): 고르기 창과 같은 규칙(있는 폴더만, 그 폴더 안만 읽기 전용 뿌리). 없는 폴더 = null. */
+export async function defectRoot(path: string): Promise<FsRoot|null> {
+  const R = await native<FsRoot|null>('defect_root', {path});
+  return R && R.id ? R : null;
+}
 async function fsGet(kind: string, R: FsRoot, rel: string): Promise<Response> {
   const r = await fetch(`/api/fs/${kind}?r=${encodeURIComponent(R.id)}&p=${encodeURIComponent(rel)}`, {headers: {'X-Para-Token': TOKEN}, cache: 'no-store'});
   if (!r.ok) throw new Error(`${rel || R.name} (${r.status})`);

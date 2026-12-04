@@ -48,7 +48,7 @@ class DefectViewToggles(unittest.TestCase):
         cls.ids.feed(body)
 
     def test_public_and_dist_same(self):
-        for name in ("AOI_Contrast_Wizard_rev6.html", "para-skin.css", "para-skin.js"):
+        for name in ("AOI_Contrast_Wizard_rev6.html",):
             self.assertEqual((PUB / name).read_bytes(), (DIST / name).read_bytes(), name)
 
     def test_old_class_names_gone(self):
@@ -112,9 +112,6 @@ class DefectViewToggles(unittest.TestCase):
         self.assertIn("grp(1,'장비 스캔 분류',", self.t)
         self.assertIn("grp(2,'리뷰 결과',", self.t)
         self.assertIn(".fgrid .chipgrid{", self.t)
-        css = (PUB / "para-skin.css").read_text(encoding="utf-8")
-        self.assertIn("body.pskin .fgrid .frow{", css)
-        self.assertIn("body.pskin .glbox{", css)
         # Step 3 · 4 필터 줄은 종전 그대로(한 줄 조각을 이어 붙임)
         self.assertIn("function fltHtml(){return fltRngHtml()+fltRcpHtml()+fltZnHtml()+fltSortHtml()+fltClrHtml()}", self.t)
 
@@ -127,8 +124,6 @@ class Defect53Layout(unittest.TestCase):
         cls.t = HTML.read_text(encoding="utf-8")
         cls.ids = _Ids()
         cls.ids.feed(cls.t[cls.t.index("<body>"):cls.t.index("<script>")])
-        cls.css = (PUB / "para-skin.css").read_text(encoding="utf-8")
-        cls.js = (PUB / "para-skin.js").read_text(encoding="utf-8")
 
     def test_labels(self):
         self.assertIn('<button data-v5="one" aria-pressed="true">리스트</button><button data-v5="grid">격자 구조</button>', self.t)
@@ -145,19 +140,10 @@ class Defect53Layout(unittest.TestCase):
         box = self.t[self.t.index('<div class="c5stbox"'):self.t.index('id="c5stF"')]
         self.assertIn(">보기</b>", box)
         self.assertIn(".c5stbox{", self.t)
-        self.assertIn("body.pskin .c5stbox{", self.css)
 
     def test_pick_badge(self):
         self.assertIn("$('#c5pickN').classList.toggle('on',n>0)", self.t)
         self.assertIn(".c5pick.on{", self.t)
-        self.assertIn("body.pskin .c5pick.on{", self.css)
-        self.assertIn("body.pskin button.c5load{", self.css)
-
-    def test_header_theme_and_same_window_gone_in_program(self):
-        self.assertIn("body.pskin #themeBtn,body.pskin header label:has(#inWin){display:none!important}", self.css)
-        self.assertIn("d.documentElement.dataset.theme = 'light';", self.js)
-        self.assertIn("localStorage.setItem('cw.inWin', '0')", self.js)
-        self.assertNotIn("같은 창에서 보기', '사진을", self.js)
 
 
 
@@ -166,7 +152,6 @@ class GlDialogAndColors(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.t = HTML.read_text(encoding="utf-8")
-        cls.css = (PUB / "para-skin.css").read_text(encoding="utf-8")
 
     def test_dialog_fits_and_arrows(self):
         dlg = self.t[self.t.index('<div class="busy gldlg" id="glDlg"'):self.t.index('<div class="busy" id="busy"')]
@@ -177,16 +162,10 @@ class GlDialogAndColors(unittest.TestCase):
         self.assertIn("e.key==='ArrowLeft'||e.key==='ArrowRight'", self.t)
         self.assertIn(".gldlg .bx{width:min(660px,100%);max-height:100%;overflow:auto}", self.t)
         # 프로그램 화면 안(2026-11-25 ~): 100vh = 진짜 화면 높이(종전 iframe 때는 --vh)
-        self.assertIn("body.pskin .gldlg .bx{max-height:calc(100vh - 24px)", self.css)
-        self.assertIn("body.pskin .gldlg #glCv{width:min(528px,calc(100vh - 300px)", self.css)
 
     def test_theme_colors(self):
         for loud in ("#4f46e5", "#a3e635", "📥", "🟥", "⭕ 측정 원"):
-            self.assertNotIn(loud, self.t + self.css, loud)
-        self.assertNotIn("#22d3ee;background", self.css)                    # 측정 원 보기 = 테마 초록
-        self.assertIn("body.pskin .glbox{border-color:var(--line);border-left-color:var(--navy);", self.css)
-        self.assertIn("body.pskin .c5pick.on{background:var(--navy);", self.css)
-        self.assertIn("body.pskin .fgrid .chipgrid .clsck:has(input:checked){border-color:var(--bd2);background:var(--panel)}", self.css)
+            self.assertNotIn(loud, self.t, loud)
 
 
 
@@ -198,7 +177,6 @@ class ListSearchAndPick(unittest.TestCase):
         cls.t = HTML.read_text(encoding="utf-8")
         cls.ids = _Ids()
         cls.ids.feed(cls.t[cls.t.index("<body>"):cls.t.index("<script>")])
-        cls.css = (PUB / "para-skin.css").read_text(encoding="utf-8")
 
     def test_bars_above_every_list(self):
         p = self.ids.parents
@@ -215,7 +193,6 @@ class ListSearchAndPick(unittest.TestCase):
             for k in ('data-ls="all"', 'data-ls="none"', 'data-ls="def"', 'class="lsn"'):
                 self.assertIn(k, seg, (bar, k))
         self.assertIn('<input type="checkbox" data-ls="def" checked> 처음엔 모두 ☑', self.t)     # 5-3 최종 목록 줄
-        self.assertIn("body.pskin .lsq{", self.css)
 
     def test_search_rules(self):
         self.assertIn("if(e.key==='Enter'){go();e.preventDefault()}", self.t)

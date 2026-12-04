@@ -31,8 +31,14 @@
   사진 미리 받기(`PHOTO_AHEAD` 200, `PHOTO_KEEP` 300). **Lot ⧉ 새 창 = 같은 화면을 새 창에 portal 로 그림**(소유자 12-03 B8 후보 5: 다시 읽지 않음, 0초, 처음 창을 닫으면 같이 닫힘, `WinCtx` = 그 창의 ResizeObserver, 배율, 키).
   읽기 = defect_fs 읽기 전용 통로(`desktop.ts` `defectPick` `fsWalk` `fsStat`), 저장 = `cwm_save`(`desktop_camtekmap.py`, 로컬 `CAMTEK WaferMap\` PNG, CSV, xlsx, zip, 덮어쓰기 없음).
   하지 않음(소유자 12-03) = 확인 필요 창, 채널별, 클러스터별. 같은 Lot 이름이 여러 폴더(Conder Scan) 규칙 = 예시 자료가 오면 나중에. 시험 `tests/test_camtekmap.py` + `tools/test_desktop_ui.mjs`(Defect Map 절).
+- **Defect 분류, Wafer Map 정리(소유자 12-04 최종 시안 `docs/design/Camtek_DefectWaferMap_정리_시안.html` 확정, 12-04 구현, `version_v14_next`, 시험판만, 릴리스 안 함)**:
+  읽는 중 = 후보 E(`frontend/src/DefectParts.tsx` `LoadE` + `defectparts.css`, 두 탭 같은 부품: 폴더 n개 확인, Slot n개 찾음 → Slot n / N, Defect n개, %, 지난 시간, 남은 시간, Lot 칸 3줄, 1초 넘게 소식 없음 = '폴더 응답을 기다리는 중', [■ 멈춤]).
+  Wafer Map 읽기 = 폴더마다 나열(`CamtekWaferMap.tsx` `walkTree`, 엔진 `fsWalk` 와 같은 결과, 같은 차례). 폴더 경로 칸 = 고른 경로 보임 + 사람이 적은 경로(Enter, [읽기]) = 엔진 `defect_root`(`webserver.Natives`, 고르기 창과 같은 규칙: 있는 폴더만 뿌리, 읽기 전용, `desktop.ts` `defectRoot`).
+  사용법 = 제목 옆 [?] 하나(`HelpQ`, 사진 새 창은 도구 줄 끝, 단축키 줄 없앰). 이름 사진 연결 → **사진 불러오기**, 최종 목록 → **저장 목록**(처음 = 모두 ☐, [처음엔 모두 ☑] 없앰, 저장 파일 이름 `최종목록_…` 그대로).
+  Defect 분류 사진 = Wafer Map 과 같은 새 창(`CamtekPhotoWin`, 화면 안 '크게 보기' 창 없앰, 여는 곳 = 사진 칸, [⧉ 새 창], 줄 두 번 누르기, Enter, 사진 격자 칸). **사진 새 창 ↑↓ = 리스트 차례, 사진 없는 줄도 건너뛰지 않고 칸마다 '사진 없음' + 이유**
+  (Camtek 두 탭 + KLA › Wafer Map, `KlaPhotoWin` `PwItem.why`, `CpItem.wait` = 안 불러온 Slot 을 그 자리에서). 회색 막대 = `.spinner` `display:inline-block`. 시험 `tests/test_defect_tabs.py`, `tests/test_defect_fs.py`(적은 경로), UI 시험 두 파일.
 - **CAMTEK › Defect 분석 › Defect 분류 = 새 화면(소유자 2026-12-03, `camtek_wafermap_design` 에서 만들어 12-03 `version_v14_next` 로 합침, 뼈대, 시안 = `docs/design/Camtek_Defect분류_시안_v2.html`)**: `frontend/src/CamtekDefectClass.tsx` + `camtekdefectclass.css`,
-  탭 맨 위 [새 화면 | 이전 화면 (rev6)](`DefectAnalysis.tsx` `Classify`, 이전 화면은 소유자 확인 뒤 뺌). 읽기 = Defect Map 과 같은 통로 + rev6 계산(`virtual:rev6core`), 엑셀, zip = rev6 `xlsxBlob`, `zipStore`,
+  이전 화면(rev6) 탭은 12-04 소유자 "그냥 빼기"로 뺌(앱 안 rev6 띄우기 `DefectHost.ts`, `para-skin.*` 삭제, rev6 HTML 파일은 `rev6core` 때문에 남김). 읽기 = Defect Map 과 같은 통로 + rev6 계산(`virtual:rev6core`), 엑셀, zip = rev6 `xlsxBlob`, `zipStore`,
   저장 = `cdc_save`(`desktop_camtekmap.save_file`, 로컬 `CAMTEK Defect분류\`, 조각으로 이어 씀, 덮어쓰기 없음). 시험 `tests/test_camtekmap.py` + `tools/test_desktop_ui.mjs`(Defect 분류 새 화면 절). 아직 없는 것 = `docs/AI_HANDOFF.md` 맨 위.
 - **KLA › Wafer Map(소유자 2026-12-02, Mini 포함, 결정, 시안, 진행 = `docs/feature/이어서_하기.md`)**: KLA 스캔 결과(.001 = KLARF 1.2) 폴더를 고르면 하위 폴더의 .001 을 모두 읽어(원본 = 이름 .001, 리뷰 = 이름 = WaferID, 그 밖 = 알 수 없음)
   Lot 하나를 카세트(slot 25 → 1)로, 고른 wafer 의 defect 를 지도 하나에 겹쳐 그림(사진 있음 = 분류 색 점, 아니면 회색), 필터(크기 X, Y, INTENSITY, 사진 O/X, 분류, 클러스터, 채널) + 검색, Defect 리스트 ↔ 사진,
