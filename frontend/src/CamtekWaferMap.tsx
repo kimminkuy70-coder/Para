@@ -25,8 +25,8 @@ import './camtekwafermap.css';
    사진 새 창(시안 D) = CamtekPhotoWin(진짜 새 창, 원래 창 옆), 사진 미리 받기 = 고른 줄 둘레 PHOTO_AHEAD 개. Lot ⧉ 새 창 = 같은 화면을 새 창에 그림(다시 읽지 않음, 처음 창을 닫으면 같이 닫힘). */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-/** wafer(Slot) 하나. key = Slot 이름(소문자, 반복 스캔 비교의 같은 Slot), sig = die 배치(맵 A, B), lk = Lot 열쇠(이 화면만). */
-export type W={s:any;scan:number;lot:string;slot:string;key:string;D:D[];ph:number;sig?:string;lk?:string};
+/** wafer(Slot) 하나. key = Slot 이름(소문자, 반복 스캔 비교의 같은 Slot), sig = die 배치(맵 A, B), lk = Lot 열쇠(이 화면만), ln = 사진 연결함(Defect 분류만, false = 아직). */
+export type W={s:any;scan:number;lot:string;slot:string;key:string;D:D[];ph:number;sig?:string;lk?:string;ln?:boolean};
 export type Ph='cg'|'c'|'g'|'x';
 /** defect 하나(rev6 defect d + 이 화면 값). X, Y = Wafer 좌표 µm(x, y), m = 맵 Die(mapDie). */
 export type D={d:any;w:W;k:number;key:string;X:number;Y:number;slot:string;m:any;c:any;g:any;ph:Ph;cls:number;org:number;rcp:string;zn:string;

@@ -1,8 +1,8 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import type {ReactNode} from 'react';
 import {createPortal} from 'react-dom';
-import {desktop,defectPick,fsWalk} from './desktop';
-import type {FsRoot} from './desktop';
+import {desktop,defectPick,fsWalk,fsFile,fsList,fsLazy} from './desktop';
+import type {FsRoot,LazyFile} from './desktop';
 import {notify,fail} from './ui';
 import {openPath} from './OpenPath';
 import {MACH_PAL} from './batchData';
@@ -23,7 +23,7 @@ import './camtekdefectclass.css';
    옛 rev6 화면은 소유자 확인 뒤 지움 — 그때까지 DefectAnalysis 의 [이전 화면 (rev6)]. */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-type Fold={root:FsRoot;k:number;n:number;done:number;nd:number;errs:string[]};
+type Fold={root:FsRoot;k:number;errs:string[]};
 type Lot={key:string;name:string;k:number;ws:W[];n:number};
 type Viewer={title:string;sub:string;body:ReactNode};
 type Sort={k:''|RKey;dir:1|-1};
@@ -110,57 +110,139 @@ export async function makeFile(kind:'xlsx'|'zip',L:[D,number][],orig:boolean,roo
   }finally{dropBmps(gc);}
 }
 
+/* ------------------------------------------------------------------ 읽기(① 폴더 읽기, ③ 사진 연결) */
+type Lst={dirs:string[];files:[string,number,number][]};
+type Ent={path:string;file:LazyFile};
+type Slot={rel:string;flt:LazyFile};
+/** Slot 하나의 읽기 자리: rel = 고른 폴더 안 상대 경로, light = ① 에서 읽은 작은 파일(③ 에서도 먼저 — 두 번 같은 값), lists = ① 에서 나열한 폴더, nested = 이 Slot 아래 다른 Slot. */
+type Src={R:FsRoot;rel:string;light:Ent[];lists:Map<string,Lst>;nested:string[]};
+type Run={t:'find'|'read'|'link';n:number;done:number;nd:number;dirs:number;name:string};
+const CI='ColorImageGrabingInfo.ini',IMG=/\.(jpe?g|png|bmp)$/i;
+/** ① 에서 읽는 작은 파일 = rev6 buildScan 이 읽는 것 중 매칭 파일(Color, Gray 목록, 변환), s_FrameData, 사진을 뺀 것. 나머지는 ③ 사진 연결 때. */
+const LIGHT=['Surface.flt.md','ProductInfo.ini','RecipesInfo.ini','Wafer2Table.ini','s_DieLocation.dat','s_DieLocation.dat.md','WaferInfo.ini','Params_WaferInfo.ini','Zones.ini','EquipmentClassifications.ini','ManReClassify.ini'];
+const join=(a:string,b:string)=>a?a+'/'+b:b;
+const upOf=(rel:string)=>{const o:string[]=[];for(let p=rel;p;){p=p.includes('/')?p.slice(0,p.lastIndexOf('/')):'';o.push(p);}return o;};   // 위쪽 폴더, 가까운 것부터 고른 폴더('')까지
+const inList=(L:Lst|undefined,n:string)=>L?.files.find(f=>f[0].toLowerCase()===n.toLowerCase());
+/** ① Slot 찾기 = rev6 walkFast 와 같은 규칙: 폴더마다 이름으로 Surface.flt, 매칭 파일을 묻고 둘 다 있으면 Slot(안을 나열하지 않음 — 사진 수천 장이어도 빠름),
+    아니면 나열해 아래로(7단계까지, 나열 오류는 1초, 3초 뒤 다시). 4개씩 동시에. */
+async function findSlots(R:FsRoot,stop:{current:boolean},prog:(dirs:number,n:number,at:string)=>void){
+  const q:[string,number][]=[['',0]],slots:Slot[]=[],lists=new Map<string,Lst>(),errs:string[]=[];let dirs=0,active=0;
+  const visit=async(rel:string,depth:number)=>{dirs++;prog(dirs,slots.length,rel||R.name);
+    const flt=await fsFile(R,join(rel,'Surface.flt'));
+    if(flt){slots.push({rel,flt});if(await fsFile(R,join(rel,CI)))return;}
+    if(depth>=7)return;
+    let L:Lst|null=null;for(let k=0;!L&&!stop.current;k++){try{L=await fsList(R,rel);}catch(e){if(k>=2)throw e;await new Promise(z=>setTimeout(z,k?3000:1000));}}
+    if(!L)return;lists.set(rel,L);const f2=inList(L,'Surface.flt');
+    if(!flt&&f2)slots.push({rel,flt:fsLazy(R,join(rel,f2[0]),f2[1],f2[2])});
+    if((flt||f2)&&inList(L,CI))return;   // 매칭 파일이 목록에는 있음 → 이 폴더가 Slot, 아래는 안 봄
+    for(const d of L.dirs)q.push([join(rel,d),depth+1]);};
+  await new Promise<void>(res=>{const next=()=>{
+      while(!stop.current&&active<4&&q.length){const [rel,d]=q.shift()!;active++;visit(rel,d).catch(e=>errs.push(`${rel||R.name}: ${(e as Error).message}`)).then(()=>{active--;next();});}
+      if(!active&&(!q.length||stop.current))res();};next();});
+  slots.sort((a,b)=>R6.natCmp(a.rel,b.rel));return {slots,lists,errs,dirs};
+}
+/** Slot 하나의 작은 파일: Slot 안(나열했으면 그 목록, 아니면 이름으로 묻기) → Surface.flt.md 만 Slot 하위 폴더(4단계, rev6 findLikeStep1) → 위쪽 폴더(① 에서 나열해 둠, 가까운 것부터). */
+async function lightOf(R:FsRoot,sl:Slot,lists:Map<string,Lst>):Promise<Ent[]>{
+  const ent=(r:string,f:LazyFile):Ent=>({path:R.name+'/'+r,file:f}),fromList=(d:string,n:string)=>{const f=inList(lists.get(d),n);return f?ent(join(d,f[0]),fsLazy(R,join(d,f[0]),f[1],f[2])):null;};
+  const list=async(d:string)=>{let L=lists.get(d);if(!L){try{L=await fsList(R,d);}catch{return null;}lists.set(d,L);}return L;};
+  const sub=async(d:string,n:string,depth:number):Promise<Ent|null>=>{if(depth>=4)return null;for(const c of (await list(d))?.dirs||[]){const r=join(d,c);
+      if(!lists.has(r)){const f=await fsFile(R,join(r,n));if(f)return ent(join(r,n),f);}else{const e=fromList(r,n);if(e)return e;}
+      const e=await sub(r,n,depth+1);if(e)return e;}return null;};
+  const got=await Promise.all(LIGHT.map(async n=>{
+    let e=lists.has(sl.rel)?fromList(sl.rel,n):await fsFile(R,join(sl.rel,n)).then(f=>f&&ent(join(sl.rel,n),f));
+    if(!e&&n==='Surface.flt.md')e=await sub(sl.rel,n,0);
+    for(const u of upOf(sl.rel)){if(e)break;e=fromList(u,n);}
+    return e;}));
+  return [ent(join(sl.rel,'Surface.flt'),sl.flt),...got.filter((e):e is Ent=>!!e)];
+}
+/** ③ 사진 연결 = Slot 하나를 다 읽음: 그 Slot 폴더 아래 파일 목록(사진 이름 = 실제 있는지 확인) + 매칭 파일 + 위쪽 폴더 파일(사진 빼고) → rev6 buildScan → 같은 Defect 줄에 Color, Gray, 사진 O/X.
+    D 는 그대로 두고 값만 바꿈(고른 줄, ☑ 이 그대로). 돌려줌 = 경고. */
+async function linkOne(w:W):Promise<string[]>{
+  const s=w.s,src:Src=s.src,{R,rel}=src;
+  const Wk=await fsWalk(R,rel),own=Wk.entries.filter(e=>!src.nested.some(n=>e.path.startsWith(R.name+'/'+n+'/')));
+  // 위쪽 폴더 = 가까운 것부터(같은 이름이 여러 곳이면 가까운 것, rev6 이전 화면 5-1 과 같음)
+  const up=upOf(rel).flatMap(u=>(src.lists.get(u)?.files||[]).filter(f=>!IMG.test(f[0])).map(f=>({path:R.name+'/'+join(u,f[0]),file:fsLazy(R,join(u,f[0]),f[1],f[2])})));
+  const ents=[...src.light,...own,...up],s2=await R6.buildScan(s.name,ents);
+  if(s2.errors.length)throw new Error(s2.errors.join(', '));
+  Object.assign(s2,{id:s.id,seq:s.seq,lotPath:s.lotPath,lotName:s.lotName,slotName:s.slotName,slot:s.slot,step:s.step,contrast:s.contrast,tool:s.tool,src,ents});
+  const w2=toW(s2,w.scan);
+  if(w2.D.length===w.D.length)w2.D.forEach((n,i)=>Object.assign(w.D[i],n,{w}));else w.D=w2.D.map(n=>Object.assign(n,{w}));
+  w.s=s2;w.ph=w2.ph;w.ln=true;
+  return [...s2.warns,...(Wk.truncated?['파일이 너무 많아 일부만 받았습니다']:[])];
+}
+
 /* ------------------------------------------------------------------ 화면 */
 export function CamtekDefectClass(){
-  const [folds,setFolds]=useState<Fold[]>([]),wsRef=useRef<W[]>([]),[ver,setVer]=useState(0);
-  const [busy,setBusy]=useState(false),stop=useRef(false),t0=useRef(0);
-  /** 폴더 하나 더하기: 고르기(Windows 창) → 파일 목록(이름만, 엔진이 한 번에) → Slot 마다 rev6 buildScan(4개씩 동시에). 읽히는 대로 화면에 더함. */
+  const [folds,setFolds]=useState<Fold[]>([]),fr=useRef(folds),wsRef=useRef<W[]>([]),[ver,setVer]=useState(0);fr.current=folds;
+  const [run,setRun]=useState<Run|null>(null),pr=useRef<Run>({t:'find',n:0,done:0,nd:0,dirs:0,name:''}),stop=useRef(false),t0=useRef(0),last=useRef(0);
+  const flush=(force=false)=>{const t=performance.now();if(!force&&t-last.current<400)return;last.current=t;setRun(r=>r&&{...pr.current});setVer(v=>v+1);setFolds(x=>[...x]);};
+  /** ① 폴더 하나 더하기: 고르기(Windows 창) → Slot 찾기(이름으로 묻기) → Slot 마다 Surface.flt + 작은 정보 파일만(4개씩). 읽히는 대로 화면에 더함. 사진은 ③ 에서. */
   async function addFolder(){
-    let R:FsRoot|null;try{R=await defectPick();}catch(e){fail(e);return;}if(!R)return;
-    if(folds.some(f=>f.root.path.toLowerCase()===R!.path.toLowerCase()))return notify('이미 고른 폴더입니다.','info');
-    stop.current=false;t0.current=performance.now();setBusy(true);
-    const f:Fold={root:R,k:folds.length,n:0,done:0,nd:0,errs:[]};setFolds(x=>[...x,f]);
+    let R:FsRoot|null;try{R=await defectPick();}catch(e){fail(e);return;}if(!R)return;const root=R;
+    if(folds.some(f=>f.root.path.toLowerCase()===root.path.toLowerCase()))return notify('이미 고른 폴더입니다.','info');
+    stop.current=false;t0.current=performance.now();const P=pr.current={t:'find',n:0,done:0,nd:0,dirs:0,name:root.name};setRun({...P});
+    const f:Fold={root,k:folds.length,errs:[]};setFolds(x=>[...x,f]);let any=false;
     try{
-      const Wk=await fsWalk(R),{units}=R6.planUnits(Wk.entries);f.n=units.length;
-      if(Wk.truncated)f.errs.push('파일이 너무 많아 일부만 받았습니다. 더 아래 폴더를 고르세요.');
-      if(!units.length){setFolds(x=>x.filter(y=>y!==f));notify('고른 폴더에 Surface.flt 가 없습니다. 레시피, Setup, Lot 폴더나 그 위 폴더를 고르세요.','error');return;}
-      const known=new Map<string,any>();let i=0,last=0;
-      const flush=(force:boolean)=>{const t=performance.now();if(!force&&t-last<500)return;last=t;setVer(v=>v+1);setFolds(x=>[...x]);};
-      const one=async()=>{while(i<units.length&&!stop.current){const u=units[i++];
-        try{const s=await R6.buildScan(u.dir.replace(/\/$/,'')||R!.name,u.files);R6.applyUnit(s,u,known);s.ents=u.files;   // ents = 전체 경로(엑셀)용, 새 메모리 아님
-          for(const e of [...s.errors,...s.warns])f.errs.push(`${s.slotName}: ${e}`);
-          if(!s.errors.length){const w=toW(s,f.k);wsRef.current.push(w);f.nd+=w.D.length;}}
+      const {slots,lists,errs,dirs}=await findSlots(root,stop,(d,n,at)=>{P.dirs=d;P.n=n;P.name=at;flush();});f.errs.push(...errs);
+      if(!slots.length){setFolds(x=>x.filter(y=>y!==f));
+        notify(stop.current?'멈췄습니다.':`고른 폴더 아래에서 Surface.flt 가 있는 Slot 폴더를 찾지 못했습니다 (폴더 ${fmt(dirs)}개 훑음). 레시피, Setup, Lot 폴더나 그 위 폴더를 고르세요.`,'error');return;}
+      const {units}=R6.planUnits(slots.map(sl=>({path:root.name+'/'+join(sl.rel,'Surface.flt'),file:null}))),byRel=new Map(slots.map(sl=>[sl.rel,sl]));
+      Object.assign(P,{t:'read',n:units.length,done:0});
+      const known=new Map<string,any>();let i=0;
+      const one=async()=>{while(i<units.length&&!stop.current){const u=units[i++],rel=u.dir.slice(root.name.length+1).replace(/\/$/,''),sl=byRel.get(rel)!;P.name=u.dir;
+        try{const light=await lightOf(root,sl,lists),s=await R6.buildScan(u.dir.replace(/\/$/,'')||root.name,light);R6.applyUnit(s,u,known);
+          s.ents=light;s.src={R:root,rel,light,lists,nested:slots.filter(o=>o.rel!==rel&&o.rel.startsWith(rel?rel+'/':'')).map(o=>o.rel)} satisfies Src;
+          for(const e of s.errors)f.errs.push(`${s.slotName}: ${e}`);   // 경고(매칭 파일 없음 등)는 사진 연결 때 — 그때 다 읽음
+          if(!s.errors.length){const w=toW(s,f.k);w.ln=false;wsRef.current.push(w);P.nd+=w.D.length;any=true;}}
         catch(e){f.errs.push(`${u.dir}: ${(e as Error).message}`);}
-        f.done++;flush(false);}};
+        P.done++;flush();}};
       await Promise.all(Array.from({length:Math.min(4,units.length)},one));   // rev6 5-1 과 같은 4개씩
       if(stop.current)f.errs.unshift('읽기를 멈췄습니다. 그때까지 읽은 Slot 만 보입니다.');
-      flush(true);
-    }catch(e){if(!f.done)setFolds(x=>x.filter(y=>y!==f));fail(e);}finally{setBusy(false);}
+    }catch(e){if(!any)setFolds(x=>x.filter(y=>y!==f));fail(e);}finally{flush(true);setRun(null);}
+  }
+  /** ③ 사진 연결: 고른 Slot 들(4개씩, 같은 Slot 을 두 번 읽지 않음). bar = 진행 막대 + 멈춤([📷 사진 연결], 저장 전), 아니면 줄 하나(그 Slot 만, 조용히). true = 모두 연결함. */
+  const inflight=useRef(new Map<W,Promise<void>>());
+  const linkW=(w:W)=>{let p=inflight.current.get(w);
+    if(!p){const errs=fr.current[w.scan]?.errs??[];
+      p=linkOne(w).then(ws=>{for(const e of ws)errs.push(`${w.slot}: ${e}`);},e=>{errs.push(`${w.slot}: 사진 연결 못 함, ${(e as Error).message}`);}).finally(()=>inflight.current.delete(w));
+      inflight.current.set(w,p);}
+    return p;};
+  async function link(ws:W[],bar:boolean){
+    ws=ws.filter(w=>!w.ln);if(!ws.length)return true;
+    const P:Run={t:'link',n:ws.length,done:0,nd:0,dirs:0,name:''};let i=0;
+    if(bar){stop.current=false;t0.current=performance.now();pr.current=P;setRun({...P});}
+    const one=async()=>{while(i<ws.length&&!(bar&&stop.current)){const w=ws[i++];P.name=`${w.lot}, ${w.slot}`;await linkW(w);P.done++;P.nd+=w.D.length;if(bar)flush();}};
+    try{await Promise.all(Array.from({length:Math.min(4,ws.length)},one));}
+    finally{if(bar){flush(true);setRun(null);}else setVer(v=>v+1);}
+    return ws.every(w=>w.ln);
   }
   const ws=useMemo(()=>wsRef.current.slice(),[ver]); // eslint-disable-line react-hooks/exhaustive-deps
-  const cur=folds[folds.length-1],sec=Math.round((performance.now()-t0.current)/1000);
-  const prog=busy&&cur&&<div className="cdc-prog" role="status">
-    <span>⏳ <b>읽는 중</b></span>
-    <span>{cur.n?<>Slot {fmt(cur.done)} / {fmt(cur.n)} ({cur.root.name}), Defect {fmt(cur.nd)}개 읽음, {sec}초</>:'폴더 목록 만드는 중 (이름만)…'}</span>
+  const sec=Math.round((performance.now()-t0.current)/1000);
+  const prog=run&&<div className="cdc-prog" role="status">
+    <span>⏳ <b>{run.t==='link'?'사진 연결 중':'읽는 중'}</b></span>
+    <span>{run.t==='find'?<>폴더 {fmt(run.dirs)}개 훑음, Slot {fmt(run.n)}개 찾음 ({run.name}), {sec}초</>
+      :<>Slot {fmt(run.done)} / {fmt(run.n)} ({run.name}), Defect {fmt(run.nd)}개 {run.t==='link'?'연결':'읽음'}, {sec}초</>}</span>
     <button type="button" className="wme-tb" onClick={()=>{stop.current=true;}}>■ 멈춤</button>
-    <div className="bar"><i style={{width:cur.n?`${(cur.done/cur.n*100).toFixed(1)}%`:'0%'}}/></div>
-    <ol><li className={cur.n?'done':'now'}>① Slot 찾기 (엔진이 한 번에, 이름만)</li><li className={cur.n?'now':''}>② Slot 마다 Surface.flt, 매칭 파일 읽기 (4개씩)</li><li>다 읽기 전에도 필터, 리스트를 쓸 수 있습니다</li></ol>
+    <div className="bar"><i style={{width:run.t!=='find'&&run.n?`${(run.done/run.n*100).toFixed(1)}%`:'0%'}}/></div>
+    {run.t==='link'?<ol><li className="now">③ 남은 Defect 가 있는 Slot 만: 파일 목록, 매칭 파일 읽기 → Color, Gray 연결, 사진 파일이 있는지 확인 (4개씩)</li><li>멈추면 그때까지 연결한 Slot 은 그대로</li></ol>
+      :<ol><li className={run.t==='find'?'now':'done'}>① Slot 찾기 (이름으로 묻기, Slot 안 사진 목록은 만들지 않음)</li><li className={run.t==='read'?'now':''}>② Slot 마다 Surface.flt, 작은 정보 파일만 읽기 (4개씩, 사진은 안 읽음)</li><li>다 읽기 전에도 필터, 리스트를 쓸 수 있습니다</li></ol>}
   </div>;
-  const pickBtn=(label:string,cls='')=><button type="button" className={cls} disabled={busy} onClick={()=>void addFolder()}>{label}</button>;
+  const pickBtn=(label:string,cls='')=><button type="button" className={cls} disabled={!!run} onClick={()=>void addFolder()}>{label}</button>;
   return <section className="panel wm-panel cdc">
     {!folds.length?<>
       <div className="section-heading"><div><span className="step">CAMTEK</span><h2>Defect 분류</h2></div><span className="count">원본 읽기 전용</span></div>
-      <p className="hint">레시피, Setup, Lot 폴더를 고릅니다. 하위 폴더에서 Surface.flt 가 있는 Slot 폴더를 모두 찾습니다. 폴더 이름 = Wafer ID, 그 위 폴더 = Lot. 폴더는 여러 개 더할 수 있습니다.</p>
+      <p className="hint">레시피, Setup, Lot 폴더를 고릅니다. 하위 폴더에서 Surface.flt 가 있는 Slot 폴더를 모두 찾습니다. 폴더 이름 = Wafer ID, 그 위 폴더 = Lot. 폴더는 여러 개 더할 수 있습니다.
+        처음에는 Defect 값만 읽고(사진 목록 안 만듦), 필터로 줄인 뒤 [📷 사진 연결] 을 누르면 남은 Defect 의 Slot 만 사진을 찾습니다.</p>
       <div className="wme-pickrow">
         <label className="field">폴더 경로<input aria-label="폴더 경로" readOnly value="" placeholder="[📁 폴더 고르기] 로 고릅니다 (고른 폴더 안만 읽음)"/></label>
-        {pickBtn(busy?'읽는 중…':'📁 폴더 고르기','primary')}
+        {pickBtn(run?'읽는 중…':'📁 폴더 고르기','primary')}
       </div>
-    </>:<Result ws={ws} folds={folds} prog={prog} addBtn={pickBtn('＋ 폴더 추가','wme-tb')}
-      onRestart={()=>{if(busy)return;wsRef.current=[];setFolds([]);setVer(v=>v+1);}}/>}
+    </>:<Result ws={ws} folds={folds} prog={prog} busy={!!run} onLink={link} addBtn={pickBtn('＋ 폴더 추가','wme-tb')}
+      onRestart={()=>{if(run)return;wsRef.current=[];setFolds([]);setVer(v=>v+1);}}/>}
   </section>;
 }
 
-function Result({ws,folds,prog,addBtn,onRestart}:{ws:W[];folds:Fold[];prog:ReactNode;addBtn:ReactNode;onRestart:()=>void}){
+function Result({ws,folds,prog,busy,onLink,addBtn,onRestart}:{ws:W[];folds:Fold[];prog:ReactNode;busy:boolean;onLink:(ws:W[],bar:boolean)=>Promise<boolean>;addBtn:ReactNode;onRestart:()=>void}){
   /* ---------------- Lot(폴더마다, Lot 경로가 같으면 같은 Lot) */
   const lots=useMemo(()=>{const m=new Map<string,Lot>();
     for(const w of ws){const key=w.scan+'|'+(w.s.lotPath||w.lot);let L=m.get(key);if(!L)m.set(key,L={key,name:w.lot,k:w.scan,ws:[],n:0});L.ws.push(w);L.n+=w.D.length;}
@@ -176,20 +258,23 @@ function Result({ws,folds,prog,addBtn,onRestart}:{ws:W[];folds:Fold[];prog:React
   const words=useMemo(()=>q.trim().toLowerCase().split(/\s+/).filter(Boolean),[q]);
   /** skip = 분포 그래프가 보는 값(그 값 범위는 빼고 센다). */
   const passBut=useMemo(()=>(d:D,skip:RKey|null)=>(!words.length||words.every(t=>d.hay.includes(t)))
-    &&RK.every(([k])=>k===skip||R6.inR(d[k],flt.r[k][0],flt.r[k][1]))&&!flt.ph.has(d.ph)&&!flt.cls.has(d.cls)&&!flt.org.has(d.org)&&!flt.rcp.has(d.rcp)&&!flt.zn.has(d.zn),[words,flt]);
+    &&RK.every(([k])=>k===skip||R6.inR(d[k],flt.r[k][0],flt.r[k][1]))&&(d.w.ln?!flt.ph.has(d.ph):!flt.ph.size)&&!flt.cls.has(d.cls)&&!flt.org.has(d.org)&&!flt.rcp.has(d.rcp)&&!flt.zn.has(d.zn),[words,flt]);
   const shown=useMemo(()=>all.filter(d=>passBut(d,null)),[all,passBut]);
   const [sort,setSort]=useState<Sort>({k:'ca',dir:-1});
   const dl=useMemo(()=>{const k=sort.k;if(!k)return shown;const dir=sort.dir;
     return [...shown].sort((a,b)=>{const x=a[k],y=b[k];return (Number.isNaN(x)?1:0)-(Number.isNaN(y)?1:0)||((x-y)*dir)||0;});},[shown,sort]);
   const spans=useMemo(()=>{const o={} as Record<RKey,[number,number]|null>;
     for(const [k] of RK){let lo=Infinity,hi=-Infinity;for(const d of all){const v=d[k];if(!isFinite(v))continue;if(v<lo)lo=v;if(v>hi)hi=v;}o[k]=lo<hi?[lo,hi]:null;}return o;},[all]);
-  const chipN=useMemo(()=>{const c={ph:{} as Record<string,number>,cls:{} as Record<number,number>,org:{} as Record<number,number>,rcp:{} as Record<string,number>,zn:{} as Record<string,number>};
-    for(const d of all){c.ph[d.ph]=(c.ph[d.ph]||0)+1;c.cls[d.cls]=(c.cls[d.cls]||0)+1;c.org[d.org]=(c.org[d.org]||0)+1;c.rcp[d.rcp]=(c.rcp[d.rcp]||0)+1;c.zn[d.zn]=(c.zn[d.zn]||0)+1;}return c;},[all]);
+  const chipN=useMemo(()=>{const c={un:0,ph:{} as Record<string,number>,cls:{} as Record<number,number>,org:{} as Record<number,number>,rcp:{} as Record<string,number>,zn:{} as Record<string,number>};
+    for(const d of all){if(d.w.ln)c.ph[d.ph]=(c.ph[d.ph]||0)+1;else c.un++;c.cls[d.cls]=(c.cls[d.cls]||0)+1;c.org[d.org]=(c.org[d.org]||0)+1;c.rcp[d.rcp]=(c.rcp[d.rcp]||0)+1;c.zn[d.zn]=(c.zn[d.zn]||0)+1;}return c;},[all]);
   const lotM=useMemo(()=>{const m=new Map<string,number>();for(const d of shown){const k=d.w.scan+'|'+(d.w.s.lotPath||d.w.lot);m.set(k,(m.get(k)||0)+1);}return m;},[shown]);
   const {clsColor,clsName}=useMemo(()=>{const nums=new Set<number>(),names:Record<number,string>={};
     for(const w of ws)for(const d of w.D)for(const c of [d.cls,d.org])if(!(c in names)){nums.add(c);names[c]=clsN(w.s,c);}
     const col:Record<number,string>={};[...nums].filter(isFinite).sort((a,b)=>a-b).forEach((c,i)=>{col[c]=MACH_PAL[i%MACH_PAL.length];});
     return{clsColor:col,clsName:names};},[ws]);
+  /** ③ 사진 연결할 것 = 필터, 검색에 맞는 Defect 중 사진 연결 전 Slot 의 것(그 Slot 만 읽음). */
+  const need=useMemo(()=>{const m=new Set<W>();let n=0;for(const d of shown)if(!d.w.ln){m.add(d.w);n++;}return {ws:[...m],n};},[shown]);
+  const nLn=ws.filter(w=>w.ln).length;
   const fOnN=RK.filter(([k])=>flt.r[k][0]!=null||flt.r[k][1]!=null).length+[flt.ph,flt.cls,flt.org,flt.rcp,flt.zn].filter(x=>x.size).length;
   const narrow=fOnN>0||words.length>0;
 
@@ -201,7 +286,8 @@ function Result({ws,folds,prog,addBtn,onRestart}:{ws:W[];folds:Fold[];prog:React
   const flipPk=(d:D)=>setPk(m=>new Map(m).set(d.key,!(m.get(d.key)??pkDef)));
 
   /* ---------------- 고른 Defect, 리스트(보이는 줄만 그림), 사진 격자 */
-  const [sel,setSel]=useState<D|null>(null),[mode,setMode]=useState<'list'|'grid'>('list'),[page,setPage]=useState(0);
+  const [sel,setSel]=useState<D|null>(null),[mode,setMode]=useState<'list'|'grid'>('list'),[page,setPage]=useState(0),asked=useRef<D|null>(null);
+  const pick=(d:D)=>{asked.current=d;if(d===sel&&!d.w.ln)showOne(d);setSel(d);};   // 이미 고른 줄(처음 저절로 고른 줄)을 누름 = 그 Slot 사진 연결
   useEffect(()=>{if(sel&&shown.includes(sel))return;setSel(dl[0]??null);},[shown,dl,sel]);
   const list=useRef<HTMLDivElement>(null),[top,setTop]=useState(0),[vh,setVh]=useState(440),scrollTo=useRef(false);
   useEffect(()=>{const el=list.current;if(!el)return;const ro=new ResizeObserver(()=>setVh(el.clientHeight||440));ro.observe(el);return()=>ro.disconnect();},[mode]);
@@ -214,21 +300,27 @@ function Result({ws,folds,prog,addBtn,onRestart}:{ws:W[];folds:Fold[];prog:React
     if(e.key===' '&&sel){e.preventDefault();flipPk(sel);return;}
     if(e.key==='Enter'&&sel){e.preventDefault();void openBig(sel);return;}
     if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;e.preventDefault();
-    const to=dl[Math.max(0,Math.min(dl.length-1,selIdx+(e.key==='ArrowDown'?1:-1)))];if(to){scrollTo.current=true;setSel(to);}
+    const to=dl[Math.max(0,Math.min(dl.length-1,selIdx+(e.key==='ArrowDown'?1:-1)))];if(to){scrollTo.current=true;pick(to);}
   }
 
   /* ---------------- 사진: Color = 파일 그대로, Gray = 프레임에서 Crop(Defect 박스). 고른 Defect, 보이는 격자 쪽만 읽음. */
   const bmps=useRef<Bmps>(new Map()),[ph,setPh]=useState<{key:string;color:string|null;gray:string|null;busy:boolean}>({key:'',color:null,gray:null,busy:false});
-  useEffect(()=>{if(!sel)return;let alive=true,url:string|null=null;const d=sel,key=d.key;setPh({key,color:null,gray:null,busy:true});
+  /** 줄 하나 = 그 Slot 만 사진 연결(③ 과 같은 길, 진행 막대 없이). */
+  const showOne=(d:D)=>{asked.current=d;setPh({key:d.key,color:null,gray:null,busy:true});
+    void onLink([d.w],false).then(ok=>{if(!ok)setPh(p=>p.key===d.key?{...p,busy:false}:p);});};
+  const selLn=!!sel?.w.ln;
+  useEffect(()=>{if(!sel)return;let alive=true,url:string|null=null;const d=sel,key=d.key;
+    if(!d.w.ln){if(asked.current===d)showOne(d);else setPh({key,color:null,gray:null,busy:false});return;}
+    setPh({key,color:null,gray:null,busy:true});
     void (async()=>{const cf=d.c&&fileOf(d.w.s,d.c.c.file);
       try{if(cf)url=URL.createObjectURL(await cf.getFile());}catch{url=null;}
       let gray:string|null=null;const b=await grayBmp(d,bmps.current);if(b)gray=cropCanvas(b,d).toDataURL('image/png');
       if(alive)setPh({key,color:url,gray,busy:false});else if(url)URL.revokeObjectURL(url);})();
-    return()=>{alive=false;if(url)URL.revokeObjectURL(url);};},[sel]);
+    return()=>{alive=false;if(url)URL.revokeObjectURL(url);};},[sel,selLn]); // eslint-disable-line react-hooks/exhaustive-deps
   const [thumbs,setThumbs]=useState<Map<string,{c:string|null;g:string|null}>>(new Map());
   const pageItems=useMemo(()=>mode==='grid'?dl.slice(pg*PAGE,pg*PAGE+PAGE):[],[mode,dl,pg]);
   useEffect(()=>{if(!pageItems.length)return;let alive=true;const urls:string[]=[],gc:Bmps=new Map();setThumbs(new Map());
-    void (async()=>{for(const d of pageItems){if(!alive)break;let c:string|null=null,g:string|null=null;
+    void (async()=>{for(const d of pageItems){if(!alive)break;if(!d.w.ln)continue;let c:string|null=null,g:string|null=null;
         const cf=d.c&&fileOf(d.w.s,d.c.c.file);try{if(cf){c=URL.createObjectURL(await cf.getFile());urls.push(c);}}catch{c=null;}
         const b=await grayBmp(d,gc);if(b)g=cropCanvas(b,d).toDataURL('image/jpeg',.85);if(gc.size>4)dropBmps(gc);
         if(alive)setThumbs(m=>new Map(m).set(d.key,{c,g}));}
@@ -237,6 +329,7 @@ function Result({ws,folds,prog,addBtn,onRestart}:{ws:W[];folds:Fold[];prog:React
   useEffect(()=>()=>dropBmps(bmps.current),[]);
   const [vw,setVw]=useState<Viewer|null>(null);
   async function openBig(d:D){
+    if(!d.w.ln&&!await onLink([d.w],false))return notify('이 Slot 의 사진 파일 목록을 읽지 못했습니다. 경고 목록을 보세요.','error');
     const b=await grayBmp(d,bmps.current),cf=d.c&&fileOf(d.w.s,d.c.c.file),gray=b?frameCanvas(b,d).toDataURL('image/jpeg',.92):null;
     const color=cf?URL.createObjectURL(await cf.getFile()):null;
     setVw({title:R6.cleanName(d.g?.frame.file||d.c?.c.file||''),sub:`${d.w.s.name}, ID ${d.d.no??d.d.id}`,body:<div className="klm-photo klm-ph-view cwm-big">
@@ -254,6 +347,8 @@ function Result({ws,folds,prog,addBtn,onRestart}:{ws:W[];folds:Fold[];prog:React
   async function save(kind:'xlsx'|'zip'){
     const L:[D,number][]=[];dl.forEach((d,i)=>{if(pkOn(d))L.push([d,i+1]);});
     if(!L.length)return notify('최종 목록(☑)이 비어 있습니다. 리스트에서 줄을 ☑ 하세요.','error');
+    const un=[...new Set(L.filter(([d])=>!d.w.ln).map(([d])=>d.w))];   // 사진 연결 전 Slot = 저장 전에 연결(사진, 사진 없음 이유가 맞게)
+    if(un.length&&!await onLink(un,true))return notify('사진 연결을 멈춰 저장하지 않았습니다.','info');
     halt.current=false;setRun({t:kind==='xlsx'?'엑셀 만드는 중':'zip 만드는 중',done:0,n:L.length});setMsg(null);
     try{
       const made=await makeFile(kind,L,orig,rootOf,halt,k=>setRun(r=>r&&{...r,done:k}));if(!made)return;const {blob,what}=made;
@@ -279,7 +374,7 @@ function Result({ws,folds,prog,addBtn,onRestart}:{ws:W[];folds:Fold[];prog:React
     if(lotSort==='m')L=[...L].sort((a,b)=>(lotM.get(b.key)||0)-(lotM.get(a.key)||0));return L;},[lots,lotQ,lotSort,lotM]);
   const th=(k:RKey,t:string)=><th className={'cdc-th'+(sort.k===k?' on':'')} aria-sort={sort.k===k?(sort.dir<0?'descending':'ascending'):'none'}
     onClick={()=>setSort(s=>s.k===k?{k,dir:s.dir===1?-1:1}:{k,dir:-1})}>{t}{sort.k===k?(sort.dir<0?' ↓':' ↑'):''}</th>;
-  const dot=(d:D)=>d.ph!=='x'?clsColor[d.cls]||MACH_PAL[0]:'var(--grey-600)';
+  const dot=(d:D)=>d.ph!=='x'||!d.w.ln?clsColor[d.cls]||MACH_PAL[0]:'var(--grey-600)';
   const tiles=pageItems;
 
   return <>
@@ -289,10 +384,15 @@ function Result({ws,folds,prog,addBtn,onRestart}:{ws:W[];folds:Fold[];prog:React
     {prog}
     <div className="klm-sum cdc-sum">
       <div>{si('폴더',`${folds.length}개`,'org')}{si('Recipe',strs(chipN.rcp).join(', ')||'-','rev')}{si('µm 환산',pix.join(', ')||'-')}</div>
-      <div>{si('Lot',`${fmt(lots.length)}개`)}{si('Slot',`${fmt(nSlot)}개`)}{si('Defect',`${fmt(nDef)}개`)}
+      <div>{si('Lot',`${fmt(lots.length)}개`)}{si('Slot',`${fmt(nSlot)}개`)}{si('Defect',`${fmt(nDef)}개`)}{si('사진 연결',`Slot ${fmt(nLn)} / ${fmt(nSlot)}`,'rev')}
         {errs.length>0&&<details className="klm-bad"><summary>경고, 읽지 못한 것 {errs.length}개</summary>{errs.slice(0,300).map((e,k)=><p key={k}>{e}</p>)}</details>}</div>
     </div>
 
+    <div className="cdc-link" role="group" aria-label="사진 연결"><span className="klm-kind org">남은 Defect {fmt(shown.length)}개</span>
+      {need.n?<><button type="button" className="primary" disabled={busy} onClick={()=>void onLink(need.ws,true)}>📷 {nLn?'추가 연결':'사진 연결'} ({fmt(need.n)}개)</button>
+        <span className="cdc-note">남은 Defect 가 있는 Slot {fmt(need.ws.length)}개만 사진 파일 목록, 매칭 파일을 읽습니다. 그 전에는 사진 O/X, 사진 격자, 사진 이름 찾기가 비어 있고, 줄 하나를 누르면 그 Slot 만 바로 읽습니다.</span></>
+        :<span className="cdc-note">남은 Defect 는 모두 사진 연결함 (사진 O/X = 파일 목록에 있는지 확인)</span>}
+    </div>
     <div className={'cdc-top'+(mode==='grid'?' wide':'')}>
       <div className="klm-lot cdc-lots">
         <div className="klm-lot-head"><b>Lot {fmt(lots.length)}개</b><span>Slot {fmt(nSlot)}개, Defect {fmt(nDef)}</span></div>
@@ -316,7 +416,7 @@ function Result({ws,folds,prog,addBtn,onRestart}:{ws:W[];folds:Fold[];prog:React
             <button type="button" role="tab" aria-selected={mode==='list'} className={mode==='list'?'on':''} onClick={()=>setMode('list')}>리스트</button>
             <button type="button" role="tab" aria-selected={mode==='grid'} className={mode==='grid'?'on':''} onClick={()=>setMode('grid')}>사진 격자</button></span></span></h4>
         <div className="klm-ls" role="search"><label className={'lsq'+(qIn.trim()?' on':'')}><SearchIcon/>
-          <input type="search" placeholder="찾기: Lot, Slot, ID, 분류, Zone, 사진 이름 (여러 단어 = 모두 포함)" aria-label="Defect 검색" value={qIn}
+          <input type="search" placeholder="찾기: Lot, Slot, ID, 분류, Zone, 사진 이름(사진 연결 뒤) (여러 단어 = 모두 포함)" aria-label="Defect 검색" value={qIn}
             onChange={e=>{const v=e.target.value;setQIn(v);clearTimeout(qT.current);qT.current=window.setTimeout(()=>setQ(v),all.length>100000?700:300);}}
             onKeyDown={e=>{if(e.key==='Enter'){clearTimeout(qT.current);setQ(qIn);}else if(e.key==='Escape'&&qIn){e.preventDefault();e.stopPropagation();clearTimeout(qT.current);setQIn('');setQ('');}}}/></label></div>
         {mode==='list'?<div className="cdc-lb"><div className="klm-dlist" ref={list} tabIndex={0} aria-label="defect 리스트 (↑↓ = 고르기, Space = ☑, Enter = 크게 보기)"
@@ -324,12 +424,12 @@ function Result({ws,folds,prog,addBtn,onRestart}:{ws:W[];folds:Fold[];prog:React
           <table className="tbl"><thead><tr><th>☑</th><th className={'cdc-th'+(sort.k?'':' on')} title="원래 순서 (Lot, Slot, ID)" onClick={()=>setSort({k:'',dir:1})}>Lot</th><th>Slot</th><th>ID</th><th>리뷰 결과</th><th>장비 스캔 분류</th>
             {th('ca','Contrast')}{th('area','Area (µm²)')}{th('wid','Width (µm)')}{th('len','Length')}<th>Zone</th><th>Recipe</th><th style={{textAlign:'center'}}>사진</th></tr></thead>
             <tbody>{first>0&&<tr className="sp" aria-hidden="true"><td colSpan={13} style={{height:first*ROW_H}}/></tr>}
-              {dl.slice(first,last).map(d=><tr key={d.key} className={(d===sel?'sel':'')+(pkOn(d)?'':' off')} onClick={()=>setSel(d)} onDoubleClick={()=>void openBig(d)}>
+              {dl.slice(first,last).map(d=><tr key={d.key} className={(d===sel?'sel':'')+(pkOn(d)?'':' off')} onClick={()=>pick(d)} onDoubleClick={()=>void openBig(d)}>
                 <td><input type="checkbox" className="klm-ck" checked={pkOn(d)} aria-label="최종 목록" onClick={e=>e.stopPropagation()} onChange={()=>flipPk(d)}/></td>
                 <td>{d.w.lot}</td><td>{d.w.slot}</td><td>{d.d.no??d.d.id}</td>
                 <td title={`${d.cls} ${clsName[d.cls]??''}`}><i className="klm-dot" style={{background:dot(d)}}/>{d.cls}</td><td title={clsName[d.org]}>{d.org}</td>
                 <td>{R6.fv(d.ca)}</td><td>{R6.fv(+d.area.toPrecision(6))}</td><td>{R6.fv(+d.wid.toPrecision(6))}</td><td>{R6.fv(d.len)}</td><td title={d.zn}>{d.d.zone}</td><td>{d.rcp}</td>
-                <td className="klm-ox" title={PH.find(p=>p[0]===d.ph)![1]}>{PHS[d.ph]}</td></tr>)}
+                <td className="klm-ox" title={d.w.ln?PH.find(p=>p[0]===d.ph)![1]:'사진 연결 전'}>{d.w.ln?PHS[d.ph]:'-'}</td></tr>)}
               {last<dl.length&&<tr className="sp" aria-hidden="true"><td colSpan={13} style={{height:(dl.length-last)*ROW_H}}/></tr>}</tbody></table>
           {!dl.length&&<p className="hint" style={{margin:10}}>맞는 Defect 가 없습니다.</p>}
         </div></div>
@@ -337,25 +437,27 @@ function Result({ws,folds,prog,addBtn,onRestart}:{ws:W[];folds:Fold[];prog:React
             <span>{fmt(pg+1)} / {fmt(np)} 쪽</span><button type="button" className="wme-tb" aria-label="다음 쪽" disabled={pg>=np-1} onClick={()=>setPage(pg+1)}>▶</button>
             <span>한 쪽 = {PAGE}개, 사진은 이 쪽만 읽음. 칸 누름 = 크게 보기</span></div>
           <div className="cdc-grid">{tiles.map(d=>{const t=thumbs.get(d.key),img=(ok:boolean,src:string|null|undefined,a:string,why:string)=>!ok?<span>{why}</span>:src?<img src={src} alt={a}/>:<span className="wait">⏳</span>;
-            return <div key={d.key} className={'cdc-tile'+(d===sel?' sel':'')+(pkOn(d)?'':' off')} onClick={()=>{setSel(d);void openBig(d);}}>
+            return <div key={d.key} className={'cdc-tile'+(d===sel?' sel':'')+(pkOn(d)?'':' off')} onClick={()=>{pick(d);void openBig(d);}}>
               <input type="checkbox" className="klm-ck" checked={pkOn(d)} aria-label="최종 목록" onClick={e=>e.stopPropagation()} onChange={()=>flipPk(d)}/>
-              <div className="ph">{img(!!d.c,t?.c,'Color','Color 없음')}{img(!!d.g,t?.g,'Gray Crop','Gray 없음')}</div>
+              <div className="ph">{d.w.ln?<>{img(!!d.c,t?.c,'Color','Color 없음')}{img(!!d.g,t?.g,'Gray Crop','Gray 없음')}</>:<span>사진 연결 전</span>}</div>
               <div className="cap"><i className="klm-dot" style={{background:dot(d)}}/><b>{d.w.lot}/{d.w.slot}</b> ID {d.d.no??d.d.id}, C {R6.fv(d.ca)}</div></div>;})}
             {!dl.length&&<p className="hint" style={{margin:10}}>맞는 Defect 가 없습니다.</p>}</div></div>}
       </div>
-      <div className="klm-card cdc-info"><div className="klm-info">{!sel?<><h4 style={{margin:0,fontSize:14}}>사진, 사진 정보</h4><p className="hint" style={{margin:'6px 0 0'}}>리스트 줄을 누르세요. 사진은 누른 Defect 만 읽습니다.</p></>:<>
+      <div className="klm-card cdc-info"><div className="klm-info">{!sel?<><h4 style={{margin:0,fontSize:14}}>사진, 사진 정보</h4><p className="hint" style={{margin:'6px 0 0'}}>리스트 줄을 누르세요. 사진은 누른 Defect 만 읽습니다 (사진 연결 전이면 그 Slot 만 연결).</p></>:<>
         <h4 style={{margin:'0 0 8px',fontSize:14}}>ID {sel.d.no??sel.d.id}<em>{sel.w.slot}, Lot {sel.w.lot}</em></h4>
-        <div className="cwm-ph2">
+        {!sel.w.ln?<div className="cwm-ph2"><div className="klm-photo"><span className="cwm-ph-t">사진</span>
+            {ph.key===sel.key&&ph.busy?'사진 연결 중… (이 Slot 의 파일 목록, 매칭 파일)':<>사진 연결 전<button type="button" className="wme-tb" onClick={()=>showOne(sel)}>📷 이 Slot 사진 보기</button></>}</div></div>
+        :<div className="cwm-ph2">
           {sel.c?<div className="klm-photo dark"><span>Color</span>{ph.key===sel.key&&ph.color?<button type="button" title="크게 보기" onClick={()=>void openBig(sel)}><img src={ph.color} alt="Color"/></button>:ph.busy?'읽는 중…':'읽지 못함'}</div>
             :<div className="klm-photo"><span className="cwm-ph-t">Color</span>Color 사진 없음</div>}
           {sel.g?<div className="klm-photo dark"><span>Gray Crop (Defect 박스)</span>{ph.key===sel.key&&ph.gray?<button type="button" title="크게 보기" onClick={()=>void openBig(sel)}><img src={ph.gray} alt="Gray Crop"/></button>:ph.busy?'읽는 중…':'읽지 못함'}</div>
             :<div className="klm-photo"><span className="cwm-ph-t">Gray Crop</span>Gray 위치 없음</div>}
-        </div>
-        <div className="cdc-act"><button type="button" disabled={sel.ph==='x'} onClick={()=>void openBig(sel)}>🗗 크게 보기</button><button type="button" onClick={()=>rvOpen(sel)}>리뷰PC 원문</button></div>
+        </div>}
+        <div className="cdc-act"><button type="button" disabled={sel.w.ln&&sel.ph==='x'} onClick={()=>void openBig(sel)}>🗗 크게 보기</button><button type="button" onClick={()=>rvOpen(sel)}>리뷰PC 원문</button></div>
         <dl className="klm-dl2"><dt>☑ 최종 목록</dt><dd>{pkOn(sel)?'☑ 들어감':'☐ 빠짐'} (Space)</dd><dt>Contrast</dt><dd>{R6.fv(sel.ca)}</dd>
           <dt>Area</dt><dd>{R6.fv(+sel.area.toPrecision(6))} µm²</dd><dt>Width</dt><dd>{R6.fv(+sel.wid.toPrecision(6))} µm</dd><dt>Length</dt><dd>{R6.fv(sel.len)}</dd><dt>Zone</dt><dd>{sel.zn}</dd>
           <dt>리뷰 결과</dt><dd>{sel.cls} {clsName[sel.cls]??''}</dd><dt>장비 분류</dt><dd>{sel.org} {clsName[sel.org]??''}</dd><dt>Recipe</dt><dd>{sel.rcp}</dd>
-          <dt>die</dt><dd title={R6.dieEq(sel.m)}>{R6.dieTxt(sel.m)}</dd><dt>Color</dt><dd>{sel.c?R6.cleanName(sel.c.c.file):'없음'}</dd><dt>Gray 프레임</dt><dd>{sel.g?R6.cleanName(sel.g.frame.file):'없음'}</dd>
+          <dt>die</dt><dd title={R6.dieEq(sel.m)}>{R6.dieTxt(sel.m)}</dd><dt>Color</dt><dd>{!sel.w.ln?'사진 연결 전':sel.c?R6.cleanName(sel.c.c.file):'없음'}</dd><dt>Gray 프레임</dt><dd>{!sel.w.ln?'사진 연결 전':sel.g?R6.cleanName(sel.g.frame.file):'없음'}</dd>
           <dt>폴더</dt><dd>{sel.w.s.name}</dd><dt>µm 환산</dt><dd>{R6.sizePix(sel.w.s).pix}</dd></dl></>}</div></div>
     </div>
 
@@ -368,7 +470,8 @@ function Result({ws,folds,prog,addBtn,onRestart}:{ws:W[];folds:Fold[];prog:React
       <div className="klf-body" id="cdcFlt" hidden={!fOpen}>
         <div className="frow"><span className="fh">값 범위</span><div className="fb frng">{RK.map(([k,t,u])=><Range key={k} label={t} unit={u} span={spans[k]} v0={flt.r[k][0]} v1={flt.r[k][1]}
           onChange={(a,b)=>setFlt(f=>({...f,r:{...f.r,[k]:[a,b]}}))}/>)}</div></div>
-        <div className="frow"><span className="fh">사진</span><div className="fb"><div className="klf-chips">{PH.map(([v,t])=>chip(v,!flt.ph.has(v),t,chipN.ph[v],flipSet('ph',v)))}</div></div></div>
+        <div className="frow"><span className="fh">사진</span><div className="fb">{nLn>0&&<div className="klf-chips">{PH.map(([v,t])=>chip(v,!flt.ph.has(v),t,chipN.ph[v],flipSet('ph',v)))}</div>}
+          {chipN.un>0&&<span className="cdc-note">{nLn?`사진 연결 전 Defect ${fmt(chipN.un)}개 (사진 필터를 쓰면 빠짐)`:'[📷 사진 연결] 뒤에 고를 수 있습니다'}</span>}</div></div>
         <div className="frow"><span className="fh">리뷰 결과 (reclassify)</span><div className="fb"><div className="klf-chips">{codes(chipN.cls).map(c=>chip('c'+c,!flt.cls.has(c),`${c} ${clsName[c]??''}`.trim(),chipN.cls[c],flipSet('cls',c),clsColor[c]))}</div></div></div>
         <div className="frow"><span className="fh">장비 스캔 분류 (orgReclassify)</span><div className="fb"><div className="klf-chips">{codes(chipN.org).map(c=>chip('o'+c,!flt.org.has(c),`${c} ${clsName[c]??''}`.trim(),chipN.org[c],flipSet('org',c)))}</div></div></div>
         <div className="frow"><span className="fh">Recipe</span><div className="fb"><div className="klf-chips">{strs(chipN.rcp).map(r=>chip('p'+r,!flt.rcp.has(r),r,chipN.rcp[r],flipSet('rcp',r)))}</div></div></div>

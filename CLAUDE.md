@@ -16,6 +16,12 @@
 - **이름 바꿈 + 분포 그래프(소유자 2026-12-04, `version_v14_next` 만, 배포 안 함)**: Defect 분석 하위 탭 'Defect Map' → **'Wafer Map'**(`DefectAnalysis.tsx` TABS, id `basic` 그대로),
   맨 위 탭 'Wafer Map 수정하기' → **'Wafer Map .txt 수정하기'**(`edition.ts` LABEL, 탭 id 그대로 = 시험, 이동 이벤트는 옛 id). 아래 줄의 'Defect Map' = 지금 'Wafer Map' 하위 탭.
   분포 그래프 = `CamtekWaferMap.tsx` `DistPanel`(Defect 분류, Wafer Map 같이 씀, 끌어 고른 범위 = 아래 끝 내림, 위 끝 올림 `r4`).
+- **Defect 분류 읽기 재구성(소유자 2026-12-04, `version_v14_next` 만, 배포 안 함)**: 목적 = 많은 Defect 중 필터로 줄여 원하는 사진만 봄. `CamtekDefectClass.tsx`
+  ① 폴더 읽기 = `findSlots`(rev6 walkFast 규칙: 폴더마다 이름으로 Surface.flt, ColorImageGrabingInfo.ini 를 묻고 둘 다 있으면 Slot 안을 나열하지 않음, 4개씩) + `lightOf`(작은 정보 파일 `LIGHT` 만, Slot 안 → md 만 하위 폴더 → 위쪽 폴더)
+  → rev6 `buildScan`(매칭 파일, 사진, s_FrameData 없이) ② 거르기(그대로, '남은 Defect n개') ③ **[📷 사진 연결 (n개)] 단추**(소유자: 단추, 상한 없음) = 남은 Defect 가 있는 Slot 만 `linkOne`
+  (그 Slot 아래 파일 목록 `fsWalk(R, rel)` + 위쪽 폴더 파일 → `buildScan` → 같은 D 에 값만 바꿈, 사진 O/X = 파일 목록에 있는지), 진행 막대 + 멈춤, 연결한 Slot 이 있으면 '추가 연결'.
+  연결 전(`W.ln` false) = 사진 열 '-', 사진 필터 비어 있음(쓰면 연결 전 Defect 빠짐), 사진 이름 찾기 안 됨, 격자 '사진 연결 전'. 사람이 누른 줄, 크게 보기, 저장 = 그 Slot 을 먼저 연결.
+  엔진 통로 = `desktop.ts` `fsFile`(이름으로 하나, 없으면 null) `fsList` `fsLazy` `fsWalk(R, rel)`. **Wafer Map 탭 읽기는 그대로**(소유자: 일부러 분리, 많은 Lot 을 읽지 않음).
 - **CAMTEK › Defect 분석 › Defect Map = 새 Wafer Map 화면(소유자 2026-12-03, 시안 v3 = `docs/design/Camtek_WaferMap_시안_v3.html` 확정, `version_v14_next` 에 구현, 진행 = `docs/AI_HANDOFF.md` 맨 위)**: `frontend/src/CamtekWaferMap.tsx` + `camtekwafermap.css`, 틀 = KLA › Wafer Map 클래스 그대로,
   모드 [Wafer Map | 반복 스캔 비교]. **계산 = rev6 HTML 함수를 빌드 때 뽑아 씀**(`frontend/rev6core.mjs` → `virtual:rev6core`, 손으로 옮기지 말 것 — rev6 를 고치면 두 화면이 같이 바뀜).
   폴더 여러 개([+ 폴더 추가]), Lot = Lot 폴더(경로가 다르면 이름이 같아도 다른 Lot, 화면 이름 뒤 (위 폴더 이름)), Lot 카드(☑ = 지도에 보기, 폴더 생성 날짜), 지도 [겹쳐 보기 | 나란히 보기], die 배치가 다른 맵 = 맵 A, B 칸(`W.sig` = Die 칸 크기 + 맵 범위).

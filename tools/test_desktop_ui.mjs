@@ -877,6 +877,14 @@ try{
     await cdc.locator('.cdc-sum',{hasText:/Defect\s*2개/}).waitFor();await rowsN(2);
     const ca=(await cdc.locator('.klm-dlist tbody tr:not(.sp) td:nth-child(7)').allInnerTexts()).map(Number);
     assert(ca[0]>=ca[1],'default sort = Contrast, largest first: '+ca);
+    // 소유자 12-04 재구성: ① 폴더 읽기 = Defect 값만(사진 목록 안 만듦) → ② 거르기 → ③ [📷 사진 연결] = 남은 Defect 의 Slot 만 → ④ 사진, 최종 목록
+    assert.deepEqual(await cdc.locator('.klm-dlist tbody tr:not(.sp) td.klm-ox').allInnerTexts(),['-','-'],'no photo state before linking');
+    assert.equal(await cdc.getByRole('checkbox',{name:'없음',exact:true}).count(),0,'photo filter is empty before linking');
+    await cdc.getByText('사진 연결 전',{exact:true}).first().waitFor();                       // 처음 고른 줄 = 그 Slot 을 저절로 읽지 않음
+    await cdc.getByLabel('Defect 검색').fill('c1.jpg');await cdc.getByLabel('Defect 검색').press('Enter');await rowsN(0);   // 사진 이름 = 연결 뒤
+    await cdc.getByLabel('Defect 검색').fill('');await cdc.getByLabel('Defect 검색').press('Enter');await rowsN(2);
+    await cdc.getByRole('button',{name:'📷 사진 연결 (2개)'}).click();
+    await cdc.locator('.cdc-link',{hasText:'남은 Defect 는 모두 사진 연결함'}).waitFor({timeout:30000});
     await cdc.locator('.cwm-ph2 img[alt="Color"]').waitFor();await cdc.locator('.cwm-ph2 img[alt="Gray Crop"]').waitFor();   // 첫 줄 = C1(Color, Gray 있음)
     await cdc.getByRole('checkbox',{name:'없음',exact:true}).uncheck();await rowsN(1);
     await cdc.getByRole('button',{name:'필터 지우기'}).click();await rowsN(2);
@@ -903,6 +911,11 @@ z=zipfile.ZipFile(sys.argv[2]);print(json.dumps({'n':len(rows),'head':rows[0][:1
     assert.deepEqual(x.head,['5-1 #','Lot','Slot','ID','장비 스캔 분류','리뷰 결과','Recipe','Contrast(실제)','Color','Gray Crop (Defect 박스)','Gray 프레임 (Defect 박스, 노란 상자 = Crop 범위)','상태'],JSON.stringify(x));
     assert.deepEqual([x.n,x.row[1],x.row[2],x.state,x.media],[2,'LOT_A','W01','Color-Gray 매칭 완료',3],JSON.stringify(x));
     assert.deepEqual(x.zip,['color/C1.jpg','gray crop/F1.t.1.jpg.png','gray/F1.t.1.jpg'],JSON.stringify(x));
+    // 줄 하나를 누르면 그 Slot 만 바로 사진 연결(단추 없이)
+    await cdc.getByRole('button',{name:'⟲ 새로 시작하기'}).click();await cdc.getByRole('button',{name:'📁 폴더 고르기'}).click();await rowsN(2);
+    await cdc.getByRole('button',{name:'📷 사진 연결 (2개)'}).waitFor();
+    await cdc.locator('.klm-dlist tbody tr:not(.sp)').first().click();await cdc.locator('.cwm-ph2 img[alt="Color"]').waitFor({timeout:30000});
+    assert.equal(await cdc.getByRole('button',{name:/사진 연결 \(/}).count(),0,'the only Slot is linked by the row click');
     await rm(join(fixture,'pick_folder.txt'));
     await page.getByRole('tab',{name:'이전 화면 (rev6)'}).click()}
   // 2026-11-25(소유자 "프로그램에 제대로 이식"): iframe 없이 화면 안 칸(.dfx-host, Shadow DOM — DefectHost.ts). 칸 안 = locator 가 그대로 들어감,

@@ -67,14 +67,27 @@ async function fsGet(kind: string, R: FsRoot, rel: string): Promise<Response> {
 }
 /** 고른 폴더(뿌리) 또는 그 아래 폴더(rel) 정보 — ctime = 만든 시각(ms, Windows), 반복 스캔 순서, Lot 폴더 생성 날짜. */
 export async function fsStat(R: FsRoot, rel = ''): Promise<{mtime: number; ctime?: number}> { return (await fsGet('stat', R, rel)).json(); }
-/** 고른 폴더 아래 모든 파일 → rev6 planUnits 항목 {path: '고른 폴더 이름/상대 경로', file}. */
-export async function fsWalk(R: FsRoot): Promise<{truncated: boolean; entries: {path: string; file: LazyFile}[]}> {
-  const j = await (await fsGet('walk', R, '')).json() as {truncated: boolean; files: [string, number, number][]};
-  return {truncated: !!j.truncated, entries: j.files.map(([rel, size, mt]) => {
-    const getFile = async () => (await fsGet('file', R, rel)).blob();
-    return {path: R.name + '/' + rel, file: {name: rel.split('/').pop() || rel, size, lastModified: mt || 0, getFile,
-      arrayBuffer: async () => (await getFile()).arrayBuffer(), text: async () => (await getFile()).text()}};
-  })};
+/** 파일 하나(내용은 쓸 때만 엔진에서 읽음). rel = 고른 폴더 안 상대 경로. */
+export function fsLazy(R: FsRoot, rel: string, size: number, mt: number): LazyFile {
+  const getFile = async () => (await fsGet('file', R, rel)).blob();
+  return {name: rel.split('/').pop() || rel, size, lastModified: mt || 0, getFile,
+    arrayBuffer: async () => (await getFile()).arrayBuffer(), text: async () => (await getFile()).text()};
+}
+/** 고른 폴더(rel = 그 아래 폴더) 아래 모든 파일 → rev6 planUnits 항목 {path: '고른 폴더 이름/상대 경로', file}. */
+export async function fsWalk(R: FsRoot, rel = ''): Promise<{truncated: boolean; entries: {path: string; file: LazyFile}[]}> {
+  const j = await (await fsGet('walk', R, rel)).json() as {truncated: boolean; files: [string, number, number][]}, pre = rel ? rel + '/' : '';
+  return {truncated: !!j.truncated, entries: j.files.map(([r, size, mt]) => ({path: R.name + '/' + pre + r, file: fsLazy(R, pre + r, size, mt)}))};
+}
+/** 폴더 하나 나열(하위 폴더 이름, 파일 [이름, 크기, 수정 ms]). */
+export async function fsList(R: FsRoot, rel: string): Promise<{dirs: string[]; files: [string, number, number][]}> { return (await fsGet('list', R, rel)).json(); }
+/** 이름으로 파일 하나(폴더를 나열하지 않음, rev6 getFileHandle 과 같음) — 없으면 null. 없음이 아닌 오류(NAS 일시 오류)는 0.15초 뒤 한 번 더. */
+export async function fsFile(R: FsRoot, rel: string): Promise<LazyFile|null> {
+  for (let k = 0; ; k++) {
+    const r = await fetch(`/api/fs/stat?r=${encodeURIComponent(R.id)}&p=${encodeURIComponent(rel)}`, {headers: {'X-Para-Token': TOKEN}, cache: 'no-store'});
+    if (r.ok) { const s = await r.json() as {kind: string; size: number; mtime: number}; return s.kind === 'file' ? fsLazy(R, rel, s.size, s.mtime) : null; }
+    if (r.status === 404 || r.status === 403 || k) return null;
+    await new Promise(z => setTimeout(z, 150));
+  }
 }
 /** Files dragged onto the window (issue #29). A browser gives the file contents, not its path,
  * so a dropped .zip is uploaded to the engine (local Temp) and listeners get that local path. */
