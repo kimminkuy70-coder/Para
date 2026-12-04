@@ -15,6 +15,10 @@
   ① 은 rev6 이전 화면 5-1 처럼 이름으로 묻기(작은 파일 11개 + Surface.flt, Slot 마다), Slot 안 사진 목록은 ③ 에서만. 열 배열(rev6 `parseFltCols`)은 쓰지 않음: 리스트, 필터가 D 객체라 그대로.
   확인 전: 실제 폴더에서 ① 시간(이름으로 묻기 요청 수 = Slot 마다 약 13개). 느리면 다음 = 엔진에 '여러 이름 한 번에 묻기' 통로.
   4번 검토(반복 스캔 비교가 필요한가) = 소유자 답 기다림(겹쳐 보기는 같은 Defect 판정, 영역별 개수를 주지 않음 — 지우지 않음).
+- **12-04 피드백 5개 = 시안만(앱 안 고침, 소유자 확인 기다림)**: `docs/design/Camtek_DefectWaferMap_정리_시안.html`(만든 도구는 앱 CSS 를 넣은 한 파일).
+  ① Defect 분류 사진 = Wafer Map 과 같은 새 창(`CamtekPhotoWin`), ↑↓ = 리스트 차례, 사진 없는 줄 = 건너뛰지 않고 '사진 없음'(두 탭), 안 불러온 Slot = 그 자리에서 그 Slot 만
+  ② 이전 화면(rev6) 탭 빼기(앱 안 rev6 띄우기 코드도, rev6 HTML 파일은 rev6core 때문에 남김) ③ 두 탭 같은 로딩창, 후보 A~E 중 소유자 고름, Wafer Map 읽기 = 폴더를 하나씩 훑어 진행 보임
+  ④ 문구 줄임 + 자세한 것은 제목 옆 [?] 하나 ⑤ 회색 막대 = `.spinner` 가 글 줄 안(inline)이라 크기가 안 먹음 → `display:inline-block` 한 줄(다른 탭도 같이 고쳐짐).
 - 먼저 읽을 것: `CLAUDE.md` 맨 위 '다음 판 진행', 'CAMTEK › Defect 분석 › Defect Map', 'Defect 분류' 줄 → 아래 절 'Camtek Defect Map 구현'.
 - 시험(고친 뒤 늘):
   ```
