@@ -396,7 +396,7 @@ export function WaferMap(){
 
   const items=(scan?.items||[]).filter(i=>!find.trim()||find.trim().toLowerCase().split(/\s+/).every(w=>(i.wafer+' '+i.relative+' '+i.lot+' '+i.device).toLowerCase().includes(w)));
   return <section className="panel wm-panel">
-    {(screen==='pick'||screen==='list')&&<div className="section-heading"><div><span className="step">WAFER MAP</span><h2>Wafer Map 수정하기</h2></div>
+    {(screen==='pick'||screen==='list')&&<div className="section-heading"><div><span className="step">WAFER MAP</span><h2>Wafer Map .txt 수정하기</h2></div>
       <span className="count">{screen==='pick'?'원본 읽기 전용':`맵 ${scan?.valid||0}개`}</span></div>}
     {screen==='pick'&&<>
       <p className="hint">Wafer Map TXT 가 있는 폴더를 고르면 하위 폴더까지 모두 찾습니다. 맵을 하나씩 열어 Die 의 Bin Code 를 고치고 새 TXT + 맵 그림으로 저장합니다.

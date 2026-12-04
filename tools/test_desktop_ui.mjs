@@ -706,8 +706,11 @@ try{
   await upMachines.getByLabel('호기 전체 선택').uncheck();
   await upMachines.getByLabel('AOI-01 선택').check();
   // 이슈 #22: 수집 전에 연결 확인 → 연결된 호기만 체크한 목록 → 그대로 진행.
-  await page.getByRole('button',{name:'연결 확인 ▶',exact:true}).click();
-  await page.getByText('이 장비들로만 업데이트를 진행할까요?',{exact:false}).waitFor();
+  // 첫 누름이 가끔 먹히지 않음(12-04 확인, 아래 '수집 시작'과 같은 흔들림, Recipe 화면 = 이번 변경 밖) → 물음이 뜰 때까지 다시, 그때 알림 글을 남김
+  for(let i=0;;i++){await page.getByRole('button',{name:'연결 확인 ▶',exact:true}).click();
+    try{await page.getByText('이 장비들로만 업데이트를 진행할까요?',{exact:false}).waitFor({timeout:8000});break;}
+    catch(e){console.log('retry 연결 확인',i,JSON.stringify(await page.locator('.toast').allInnerTexts()));if(i>=4)throw e;
+      if(await page.getByRole('button',{name:'연결 확인 ▶',exact:true}).count()===0)await page.getByRole('button',{name:/이전/}).first().click();}}
   const upConn=page.locator('[role=group][aria-label="진행할 호기"]:not([hidden] *)');
   assert(await upConn.getByLabel('AOI-01 선택').isChecked());
   await upConn.getByLabel('AOI-01 선택').uncheck();
@@ -833,7 +836,7 @@ try{
   // v14.1 Defect 분석: 하위 탭 3개 = Color·Gray 매칭 · Defect 분류 · Defect Map — 다이어그램 체크 없음, 처음 = Color·Gray 매칭
   await feature('Defect 분석');
   await page.locator('.defect-tabs [role=tab]').first().waitFor();   // allInnerTexts 는 기다리지 않음 — 화면이 그려진 뒤
-  assert.deepEqual(await page.locator('.defect-tabs [role=tab]').allInnerTexts(),['Color-Gray 매칭','Defect 분류','Defect Map']);
+  assert.deepEqual(await page.locator('.defect-tabs [role=tab]').allInnerTexts(),['Color-Gray 매칭','Defect 분류','Wafer Map']);
   assert.equal(await page.locator('.defect-tabs [role=tab][aria-selected=true]').innerText(),'Color-Gray 매칭');
   assert.equal(await page.locator('.defect-opt').count(),0);
   // 소유자 2026-11-25: 탭마다 맨 위 제목 · 설명글(PROCESS INTELLIGENCE …)은 없앰 — 제목은 화면 읽기용(sr-only)으로만
@@ -1092,7 +1095,7 @@ z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state
   assert.equal(xl.head[0],'Color');
   // 2026-12-03(소유자 "KLA wafer map 처럼, 지금은 뼈대"): Defect Map = 새 Wafer Map 화면(CamtekWaferMap.tsx, KLA › Wafer Map 모양 — 종전 rev6 Step 1 ~ 4 아님).
   // 폴더 고르기(Windows 창) → Lot 상자 → 지도, 범례 → 리스트 ↔ 사진(Color + Gray Crop) → 필터, 검색 → 사진 새 창 → Lot ⧉ 새 창 → [+ 폴더 추가] + 반복 스캔 비교 → ☑ 엑셀, 💾 저장(로컬 CAMTEK WaferMap\)
-  await page.getByRole('tab',{name:'Defect Map',exact:true}).click();
+  await page.getByRole('tab',{name:'Wafer Map',exact:true}).click();
   const cwm=page.locator('section.cwm'),cwmRows=cwm.locator('.klm-dlist tbody tr:not(.sp)');
   await cwm.getByText(/Surface\.flt 가 있는 Slot 폴더를 모두 찾습니다/).waitFor();
   assert.equal(await page.locator('.dfx-host[data-title="Defect Map"]').count(),0);
@@ -1109,6 +1112,14 @@ z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state
   await cwm.getByRole('button',{name:'필터 지우기'}).click();await cwm.locator('.wme-counts',{hasText:/Defect\s*2, 사진 1/}).waitFor();
   await cwm.getByLabel('Defect 검색').fill('c1.jpg');await cwm.getByLabel('Defect 검색').press('Enter');await page.waitForFunction(()=>document.querySelectorAll('section.cwm .klm-dlist tbody tr:not(.sp)').length===1);
   await cwm.getByLabel('Defect 검색').fill('');await cwm.getByLabel('Defect 검색').press('Enter');await page.waitForFunction(()=>document.querySelectorAll('section.cwm .klm-dlist tbody tr:not(.sp)').length===2);
+  // 분포 그래프(소유자 12-04, Defect 분류와 같은 것): 처음 접힘, 펴면 막대, 끌기 = 그 값 범위 필터(아래 30% = 작은 Contrast 1개), 두 번 누르기 = 풀기
+  assert.equal(await cwm.locator('.cdc-dist').count(),0,'distribution starts closed');
+  await cwm.getByRole('button',{name:'분포 그래프'}).click();{const dsv=cwm.locator('.cdc-dist svg');await dsv.locator('rect').first().waitFor();await dsv.scrollIntoViewIfNeeded();
+   const b=await dsv.boundingBox();await page.mouse.move(b.x+30,b.y+100);await page.mouse.down();await page.mouse.move(b.x+56+(b.width-72)*0.3,b.y+100,{steps:5});await page.mouse.up();
+   await cwm.locator('.wme-counts',{hasText:/Defect\s*1\s*\/\s*2/}).waitFor();
+   await dsv.dblclick();await cwm.locator('.wme-counts',{hasText:/Defect\s*2, 사진 1/}).waitFor();}
+  await cwm.getByRole('button',{name:'분포 그래프'}).click();
+  await cwmRows.first().click();await cwm.locator('.cwm-ph2 img[alt="Color"]').waitFor();   // 범위 필터가 고른 줄을 옮겼으니 다시 C1
   // 사진 새 창(12-03, KLA 와 같이 진짜 새 창): Gray 프레임, Color, Gray Crop 세 칸, 처음 창은 그대로 보임(화면 안 창 없음)
   {const [pw]=await Promise.all([page.waitForEvent('popup'),cwm.locator('.cwm-ph2 button').first().click()]);
    await pw.locator('.klm-pw canvas').first().waitFor();
@@ -1337,7 +1348,7 @@ z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state
   assert.match(await mini.locator('footer').innerText(),/^AOI Manager Mini/);
   assert.deepEqual(await mini.locator('.vendor-tabs button').allInnerTexts(),['CAMTEK','KLA','TB500 Review 조회','설정']);   // v14.4.2: Mini 에도
   await mini.getByRole('button',{name:'CAMTEK',exact:true}).click();
-  assert.deepEqual(await mini.locator('.navigation button').allInnerTexts(),['Batch Report 찾기, 취합','Defect 분석','Wafer Map 수정하기']);
+  assert.deepEqual(await mini.locator('.navigation button').allInnerTexts(),['Batch Report 찾기, 취합','Defect 분석','Wafer Map .txt 수정하기']);
   assert.equal(await mini.locator('#main > h1').innerText(),'Batch Report 찾기, 취합');
   // Batch Report = 찾기 · 취합만: 가동률 조사 및 분석 탭 · 조사 범위 · 즉시 실행이 없다.
   await mini.getByLabel('캐시에서만 찾기').waitFor();
@@ -1346,8 +1357,8 @@ z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state
   assert.equal(await mini.getByRole('button',{name:'▶ 즉시 실행'}).count(),0);
   await mini.locator('.navigation').getByRole('button',{name:'Defect 분석',exact:true}).click();
   await mini.getByRole('tab',{name:/Color-Gray 매칭/}).waitFor();
-  await mini.locator('.navigation').getByRole('button',{name:'Wafer Map 수정하기',exact:true}).click();
-  assert.equal(await mini.locator('#main > h1').innerText(),'Wafer Map 수정하기');
+  await mini.locator('.navigation').getByRole('button',{name:'Wafer Map .txt 수정하기',exact:true}).click();
+  assert.equal(await mini.locator('#main > h1').innerText(),'Wafer Map .txt 수정하기');
   await mini.getByRole('button',{name:'KLA',exact:true}).click();
   assert.deepEqual(await mini.locator('.navigation button').allInnerTexts(),['자재 찾기','Wafer Map']);
   // 다른 화면이 Mini 에 없는 탭으로 가라고 해도 그대로 있다.

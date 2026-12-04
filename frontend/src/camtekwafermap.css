@@ -30,3 +30,11 @@
 .cwm-pw-t{position:absolute;left:8px;top:6px;z-index:1;font-size:11px;font-weight:700;color:var(--grey-100);pointer-events:none}
 .cwm-leg-die{display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:2px;background:var(--slate-800);opacity:.22;vertical-align:-1px}
 body.cwm-lotdoc{margin:0;padding:16px;background:var(--bg-sunken)}
+/* 분포 그래프(DistPanel, Defect 분류, Wafer Map 같이 씀) */
+.cdc-distp .klf-head .note{font-size:12px;color:var(--text-2)}
+.cdc-distb{padding:4px 0 12px;display:grid;gap:8px}
+.cdc-distb[hidden]{display:none}
+.cdc-distc{height:260px;background:var(--bg-surface)}
+.cdc-dist{position:relative;width:100%;height:100%}
+.cdc-dist svg{display:block;width:100%;height:100%;cursor:crosshair;user-select:none;touch-action:none}
+.cdc-tip{position:absolute;z-index:3;pointer-events:none;padding:6px 10px;border-radius:var(--r-s);background:var(--slate-900);color:var(--slate-50);font-size:12px;white-space:nowrap;box-shadow:var(--sh-1)}

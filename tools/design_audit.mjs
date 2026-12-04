@@ -482,7 +482,7 @@ async function walkApp(page,edition){
       await page.locator('.navigation').getByRole('button',{name:f,exact:true}).click();await settle(page);
       const path=[top,f];
       if(f==='Batch Report 분석')await batchRun(page,path,edition);
-      else if(f==='Wafer Map 수정하기'&&edition==='full')await waferMapEditor(page,path,edition);
+      else if(f==='Wafer Map .txt 수정하기'&&edition==='full')await waferMapEditor(page,path,edition);
       else await walkTabs(page,path,edition,new Set(),0,edition==='full'?DEFECT_HOOKS:{});
     }
   }

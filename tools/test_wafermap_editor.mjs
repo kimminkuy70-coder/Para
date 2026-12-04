@@ -57,8 +57,8 @@ try{
   await page.getByText('로컬 엔진 연결됨',{exact:true}).waitFor();
   const banner=page.locator('dialog.update-banner');
   await banner.getByRole('button',{name:'나중에'}).click({timeout:15000}).catch(()=>{});
-  if(!(await page.locator('.navigation button').allInnerTexts()).includes('Wafer Map 수정하기'))await page.getByRole('button',{name:'CAMTEK',exact:true}).click();
-  await page.locator('.navigation').getByRole('button',{name:'Wafer Map 수정하기',exact:true}).click();
+  if(!(await page.locator('.navigation button').allInnerTexts()).includes('Wafer Map .txt 수정하기'))await page.getByRole('button',{name:'CAMTEK',exact:true}).click();
+  await page.locator('.navigation').getByRole('button',{name:'Wafer Map .txt 수정하기',exact:true}).click();
 
   // ① 폴더 → ② 목록
   await shot('1_folder');

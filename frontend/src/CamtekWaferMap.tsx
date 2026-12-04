@@ -1,5 +1,5 @@
 import {createContext,useContext,useEffect,useMemo,useRef,useState} from 'react';
-import type {ReactNode} from 'react';
+import type {Dispatch,ReactNode,SetStateAction} from 'react';
 import {createPortal} from 'react-dom';
 import {desktop,defectPick,fsStat,fsWalk} from './desktop';
 import type {FsRoot} from './desktop';
@@ -228,7 +228,7 @@ export function CamtekWaferMap(){
       {busyLine}
     </>:<Result folds={folds} busy={!!busy} busyLine={busyLine} onAdd={()=>void addFold()} onRemove={remove} onRestart={restart} onLotWin={lotWin}/>}
     {wins.map(x=>{const L=lotsAll.find(l=>l.key===x.key);if(!L)return null;const close=()=>setWins(w=>w.filter(y=>y.id!==x.id));
-      return <PopWin key={x.id} name={'cwm_lot_'+x.id} title={`Lot ${L.name}, CAMTEK Defect Map`} size={[1500,1000]} bodyCls="cwm-lotdoc" rootCls="cwm-lotroot" focus={x.n} onClose={close}>
+      return <PopWin key={x.id} name={'cwm_lot_'+x.id} title={`Lot ${L.name}, CAMTEK Wafer Map`} size={[1500,1000]} bodyCls="cwm-lotdoc" rootCls="cwm-lotroot" focus={x.n} onClose={close}>
         {w=>w&&<WinCtx.Provider value={w}><section className="panel wm-panel cwm"><Result folds={folds} solo={x.key} wid={String(x.id)} busy={false} onClose={close}/></section></WinCtx.Provider>}</PopWin>;})}
   </section>;
 }
@@ -289,10 +289,10 @@ function Result({folds,solo,wid='',busy,busyLine,onAdd,onRemove,onRestart,onLotW
 
   /* ---------------- 필터, 검색 */
   const pass=useMemo(()=>{const words=q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    return(it:It)=>{const d=it.rep;return (!words.length||words.every(t=>d.hay.includes(t)||(cmp&&regName(it.mask).toLowerCase().includes(t))))
-      &&RK.every(([k])=>R6.inR(d[k],flt.r[k][0],flt.r[k][1]))&&!flt.ph.has(d.ph)&&!flt.cls.has(d.cls)&&!flt.org.has(d.org)&&!flt.rcp.has(d.rcp)&&!flt.zn.has(d.zn)
+    return(it:It,skip:RKey|null=null)=>{const d=it.rep;return (!words.length||words.every(t=>d.hay.includes(t)||(cmp&&regName(it.mask).toLowerCase().includes(t))))
+      &&RK.every(([k])=>k===skip||R6.inR(d[k],flt.r[k][0],flt.r[k][1]))&&!flt.ph.has(d.ph)&&!flt.cls.has(d.cls)&&!flt.org.has(d.org)&&!flt.rcp.has(d.rcp)&&!flt.zn.has(d.zn)
       &&(!cmp||!flt.rg.has(it.mask));};},[q,flt,cmp,scansC]); // eslint-disable-line react-hooks/exhaustive-deps
-  const shown=useMemo(()=>all.filter(pass),[all,pass]);
+  const shown=useMemo(()=>all.filter(it=>pass(it)),[all,pass]);   // skip = 분포 그래프만
   const lord=useMemo(()=>new Map(vis.map((L,i)=>[L.key,i])),[vis]);
   const dl=useMemo(()=>[...shown].sort(cmp?(a,b)=>R6.natCmp(a.rep.slot,b.rep.slot)||kOf(a.rep)-kOf(b.rep)||a.rep.d.i-b.rep.d.i
     :(a,b)=>(lord.get(a.rep.w.lk!)??0)-(lord.get(b.rep.w.lk!)??0)||R6.natCmp(a.rep.slot,b.rep.slot)||a.rep.d.i-b.rep.d.i),[shown,cmp,lord,kIx]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -643,6 +643,8 @@ function Result({folds,solo,wid='',busy,busyLine,onAdd,onRemove,onRestart,onLotW
       </div>
     </div>
 
+    <DistPanel id={'cwmDist'+wid} items={all} val={itVal} pass={pass} spans={spans} flt={flt} setFlt={setFlt}/>
+
     <div className={'klm-flt'+(fOpen?'':' closed')} role="group" aria-label="필터">
       <div className="klf-head"><button type="button" className="klf-tog" aria-expanded={fOpen} aria-controls={'cwmFlt'+wid} onClick={()=>setFOpen(x=>!x)}>
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>필터{fn>0&&<em className="klf-n">{fn}</em>}</button>
@@ -792,4 +794,67 @@ function csvText(its:It[],cmp:boolean,n:number,scanOf:(d:D)=>string){
       d.c?R6.cleanName(d.c.c.file):'',d.g?R6.cleanName(d.g.frame.file):'',d.g?d.g.px.toFixed(1):'',d.g?d.g.py.toFixed(1):'',
       ...(cmp?[Array.from({length:n},(_,k)=>it.mask>>k&1?ab(k):'-').join(' '),it.hit,it.dist.toFixed(2)]:[])].map(q).join(','));}
   return '\ufeff'+lines.join('\r\n')+'\r\n';
+}
+
+/* ------------------------------------------------------------------ 분포 그래프(Defect 분류, Wafer Map 같이 씀, 접힘이 처음)
+   막대 = 구간마다 Defect 수(이 값 범위만 뺀 다른 필터에 맞는 것), 끌기 = 값 범위 필터. val, pass = 바뀌지 않는 함수(바뀌면 매번 다시 셈). */
+const NB=40;
+export const dVal=(d:D,k:RKey)=>d[k];
+const itVal=(it:It,k:RKey)=>it.rep[k];
+export function DistPanel<T>({id,items,val,pass,spans,flt,setFlt}:{id:string;items:T[];val:(x:T,k:RKey)=>number;pass:(x:T,skip:RKey)=>boolean;
+  spans:Record<RKey,[number,number]|null>;flt:Flt;setFlt:Dispatch<SetStateAction<Flt>>}){
+  const [dOpen,setDOpen]=useState(false),[met,setMet]=useState<RKey>('ca'),[logY,setLogY]=useState(true);
+  const hist=useMemo(()=>{const sp=spans[met];if(!dOpen||!sp)return null;const [lo,hi]=sp,w=(hi-lo)/NB,hb=new Array<number>(NB).fill(0);
+    for(const x of items){if(!pass(x,met))continue;const v=val(x,met);if(!isFinite(v))continue;hb[Math.min(NB-1,Math.max(0,Math.floor((v-lo)/w)))]++;}
+    return {lo,w,hb};},[dOpen,met,items,pass,val,spans]);
+  const metT=RK.find(r=>r[0]===met)!;
+  return <>
+    <div className={'klm-flt cdc-distp'+(dOpen?'':' closed')} role="group" aria-label="분포 그래프">
+      <div className="klf-head"><button type="button" className="klf-tog" aria-expanded={dOpen} aria-controls={id} onClick={()=>setDOpen(x=>!x)}>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>분포 그래프</button>
+        <span className="note">{dOpen?'막대 = 구간마다 Defect 수 (이 값 범위를 뺀 다른 필터에 맞는 것), 진한 막대 = 고른 범위'
+          :flt.r[met][0]!=null||flt.r[met][1]!=null?`${metT[1]} ${flt.r[met][0]??''} ~ ${flt.r[met][1]??''} 고름, 펴면 Contrast, Area, Width, Length 의 구간별 개수`
+          :'펴면 Contrast, Area, Width, Length 의 구간별 개수. 막대를 끌면 값 범위 필터가 됩니다'}</span></div>
+      <div className="cdc-distb" id={id} hidden={!dOpen}>
+        <div className="wme-bar" role="toolbar" aria-label="분포 도구"><span className="wme"><span className="wme-seg" role="tablist" aria-label="분포 값">
+          {RK.map(([k,t,u])=><button key={k} type="button" role="tab" aria-selected={met===k} className={met===k?'on':''} onClick={()=>setMet(k)}>{t}{u?` (${u})`:''}</button>)}</span></span>
+          <label className="klf-chip cdc-sm"><input type="checkbox" className="klm-ck" checked={logY} onChange={e=>setLogY(e.target.checked)}/><span className="nm">log 눈금</span></label>
+          <button type="button" className="wme-tb" onClick={()=>setFlt(f=>({...f,r:{...f.r,[met]:[null,null]}}))}>범위 풀기</button><span className="wme-zoom">끌기 = 범위 고르기, 두 번 누르기 = 풀기</span></div>
+        <div className="wme-canvas cdc-distc">{hist?<Dist hist={hist} label={metT[1]} log={logY} range={flt.r[met]}
+          onRange={(a,b)=>setFlt(f=>({...f,r:{...f.r,[met]:[a,b]}}))}/>:<p className="hint" style={{margin:10}}>{metT[1]} 값이 없습니다.</p>}</div>
+      </div>
+    </div>
+  </>;
+}
+
+/* ------------------------------------------------------------------ 분포 그래프(막대 = 구간 개수, 끌기 = 범위, 두 번 누르기 = 풀기) */
+function Dist({hist,label,log,range,onRange}:{hist:{lo:number;w:number;hb:number[]};label:string;log:boolean;range:[number|null,number|null];onRange:(a:number|null,b:number|null)=>void}){
+  const box=useRef<HTMLDivElement>(null),[W,setW]=useState(0),[tip,setTip]=useState<{x:number;y:number;t:string}|null>(null);
+  const drag=useRef<{v:number;x:number}|null>(null),[br,setBr]=useState<[number,number]|null>(null);
+  useEffect(()=>{const el=box.current;if(!el)return;const ro=new ResizeObserver(()=>setW(el.clientWidth));ro.observe(el);return()=>ro.disconnect();},[]);
+  const H=260,pl=56,pr=16,pt=14,pb=34,iw=Math.max(1,W-pl-pr),ih=H-pt-pb,n=hist.hb.length,span=hist.w*n,mx=Math.max(1,...hist.hb);
+  const Y=(v:number)=>log?(v>0?Math.log10(v+1)/Math.log10(mx+1):0):v/mx,bw=iw/n,xv=(v:number)=>pl+(v-hist.lo)/span*iw;
+  const rnd=(v:number)=>+v.toPrecision(4);
+  // 끌어 고른 범위 = 4자리, 아래 끝은 내림, 위 끝은 올림(반올림하면 맨 끝 값의 Defect 가 빠짐)
+  const r4=(v:number,up:boolean)=>{if(!v||!isFinite(v))return v;const e=Math.pow(10,Math.floor(Math.log10(Math.abs(v)))-3);return +((up?Math.ceil(v/e):Math.floor(v/e))*e).toPrecision(4);};
+  const val=(e:React.PointerEvent)=>{const r=e.currentTarget.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width;return Math.max(hist.lo,Math.min(hist.lo+span,hist.lo+(x-pl)/iw*span));};
+  const [a,b]=br??range;
+  // 눈금 = 정수 개수, 겹치면 한 번만(개수가 적을 때 1, 1, 0, 0 이 되지 않게), 자리 = 그 값의 실제 높이
+  const grid=[...new Set(Array.from({length:5},(_,t)=>log?Math.round(Math.pow(10,Math.log10(mx+1)*t/4)-1):Math.round(mx*t/4)))].map(v=>({y:pt+ih-Y(v)*ih,v}));
+  return <div className="cdc-dist" ref={box}>{W>0&&<svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${label} 분포`}
+    onPointerDown={e=>{if(e.button)return;drag.current={v:val(e),x:e.clientX};e.currentTarget.setPointerCapture(e.pointerId);}}
+    onPointerMove={e=>{const v=val(e),dg=drag.current;
+      if(dg){if(Math.abs(e.clientX-dg.x)>3){const p=[dg.v,v].sort((x,y)=>x-y);setBr([r4(p[0],false),r4(p[1],true)]);}return;}
+      const k=Math.min(n-1,Math.max(0,Math.floor((v-hist.lo)/hist.w))),r=e.currentTarget.getBoundingClientRect();
+      setTip({x:Math.min(W-220,e.clientX-r.left+12),y:e.clientY-r.top-30,t:`${label} ${rnd(hist.lo+k*hist.w)} ~ ${rnd(hist.lo+(k+1)*hist.w)}: ${hist.hb[k].toLocaleString('ko-KR')}개`});}}
+    onPointerUp={()=>{drag.current=null;if(br){onRange(br[0],br[1]);setBr(null);}}} onPointerLeave={()=>setTip(null)} onDoubleClick={()=>onRange(null,null)}>
+    {grid.map(({y,v},t)=><g key={t}><line x1={pl} x2={W-pr} y1={y} y2={y} style={{stroke:'var(--line)'}}/><text x={pl-8} y={y+4} textAnchor="end" style={{fontSize:11,fill:'var(--text-3)'}}>{v.toLocaleString('ko-KR')}</text></g>)}
+    {hist.hb.map((c,k)=>{const v0=hist.lo+k*hist.w,v1=v0+hist.w,inr=(a==null||v1>a)&&(b==null||v0<b),h=Math.max(c?1.5:0,Y(c)*ih);
+      return <rect key={k} x={pl+k*bw+1} y={pt+ih-h} width={Math.max(1,bw-2)} height={h} rx={2} style={{fill:inr?'var(--brand)':'var(--grey-300)'}}/>;})}
+    {Array.from({length:7},(_,t)=>{const v=hist.lo+span*t/6;return <text key={t} x={xv(v)} y={H-12} textAnchor="middle" style={{fontSize:11,fill:'var(--text-3)'}}>{rnd(v)}</text>;})}
+    {(a!=null||b!=null)&&<>{(()=>{const x0=a==null?pl:xv(a),x1=b==null?W-pr:xv(b);return <rect x={x0} y={pt} width={Math.max(0,x1-x0)} height={ih} style={{fill:'var(--brand)',opacity:.06,pointerEvents:'none'}}/>;})()}
+      {a!=null&&<><line x1={xv(a)} x2={xv(a)} y1={pt} y2={pt+ih} style={{stroke:'var(--brand)',strokeWidth:2}}/><text x={xv(a)+4} y={pt+12} style={{fontSize:11,fontWeight:700,fill:'var(--brand)'}}>{a}</text></>}
+      {b!=null&&<><line x1={xv(b)} x2={xv(b)} y1={pt} y2={pt+ih} style={{stroke:'var(--brand)',strokeWidth:2}}/><text x={xv(b)-4} y={pt+12} textAnchor="end" style={{fontSize:11,fontWeight:700,fill:'var(--brand)'}}>{b}</text></>}</>}
+    <line x1={pl} x2={W-pr} y1={pt+ih} y2={pt+ih} style={{stroke:'var(--line-strong)'}}/>
+  </svg>}{tip&&!br&&<div className="cdc-tip" style={{left:tip.x,top:tip.y}}>{tip.t}</div>}</div>;
 }

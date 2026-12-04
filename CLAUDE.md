@@ -13,6 +13,9 @@
   검사 `tests/test_no_middle_dot.py`, 고침 `tools/middle_dot.py --fix`, `tools/middle_dot.cjs --fix`. 새 문서, 커밋 글, 보고에도 쓰지 않는다(기존 문서는 그대로, 소유자 선택).
 - **v14.4.6(소유자 2026-12-02 "이거까지 작업 다하면 다음 버전 릴리즈")**: KLA › Wafer Map 사진 칸, 사진 미리 받기, wafer 목록 폭(아래 'KLA › Wafer Map' 끝 줄) → `version_v14` 로 옮겨 판 14.4.6(노트 `docs/release_notes/v14.4.6.md`).
 - **v14.4.5(소유자 2026-12-02 "design_rebuild 를 version_v14 로 옮겨 모두가 쓰게, 마지막 자리 1 올려 릴리스")**: `design_rebuild`(디자인 감사 정리, 중간점 쉼표 + 아래 KLA › Wafer Map)를 `version_v14` 로 옮기고 판 14.4.5(노트 `docs/release_notes/v14.4.5.md`).
+- **이름 바꿈 + 분포 그래프(소유자 2026-12-04, `version_v14_next` 만, 배포 안 함)**: Defect 분석 하위 탭 'Defect Map' → **'Wafer Map'**(`DefectAnalysis.tsx` TABS, id `basic` 그대로),
+  맨 위 탭 'Wafer Map 수정하기' → **'Wafer Map .txt 수정하기'**(`edition.ts` LABEL, 탭 id 그대로 = 시험, 이동 이벤트는 옛 id). 아래 줄의 'Defect Map' = 지금 'Wafer Map' 하위 탭.
+  분포 그래프 = `CamtekWaferMap.tsx` `DistPanel`(Defect 분류, Wafer Map 같이 씀, 끌어 고른 범위 = 아래 끝 내림, 위 끝 올림 `r4`).
 - **CAMTEK › Defect 분석 › Defect Map = 새 Wafer Map 화면(소유자 2026-12-03, 시안 v3 = `docs/design/Camtek_WaferMap_시안_v3.html` 확정, `version_v14_next` 에 구현, 진행 = `docs/AI_HANDOFF.md` 맨 위)**: `frontend/src/CamtekWaferMap.tsx` + `camtekwafermap.css`, 틀 = KLA › Wafer Map 클래스 그대로,
   모드 [Wafer Map | 반복 스캔 비교]. **계산 = rev6 HTML 함수를 빌드 때 뽑아 씀**(`frontend/rev6core.mjs` → `virtual:rev6core`, 손으로 옮기지 말 것 — rev6 를 고치면 두 화면이 같이 바뀜).
   폴더 여러 개([+ 폴더 추가]), Lot = Lot 폴더(경로가 다르면 이름이 같아도 다른 Lot, 화면 이름 뒤 (위 폴더 이름)), Lot 카드(☑ = 지도에 보기, 폴더 생성 날짜), 지도 [겹쳐 보기 | 나란히 보기], die 배치가 다른 맵 = 맵 A, B 칸(`W.sig` = Die 칸 크기 + 맵 범위).

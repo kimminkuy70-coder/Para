@@ -8,6 +8,9 @@
   ```
   git fetch origin version_v14_next && git checkout -B version_v14_next origin/version_v14_next
   ```
+- **12-04(소유자)**: 하위 탭 Defect Map → Wafer Map, 맨 위 탭 Wafer Map 수정하기 → Wafer Map .txt 수정하기(글만, id 그대로), Wafer Map 에도 분포 그래프(`DistPanel` 공용).
+  시험판 zip = CI run 47203455767(아티팩트 15772813758, `디자인시험판_1204`, 이 변경 전 `c829c23`). Defect 분류 읽기 속도 재구성은 **제안만**(소유자 답 기다림, 이 대화 끝 제안 참고).
+  UI 시험 흔들림: Recipe 화면 '연결 확인 ▶' 첫 누름도 가끔 먹히지 않음(알림 없음) → '수집 시작'처럼 다시 누르기.
 - 먼저 읽을 것: `CLAUDE.md` 맨 위 '다음 판 진행', 'CAMTEK › Defect 분석 › Defect Map', 'Defect 분류' 줄 → 아래 절 'Camtek Defect Map 구현'.
 - 시험(고친 뒤 늘):
   ```

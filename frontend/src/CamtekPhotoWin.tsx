@@ -15,7 +15,7 @@ type Pane='f'|'c'|'k';
 const PANES:[Pane,string][]=[['f','Gray 프레임 (노란 칸 = Crop 범위)'],['c','Color'],['k','Gray Crop']];
 
 export function CamtekPhotoWin(p:{from:Window;name:string;n:number;k:number;item:CpItem|null;go:(k:number)=>void;onClose:()=>void;focus:number;nChk:number;onCheck:()=>void}){
-  return <PopWin from={p.from} name={p.name} title="Defect 사진, CAMTEK Defect Map" size={[1320,960]} bodyCls="klm-pwdoc" rootCls="klm-pwroot" float="klm-pwfloat" focus={p.focus} onClose={p.onClose}>
+  return <PopWin from={p.from} name={p.name} title="Defect 사진, CAMTEK Wafer Map" size={[1320,960]} bodyCls="klm-pwdoc" rootCls="klm-pwroot" float="klm-pwfloat" focus={p.focus} onClose={p.onClose}>
     {win=><View {...p} win={win}/>}</PopWin>;
 }
 

@@ -23,7 +23,8 @@ export const MINI_BATCH_FIND_ONLY = true;
 /** Tab label shown for a tab id (the id stays the same everywhere — navigation events use it). */
 const MINI_LABEL: Record<string, string> = {'Batch Report 분석': 'Batch Report 찾기, 취합'};
 /** Both editions (owner 2026-12-02): under the KLA top tab the tab names drop the 'KLA' prefix. */
-const LABEL: Record<string, string> = {'KLA 자재 찾기': '자재 찾기', 'KLA Wafer Map': 'Wafer Map'};
+// 소유자 2026-12-04: Wafer Map 수정하기 → Wafer Map .txt 수정하기(Defect 분석 › Wafer Map 과 헷갈리지 않게, 탭 id 그대로)
+const LABEL: Record<string, string> = {'KLA 자재 찾기': '자재 찾기', 'KLA Wafer Map': 'Wafer Map', 'Wafer Map 수정하기': 'Wafer Map .txt 수정하기'};
 
 export function hasTab(tab: string): boolean { return !isMini || MINI_TABS.includes(tab); }
 export function tabLabel(tab: string): string { return (isMini && MINI_LABEL[tab]) || LABEL[tab] || tab; }
