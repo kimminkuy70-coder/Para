@@ -11,6 +11,7 @@
   창이 막히면 화면 오른쪽 칸(`.klm-pwfloat`, 모달 아님, 뒤도 누름). `.wm-viewer` 는 모달(뒤 스크롤 잠금)이라 사진 창에 쓰지 않음.
 - **중간점 금지(소유자 2026-12-02 "앞으로도 중간점은 절대 쓰지 마")**: 보이는 글(화면, 알림, 결과 HTML, 엑셀)에 `·` 를 쓰지 않는다. 나열 = 쉼표(붙어 쓴 나열도), 하이픈 = 이름 `Color-Gray 매칭` 만. 예외 = 레시피 이름 구분 기호(`Job · Recipe(s)`, 이름표라 그대로).
   검사 `tests/test_no_middle_dot.py`, 고침 `tools/middle_dot.py --fix`, `tools/middle_dot.cjs --fix`. 새 문서, 커밋 글, 보고에도 쓰지 않는다(기존 문서는 그대로, 소유자 선택).
+- **v14.4.7(소유자 2026-12-04 "다른 사용자도 이용가능하게 브랜치 합치고 릴리스까지")**: `version_v14_next`(아래 다음 판 줄 전부: Defect 분석 Wafer Map, Defect 분류 새 화면, rev6 탭 뺌, KLA Wafer Map 여러 Lot, 사진 새 창)를 `version_v14` 로 fast-forward 하고 판 14.4.7(노트 `docs/release_notes/v14.4.7.md`). 다음 판 작업은 계속 `version_v14_next`.
 - **v14.4.6(소유자 2026-12-02 "이거까지 작업 다하면 다음 버전 릴리즈")**: KLA › Wafer Map 사진 칸, 사진 미리 받기, wafer 목록 폭(아래 'KLA › Wafer Map' 끝 줄) → `version_v14` 로 옮겨 판 14.4.6(노트 `docs/release_notes/v14.4.6.md`).
 - **v14.4.5(소유자 2026-12-02 "design_rebuild 를 version_v14 로 옮겨 모두가 쓰게, 마지막 자리 1 올려 릴리스")**: `design_rebuild`(디자인 감사 정리, 중간점 쉼표 + 아래 KLA › Wafer Map)를 `version_v14` 로 옮기고 판 14.4.5(노트 `docs/release_notes/v14.4.5.md`).
 - **이름 바꿈 + 분포 그래프(소유자 2026-12-04, `version_v14_next` 만, 배포 안 함)**: Defect 분석 하위 탭 'Defect Map' → **'Wafer Map'**(`DefectAnalysis.tsx` TABS, id `basic` 그대로),
