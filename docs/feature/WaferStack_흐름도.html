@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wafer Stack 흐름도</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 엔지니어끼리 정하는 설계 메모, 조용하고 정확하게
+   IDEA: 공정 흐름도(PFD) 한 장, 갈림길마다 번호 붙은 결정 표
+   PICTURE: 위에서 아래로 내려가는 흐름도, 가운데서 스캔 / 리뷰 두 줄로 갈라졌다 다시 합침
+   COLOUR and TYPE: 흰 바탕, 남색 선, 정할 곳만 주황, Noto Sans KR
+   LAYOUT: 결론 한 줄 → 흐름도 → 두 폴더 비교표 → 정할 것 → 구현 단계 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10141c);--ink:light-dark(#141a26,#e6eaf2);--mut:light-dark(#5b6476,#9aa3b5);--line:light-dark(#d7dce5,#2b3240);--navy:light-dark(#1e3a6e,#8fb0ec);--scan:light-dark(#0f6e5a,#4fd1a8);--rev:light-dark(#7a3fb0,#c69af0);--ask:light-dark(#c2410c,#ff9b62);--soft:light-dark(#f4f6fa,#171c27)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.1;margin:0 0 10px;text-wrap:balance;font-weight:800}
+h2{font-size:22px;margin:40px 0 12px}
+p{max-width:70ch}.mut{color:var(--mut);font-size:14px}
+figure{margin:20px 0 0}figcaption{color:var(--mut);font-size:14px;margin-top:8px}
+svg.flow{width:100%;height:auto;display:block;color:var(--ink)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:600}
+td code,p code,li code{font-size:13px;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.k{font-weight:600;white-space:nowrap}.s{color:var(--scan);font-weight:600}.r{color:var(--rev);font-weight:600}
+.q{border:1px solid var(--line);border-left:4px solid var(--ask);border-radius:8px;padding:14px 16px;margin:12px 0;background:var(--bg)}
+.q h3{margin:0 0 6px;font-size:17px}.q .n{color:var(--ask);font-weight:800;margin-right:6px}
+.q ul{margin:6px 0;padding-left:20px}.rec{font-size:14px;color:var(--navy);font-weight:600}
+ol.steps li{margin:6px 0}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<div class="band">
+<h1>Camtek 스캔 폴더와 리뷰 폴더는 읽는 길이 다르고, 좌표는 스캔 폴더에서만 정확하다</h1>
+<p>Wafer Stack 기능 구현 흐름도입니다(브랜치 <code>claude/focused-heisenberg-s8f00a</code>, 2026-12-05). 근거 = <code>docs/feature/WaferStack_계획.md</code>, 폴더 불러오기 시안 v3, 앱 코드(<code>CamtekDefectClass.tsx</code> <code>findSlots</code>, <code>desktop_tb500.py</code>, <code>klamap.py</code>). 주황 번호 = 같이 정할 곳(아래 '정할 것').</p>
+
+<figure>
+<svg class="flow" viewBox="0 0 1000 1080" role="img" aria-label="폴더를 넣으면 이름만 훑어 Camtek 스캔, Camtek 리뷰, KLA 로 나누고, Layer 와 Lot 을 맞춘 뒤 사람이 등록하면 스캔은 Surface.flt 로 좌표를, 리뷰는 사진으로 좌표나 사진을 얻어 한 Layer 에서 합치고, TB500 좌표로 바꿔 이어짐을 계산한다">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-size="13" text-anchor="middle" fill="currentColor">
+ <!-- 1 넣기 -->
+ <rect x="350" y="10" width="300" height="50" rx="8" fill="none" stroke="currentColor"/>
+ <text x="500" y="32" font-weight="600">폴더 끌어 놓기</text><text x="500" y="50" font-size="12" opacity=".7">defect_root = 읽기 전용 뿌리</text>
+ <line x1="500" y1="60" x2="500" y2="88" stroke="currentColor" marker-end="url(#a)"/>
+ <!-- 2 훑기 -->
+ <rect x="350" y="90" width="300" height="50" rx="8" fill="none" stroke="currentColor"/>
+ <text x="500" y="112" font-weight="600">이름만 훑기 (파일 안 엶)</text><text x="500" y="130" font-size="12" opacity=".7">fsFile, fsList, 4개씩 (findSlots 규칙)</text>
+ <line x1="500" y1="140" x2="500" y2="168" stroke="currentColor" marker-end="url(#a)"/>
+ <!-- 3 갈림 -->
+ <polygon points="500,170 640,215 500,260 360,215" fill="none" stroke="currentColor"/>
+ <text x="500" y="211" font-weight="600">폴더 안에</text><text x="500" y="228" font-weight="600">무엇이 있나</text>
+ <line x1="360" y1="215" x2="180" y2="215" stroke="currentColor"/><line x1="180" y1="215" x2="180" y2="288" stroke="currentColor" marker-end="url(#a)"/>
+ <line x1="640" y1="215" x2="820" y2="215" stroke="currentColor"/><line x1="820" y1="215" x2="820" y2="288" stroke="currentColor" marker-end="url(#a)"/>
+ <line x1="500" y1="260" x2="500" y2="288" stroke="currentColor" marker-end="url(#a)"/>
+ <text x="270" y="207" font-size="12">Surface.flt + CI.ini</text>
+ <text x="730" y="207" font-size="12">TB500_ , - Multi_ 사진만</text>
+ <text x="545" y="280" font-size="12">.001 KLARF</text>
+ <!-- 4 세 묶음 -->
+ <g stroke="var(--scan)" fill="none"><rect x="40" y="290" width="280" height="76" rx="8"/></g>
+ <text x="180" y="313" font-weight="600" fill="var(--scan)">Camtek 스캔 결과</text>
+ <text x="180" y="332" font-size="12">Scanresult\Job\Setup\S/M\Wafer ID</text>
+ <text x="180" y="351" font-size="12">묶음 = S/M 폴더, Slot = Wafer ID 폴더</text>
+ <rect x="380" y="290" width="240" height="76" rx="8" fill="none" stroke="currentColor" stroke-dasharray="4 3"/>
+ <text x="500" y="313" font-weight="600">KLA (스캔 / 리뷰)</text>
+ <text x="500" y="332" font-size="12">klamap.kind = 원본 / 리뷰</text>
+ <text x="500" y="351" font-size="12">이 그림에서는 줄임</text>
+ <g stroke="var(--rev)" fill="none"><rect x="680" y="290" width="280" height="76" rx="8"/></g>
+ <text x="820" y="313" font-weight="600" fill="var(--rev)">Camtek 리뷰 결과</text>
+ <text x="820" y="332" font-size="12">Conder Scan\Lot(S/M)\Layer 폴더</text>
+ <text x="820" y="351" font-size="12">묶음 = Layer 폴더, 사진만</text>
+ <!-- 5 Layer 근거 -->
+ <line x1="180" y1="366" x2="180" y2="398" stroke="currentColor" marker-end="url(#a)"/><line x1="820" y1="366" x2="820" y2="398" stroke="currentColor" marker-end="url(#a)"/>
+ <rect x="40" y="400" width="280" height="56" rx="8" fill="none" stroke="currentColor"/>
+ <text x="180" y="423">Layer 근거 = Job, Setup 공정번호, S/M</text><text x="180" y="442" font-size="12" opacity=".7">stage_of, PROC</text>
+ <rect x="680" y="400" width="280" height="56" rx="8" fill="none" stroke="currentColor"/>
+ <text x="820" y="423">Layer 근거 = 폴더 이름 + 종류</text><text x="820" y="442" font-size="12" opacity=".7">stage_of, kind_of (재리뷰, Skip, ★)</text>
+ <!-- 6 합침: Lot -->
+ <line x1="180" y1="456" x2="180" y2="500" stroke="currentColor"/><line x1="180" y1="500" x2="348" y2="500" stroke="currentColor" marker-end="url(#a)"/>
+ <line x1="820" y1="456" x2="820" y2="500" stroke="currentColor"/><line x1="820" y1="500" x2="652" y2="500" stroke="currentColor" marker-end="url(#a)"/>
+ <line x1="500" y1="366" x2="500" y2="473" stroke="currentColor" stroke-dasharray="4 3" marker-end="url(#a)"/>
+ <rect x="350" y="475" width="300" height="50" rx="8" fill="none" stroke="currentColor"/>
+ <text x="500" y="497" font-weight="600">Lot 맞추기, 자동 제외</text><text x="500" y="515" font-size="12" opacity=".7">다른 Lot, ★, Skip = '제외' 칸</text>
+ <circle cx="660" cy="478" r="11" fill="var(--ask)"/><text x="660" y="482" fill="#fff" font-size="12" font-weight="800">4</text>
+ <line x1="500" y1="525" x2="500" y2="553" stroke="currentColor" marker-end="url(#a)"/>
+ <!-- 7 사람 -->
+ <rect x="350" y="555" width="300" height="50" rx="8" fill="none" stroke="var(--navy)" stroke-width="2"/>
+ <text x="500" y="577" font-weight="600">맞추기 화면 (시안 v3)</text><text x="500" y="595" font-size="12" opacity=".7">사람이 Layer 8칸에 등록 (디자인 세션)</text>
+ <!-- 8 두 줄로 읽기 -->
+ <line x1="500" y1="605" x2="500" y2="625" stroke="currentColor"/><line x1="180" y1="625" x2="820" y2="625" stroke="currentColor"/>
+ <line x1="180" y1="625" x2="180" y2="648" stroke="currentColor" marker-end="url(#a)"/><line x1="820" y1="625" x2="820" y2="648" stroke="currentColor" marker-end="url(#a)"/>
+ <text x="512" y="619" font-size="12" opacity=".7" text-anchor="start">등록한 묶음만 읽음</text>
+ <rect x="40" y="650" width="280" height="70" rx="8" fill="none" stroke="var(--scan)"/>
+ <text x="180" y="672">작은 파일 11개 + Surface.flt</text><text x="180" y="691" font-size="12">lightOf → rev6 buildScan</text><text x="180" y="709" font-size="12">결함 전부, µm 좌표, die, 크기, 값</text>
+ <polygon points="820,650 950,690 820,730 690,690" fill="none" stroke="var(--rev)"/>
+ <text x="820" y="686">사진 이름에</text><text x="820" y="702">좌표가 있나</text>
+ <circle cx="955" cy="660" r="11" fill="var(--ask)"/><text x="955" y="664" fill="#fff" font-size="12" font-weight="800">1</text>
+ <line x1="820" y1="730" x2="820" y2="758" stroke="currentColor" marker-end="url(#a)"/>
+ <text x="838" y="748" font-size="12" text-anchor="start">예: 이름으로</text>
+ <line x1="690" y1="690" x2="640" y2="690" stroke="currentColor"/><line x1="640" y1="690" x2="640" y2="758" stroke="currentColor" marker-end="url(#a)"/>
+ <text x="620" y="680" font-size="12">아니오</text>
+ <rect x="560" y="760" width="160" height="46" rx="8" fill="none" stroke="var(--rev)" stroke-dasharray="4 3"/>
+ <text x="640" y="780" font-size="12">사진 위 글자 읽기</text><text x="640" y="796" font-size="12">(미정, 예시 필요)</text>
+ <rect x="740" y="760" width="220" height="46" rx="8" fill="none" stroke="var(--rev)"/>
+ <text x="850" y="780" font-size="12">리뷰 결함 = 사진 + 대략 좌표</text><text x="850" y="796" font-size="12">Wafer = 이름의 Wafer ID</text>
+ <circle cx="960" cy="764" r="11" fill="var(--ask)"/><text x="960" y="768" fill="#fff" font-size="12" font-weight="800">3</text>
+ <!-- 9 Layer 안에서 합침 -->
+ <line x1="180" y1="720" x2="180" y2="860" stroke="currentColor"/><line x1="180" y1="860" x2="358" y2="860" stroke="currentColor" marker-end="url(#a)"/>
+ <line x1="640" y1="806" x2="640" y2="830" stroke="currentColor"/><line x1="850" y1="806" x2="850" y2="830" stroke="currentColor"/><line x1="640" y1="830" x2="850" y2="830" stroke="currentColor"/>
+ <line x1="745" y1="830" x2="745" y2="860" stroke="currentColor"/><line x1="745" y1="860" x2="642" y2="860" stroke="currentColor" marker-end="url(#a)"/>
+ <polygon points="500,815 640,860 500,905 360,860" fill="none" stroke="currentColor"/>
+ <text x="500" y="856" font-weight="600">같은 Layer 에</text><text x="500" y="873" font-weight="600">스캔 결과가 있나</text>
+ <circle cx="580" cy="818" r="11" fill="var(--ask)"/><text x="580" y="822" fill="#fff" font-size="12" font-weight="800">2</text>
+ <text x="300" y="922" font-size="12">예: 리뷰 사진을 스캔 결함에 붙임 (좌표 = 스캔)</text>
+ <text x="700" y="922" font-size="12">아니오: 리뷰 좌표로 결함 ('리뷰 결과' 표시)</text>
+ <circle cx="868" cy="917" r="11" fill="var(--ask)"/><text x="868" y="921" fill="#fff" font-size="12" font-weight="800">5</text>
+ <line x1="500" y1="905" x2="500" y2="938" stroke="currentColor" marker-end="url(#a)"/>
+ <!-- 10 좌표, 이어짐 -->
+ <rect x="330" y="940" width="340" height="50" rx="8" fill="none" stroke="currentColor"/>
+ <text x="500" y="962" font-weight="600">TB500 좌표로 바꿈 + 장비 보정</text><text x="500" y="980" font-size="12" opacity=".7">맵 기준 v14.3.12, TB500.align (계획 5절)</text>
+ <line x1="500" y1="990" x2="500" y2="1018" stroke="currentColor" marker-end="url(#a)"/>
+ <rect x="330" y="1020" width="340" height="50" rx="8" fill="none" stroke="var(--navy)" stroke-width="2"/>
+ <text x="500" y="1042" font-weight="600">이어짐 계산 (같은 Wafer, 0.10 mm 안)</text><text x="500" y="1060" font-size="12" opacity=".7">→ Layer Stack, Top view (시안 v5)</text>
+</g></svg>
+<figcaption>초록 = Camtek 스캔 결과 줄, 보라 = Camtek 리뷰 결과 줄, 점선 = 아직 정하지 않았거나 이 그림에서 줄인 것. 두 줄은 '맞추기 화면'까지 이름만 보고, 등록한 뒤에야 파일을 엽니다.</figcaption>
+</figure>
+
+<h2>두 폴더 비교 (Camtek)</h2>
+<div class="scroll"><table class="stack"><thead><tr><th></th><th>스캔 결과 폴더</th><th>리뷰 결과 폴더</th></tr></thead><tbody>
+<tr><td class="k">경로 꼴</td><td><code>…\Scanresult*\{Job}\{Setup}\{S/M}\{Wafer ID}\</code></td><td><code>…\Conder Scan\…\{Lot}({S/M})\{Layer 폴더}\</code></td></tr>
+<tr><td class="k">알아보는 법</td><td><span class="s">Surface.flt</span> + ColorImageGrabingInfo.ini (<code>findSlots</code>)</td><td><span class="r">사진 이름</span> <code>TB500_…</code>, <code> - Multi_</code> (<code>classify_image</code>)</td></tr>
+<tr><td class="k">묶음 / Wafer</td><td>S/M 폴더 하나 / Wafer ID 폴더(Slot)</td><td>Layer 폴더 하나 / 사진 이름 또는 하위 폴더의 Wafer ID (확인 전)</td></tr>
+<tr><td class="k">Layer 근거</td><td>Job 이름, Setup 공정번호(6305~6317), S/M</td><td>폴더 이름(RDL3, PIDS5 …), 종류(재리뷰, Skip, 재스캔, ★)</td></tr>
+<tr><td class="k">Lot 근거</td><td>S/M 앞 3글자 Lot 코드(<code>lotmodel.lot_code</code>), Wafer ID 앞 5자</td><td>Lot 폴더 이름 <code>A2417K(CCP)</code>: 앞 = Lot ID, 괄호 = S/M</td></tr>
+<tr><td class="k">결함 범위</td><td>스캔한 결함 전부</td><td>사람이 리뷰한 결함만</td></tr>
+<tr><td class="k">좌표</td><td>장비가 잰 µm + die 배치, 맵 범위, Wafer2Table → 정확</td><td>사진 이름 또는 사진 위 글자뿐 → 기준, 자리수 모름</td></tr>
+<tr><td class="k">그 밖 값</td><td>Area, Width, Contrast, Zone, 분류</td><td>분류(글자)만</td></tr>
+<tr><td class="k">앱에 있는 코드</td><td>읽기 그대로 쓸 수 있음: <code>findSlots</code>, <code>lightOf</code>, <code>R6.buildScan</code>, 맵 기준 <code>mapFrame</code></td><td>이름 규칙만 있음(<code>stage_of</code>, <code>kind_of</code>, <code>find_lot</code>, Python). 사진 좌표 읽기는 새로 만듦</td></tr>
+</tbody></table></div>
+
+<h2>같이 정할 것</h2>
+<div class="q"><h3><span class="n">1</span>리뷰 사진의 좌표를 어디서 얻나</h3>
+<ul><li>A. 사진 이름 (앱의 Camtek Color 사진 이름은 <code>X.Y.c.….jpg</code>, µm). 빠르고 틀리지 않음.</li><li>B. 사진 위 글자 읽기(canvas 에서 숫자 모양 견주기). 느리고 틀릴 수 있음.</li><li>C. 좌표는 안 읽음. 같은 Layer 스캔 결과에 붙일 때만 씀.</li></ul>
+<p class="rec">제안: 리뷰 폴더 예시 사진 이름 몇 개만 먼저 받으면 A 인지 바로 알 수 있습니다. A 가 되면 B 는 만들지 않습니다.</p></div>
+<div class="q"><h3><span class="n">2</span>리뷰 사진을 스캔 결함에 어떻게 짝짓나</h3>
+<ul><li>A. 같은 Wafer + 가장 가까운 결함(거리 기준 안).</li><li>B. 이름에 Defect 번호나 Color 사진 이름이 그대로 있으면 그 번호로.</li></ul>
+<p class="rec">제안: B 가 되면 B(틀림 없음), 아니면 A + 짝 못 찾은 사진은 '짝 없음'으로 남김.</p></div>
+<div class="q"><h3><span class="n">3</span>리뷰 사진의 Wafer 는 무엇으로 정하나</h3>
+<p>리뷰 폴더 안이 Wafer ID 하위 폴더인지, 사진 이름에 Wafer ID 가 있는지 아직 모릅니다. Slot 번호가 없으면 스캔 Wafer ID 폴더 이름과 글자로 맞춥니다.</p></div>
+<div class="q"><h3><span class="n">4</span>리뷰 Lot 과 스캔 Lot 을 같은 Lot 으로 묶는 규칙</h3>
+<p>리뷰 <code>A2417K(CCP)</code> 와 스캔 S/M <code>CCP-RDL4</code> 는 Lot 코드 CCP 가 같습니다. 제안: Lot 코드 + (있으면) Wafer ID 앞 5자의 Lot ID 둘 다 같을 때 같은 Lot. 코드만 같고 Lot ID 가 다르면 '확인 필요'.</p></div>
+<div class="q"><h3><span class="n">5</span>리뷰 결과만 있는 Layer 를 이어짐 계산에 넣나</h3>
+<p>리뷰한 결함만 있으므로 이어짐이 적게 나옵니다. 제안: 넣되 Layer 판과 숫자 옆에 '리뷰 결과' 표시(시안 v3 상태 열과 같음). 좌표를 못 얻으면(1 = C) 사진만 보이고 계산에서 뺌.</p></div>
+<div class="q"><h3><span class="n">6</span>읽는 코드를 어디에 두나</h3>
+<p class="rec">제안: Camtek 스캔 = 화면(defect_fs 읽기 전용 통로 + <code>findSlots</code> <code>lightOf</code> <code>buildScan</code> 재사용, Defect 분류 탭과 같은 코드). Camtek 리뷰 = 같은 통로로 이름만 나열. KLA = 엔진 <code>klamap</code> 그대로 IPC. 맞추기, 이어짐 계산은 화면 없이 도는 모듈 하나로 떼어 시험을 붙이고, 디자인 세션은 그 결과만 그림.</p></div>
+
+<h2>구현 차례 (제안)</h2>
+<ol class="steps">
+<li>폴더 분류 + Layer, Lot 맞추기 모듈(이름만, 가짜 폴더 시험). 맞추기 화면이 받을 자료 모양을 디자인 세션과 맞춤.</li>
+<li>Camtek 스캔 결과만으로 스택: 등록한 S/M → 결함 → 맵 좌표 → 이어짐(가짜 Surface.flt 시험).</li>
+<li>Camtek 리뷰 결과 붙이기(정할 것 1~3 답 뒤).</li>
+<li>KLA 넣기(<code>klamap</code>), 장비 보정(계획 5절).</li></ol>
+<p class="mut">예시 파일(리뷰 폴더 사진 이름, 폴더 구조)은 저장소에 넣지 않습니다. 이름 꼴만 문서에 적습니다.</p>
+</div>
+</body></html>

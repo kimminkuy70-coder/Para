@@ -1,6 +1,10 @@
 # Wafer Stack 계획 (TB500)
 
-2026-12-04 시작. 시안만 있고 앱 코드는 아직 없다. 작업 브랜치 = `claude/pensive-goodall-ppwyqw`(version_v14_next + 시안).
+2026-12-04 시작. 시안만 있고 앱 코드는 아직 없다. 작업 브랜치 = `claude/focused-heisenberg-s8f00a`(종전 `claude/pensive-goodall-ppwyqw` + 시안).
+
+**세션 나눔(소유자 2026-12-05)**: 디자인 세션 = 시안, 화면 모양. 기능 세션 = 폴더 분류, 맞추기, 읽기, 이어짐 계산이 맞게 도는지 구현과 시험.
+두 세션 모두 같은 브랜치에서 일하고, push 전에 `git fetch origin claude/focused-heisenberg-s8f00a && git merge --no-edit FETCH_HEAD`.
+**구현 흐름도 = `docs/feature/WaferStack_흐름도.html`**(Camtek 스캔 폴더와 리뷰 폴더 두 갈래, 같이 정할 것 1~6, 구현 차례). 정할 것 답이 오면 흐름도와 6절을 같이 고친다.
 
 ## 1. 목적
 
@@ -116,3 +120,4 @@ TB500 한 장의 Layer 8개(아래 RDL4 → 위 FS UBM, `desktop_tb500.STAGES` �
 3. TB500 die 배치, Camtek 사진 글자 예시 파일(v5 '할 일' 6개).
 4. 장비 간 보정 방식(5절).
 5. 앱에 넣는 곳(탭).
+6. 흐름도의 '같이 정할 것' 1~6(12-05): 리뷰 사진 좌표 출처, 리뷰 사진과 스캔 결함 짝, 리뷰 사진의 Wafer, 리뷰 Lot 과 스캔 Lot 묶기, 리뷰만 있는 Layer, 읽는 코드 자리. 1~3 은 리뷰 폴더 예시(사진 이름, 폴더 구조)가 있으면 바로 정할 수 있다.

@@ -8,6 +8,10 @@
   ```
   git fetch origin version_v14_next && git checkout -B version_v14_next origin/version_v14_next
   ```
+- **12-05 Wafer Stack 기능 세션(브랜치 `claude/focused-heisenberg-s8f00a`)**: 소유자 = 디자인은 다른 세션, 이 세션들은 기능이 맞게 도는지 구현.
+  흐름도 `docs/feature/WaferStack_흐름도.html`(Camtek 스캔 폴더 = Surface.flt 로 정확한 좌표, 리뷰 폴더 = 사진만, 같이 정할 것 1~6), 계획 문서 맨 위와 6절 갱신. 앱 코드 변경 없음.
+  환경: 클라우드 환경 'aoi' 에 setup script 저장(`Para/frontend` 에서 `npm ci`) = 새 세션에서 바로 `cd frontend && npm run build`, UI 시험 가능(새 컨테이너에서는 확인 전, 이 세션에서는 같은 명령 통과).
+  확인한 시험: test_camtekmap, test_klamap, test_tb500, test_defect_fs, test_no_middle_dot 통과, build 결과 dist 변경 없음.
 - **12-04 Wafer Stack 시안(세션 브랜치 `claude/pensive-goodall-ppwyqw` = 이 브랜치 + 시안만, 앱 코드 변경 없음)**: TB500 한 장의 Layer 8개(desktop_tb500.STAGES 차례)를 쌓아
   아래 Layer 같은 자리(0.10 mm 안) 결함이 이어지는지 봄. `docs/design/WaferStack_시안_v2.html`(탑뷰, 사진, Layer 별 연결, 스프링 움직임, KLA .001 좌표와 Camtek 장비 좌표를 같은 TB500 좌표로),
   v1 = 첫 시안(어두운 테마). **v5(최신) = v4 + 이름(Layer Stack, Top view, [고정]), Top view 여는 움직임 4가지를 위 막대에서 골라 봄(1 카드 변형, 2 3D 뒤집기, 3 스택에서 펼침, 4 짧고 조용히, `MOTIONS`, 모두 벡터로 그림),
