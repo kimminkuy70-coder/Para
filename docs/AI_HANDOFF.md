@@ -8,7 +8,13 @@
   ```
   git fetch origin version_v14_next && git checkout -B version_v14_next origin/version_v14_next
   ```
-- **12-05 Wafer Stack 기능 세션(브랜치 `claude/focused-heisenberg-s8f00a`)**: 소유자 = 디자인은 다른 세션, 이 세션들은 기능이 맞게 도는지 구현.
+- **12-05 Wafer Stack 전체 과정 시안 = `docs/design/WaferStack_전체과정_시안.html`(최신)**: 폴더 불러오기 v3 + Wafer Stack v5 를 한 파일 한 흐름으로(처음 폴더 없음 → 넣기 → 맞추기, 등록 → 확인 창 → 여는 중 → Stack, 오가기).
+  Stack 자료 = 1 단계에서 등록한 폴더 그대로(Layer 마다 KLA .001, Camtek 스캔, Camtek 리뷰 = 사진 글자). 상태 글 '완료' → '스캔 결과'(소유자 12-05). 규칙 = `docs/feature/WaferStack_계획.md` 3-7절.
+  12-05 후속(소유자): Slot 하나 = 묶음 하나(스캔 결과 + 리뷰 결과를 테두리 하나로, 자동 짝 + 끌어 놓기로 바꿈, 겹치면 가장 나중, Slot 칸 누르기 = 묶음 고르기, 계획 3-4절),
+  Layer Stack 새 창 = 창에 맞춤 + 결함 누르기 = 선으로 이은 말풍선(움직임), Camtek 줄임말 = Cam, 시안은 애니메이션 줄이기 설정과 상관없이 움직임을 보여 줌.
+  12-05 후속 2(소유자): 화면 글 이어짐 → 관통, 1 단계 마우스를 올린 Layer 묶음 더 강조, 자세히 보기 = 새 창(값 범위 막대, 관통별 = Layer 수 색, ☑ 저장 목록 + 엑셀, 사진 zip, 💾 지도 PNG + CSV, 계획 3-7절).
+- **12-05 Wafer Stack 기능 세션(브랜치 `claude/focused-heisenberg-s8f00a`, 디자인 세션 = `claude/pensive-goodall-ppwyqw`, 기능 세션이 디자인 브랜치를 merge 해서 따라감)**: 소유자 = 디자인은 다른 세션, 이 세션들은 기능이 맞게 도는지 구현.
+  전체 과정 시안 검토 = 계획 문서 8절(시안 안 계산 = 실제 코드로 옮길 바탕, 빠진 것 4개).
   흐름도 v2(같은 날, 소유자 피드백): 세 갈래 KLA 원본/리뷰(지금 앱으로 읽힘), Camtek 스캔(읽힘), Camtek 리뷰(새로, 이름 추정 + 전문가 모드 스캔 폴더 연결), 테마 A~E, 계획 6절 7번. 기다리는 자료 = Camtek 리뷰 사진 이름 예시, Drive 장비 편차 자료.
   흐름도 v1 `docs/feature/WaferStack_흐름도.html`(Camtek 스캔 폴더 = Surface.flt 로 정확한 좌표, 리뷰 폴더 = 사진만, 같이 정할 것 1~6), 계획 문서 맨 위와 6절 갱신. 앱 코드 변경 없음.
   환경: 클라우드 환경 'aoi' 에 setup script 저장(`Para/frontend` 에서 `npm ci`) = 새 세션에서 바로 `cd frontend && npm run build`, UI 시험 가능(새 컨테이너에서는 확인 전, 이 세션에서는 같은 명령 통과).
