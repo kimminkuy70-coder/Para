@@ -8,6 +8,8 @@
   ```
   git fetch origin version_v14_next && git checkout -B version_v14_next origin/version_v14_next
   ```
+- **12-05 Wafer Stack 전체 과정 시안 = `docs/design/WaferStack_전체과정_시안.html`(최신)**: 폴더 불러오기 v3 + Wafer Stack v5 를 한 파일 한 흐름으로(처음 폴더 없음 → 넣기 → 맞추기, 등록 → 확인 창 → 여는 중 → Stack, 오가기).
+  Stack 자료 = 1 단계에서 등록한 폴더 그대로(Layer 마다 KLA .001, Camtek 스캔, Camtek 리뷰 = 사진 글자). 상태 글 '완료' → '스캔 결과'(소유자 12-05). 규칙 = `docs/feature/WaferStack_계획.md` 3-7절.
 - **12-04 Wafer Stack 시안(세션 브랜치 `claude/pensive-goodall-ppwyqw` = 이 브랜치 + 시안만, 앱 코드 변경 없음)**: TB500 한 장의 Layer 8개(desktop_tb500.STAGES 차례)를 쌓아
   아래 Layer 같은 자리(0.10 mm 안) 결함이 이어지는지 봄. `docs/design/WaferStack_시안_v2.html`(탑뷰, 사진, Layer 별 연결, 스프링 움직임, KLA .001 좌표와 Camtek 장비 좌표를 같은 TB500 좌표로),
   v1 = 첫 시안(어두운 테마). **v5(최신) = v4 + 이름(Layer Stack, Top view, [고정]), Top view 여는 움직임 4가지를 위 막대에서 골라 봄(1 카드 변형, 2 3D 뒤집기, 3 스택에서 펼침, 4 짧고 조용히, `MOTIONS`, 모두 벡터로 그림),
