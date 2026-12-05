@@ -8,7 +8,7 @@
      흐름: 1 폴더 불러오기(처음 = 폴더 없음 → 폴더 넣기, 읽는 중 → 자동으로 Layer 맞추기 → 끌어 옮기기, 두 번 눌러 등록, 확인할 것)
        → [Wafer Stack 열기](확인할 것이 남으면 한 번 더 물음) → 등록한 폴더만 읽음(여는 중 창, 멈춤)
        → 2 Wafer Stack(Slot 칸 C, Layer Stack, Top view, 사진, Layer 별 연결, 자세히 보기, ⧉ 새 창). 위 과정 표시를 누르면 오가고, 1 에서 고치면 다시 열 때 새로 읽음.
-     Stack 자료 = 1 단계 info() 그대로: Layer, Wafer 마다 쓰는 폴더(스캔 결과, 스캔 중복이면 가장 나중 + 리뷰 결과 = 사진 출처). 자료 없는 Wafer(PIDS5 Slot 13) = 빈 판.
+     Stack 자료 = 1 단계 info() 그대로: Layer, Slot 마다 묶음 하나(스캔 결과 + 리뷰 결과 = 사진 출처, 겹치면 가장 나중 묶음, Slot 칸을 눌러 사람이 고름, 12-05). 자료 없는 Wafer(PIDS5 Slot 13) = 빈 판.
        폴더 내용 = 가짜 '실제 결함'(Wafer × Layer)을 그 폴더로 본 것: 스캔 결과 = 결함 전부(KLA .001, Camtek Surface.flt), 리뷰 결과 = 리뷰한 결함만(KLA 리뷰 KLARF, Camtek 사진 위 글자).
        폴더를 다른 Layer 줄에 놓으면 그 폴더 내용이 그 Layer 자리에 쌓임(잘못 놓으면 이어짐이 줄어 보임).
      12-05 소유자: 상태 '완료' → '스캔 결과'. 위 시안 막대는 앱에 옮기지 않음. 규칙, 정할 것 = docs/feature/WaferStack_계획.md. -->
@@ -185,6 +185,22 @@ mark.nt{background:var(--grey-100);color:var(--text-2)}
 .cel.s{background:var(--slate-700)}
 .cel.r{background:#fff;box-shadow:inset 0 0 0 1.5px var(--slate-700)}
 .cel.d{background:var(--chk)}
+.cel.sr{background:linear-gradient(135deg,var(--slate-700) 50%,#fff 50%);box-shadow:inset 0 0 0 1.5px var(--slate-700)}   /* 스캔 + 리뷰 묶음 */
+.r.ly .cel{position:relative;cursor:pointer}
+.r.ly .cel:focus-visible{outline:2px solid var(--emerald-600);outline-offset:1px}
+.cel.pk::after,.legend i.pkm::after{content:"";position:absolute;right:2px;top:2px;width:5px;height:5px;border-radius:50%;background:var(--amber-600);box-shadow:0 0 0 1px #fff}   /* 사람이 고른 칸 */
+.legend i.pkm{position:relative}
+.bx{display:flex;gap:4px;min-width:0;border-radius:6px;transition:opacity .12s,box-shadow .12s,background .12s}
+.bx>.fc{flex:1 1 0}
+.bx.two{grid-column:span 2;padding:1px;border:1px solid var(--line-strong);background:var(--grey-50)}
+.bx.two>.fc{min-height:24px}   /* 묶음 테두리가 있어도 줄 높이 그대로 */
+.bx.over{box-shadow:0 0 0 2px var(--emerald-600);background:var(--accent-weak)}   /* 끌어 놓으면 묶기 */
+.picks{display:grid;gap:4px;min-width:420px}
+.picks .pk{display:grid;gap:2px;justify-items:start;justify-content:stretch;text-align:left;height:auto;padding:7px 10px;border:1px solid var(--line);border-radius:var(--r-s);background:#fff;font-size:12.5px}
+.picks .pk.on{border-color:var(--emerald-600);background:var(--accent-weak)}
+.picks .bt{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-weight:600}
+.picks .pl{color:var(--text-3)}
+.picks small{color:var(--text-2)}
 .cel.none{background:repeating-linear-gradient(135deg,var(--grey-100) 0 4px,#fff 4px 7px);box-shadow:inset 0 0 0 1px var(--line)}
 .cel.hv{outline:2px solid var(--emerald-600);outline-offset:1px}
 .stt{padding-left:10px;font-size:12px;font-weight:700;white-space:nowrap}
@@ -223,8 +239,8 @@ mark.nt{background:var(--grey-100);color:var(--text-2)}
 .fc.chk{border:1.5px solid var(--chk);background:var(--amber-50);color:var(--amber-800)}
 .fc.x{border-style:dashed;color:var(--text-2);background:var(--grey-50)}
 .fc.ghost{opacity:.4}
-.work.hvw .r.ly .fc{opacity:.3;transition:opacity .12s}   /* Wafer 에 마우스: 그 Wafer 에 쓰는 폴더만 진하게 */
-.work.hvw .r.ly .fc.use{opacity:1;box-shadow:0 0 0 2px var(--slate-800)}
+.work.hvw .r.ly .bx{opacity:.3}   /* Wafer 에 마우스: Layer 마다 그 Wafer 에 쓰는 묶음 하나만 진하게 */
+.work.hvw .r.ly .bx.use{opacity:1;box-shadow:0 0 0 2px var(--slate-800)}
 .fc.pop{animation:pop .45s var(--ease-out)}
 @keyframes pop{0%{box-shadow:0 0 0 0 rgba(16,185,129,.55)}100%{box-shadow:0 0 0 8px rgba(16,185,129,0)}}
 
@@ -316,6 +332,29 @@ body.drag .zone{border-color:var(--line-strong)}
 /* 스택 새 창: 같은 칸을 옮겨 창 전체로 */
 body.pop{height:100vh;overflow:hidden;background:var(--bg-surface)}
 body.pop .stack-body{box-sizing:border-box;height:100vh;padding:20px 24px}
+body.pop .stage{flex:1 1 0!important;aspect-ratio:auto!important}
+.co{position:absolute;inset:0;z-index:3;pointer-events:none}
+.co[hidden]{display:none}
+.co-ln{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.co-ln line{stroke:var(--slate-800);stroke-width:1.5;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:0}
+.co-ln circle{fill:none;stroke:var(--slate-800);stroke-width:2;transform-box:fill-box;transform-origin:center}
+.co-b{position:absolute;left:0;top:0;width:312px;box-sizing:border-box;padding:10px 12px;pointer-events:auto;background:#fff;border:1px solid var(--line-strong);border-radius:10px;
+  box-shadow:0 10px 28px rgba(15,30,61,.16),0 2px 6px rgba(15,30,61,.08);font-size:12.5px}
+.co-h{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.co-h b{font-size:14px}
+.co-x{min-height:24px;width:24px;padding:0;justify-content:center;font-size:12px}
+.co-m{display:flex;gap:10px;align-items:flex-start}
+.stage .co-m canvas{position:static;inset:auto;width:96px;height:auto;border-radius:6px;flex:none;cursor:default}   /* .stage canvas(스택 그림) 규칙을 따르지 않게 */
+.co-m dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 8px;margin:0;min-width:0}
+.co-m dt{color:var(--text-2)}
+.co-m dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.co-f{margin:8px 0 0;padding-top:6px;border-top:1px solid var(--line);color:var(--text-2);font-size:11.5px;overflow-wrap:anywhere}
+.co.in .co-ln line{animation:coLine .28s var(--ease-out) both}
+.co.in .co-ln circle{animation:coDot .32s var(--ease-out) both}
+.co.in .co-b{animation:coPop .34s var(--ease-out) .16s both}
+@keyframes coLine{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes coDot{from{transform:scale(0)}60%{transform:scale(1.5)}to{transform:scale(1)}}
+@keyframes coPop{from{opacity:0;transform:scale(.6)}70%{opacity:1;transform:scale(1.03)}to{opacity:1;transform:scale(1)}}   /* 새 창 = 창 높이에 맞춤(좁은 화면 규칙을 따르지 않음) */
 body.pop .pop-only{display:block}
 .topv{position:relative;flex:1;min-height:280px;width:100%;border-radius:var(--r-m);overflow:hidden;user-select:none}
 .topv canvas{cursor:crosshair}
@@ -468,7 +507,7 @@ dd.na{font-size:13px;font-weight:400;color:var(--text-3)}
 code{font:12px var(--font-mono)}
 .toast{position:fixed;right:20px;bottom:20px;z-index:80;max-width:440px;padding:12px 16px;border-radius:var(--r-l);background:var(--slate-900);color:#fff;font-size:13px;box-shadow:var(--sh-3);opacity:0;transform:translateY(10px);pointer-events:none;transition:opacity .32s var(--ease-out),transform .32s var(--ease-out)}
 .toast.on{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* 시안은 '애니메이션 줄이기' 설정과 상관없이 움직임을 보여 줌(앱은 줄임) */
 </style>
 </head>
 <body data-step="1">
@@ -476,7 +515,7 @@ code{font:12px var(--font-mono)}
 <div class="draft" role="group" aria-label="시안 전용, 앱에는 옮기지 않음">
 <span class="lab big">전체 과정 시안</span>
 <button type="button" class="sm" id="restart">↺ 처음부터</button>
-<span class="say1 s1-only">폴더를 넣으면 Layer 에 자동으로 맞춥니다. 폴더를 끌어 Layer 줄이나 아래 '제외' 칸에 놓고, 두 번 누르면 등록(다시 누르면 해제), 마우스를 올리면 정보. 끝나면 [Wafer Stack 열기].</span>
+<span class="say1 s1-only">스캔 결과 + 리뷰 결과 = 묶음(테두리), Slot 마다 묶음 하나. 끌어 옮기기, 다른 폴더 위 = 묶기, 두 번 누르기 = 등록, Slot 칸 누르기 = 묶음 고르기.</span>
 <span class="vsep s2-only" aria-hidden="true"></span>
 <span class="lab s2-only" id="lbMo">Top view 여는 움직임</span>
 <div class="seg s2-only" role="radiogroup" aria-labelledby="lbMo" id="segMo"><button type="button" role="radio" data-v="1">1 카드 변형</button><button type="button" role="radio" data-v="2">2 3D 뒤집기</button><button type="button" role="radio" data-v="3">3 스택에서 펼침</button><button type="button" role="radio" data-v="4">4 짧고 조용히</button></div>
@@ -520,7 +559,7 @@ code{font:12px var(--font-mono)}
 <div class="card-h" style="margin-bottom:8px"><button type="button" id="lockBtn" aria-pressed="false" title="Layer 를 두 번 눌러도 고정됩니다"><svg class="pin" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 1.5h5l-1 4 2.5 2.5v1.5h-8V8l2.5-2.5z M8 9.5v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>고정</button><button type="button" id="popBtn">⧉ 새 창</button><span class="sp"></span><button type="button" id="stackFit">⤢ 처음 구도</button></div>
 <div class="stage" tabindex="0" role="group" aria-label="Layer Stack. 위아래 화살표로 Layer, 좌우 화살표로 웨이퍼를 바꿉니다. 끌면 돌아가고 휠로 확대합니다."><canvas></canvas><div class="tip"></div></div>
 <p class="hint">끌기 = 돌리기, 휠 = 확대, <kbd>Shift</kbd> + 끌기 = 이동. Layer 누르기 = Top view, 두 번 = 고정. 결함 두 번 = Top view 에서 그 결함과 사진.</p>
-<p class="hint pop-only">새 창: 결함에 마우스를 올리면 정보가 나오고, 두 번 누르면 원래 창에 사진과 이어진 Layer 가 나옵니다.</p>
+<p class="hint pop-only">새 창: 결함을 누르면 말풍선(선으로 이어진 정보와 사진), 빈 곳, ✕, Esc = 닫기. 원래 창에도 그 결함의 사진과 이어진 Layer 가 나옵니다.</p>
 <p class="hint"><kbd>↑</kbd> <kbd>↓</kbd> Layer, <kbd>←</kbd> <kbd>→</kbd> 웨이퍼, <kbd>Esc</kbd> 선택 해제, 고정 풀기</p>
 </div>
 <div class="pop-ph" hidden><p>Layer Stack 을 새 창에서 보는 중입니다.</p><button type="button">원래 창으로 가져오기</button></div>
@@ -561,10 +600,12 @@ code{font:12px var(--font-mono)}
   <ol>
     <li><b>종류</b>: Camtek 스캔 결과 = Slot 폴더에 <span class="mono">Surface.flt</span>. KLA 스캔 결과 = 이름이 <span class="mono">.001</span> 로 끝나는 KLARF. KLA 리뷰 결과 = KLARF 이름 = Wafer ID. Camtek 리뷰 결과 = 사진만(<span class="mono">TB500_…</span>).</li>
     <li><b>Layer 근거</b>: 공정번호(KLA <span class="mono">{Lot}@{공정번호}</span>, Camtek Setup) AOI 6305~6317, 리뷰 6412, 6321~6327. 이름 표기(Job, S/M, 폴더 이름) RDL4, PIDS3 = PI4, PIDS5 = PI3, PIDS7 = PI2, FS UBM = FS.</li>
-    <li><b>등록</b>: Layer 줄에 있는 폴더 중 등록한 것(초록 칸, ✓)만 Stack 에 씁니다. 근거가 모두 같고 스캔 중복이 없으면 자동으로 등록. 폴더를 두 번 누르면 등록, 다시 두 번 누르면 해제.</li>
-    <li><b>확인할 것</b>: 근거가 서로 다름 = [추천 Layer 에 등록]. 한 Layer 에 스캔 결과가 여럿 = [최신 스캔본으로 지정](Wafer 마다 가장 나중 스캔, 안 쓸 폴더는 끌어서 제외). Layer 근거 없음 = Layer 줄로 끌어 넣기.</li>
+    <li><b>등록</b>: Layer 줄에 있는 폴더 중 등록한 것(초록 칸, ✓)만 Stack 에 씁니다. 근거가 모두 같고 스캔 결과가 하나뿐이면 자동으로 등록. 폴더를 두 번 누르면 등록, 다시 두 번 누르면 해제.</li>
+    <li><b>묶음</b>: 같은 Layer, 같은 장비의 스캔 결과 1 + 리뷰 결과 1 을 테두리 하나로 묶습니다(자동 = 리뷰마다 Slot 이 가장 많이 겹치는 스캔). 스캔 결과 = 결함과 좌표, 리뷰 결과 = 그 결함의 리뷰 사진, 분류. 짝이 없으면 혼자 묶음. 바꾸기 = 폴더를 다른 종류 폴더 위에 끌어 놓기, 같은 줄 빈 곳에 놓으면 풀기(키 B).</li>
+    <li><b>Slot 하나 = 묶음 하나</b>: 같은 Slot 을 묶음 여럿이 덮으면(중복, 주황) 가장 나중 묶음. Slot 칸을 누르면 그 Slot 에 쓸 묶음을 고름(사람이 고른 칸 = 점).</li>
+    <li><b>확인할 것</b>: 근거가 서로 다름 = [추천 Layer 에 등록]. 중복 = [최신으로 지정](Slot 마다 가장 나중 묶음, 안 쓸 폴더는 끌어서 제외). Layer 근거 없음 = Layer 줄로 끌어 넣기.</li>
     <li><b>자동 제외</b> = 다른 Lot, <span class="mono">★</span> 폴더, Skip 폴더. 아래 '제외' 칸에서 Layer 줄로 끌어 다시 넣을 수 있음.</li>
-    <li><b>옮기기</b> = 끌어 놓기. 키보드: 폴더에서 Enter = 등록, 해제, Delete = 제외, Alt + ↑↓ = 위, 아래 Layer.</li>
+    <li><b>옮기기</b> = 끌어 놓기. 키보드: 폴더에서 Enter = 등록, 해제, Delete = 제외, Alt + ↑↓ = 위, 아래 Layer, B = 묶을 짝 바꾸기. Slot 칸에서 화살표 = 칸 옮기기, Enter = 묶음 고르기.</li>
   </ol>
   <h3 style="margin-top:18px">좌표가 얼마나 맞나</h3>
   <table class="acc"><thead><tr><th></th><th>스캔 결과 폴더</th><th>리뷰 결과 폴더</th></tr></thead><tbody>
@@ -678,6 +719,7 @@ for(const u of U0){
 
 // ===================================================================== 상태: A = 놓인 곳(Layer, 'x' = 제외, '' = 정하지 않음), REG = 등록, TOUCH = 사람이 만진 폴더
 let A={},REG=new Set(),TOUCH=new Set(),gone=new Set(),hvS=0,loading=null;   // loading = 넣는 중인 폴더
+let PAIR={},SP={},cf={k:'',s:1};   // PAIR[리뷰 id] = 사람이 묶은 스캔 id('' = 따로), SP['Layer:Slot'] = 사람이 고른 묶음 id, cf = 키보드가 머무는 Slot 칸
 const live=()=>U0.filter(u=>!gone.has(u.root));
 const byId=id=>U0.find(u=>u.id===id);
 const isL=k=>!!k&&k!=='x';
@@ -685,27 +727,41 @@ const byAt=(a,b)=>a.at<b.at?-1:a.at>b.at?1:0;
 const inL=k=>live().filter(u=>A[u.id]===k).sort((a,b)=>(a.kind==='scan'?0:1)-(b.kind==='scan'?0:1)||byAt(a,b));   // 차례 고정: 스캔(날짜 순) → 리뷰
 const pend=u=>!REG.has(u.id)&&!TOUCH.has(u.id);   // 자동으로 등록하지 못해 사람 답을 기다림
 function reset(empty){   // empty = 처음(폴더 없음)
-  A={};REG=new Set();TOUCH=new Set();gone=new Set(empty?ROOTS.map(r=>r.id):[]);loading=null;hvS=0;
+  A={};REG=new Set();TOUCH=new Set();gone=new Set(empty?ROOTS.map(r=>r.id):[]);loading=null;hvS=0;PAIR={};SP={};
   for(const u of U0)A[u.id]=u.ex?'x':u.auto;
   for(const u of U0){const k=A[u.id];if(!isL(k)||u.conf!=='sure')continue;
     if(u.kind==='scan'&&U0.some(o=>o!==u&&A[o.id]===k&&o.kind==='scan'))continue;   // 스캔 중복 = 사람이 정함
     REG.add(u.id);}
   render();
 }
-const dupScans=k=>{const sc=inL(k).filter(u=>u.kind==='scan');return sc.length>1&&sc.some(pend)?sc:null;};
+const dupOf=k=>{const f=info(k),bs=f.bx.filter(b=>f.cov.some(c=>c.cands.length>1&&c.cands.includes(b))),ps=bs.flatMap(b=>[b.s,b.r]).filter(u=>u&&pend(u));
+  return ps.length?{bs,ps,n:f.cov.filter(c=>c.cands.length>1).length}:null;};   // 중복 = 같은 Slot 을 묶음 여럿이 덮음
 function checks(){
   const out=[];
   for(const u of live())if(isL(A[u.id])&&u.conf==='check'&&pend(u))out.push({t:'conf',u,k:A[u.id]});
-  for(const l of TOP){const sc=dupScans(l.k);if(sc)out.push({t:'dup',k:l.k,sc});}
+  for(const l of TOP){const d=dupOf(l.k);if(d)out.push({t:'dup',k:l.k,...d});}
   for(const u of live())if(A[u.id]==='')out.push({t:'none',u});
   return out;
 }
-const needIds=()=>{const s=new Set();for(const c of checks())c.u?s.add(c.u.id):c.sc.filter(pend).forEach(u=>s.add(u.id));return s;};
+const needIds=()=>{const s=new Set();for(const c of checks())c.u?s.add(c.u.id):c.ps.forEach(u=>s.add(u.id));return s;};
+// 묶음 = 같은 Layer, 같은 장비의 스캔 결과 1 + 리뷰 결과 1(소유자 12-05). Slot 하나 = 묶음 하나만 씀.
+// 자동 = 리뷰 결과마다 Slot 이 가장 많이 겹치는 스캔 결과(같으면 나중 스캔). 사람이 끌어 묶은 것(PAIR)이 먼저.
+function boxes(k){
+  const us=inL(k),sc=us.filter(u=>u.kind==='scan'),rv=us.filter(u=>u.kind!=='scan'),used=new Set(),m=new Map();
+  for(const r of rv){const h=PAIR[r.id];if(h===''||sc.some(x=>x.id===h&&!used.has(h))){m.set(r.id,h);if(h)used.add(h);}}
+  for(const r of rv){if(m.has(r.id))continue;
+    const best=sc.filter(x=>!used.has(x.id)&&x.ven===r.ven).map(x=>[x,x.slots.filter(n=>r.slots.includes(n)).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]||byAt(b[0],a[0]))[0];
+    m.set(r.id,best?best[0].id:'');if(best)used.add(best[0].id);}
+  return[...sc.map(x=>({id:x.id,s:x,r:rv.find(r=>m.get(r.id)===x.id)||null})),...rv.filter(r=>!m.get(r.id)).map(r=>({id:r.id,s:null,r}))];
+}
+const partner=u=>{const b=boxes(A[u.id]).find(b=>b.s===u||b.r===u);return b?(b.s===u?b.r:b.s):null;};
 function info(k){
-  const us=inL(k),on=us.filter(u=>REG.has(u.id)||pend(u));   // 쓰는 것 = 등록 + 아직 답을 기다리는 것
-  const sc=on.filter(u=>u.kind==='scan').sort(byAt),rv=on.filter(u=>u.kind!=='scan');
-  const cov=ALL.map(s=>{const c=sc.filter(u=>u.slots.includes(s));return{s,c,use:c[c.length-1]||null,r:rv.filter(u=>u.slots.includes(s))};});
-  return{us,sc,rv,cov,ven:[...new Set(us.map(u=>u.ven))].join(', ')};
+  const us=inL(k),on=u=>u&&(REG.has(u.id)||pend(u))?u:null;   // 쓰는 것 = 등록 + 아직 답을 기다리는 것
+  const bx=boxes(k).map(b=>{const sa=on(b.s),ra=on(b.r),ps=[sa,ra].filter(Boolean);return{...b,sa,ra,at:ps.map(u=>u.at).sort().pop()||'',slots:ALL.filter(n=>ps.some(u=>u.slots.includes(n)))};});
+  const later=(a,b)=>a.at<b.at?b:a.at>b.at?a:b.sa&&!a.sa?b:a;   // 가장 나중 묶음, 같으면 스캔 결과가 있는 묶음
+  const cov=ALL.map(s=>{const cands=bx.filter(b=>b.slots.includes(s)),auto=cands.length?cands.reduce(later):null,pk=cands.find(b=>b.id===SP[k+':'+s]),b=pk||auto;
+    return{s,cands,auto,b,pick:!!pk,use:b&&b.sa&&b.sa.slots.includes(s)?b.sa:null,r:b&&b.ra&&b.ra.slots.includes(s)?[b.ra]:[]};});
+  return{us,bx,cov,ven:[...new Set(us.map(u=>u.ven))].join(', ')};
 }
 function lstate(k,need){const f=info(k);
   if(!f.us.length)return['no','비어 있음'];
@@ -714,7 +770,8 @@ function lstate(k,need){const f=info(k);
   if(rs.some(u=>u.kind==='scan')){const n=f.cov.filter(c=>c.use).length;return['ok',n<25?`스캔 결과 ${n}/25`:'스캔 결과'];}
   if(rs.length)return['lim','리뷰 결과'];
   return['no','등록 없음'];}
-const cellK=c=>c.c.length>1?'d':c.use?'s':c.r.length?'r':'none';
+const cellK=c=>c.cands.length>1&&!c.pick?'d':c.use&&c.r.length?'sr':c.use?'s':c.r.length?'r':'none';
+const cellTxt=c=>!c.b?'자료 없음':[c.use?.name,c.r[0]?.name].filter(Boolean).join(' + ')+(c.cands.length>1?`, 덮는 묶음 ${c.cands.length}개${c.pick?', 사람이 고름':', 가장 나중'}`:'');
 
 // ===================================================================== 조각
 const kindB=u=>u.kind==='scan'?'<span class="badge scan">스캔 결과</span>':'<span class="badge rev">리뷰 결과</span>';
@@ -749,39 +806,48 @@ function stripHtml(cs,need){
     if(c.t==='conf'){const bad=c.u.ev.filter(e=>e.to&&e.to!==c.u.auto);
       return`<div class="qk"><span class="q">${esc(c.u.name)} 은 어느 Layer?</span><span class="w">근거가 다름: ${bad.map(e=>`${e.lab} ${e.tok.trim()} = ${e.to}`).join(', ')}</span>
         <div class="bs"><button type="button" class="sm pri" data-reg="${c.u.id}">${c.k} 에 등록</button><span class="hn">다른 Layer 면 줄로 끌어 옮기기</span></div></div>`;}
-    if(c.t==='dup'){const late=c.sc[c.sc.length-1];
-      return`<div class="qk"><span class="q">${c.k} 스캔 중복 ${c.sc.length}개</span><span class="w">가장 나중 = ${esc(late.name)}, Wafer ${late.slots.length}장(${late.at})</span>
-        <div class="bs"><button type="button" class="sm pri" data-late="${c.k}">최신 스캔본으로 지정</button><span class="hn">Wafer 마다 가장 나중 스캔. 안 쓸 폴더는 끌어서 제외</span></div></div>`;}
+    if(c.t==='dup')
+      return`<div class="qk"><span class="q">${c.k} 중복: 묶음 ${c.bs.length}개</span><span class="w">같은 Slot ${c.n}개를 묶음 여럿이 덮음. Slot 마다 하나만 씀</span>
+        <div class="bs"><button type="button" class="sm pri" data-late="${c.k}">최신으로 지정</button><span class="hn">Slot 마다 가장 나중 묶음. 다른 것은 Slot 칸을 눌러 고르기</span></div></div>`;
     return`<div class="qk"><span class="q">${esc(c.u.name)} 은 어느 Layer?</span><span class="w">Layer 근거 없음. ${c.u.ven} 리뷰 사진 ${fmt(c.u.def)}장, Wafer ${c.u.slots.length}</span>
       <div class="bs">${chip(c.u,need)}<span class="hn">Layer 줄로 끌어 넣기</span></div></div>`;}).join('')}</div>`;
 }
+const boxHtml=(b,need)=>`<div class="bx${b.s&&b.r?' two':''}" data-b="${b.id}">${[b.s,b.r].filter(Boolean).map(u=>chip(u,need)).join('')}</div>`;
 function gridHtml(cs,need){
+  if(!TOP.some(l=>l.k===cf.k))cf.k=TOP[0].k;
   const hd=`<div class="r hd" aria-hidden="true"><span></span><span></span>${ALL.map(s=>`<span class="vid${hvS===s?' on':''}">${WID[s-1]}</span>`).join('')}<span></span></div>
-    <div class="r sl" aria-hidden="true"><span class="t">Layer</span><span class="t">폴더 (두 번 누르기 = 등록)</span>${ALL.map(s=>`<span>${two(s)}</span>`).join('')}<span class="t">Slot</span></div>`;
+    <div class="r sl" aria-hidden="true"><span class="t">Layer</span><span class="t">폴더 (테두리 = 묶음, 두 번 누르기 = 등록)</span>${ALL.map(s=>`<span>${two(s)}</span>`).join('')}<span class="t">Slot</span></div>`;
   const rows=TOP.map(l=>{const f=info(l.k),[c,t]=lstate(l.k,cs);
     return`<div class="r ly${c==='chk'?' chk':''}" data-k="${l.k}"><div class="nm"><b>${l.k}</b><small>${f.ven||'-'}</small></div>
-      <div class="fg">${f.us.map(u=>chip(u,need)).join('')||'<span class="empty">폴더를 여기로 끌어 놓기</span>'}</div>
-      ${f.cov.map(x=>`<span class="cel ${cellK(x)}${hvS===x.s?' hv':''}" data-s="${x.s}"></span>`).join('')}
+      <div class="fg">${f.bx.map(b=>boxHtml(b,need)).join('')||'<span class="empty">폴더를 여기로 끌어 놓기</span>'}</div>
+      ${f.cov.map(x=>`<span class="cel ${cellK(x)}${x.pick?' pk':''}${hvS===x.s?' hv':''}" data-s="${x.s}" role="button" tabindex="${cf.k===l.k&&cf.s===x.s?0:-1}" aria-haspopup="menu" aria-label="${l.k} Slot ${two(x.s)}, ${esc(cellTxt(x))}"></span>`).join('')}
       <span class="stt ${c}">${t}</span></div>`;}).join('');
   return`<div class="mgrid" id="grid">${hd}${rows}</div>`;
 }
 function footHtml(){
   return`<div class="foot"><span class="hvl" id="hvl">${hvLine()}</span>
     <span class="legend"><span><i style="background:var(--slate-700)"></i>스캔 결과</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--slate-700)"></i>리뷰 결과</span>
-      <span><i style="background:var(--chk)"></i>스캔 중복</span><span><i style="background:repeating-linear-gradient(135deg,var(--grey-100) 0 3px,#fff 3px 6px);box-shadow:inset 0 0 0 1px var(--line)"></i>없음</span>
+      <span><i style="background:linear-gradient(135deg,var(--slate-700) 50%,#fff 50%);box-shadow:inset 0 0 0 1.5px var(--slate-700)"></i>스캔 + 리뷰</span>
+      <span><i style="background:var(--chk)"></i>중복</span><span><i class="pkm" style="background:var(--slate-700)"></i>사람이 고름</span><span><i style="background:repeating-linear-gradient(135deg,var(--grey-100) 0 3px,#fff 3px 6px);box-shadow:inset 0 0 0 1px var(--line)"></i>없음</span>
       <span class="fc reg" aria-hidden="true"><span class="n">등록</span><span class="ck">✓</span></span><span class="fc off" aria-hidden="true"><span class="n">등록 안 됨</span></span></span></div>`;
 }
 function hvLine(){
   if(!hvS)return'Wafer에 마우스를 올리면 해당 Wafer의 자료가 나옵니다.';
-  const s=hvS,miss=L.filter(l=>{const c=info(l.k).cov[s-1];return!c.use&&!c.r.length;}).map(l=>l.k);
-  return`Slot ${two(s)}  ${WID[s-1]}: 진한 테두리 = 이 Wafer 에 쓰는 폴더${miss.length?', 자료 없음 = '+miss.join(', '):''}`;
+  const s=hvS,miss=L.filter(l=>!info(l.k).cov[s-1].b).map(l=>l.k);
+  return`Slot ${two(s)}  ${WID[s-1]}: 진한 테두리 = 이 Wafer 에 쓰는 묶음(Layer 마다 하나), 칸을 누르면 바꾸기${miss.length?'. 자료 없음 = '+miss.join(', '):''}`;
 }
-function markUse(s){   // Layer 마다 이 Wafer 에 쓰는 폴더 = 스캔 결과(중복이면 가장 나중) + 리뷰 결과
-  work.classList.toggle('hvw',!!s);work.querySelectorAll('.fc.use').forEach(x=>x.classList.remove('use'));
+function markUse(s){   // Layer 마다 이 Wafer 에 쓰는 묶음 하나만 진하게
+  work.classList.toggle('hvw',!!s);work.querySelectorAll('.bx.use').forEach(x=>x.classList.remove('use'));
   if(!s)return;
-  for(const l of L){const c=info(l.k).cov[s-1],row=work.querySelector(`.r.ly[data-k="${l.k}"]`);
-    for(const u of[c.use,...c.r])if(u)row.querySelector(`[data-f="${u.id}"]`)?.classList.add('use');}
+  for(const l of L){const b=info(l.k).cov[s-1].b;if(b)work.querySelector(`.r.ly[data-k="${l.k}"] .bx[data-b="${b.id}"]`)?.classList.add('use');}
 }
+// Slot 칸 누르기 = 그 Slot 에 쓸 묶음 고르기
+const boxTxt=b=>[b.sa,b.ra].filter(Boolean).map(u=>`<span class="nm">${esc(u.name)}</span>${kindB(u)}`).join('<span class="pl">+</span>');
+function slotMenu(k,s){const c=info(k).cov[s-1];
+  return`<p class="cap">${k} SLOT ${two(s)}, ${WID[s-1]}: 쓸 묶음 하나</p>`+(c.cands.length?`<div class="picks" role="menu">${c.cands.map(b=>
+    `<button type="button" role="menuitemradio" aria-checked="${b===c.b}" class="pk${b===c.b?' on':''}" data-pick="${k}|${s}|${b.id}"><span class="bt">${boxTxt(b)}</span><small>${b.at}${b===c.auto?', 자동(가장 나중)':''}</small></button>`).join('')}</div>`
+    +(c.pick?`<div class="mf"><button type="button" class="sm" data-pick="${k}|${s}|">자동으로 되돌리기</button></div>`:c.cands.length<2?'<p class="sub" style="margin:6px 2px 0">이 Slot 을 덮는 묶음은 하나뿐입니다.</p>':'')
+    :'<p class="sub" style="margin:4px 2px">이 Slot 을 덮는 폴더가 없습니다.</p>');}
 function trayHtml(need){
   const none=live().filter(u=>A[u.id]===''),ex=live().filter(u=>A[u.id]==='x');
   return`<div class="tray"><div class="zone none" data-z="" aria-label="정하지 않음"><span class="lab">정하지 않음 ${none.length}</span>${none.map(u=>chip(u,need)).join('')||'<span class="empty">없음</span>'}</div>
@@ -789,8 +855,8 @@ function trayHtml(need){
 }
 const work=$('work');
 function render(){
-  const cs=checks(),need=needIds(),f=document.activeElement?.dataset?.f,has=live().length>0;
-  $('rootsTxt').textContent=`폴더 ${ROOTS.length-gone.size}개, 묶음 ${live().length}개`;
+  const cs=checks(),need=needIds(),f=document.activeElement?.dataset?.f,fc=document.activeElement?.matches?.('.r.ly .cel'),has=live().length>0;
+  $('rootsTxt').textContent=`넣은 폴더 ${ROOTS.length-gone.size}개, 결과 폴더 ${live().length}개`;
   $('need').className='need'+(cs.length?'':' ok');$('need').textContent=!has?'':cs.length?`확인할 것 ${cs.length}개`:'✓ 확인 끝';
   $('openStack').disabled=!has;lotLine();
   work.classList.toggle('busy',!!loading);
@@ -798,6 +864,7 @@ function render(){
   if(!has)return;
   fitNames();markUse(hvS);
   if(f)work.querySelector(`.r.ly [data-f="${f}"],.zone [data-f="${f}"]`)?.focus({preventScroll:true});
+  if(fc)work.querySelector(`.r.ly[data-k="${cf.k}"] .cel[data-s="${cf.s}"]`)?.focus({preventScroll:true});
 }
 // 이름 = 칸 폭에 맞춰 가운데를 줄임(앞 45 %, 뒤 55 %: 끝의 RE, RE2, 날짜가 남게). 전체 이름은 마우스 정보 창에.
 const MC=document.createElement('canvas').getContext('2d');
@@ -826,10 +893,10 @@ function addRoots(ids){
     if(loading!==ids)return;   // 처음부터를 누름
     const p=D?Math.min(1,(performance.now()-t0)/D):1,i=Math.min(ids.length-1,Math.floor(p*ids.length));
     $('ldName').textContent=ROOT[ids[i]].p;$('ldBar').style.width=p*100+'%';
-    $('ldTxt').textContent=`폴더 ${Math.round(p*us.length*7)}개 확인, 묶음 ${Math.round(p*us.length)}개 찾음`;
+    $('ldTxt').textContent=`폴더 ${Math.round(p*us.length*7)}개 확인, 결과 폴더 ${Math.round(p*us.length)}개 찾음`;
     if(p<1){requestAnimationFrame(tk);return;}
     ids.forEach(id=>gone.delete(id));loading=null;render();
-    toast(`폴더 ${ids.length}개를 넣었습니다. 묶음 ${us.length}개를 찾아 Layer 에 맞췄습니다.`);
+    toast(`폴더 ${ids.length}개를 넣었습니다. 결과 폴더 ${us.length}개를 찾아 Layer 에 맞추고 스캔 결과와 리뷰 결과를 묶었습니다.`);
   };
   tk();
 }
@@ -844,6 +911,13 @@ function openMenu(b,html){
 function moveTo(id,k,quiet){const u=byId(id);if(A[id]===k)return;
   A[id]=k;TOUCH.add(id);isL(k)?REG.add(id):REG.delete(id);   // 사람이 Layer 에 놓으면 등록
   render();flash(id);if(!quiet)toast(`${u.name} → ${k==='x'?'제외':k||'정하지 않음'}${isL(k)?' (등록)':''}`);}
+// 묶기: u 를 t 와 묶음(t = 같은 Layer, 같은 장비, 다른 종류). t 가 null 이면 따로
+function pairTo(u,t){const k=A[u.id],r=u.kind==='scan'?t:u,sc=u.kind==='scan'?u:t;
+  if(t){for(const id in PAIR)if(PAIR[id]===sc.id)PAIR[id]='';PAIR[r.id]=sc.id;}
+  else if(r)PAIR[r.id]='';else{const o=partner(u);if(o)PAIR[o.id]='';}
+  for(const key in SP)if(key.startsWith(k+':'))delete SP[key];   // 묶음이 바뀌면 그 Layer 의 Slot 고르기는 처음부터
+  render();flash(u.id);toast(t?`묶음: ${sc.name} + ${r.name}`:`${u.name}: 따로(묶음 풂)`);}
+const canPair=(u,t)=>t&&t!==u&&A[t.id]===A[u.id]&&t.ven===u.ven&&(t.kind==='scan')!==(u.kind==='scan');
 function toggleReg(id){const u=byId(id);
   if(!isL(A[id])){toast(`${u.name}: 먼저 Layer 줄로 끌어 넣으세요.`);return;}
   TOUCH.add(id);REG.has(id)?REG.delete(id):REG.add(id);render();flash(id);
@@ -855,10 +929,17 @@ work.addEventListener('dragstart',e=>{const b=e.target.closest?.('[data-f]');if(
   e.dataTransfer.setData('text/plain',dragId);e.dataTransfer.effectAllowed='move';
   requestAnimationFrame(()=>{document.body.classList.add('drag');b.classList.add('ghost');});});
 const dropOf=t=>t.closest?.('.r.ly,.zone');
+// 다른 폴더의 묶음 칸 위 = 묶기(같은 장비, 스캔 결과 + 리뷰 결과). 같은 Layer 가 아니면 먼저 그 Layer 로 옮김
+const pairOf=(t,u)=>{const bx=t.closest?.('.r.ly .bx');if(!bx||!u)return null;const k=bx.closest('.r.ly').dataset.k,b=boxes(k).find(b=>b.id===bx.dataset.b),o=b&&(u.kind==='scan'?b.r||(b.s!==u?b.s:null):b.s||(b.r!==u?b.r:null));
+  return o&&o!==u&&o.ven===u.ven&&(o.kind==='scan')!==(u.kind==='scan')?{bx,o,k}:null;};
 work.addEventListener('dragover',e=>{const d=dropOf(e.target);if(!d||!dragId)return;e.preventDefault();e.dataTransfer.dropEffect='move';
-  if(!d.classList.contains('over')){work.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));d.classList.add('over');}});
+  const t=pairOf(e.target,byId(dragId))?.bx||d;
+  if(!t.classList.contains('over')){work.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));t.classList.add('over');}});
 work.addEventListener('dragleave',e=>{const d=dropOf(e.target);if(d&&!d.contains(e.relatedTarget))d.classList.remove('over');});
-work.addEventListener('drop',e=>{const d=dropOf(e.target);if(!d||!dragId)return;e.preventDefault();const id=dragId;endDrag();moveTo(id,d.dataset.k??d.dataset.z);});
+work.addEventListener('drop',e=>{const d=dropOf(e.target);if(!d||!dragId)return;e.preventDefault();const id=dragId,u=byId(id),p=pairOf(e.target,u);endDrag();
+  if(p){if(A[id]!==p.k){A[id]=p.k;TOUCH.add(id);REG.add(id);}pairTo(u,p.o);return;}
+  const k=d.dataset.k??d.dataset.z;if(A[id]===k&&partner(u)){pairTo(u,null);return;}   // 같은 줄 빈 곳 = 묶음 풀기
+  moveTo(id,k);});
 work.addEventListener('dragend',endDrag);
 function endDrag(){dragId=null;document.body.classList.remove('drag');work.querySelectorAll('.over,.ghost').forEach(x=>x.classList.remove('over','ghost'));}
 
@@ -867,11 +948,23 @@ work.addEventListener('click',e=>{let b;
   if((b=e.target.closest('[data-add]'))){const id=b.dataset.add;addRoots(id==='all'?ROOTS.map(r=>r.id):[id]);return;}
   if(e.target.closest('[data-addroot]')){addNext();return;}
   if((b=e.target.closest('[data-reg]'))){const id=b.dataset.reg;TOUCH.add(id);REG.add(id);render();flash(id);return;}
-  if((b=e.target.closest('[data-late]'))){const k=b.dataset.late;const sc=inL(k).filter(u=>u.kind==='scan'&&pend(u));sc.forEach(u=>{TOUCH.add(u.id);REG.add(u.id);});render();sc.forEach(u=>flash(u.id));
-    toast(`${k}: Wafer 마다 가장 나중 스캔을 씁니다.`);}
+  if((b=e.target.closest('[data-late]'))){const k=b.dataset.late,ps=dupOf(k)?.ps||[];ps.forEach(u=>{TOUCH.add(u.id);REG.add(u.id);});render();ps.forEach(u=>flash(u.id));
+    toast(`${k}: Slot 마다 가장 나중 묶음을 씁니다. 바꾸려면 Slot 칸을 누르세요.`);return;}
+  if((b=e.target.closest('.r.ly .cel'))){openMenu(b,slotMenu(b.closest('.r.ly').dataset.k,+b.dataset.s));return;}
 });
+work.addEventListener('keydown',e=>{const c=e.target.closest?.('.r.ly .cel');if(!c)return;
+  const ks=TOP.map(l=>l.k),k=c.closest('.r.ly').dataset.k,s=+c.dataset.s,mv={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[e.key];
+  if(mv){e.preventDefault();const nk=ks[Math.min(ks.length-1,Math.max(0,ks.indexOf(k)+mv[0]))],ns=Math.min(25,Math.max(1,s+mv[1]));
+    c.tabIndex=-1;const n=work.querySelector(`.r.ly[data-k="${nk}"] .cel[data-s="${ns}"]`);n.tabIndex=0;n.focus();}
+  else if(e.key==='Enter'||e.key===' '){e.preventDefault();openMenu(c,slotMenu(k,s));menu.querySelector('[aria-checked=true],button')?.focus();}
+});
+work.addEventListener('focusin',e=>{const c=e.target.closest?.('.r.ly .cel');if(c){cf={k:c.closest('.r.ly').dataset.k,s:+c.dataset.s};setHv(cf.s);}});
 work.addEventListener('keydown',e=>{const b=e.target.closest?.('[data-f]');if(!b)return;const id=b.dataset.f;
   if(e.key==='Enter'){e.preventDefault();toggleReg(id);}
+  else if(e.key==='b'||e.key==='B'){e.preventDefault();const u=byId(id);if(!isL(A[id]))return;   // 묶을 짝을 차례로(마지막 = 따로)
+    const os=inL(A[id]).filter(t=>canPair(u,t)),i=os.indexOf(partner(u));
+    if(!os.length){toast(`${u.name}: 같은 Layer 에 묶을 ${u.kind==='scan'?'리뷰':'스캔'} 결과(${u.ven})가 없습니다.`);return;}
+    pairTo(u,os[i+1]||null);}
   else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();moveTo(id,'x');}
   else if(e.altKey&&(e.key==='ArrowUp'||e.key==='ArrowDown')){e.preventDefault();
     const i=TOP.findIndex(l=>l.k===A[id]),u=byId(id);
@@ -884,7 +977,7 @@ const ftip=$('ftip');let tipT=0,tipFor=null;
 function showTip(b){const u=byId(b.dataset.f),need=needIds(),[c,st]=stateOf(u,need);tipFor=b;
   ftip.innerHTML=`<div class="path"></div><div class="meta"><span class="badge">${u.ven}</span>${kindB(u)}<span>Wafer ${u.slots.length}</span><span>${u.kind==='scan'?'결함 ':'사진 '}${fmt(u.def)}</span><span>${u.at}</span></div>
     <div class="st ${c}">${esc(st)}</div><div class="why">${esc(whyU(u))}</div>
-    <div class="how">끌어서 다른 Layer, 제외로 옮기기. 두 번 누르기 = 등록, 해제</div>`;
+    <div class="how">끌어서 다른 Layer, 제외로 옮기기. 다른 종류 폴더 위에 놓으면 묶기, 같은 줄 빈 곳 = 묶음 풀기(키 B). 두 번 누르기 = 등록, 해제</div>`;
   const pe=ftip.querySelector('.path');   // 한 줄: 넘치면 앞 폴더부터 … 로
   for(let i=0;i<segN(u);i++){pe.innerHTML=pathHtml(u,i);if(pe.scrollWidth<=pe.clientWidth)break;}
   const r=b.getBoundingClientRect(),w=ftip.offsetWidth,h=ftip.offsetHeight;
@@ -895,19 +988,20 @@ work.addEventListener('pointerover',e=>{
   const b=e.target.closest('[data-f]');
   if(b&&b!==tipFor&&!dragId){clearTimeout(tipT);tipT=setTimeout(()=>showTip(b),250);}
   else if(!b&&tipFor)hideTip();
-  const c=e.target.closest('.cel');const s=c?+c.dataset.s:0;if(s===hvS)return;hvS=s;
+  const c=e.target.closest('.cel');setHv(c?+c.dataset.s:0);});
+function setHv(s){if(s===hvS)return;hvS=s;
   work.querySelectorAll('.cel.hv').forEach(x=>x.classList.remove('hv'));work.querySelectorAll('.r.hd .vid.on').forEach(x=>x.classList.remove('on'));
   if(s){work.querySelectorAll(`.cel[data-s="${s}"]`).forEach(x=>x.classList.add('hv'));work.querySelectorAll('.r.hd .vid')[s-1]?.classList.add('on');}
-  markUse(s);const h=$('hvl');if(h)h.textContent=hvLine();});
-work.addEventListener('pointerleave',()=>{hideTip();if(!hvS)return;hvS=0;work.querySelectorAll('.cel.hv').forEach(x=>x.classList.remove('hv'));work.querySelectorAll('.r.hd .vid.on').forEach(x=>x.classList.remove('on'));markUse(0);const h=$('hvl');if(h)h.textContent=hvLine();});
+  markUse(s);const h=$('hvl');if(h)h.textContent=hvLine();}
+work.addEventListener('pointerleave',()=>{hideTip();if(!work.contains(document.activeElement)||!document.activeElement.matches('.cel'))setHv(0);});
 work.addEventListener('pointerdown',hideTip);
 work.addEventListener('focusin',e=>{const b=e.target.closest?.('[data-f]');if(b&&e.target.matches(':focus-visible'))showTip(b);});
-work.addEventListener('focusout',hideTip);
+work.addEventListener('focusout',e=>{hideTip();if(e.target.matches?.('.cel')&&!e.relatedTarget?.matches?.('.cel'))setHv(0);});
 addEventListener('scroll',hideTip,true);
 
 // ===================================================================== 폴더 목록, 도움말, 그 밖
 const menu=$('menu');let menuAt=null;
-function rootsMenu(){return`<p class="cap">불러온 폴더 (누르면 탐색기로 열기)</p><div class="roots">${ROOTS.map(r=>`<div class="rt${gone.has(r.id)?' off':''}"><div><button type="button" class="p" data-open="${r.id}">📂 ${esc(r.p)}</button><span class="sub">${esc(r.say)}, 묶음 ${U0.filter(u=>u.root===r.id).length}</span></div>
+function rootsMenu(){return`<p class="cap">불러온 폴더 (누르면 탐색기로 열기)</p><div class="roots">${ROOTS.map(r=>`<div class="rt${gone.has(r.id)?' off':''}"><div><button type="button" class="p" data-open="${r.id}">📂 ${esc(r.p)}</button><span class="sub">${esc(r.say)}, 결과 폴더 ${U0.filter(u=>u.root===r.id).length}</span></div>
   <button type="button" class="sm" data-root="${r.id}">${gone.has(r.id)?'다시 넣기':'빼기'}</button></div>`).join('')}</div>
   <div class="mf"><button type="button" class="sm" data-addroot>＋ 폴더 추가</button></div>`;}
 function closeMenu(){menu.hidden=true;menuAt=null;}
@@ -916,8 +1010,11 @@ menu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retur
   if(b.dataset.open){toast(`탐색기로 엽니다: ${ROOT[b.dataset.open].p}  (시안은 실제로 열지 않음. 앱 = Windows 탐색기, 읽기만)`);return;}
   if(b.dataset.root){const r=b.dataset.root;if(gone.has(r)){addRoots([r]);return;}gone.add(r);render();menu.innerHTML=rootsMenu();}
   else if(b.hasAttribute('data-addroot'))addNext();   // 앱 = 폴더 고르기 창(여러 번 넣을 수 있음), 시안 = 다음 예시 폴더
-  else if(b.hasAttribute('data-back'))show(1);});
-document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&!e.target.closest('#rootsBtn,#srcBtn'))closeMenu();});
+  else if(b.hasAttribute('data-back'))show(1);
+  else if(b.dataset.pick!==undefined){const [k,s,id]=b.dataset.pick.split('|');id?SP[k+':'+s]=id:delete SP[k+':'+s];cf={k,s:+s};closeMenu();render();
+    work.querySelector(`.r.ly[data-k="${k}"] .cel[data-s="${s}"]`)?.focus({preventScroll:true});
+    toast(`${k} Slot ${two(+s)}: ${id?'고른 묶음 '+[byId(id),partner(byId(id))].filter(Boolean).map(u=>u.name).join(' + '):'자동(가장 나중 묶음)'}`);}});
+document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&!menuAt?.contains(e.target))closeMenu();});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;
   const done=()=>e.stopImmediatePropagation();   // 2 단계 키(선택 해제 등)까지 가지 않게
   if(reading){stopRead();done();}else if(!$('ask').hidden){closeAsk();done();}
@@ -1051,7 +1148,8 @@ function track(layers){
  console.assert(t.prev[1][0]===0&&t.prev[1][1]===-1&&t.prev[2][0]===0&&t.long.length===1&&t.long[0].t.from===0&&t.long[0].t.to===2,'같은 자리 찾기 자체 시험',t);}
 
 // ===================================================================== 움직임: 스프링 + 시간 곡선, rAF 고리 하나, 움직일 것이 없으면 쉰다
-const RM=matchMedia('(prefers-reduced-motion: reduce)'),SPR=[];
+// 시안 전용: PC 의 '애니메이션 줄이기'(Windows 애니메이션 효과 끔)가 켜져 있어도 움직임을 보여 줌(소유자 12-05 '움직임이 안 됨'). 앱은 이 설정을 따름
+const RMQ=matchMedia('(prefers-reduced-motion: reduce)'),RM={matches:false},SPR=[];
 const sp=(v,k=260,c=24)=>{const s={v,t:v,u:0,k,c,at:0};SPR.push(s);return s;};
 // CSS cubic-bezier 와 같은 곡선(시간 0~1 → 진행 0~1)
 const bez=(x1,y1,x2,y2)=>{const co=(p1,p2)=>{const c=3*p1,b=3*(p2-p1)-c;return[1-c-b,b,c];},[ax,bx,cx]=co(x1,x2),[ay,by,cy]=co(y1,y2);
@@ -1188,7 +1286,34 @@ function paintStack(){
     c.globalAlpha=al(nl);c.textAlign='center';c.fillStyle=C.t2;c.font=F(700,10);
     c.fillText('Notch',v.ox+S*nx-dx/n*22*fs,v.oy+S*ny-dy/n*9*fs);}
   c.globalAlpha=1;
+  placeCo();
 }
+// 새 창 말풍선 = 고른 결함에서 선을 이어 정보(소유자 12-05). 스택을 돌리거나 확대해도 선이 결함을 따라감
+const co=document.createElement('div');co.className='co';co.hidden=true;
+co.innerHTML='<svg class="co-ln" aria-hidden="true"><line pathLength="1"/><circle r="5"/></svg><div class="co-b" role="status"></div>';stage.append(co);
+let coKey='',coSide=1;
+const coSame=h=>!co.hidden&&!!sel&&h.l===sel.l&&h.k===sel.k;   // 말풍선이 열린 결함은 마우스 정보 창을 띄우지 않음
+function coHtml(){
+  const w=Wf(),x=w.layers[sel.l],d=x.D[sel.k],t=Tr().tracks[sel.t],[ci,cj]=dieOf(d.x,d.y),f=FM[x.fm],row=(a,b)=>`<dt>${a}</dt><dd>${b}</dd>`;
+  return`<div class="co-h"><b>Defect #${d.id}</b><span class="badge">${LAYERS[sel.l]}</span><span class="badge ven">${kindShort(x)}</span><span class="sp"></span><button type="button" class="co-x" aria-label="말풍선 닫기, 선택 해제">✕</button></div>
+    <div class="co-m">${d.photo?'<span class="co-ph"></span>':''}<dl>${row('좌표',`${d.x.toFixed(2)}, ${d.y.toFixed(2)} mm`)}${row('die',`${ci}, ${cj}`)}${x.fm!=='CR'?row('크기',f.sz(d)):''}${row('분류',esc(f.kn(f.cls(d))))}
+      ${row('이어짐',t.to>t.from?`${LAYERS[t.from]} → ${LAYERS[t.to]}, ${t.to-t.from+1}개 Layer`:'이 Layer 만')}</dl></div>
+    <p class="co-f">${esc(d.src)}${d.rv?', 리뷰 '+esc(d.rv.join(', ')):''}</p>`;
+}
+function placeCo(){
+  if(!(inPop()&&sel&&sel.k>=0&&al(sel.l)>0)){if(!co.hidden){co.hidden=true;co.classList.remove('in');coKey='';}return;}
+  const r=stage.getBoundingClientRect(),[px,py]=scrOf(sel.l,sel.k),ax=px-r.left,ay=py-r.top,b=co.lastChild,key=`${wafer}:${sel.l}:${sel.k}`;
+  if(key!==coKey){coKey=key;b.innerHTML=coHtml();coSide=ax>r.width/2?1:-1;co.hidden=false;
+    const w=Wf().layers[sel.l],d=w.D[sel.k],ph=b.querySelector('.co-ph');if(ph)ph.replaceWith(photoCanvas(FM[w.fm].ph,d,sel.l,96));
+    co.classList.remove('in');void co.offsetWidth;co.classList.add('in');}   // 새 결함 = 선이 뻗고 말풍선이 나옴
+  const bw=b.offsetWidth,bh=b.offsetHeight,m=10,cl=(v,a,z)=>Math.max(a,Math.min(z,v));
+  const x=cl(coSide>0?ax+56:ax-56-bw,m,r.width-bw-m),y=cl(ay-bh-48>m?ay-bh-48:ay+48,m,r.height-bh-m);
+  b.style.left=x+'px';b.style.top=y+'px';b.style.transformOrigin=`${cl(ax-x,0,bw)}px ${cl(ay-y,0,bh)}px`;
+  const ln=co.querySelector('line'),ci=co.querySelector('circle');
+  ln.setAttribute('x1',ax);ln.setAttribute('y1',ay);ln.setAttribute('x2',cl(ax,x,x+bw));ln.setAttribute('y2',cl(ay,y,y+bh));
+  ci.setAttribute('cx',ax);ci.setAttribute('cy',ay);
+}
+co.addEventListener('click',e=>{if(e.target.closest('.co-x'))setSel(null);});
 // 마우스가 어느 Layer 위인지 = 움직임이 끝난 자리(목표)로 판단: 움직이는 중에 Layer 가 바뀌며 떨리지 않게
 function layerAt(e){
   const r=scv.getBoundingClientRect(),v=cam(true),zt=zTarget(),base=8+zt[NL-1]*v.V/2,
@@ -1241,11 +1366,11 @@ scv.addEventListener('pointermove',e=>{
       kick();return;}}
   const rad=inPop()?8:6;
   // 결함 위에서 조금 움직이는 동안은 그 결함을 잡고 있음(읽는 동안 펼친 모양이 바뀌지 않게)
-  if(hovS){const [x,y]=scrOf(hovS.l,hovS.k);if((x-e.clientX)**2+(y-e.clientY)**2<(rad+5)**2){placeTip(stip,stage,e,tipHtml(hovS.l,hovS.k,true));return;}}
+  if(hovS){const [x,y]=scrOf(hovS.l,hovS.k);if((x-e.clientX)**2+(y-e.clientY)**2<(rad+5)**2){coSame(hovS)?stip.classList.remove('on'):placeTip(stip,stage,e,tipHtml(hovS.l,hovS.k,true));return;}}
   let l=-1;
   if(!locked){l=layerAt(e);if(l!==hov&&l>=0){hov=l;layoutStack();}}
   const h=defAtStack(e,rad);
-  if(h){if(!hovS||h.l!==hovS.l||h.k!==hovS.k){hovS=h;kick();}placeTip(stip,stage,e,tipHtml(h.l,h.k,true));scv.style.cursor='pointer';return;}
+  if(h){if(!hovS||h.l!==hovS.l||h.k!==hovS.k){hovS=h;kick();}coSame(h)?stip.classList.remove('on'):placeTip(stip,stage,e,tipHtml(h.l,h.k,true));scv.style.cursor='pointer';return;}
   hideStip();
   scv.style.cursor=!locked&&l>=0&&l!==layer?'pointer':'';
 });
@@ -1258,6 +1383,7 @@ scv.addEventListener('pointerup',e=>{const was=sdrag;sdrag=null;scv.classList.re
   dbl?stackDbl(first):stackClick(tap);
 });
 function stackClick(p){
+  if(inPop()){if(p.h){stip.classList.remove('on');select(p.h.l,p.h.k);return;}if(sel)setSel(null);}   // 새 창 = 결함 한 번 누르기 = 말풍선, 빈 곳 = 닫기
   const l=p.h?p.h.l:p.l;if(l<0)return;
   if(locked){if(l!==layer)lockHint();return;}
   if(l!==layer)setLayer(l,true,inPop()?'quiet':'stack');
@@ -1293,7 +1419,8 @@ function openPop(){
   let x=screenX+outerWidth;                     // 원래 창 오른쪽, 자리가 없으면 왼쪽, 그래도 없으면 화면 오른쪽 끝
   if(x+w>sl+sw)x=screenX-w;
   if(x<sl)x=sl+sw-w;
-  pop=window.open('','waferStack',`popup,width=${w},height=${h},left=${x},top=${screenY}`);
+  const st=screen.availTop||0,y=Math.max(st,Math.min(screenY,st+screen.availHeight-h-40));   // 창 아래가 화면 밖으로 나가지 않게
+  pop=window.open('','waferStack',`popup,width=${w},height=${h},left=${x},top=${y}`);
   if(!pop){toast('새 창이 막혔습니다. 이 페이지의 팝업을 허용해 주세요.');return;}
   const d=pop.document;d.documentElement.lang='ko';d.title=`Layer Stack, ${Wf().id}`;
   d.head.innerHTML=`<meta charset="utf-8"><base href="${location.href}">`+[...document.querySelectorAll('style')].map(s=>`<style>${s.textContent}</style>`).join('');
@@ -1475,7 +1602,7 @@ const FM={
 };
 const Fm=()=>Wf().layers[layer].fm,FF=()=>FM[Fm()];
 const kindTxt=x=>x.fm?`${x.vendor} ${x.kind==='scan'?'스캔 결과':'리뷰 결과'}`:'자료 없음';
-const kindShort=x=>x.fm?`${x.vendor==='KLA'?'KLA':'CT'} ${x.kind==='scan'?'스캔':'리뷰'}`:'자료 없음';
+const kindShort=x=>x.fm?`${x.vendor==='KLA'?'KLA':'Cam'} ${x.kind==='scan'?'스캔':'리뷰'}`:'자료 없음';
 const phName=(fm,d)=>d&&d.rv?'리뷰 사진':FM[fm].phN||'사진';
 const useTxt=x=>x.units.map(id=>{const u=byId(id);return`${u.name} (${u.kind==='scan'?'스캔 결과':'리뷰 결과'})`;}).join(', ')||'자료 없음';
 
@@ -1635,7 +1762,7 @@ function renderDvAll(){
   if(!f.axes.some(([k])=>k===DV.axe))DV.axe=f.axes[0][0];
   $('dvTitle').textContent=`${LAYERS[layer]} 자세히 보기`;
   $('dvSub').textContent=`Lot ${LOT.lot}, ${w.id}, Slot ${two(w.slot)}, ${kindTxt(x)}, 공정 ${TB500.layers[layer][1]}`;
-  $('dvLayers').innerHTML=LAYERS.map((n,l)=>{const y=w.layers[l];return`<button type="button" role="tab" aria-selected="${l===layer}" data-dl="${l}">${n}<small>${y.fm?(y.vendor==='KLA'?'KLA':'CT')+(y.kind==='review'?' 리뷰':''):'없음'}</small></button>`;}).join('');
+  $('dvLayers').innerHTML=LAYERS.map((n,l)=>{const y=w.layers[l];return`<button type="button" role="tab" aria-selected="${l===layer}" data-dl="${l}">${n}<small>${y.fm?(y.vendor==='KLA'?'KLA':'Cam')+(y.kind==='review'?' 리뷰':''):'없음'}</small></button>`;}).join('');
   const note=!x.fm?`이 Wafer 의 ${LAYERS[layer]} 는 등록한 폴더에 자료가 없습니다. 1 폴더 불러오기에서 이 Layer 줄의 칸을 확인하세요.`
     :x.fm==='CR'?CR_NOTE:x.kind==='review'?'리뷰 결과만 등록: 리뷰한 결함만 있어 아래, 위 Layer 와 이어짐이 적게 나올 수 있습니다(계획 4-2).':'';
   $('dvNote').textContent=note;$('dvNote').hidden=!note;
@@ -1756,7 +1883,7 @@ dvBtn.addEventListener('click',openDv);
 // ===================================================================== 시안 막대: Top view 여는 움직임(소유자 답 기다림, 계획 6절)
 const segMo=$('segMo');
 function setMotion(v,play){MOTION=v;for(const b of segMo.children)b.setAttribute('aria-checked',+b.dataset.v===v);
-  const m=MOTIONS[v];$('moSay').innerHTML=`${v}. ${m.say} 참고: ${m.ref.map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join(', ')}.`;
+  const m=MOTIONS[v];$('moSay').innerHTML=`${v}. ${m.say} 참고: ${m.ref.map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join(', ')}.`+(RMQ.matches?' (이 PC 는 애니메이션 줄이기가 켜져 있지만 시안은 움직임을 그대로 보여 줍니다.)':'');
   if(play)startMotion(layer,layer);}
 segMo.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMotion(+b.dataset.v,true);});
 $('replay').addEventListener('click',()=>startMotion(layer,layer));
@@ -1780,7 +1907,7 @@ document.addEventListener('keydown',onKey);
 
 // ##################################################################### 과정: 1 폴더 불러오기 ↔ 2 Wafer Stack
 let step=1,builtSig='',reading=null;
-const sig=()=>JSON.stringify([A,[...REG].sort(),[...TOUCH].sort(),[...gone].sort()]);   // 1 단계에서 바뀐 것이 있으면 다시 읽음
+const sig=()=>JSON.stringify([A,[...REG].sort(),[...TOUCH].sort(),[...gone].sort(),PAIR,SP]);   // 1 단계에서 바뀐 것이 있으면 다시 읽음
 function lotLine(){$('lotTxt').innerHTML=step===2?'Lot <b>A2417K</b>, Device TB500':live().length?'Lot <b>A2417K</b>, Wafer 25장':'Lot 아직 없음 (폴더를 넣으면 찾음)';}
 function show(n){
   closeMenu();hideTip();
@@ -1791,7 +1918,7 @@ function show(n){
   if(n===1)render();else{srcLine();refresh();}
   scrollTo(0,0);
 }
-// Stack 에 쓰는 폴더 = 1 단계 info(): 등록 + 아직 답을 기다리는 것(스캔 중복 = Wafer 마다 가장 나중, 근거가 다름 = 추천 Layer). 근거 없음(정하지 않음), 제외, 등록 해제 = 안 씀
+// Stack 에 쓰는 폴더 = 1 단계 info(): Slot 마다 묶음 하나(등록 + 아직 답을 기다리는 것, 중복 = 가장 나중 묶음, 근거가 다름 = 추천 Layer). 근거 없음(정하지 않음), 제외, 등록 해제 = 안 씀
 function usedUnits(){const s=new Set();for(const l of L)for(const c of info(l.k).cov){if(c.use)s.add(c.use);c.r.forEach(u=>s.add(u));}return[...s];}
 function openStack(force){
   if(loading||reading)return;
@@ -1806,7 +1933,7 @@ function openStack(force){
 function askOpen(){
   const cs=checks();$('askN').textContent=cs.length;
   $('askList').innerHTML=cs.map(c=>`<li>${c.t==='conf'?`${esc(c.u.name)}: 근거가 다름. 그대로 열면 ${c.k} 에 씀`
-    :c.t==='dup'?`${c.k}: 스캔 중복 ${c.sc.length}개. 그대로 열면 Wafer 마다 가장 나중 스캔`:`${esc(c.u.name)}: Layer 근거 없음. 그대로 열면 쓰지 않음`}</li>`).join('');
+    :c.t==='dup'?`${c.k}: 중복(같은 Slot 에 묶음 ${c.bs.length}개). 그대로 열면 Slot 마다 가장 나중 묶음`:`${esc(c.u.name)}: Layer 근거 없음. 그대로 열면 쓰지 않음`}</li>`).join('');
   $('ask').hidden=false;$('askGo').focus();
 }
 function closeAsk(){$('ask').hidden=true;$('openStack').focus();}
