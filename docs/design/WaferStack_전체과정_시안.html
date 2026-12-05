@@ -7,10 +7,10 @@
 <!-- 전체 과정 시안 (2026-12-05, version_v14_next 기준). 폴더 불러오기 시안 v3 + Wafer Stack 시안 v5 를 한 흐름으로 합침. 폴더, 자료, 사진은 모두 가짜.
      흐름: 1 폴더 불러오기(처음 = 폴더 없음 → 폴더 넣기, 읽는 중 → 자동으로 Layer 맞추기 → 끌어 옮기기, 두 번 눌러 등록, 확인할 것)
        → [Wafer Stack 열기](확인할 것이 남으면 한 번 더 물음) → 등록한 폴더만 읽음(여는 중 창, 멈춤)
-       → 2 Wafer Stack(Slot 칸 C, Layer Stack, Top view, 사진, Layer 별 연결, 자세히 보기, ⧉ 새 창). 위 과정 표시를 누르면 오가고, 1 에서 고치면 다시 열 때 새로 읽음.
+       → 2 Wafer Stack(Slot 칸 C, Layer Stack, Top view, 사진, Layer 별 연결, 자세히 보기 새 창(값 범위 막대, 관통별, ☑ 저장 목록, 💾 저장, 엑셀, 사진 zip), ⧉ 새 창). 위 과정 표시를 누르면 오가고, 1 에서 고치면 다시 열 때 새로 읽음.
      Stack 자료 = 1 단계 info() 그대로: Layer, Slot 마다 묶음 하나(스캔 결과 + 리뷰 결과 = 사진 출처, 겹치면 가장 나중 묶음, Slot 칸을 눌러 사람이 고름, 12-05). 자료 없는 Wafer(PIDS5 Slot 13) = 빈 판.
        폴더 내용 = 가짜 '실제 결함'(Wafer × Layer)을 그 폴더로 본 것: 스캔 결과 = 결함 전부(KLA .001, Camtek Surface.flt), 리뷰 결과 = 리뷰한 결함만(KLA 리뷰 KLARF, Camtek 사진 위 글자).
-       폴더를 다른 Layer 줄에 놓으면 그 폴더 내용이 그 Layer 자리에 쌓임(잘못 놓으면 이어짐이 줄어 보임).
+       폴더를 다른 Layer 줄에 놓으면 그 폴더 내용이 그 Layer 자리에 쌓임(잘못 놓으면 관통이 줄어 보임).
      12-05 소유자: 상태 '완료' → '스캔 결과'. 위 시안 막대는 앱에 옮기지 않음. 규칙, 정할 것 = docs/feature/WaferStack_계획.md. -->
 <style>
 @font-face{font-family:Pretendard;src:url(../../frontend/public/fonts/PretendardVariable.woff2) format("woff2-variations"),url(../../frontend/public/fonts/PretendardVariable.woff2) format("woff2");font-weight:45 920;font-style:normal;font-display:swap}
@@ -28,7 +28,7 @@
   --ease-std:cubic-bezier(.22,.61,.36,1);--ease-soft:cubic-bezier(.23,1,.32,1);--ease-out:cubic-bezier(.16,1,.3,1);
   --font:'Pretendard','Pretendard Variable','Malgun Gothic','맑은 고딕',system-ui,sans-serif;--font-mono:Consolas,'D2Coding',monospace;
   --chk:var(--amber-600);
-  --map-carry:#d0652a;--map-new:#7a8798;   /* 아래 Layer 에서 이어진 결함, 이 Layer 에서 처음 나온 결함 */
+  --map-carry:#d0652a;--map-new:#7a8798;   /* 아래 Layer 부터 관통한 결함, 이 Layer 에서 처음 나온 결함 */
   --cols:84px minmax(400px,460px) repeat(25,minmax(14px,1fr)) 122px;   /* Layer, 폴더, Slot 25칸, 상태 */
 }
 *{box-sizing:border-box}
@@ -241,6 +241,11 @@ mark.nt{background:var(--grey-100);color:var(--text-2)}
 .fc.ghost{opacity:.4}
 .work.hvw .r.ly .bx{opacity:.3}   /* Wafer 에 마우스: Layer 마다 그 Wafer 에 쓰는 묶음 하나만 진하게 */
 .work.hvw .r.ly .bx.use{opacity:1;box-shadow:0 0 0 2px var(--slate-800)}
+.work.hvk .r.ly .bx.use{opacity:.72;box-shadow:0 0 0 1.5px var(--slate-700)}   /* Layer 줄의 칸에 마우스: 그 Layer 묶음만 더 강조(초록), 다른 Layer 는 한 단계 낮게 */
+.work.hvk .r.ly .bx.use.me{opacity:1;background:var(--accent-weak);box-shadow:0 0 0 3px var(--emerald-600),0 6px 16px rgba(5,150,105,.25)}
+.work.hvk .r.ly.hk{background:var(--grey-50)}
+.work.hvk .r.ly.hk .nm b{color:var(--emerald-800)}
+.work.hvk .r.ly.hk .cel.hv{outline-width:3px}
 .fc.pop{animation:pop .45s var(--ease-out)}
 @keyframes pop{0%{box-shadow:0 0 0 0 rgba(16,185,129,.55)}100%{box-shadow:0 0 0 8px rgba(16,185,129,0)}}
 
@@ -356,6 +361,8 @@ body.pop .stage{flex:1 1 0!important;aspect-ratio:auto!important}
 @keyframes coDot{from{transform:scale(0)}60%{transform:scale(1.5)}to{transform:scale(1)}}
 @keyframes coPop{from{opacity:0;transform:scale(.6)}70%{opacity:1;transform:scale(1.03)}to{opacity:1;transform:scale(1)}}   /* 새 창 = 창 높이에 맞춤(좁은 화면 규칙을 따르지 않음) */
 body.pop .pop-only{display:block}
+body.dvpop{height:100vh;overflow:hidden}   /* 자세히 보기 새 창 = 창 전체 */
+body.dvpop .dv-box{height:100vh;border-radius:0;box-shadow:none;animation:none}
 .topv{position:relative;flex:1;min-height:280px;width:100%;border-radius:var(--r-m);overflow:hidden;user-select:none}
 .topv canvas{cursor:crosshair}
 .topv canvas.grab{cursor:grabbing}
@@ -463,7 +470,7 @@ dd.na{font-size:13px;font-weight:400;color:var(--text-3)}
 .dv-fh .n[hidden]{display:none}
 .dv-fb{margin-top:6px}
 .dv-fb[hidden]{display:none}
-.frow{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 14px;align-items:start;padding:8px 0;border-top:1px solid var(--line)}
+.frow{display:grid;grid-template-columns:172px minmax(0,1fr);gap:6px 14px;align-items:start;padding:8px 0;border-top:1px solid var(--line)}
 .fh{padding-top:4px;font-size:12.5px;font-weight:700;color:var(--brand);white-space:nowrap}
 .fb{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;min-width:0}
 .fb.col{flex-direction:column;align-items:stretch;gap:6px}
@@ -472,10 +479,35 @@ dd.na{font-size:13px;font-weight:400;color:var(--text-3)}
 .chip em{font-style:normal;font-weight:400;color:var(--text-2)}
 .chip[aria-pressed=false]{background:var(--bg-sunken);color:var(--text-3);text-decoration:line-through}
 .chip[aria-pressed=false] i{opacity:.35}
-.rng{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-2)}
-.rng b{width:120px;color:var(--text-1);font-weight:600}
+.frow.full{grid-template-columns:minmax(0,1fr)}
+/* 값 범위 = Wafer Map 탭 Range(klawafermap.css .klf-rng, .prs)와 같은 모양: 양쪽 막대 + 숫자 칸 */
+.rng{display:flex;align-items:center;gap:6px 10px;width:100%;white-space:nowrap;font-size:12px;color:var(--text-2)}
+.rng>b{flex:0 0 112px;display:flex;align-items:center;gap:6px;color:var(--text-2);font-size:12.5px;font-weight:600}
+.rng.on>b{color:var(--text-1)}
+.rng.on>b::before{content:'';flex:none;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.rng .prs-u{flex:0 0 26px}
+.prs{position:relative;flex:1 1 200px;min-width:100px;height:32px;border-radius:var(--btn-s);background:var(--grey-100);cursor:pointer;touch-action:none;user-select:none;overflow:hidden}
+.prs.off{opacity:.4;cursor:default}
+.prs-lo,.prs-hi{position:absolute;top:50%;transform:translateY(-50%);z-index:1;font-size:11px;color:var(--text-2);pointer-events:none;font-variant-numeric:tabular-nums}
+.prs-lo{left:14px}.prs-hi{right:14px}
+.prs-fill{position:absolute;top:0;bottom:0;left:0;right:0;background:color-mix(in srgb,var(--brand) 8%,transparent);pointer-events:none}
+.rng.on .prs-fill{background:color-mix(in srgb,var(--brand) 16%,transparent)}
+.prs-th{position:absolute;top:0;bottom:0;width:20px;margin-left:-10px;display:grid;place-items:center;outline:none;cursor:grab;z-index:2}
+.prs-th>i{width:4px;height:22px;border-radius:var(--r-full);background:var(--brand);opacity:.15;transform:scale(.7);transition:opacity .25s,transform .25s}
+.prs:hover .prs-th>i,.prs-th:focus-visible>i,.rng.on .prs-th>i{opacity:.8;transform:none}
+.prs-th:focus-visible>i{box-shadow:0 0 0 2px var(--accent-press)}
 .rng input,.lsq input{min-height:28px;padding:0 8px;border:1px solid var(--line-strong);border-radius:var(--r-s);background:#fff;font:inherit;font-size:12px;color:var(--text-1);font-variant-numeric:tabular-nums}
-.rng input{width:76px}
+.rng input{flex:none;width:72px}
+/* 저장 목록(☑) = Wafer Map 탭 .klm-pick 과 같은 줄 */
+.dv-pick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px}
+.dv-pick .pkn{padding:2px 10px;border-radius:var(--r-full);background:var(--grey-100);font-size:12px;font-weight:700;color:var(--text-2);font-variant-numeric:tabular-nums}
+.dv-pick .pkn.on{background:var(--accent-weak);color:var(--emerald-800)}
+.dv-pick .xo{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--text-2);cursor:pointer}
+.dv-pick input,.tbl .ck input{width:15px;height:15px;margin:0;accent-color:var(--emerald-600);cursor:pointer}
+.dv-msg{margin:0 0 8px;font-size:12px;color:var(--text-2)}
+.dv-msg[hidden]{display:none}
+.dv-msg button{margin-left:6px}
+.tbl .ck{width:26px;padding-right:0;text-align:center}
 .fnote{padding:8px 0;border-top:1px solid var(--line)}
 .lsq{display:flex;margin-bottom:8px}
 .lsq input{flex:1}
@@ -546,7 +578,7 @@ code{font:12px var(--font-mono)}
 <div class="sc-cur"><b class="wid" id="scId"></b><span id="scSub"></span></div>
 <button type="button" class="sc-nav" data-d="1" aria-label="다음 Wafer">›</button>
 <div class="sc-strip" id="scStrip" role="group" aria-label="Slot 1 → 25, 결함 수 전 Layer 합계"></div>
-<div class="key"><span><i style="--c:var(--map-carry)"></i>이어진 결함</span><span><i style="--c:var(--grey-300)"></i>신규</span></div>
+<div class="key"><span><i style="--c:var(--map-carry)"></i>관통 결함</span><span><i style="--c:var(--grey-300)"></i>신규</span></div>
 <button type="button" id="scOpen" aria-expanded="false" aria-controls="scPop">Wafer 고르기 ▾</button>
 </div>
 <div class="sc-pop" id="scPop" hidden role="group" aria-label="Wafer 25장"></div>
@@ -559,18 +591,18 @@ code{font:12px var(--font-mono)}
 <div class="card-h" style="margin-bottom:8px"><button type="button" id="lockBtn" aria-pressed="false" title="Layer 를 두 번 눌러도 고정됩니다"><svg class="pin" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 1.5h5l-1 4 2.5 2.5v1.5h-8V8l2.5-2.5z M8 9.5v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>고정</button><button type="button" id="popBtn">⧉ 새 창</button><span class="sp"></span><button type="button" id="stackFit">⤢ 처음 구도</button></div>
 <div class="stage" tabindex="0" role="group" aria-label="Layer Stack. 위아래 화살표로 Layer, 좌우 화살표로 웨이퍼를 바꿉니다. 끌면 돌아가고 휠로 확대합니다."><canvas></canvas><div class="tip"></div></div>
 <p class="hint">끌기 = 돌리기, 휠 = 확대, <kbd>Shift</kbd> + 끌기 = 이동. Layer 누르기 = Top view, 두 번 = 고정. 결함 두 번 = Top view 에서 그 결함과 사진.</p>
-<p class="hint pop-only">새 창: 결함을 누르면 말풍선(선으로 이어진 정보와 사진), 빈 곳, ✕, Esc = 닫기. 원래 창에도 그 결함의 사진과 이어진 Layer 가 나옵니다.</p>
+<p class="hint pop-only">새 창: 결함을 누르면 말풍선(선으로 연결한 정보와 사진), 빈 곳, ✕, Esc = 닫기. 원래 창에도 그 결함의 사진과 관통한 Layer 가 나옵니다.</p>
 <p class="hint"><kbd>↑</kbd> <kbd>↓</kbd> Layer, <kbd>←</kbd> <kbd>→</kbd> 웨이퍼, <kbd>Esc</kbd> 선택 해제, 고정 풀기</p>
 </div>
 <div class="pop-ph" hidden><p>Layer Stack 을 새 창에서 보는 중입니다.</p><button type="button">원래 창으로 가져오기</button></div>
 </section>
 
 <section class="card top-card" style="--i:2">
-<div class="card-h"><h3 id="topTitle"></h3><span class="badge ven" id="topVen"></span><span class="badge warn" id="topWarn" hidden></span><span class="sp"></span><button type="button" id="fitBtn">⤢ 전체 보기</button><button type="button" id="dvBtn" aria-haspopup="dialog">자세히 보기</button></div>
+<div class="card-h"><h3 id="topTitle"></h3><span class="badge ven" id="topVen"></span><span class="badge warn" id="topWarn" hidden></span><span class="sp"></span><button type="button" id="fitBtn">⤢ 전체 보기</button><button type="button" id="dvBtn" title="새 창으로 열림">자세히 보기 ⧉</button></div>
 <div class="card-h" style="margin-bottom:6px"><p class="stat" id="topStat" aria-live="polite"></p><span class="sp"></span>
-<div class="key"><span><i class="ring" style="--c:var(--map-carry)"></i>아래 Layer 에서 이어짐</span><span><i style="--c:var(--map-new)"></i>이 Layer 에서 처음</span></div></div>
+<div class="key"><span><i class="ring" style="--c:var(--map-carry)"></i>아래 Layer 부터 관통</span><span><i style="--c:var(--map-new)"></i>이 Layer 에서 처음</span></div></div>
 <div class="topv"><canvas aria-label="선택한 Layer 의 Top view Wafer Map"></canvas><div class="tip"></div></div>
-<p class="hint">결함을 누르면 오른쪽에 사진과 이어진 Layer 가 나옵니다. 휠 = 확대, 끌기 = 이동. 필터, Defect 리스트 = 자세히 보기.</p>
+<p class="hint">결함을 누르면 오른쪽에 사진과 관통한 Layer 가 나옵니다. 휠 = 확대, 끌기 = 이동. 필터, Defect 리스트, 사진 저장 = 자세히 보기(새 창).</p>
 </section>
 
 <section class="card side" style="--i:3" aria-live="polite"></section>
@@ -633,7 +665,7 @@ code{font:12px var(--font-mono)}
 <header class="dv-h">
 <div><h3 id="dvTitle"></h3><p class="sub" id="dvSub"></p></div>
 <div class="seg" role="tablist" aria-label="Layer" id="dvLayers"></div>
-<span class="sp"></span><button type="button" class="dv-x" data-x>✕ 닫기</button>
+<span class="sp"></span><button type="button" class="pri" id="dvSave" title="보이는 지도 PNG + 보이는 Defect CSV">💾 저장</button><button type="button" class="dv-x" data-x>✕ 닫기</button>
 </header>
 <p class="dv-note" id="dvNote" hidden></p>
 <div class="dv-b">
@@ -650,7 +682,10 @@ code{font:12px var(--font-mono)}
 <section class="dv-card" aria-label="Defect 리스트">
 <h4>Defect 리스트<em id="dvN"></em></h4>
 <label class="lsq"><input type="search" id="dvQ" placeholder="찾기: DEFECTID, die, 분류, 사진 이름 … (여러 단어 = 모두 포함)" aria-label="Defect 검색"></label>
-<div class="tw" id="dvTw" tabindex="0" aria-label="Defect 리스트, 위아래 화살표로 고름"><table class="tbl"><thead id="dvTh"></thead><tbody id="dvTb"></tbody></table></div>
+<div class="dv-pick" role="group" aria-label="저장할 Defect"><span class="pkn" id="dvPkn" title="필터, 검색에 맞고 ☑ 인 Defect 만 저장"></span><button type="button" class="sm" data-pk="all">전체 선택</button><button type="button" class="sm" data-pk="none">전체 해제</button><span class="sp"></span>
+<label class="xo" title="켜면 엑셀에 원본 사진을 그대로 넣습니다"><input type="checkbox" id="dvXo">원본 이미지로 저장</label><button type="button" class="sm pri" data-sv="xlsx">📊 엑셀 저장</button><button type="button" class="sm" data-sv="zip" title="☑ 한 Defect 의 사진을 zip 하나로">🗂 사진 zip 저장</button></div>
+<p class="dv-msg" id="dvMsg" role="status" hidden></p>
+<div class="tw" id="dvTw" tabindex="0" aria-label="Defect 리스트, 위아래 화살표로 고름, Space = ☑, Enter = 사진 새 창"><table class="tbl"><thead id="dvTh"></thead><tbody id="dvTb"></tbody></table></div>
 </section>
 <section class="dv-card dv-info" aria-label="사진, 사진 정보" id="dvInfo"></section>
 </div>
@@ -662,7 +697,8 @@ code{font:12px var(--font-mono)}
 <script>
 'use strict';
 // ===================================================================== 같이 쓰는 것
-const $=id=>document.getElementById(id);
+let dvw=null;   // 자세히 보기 새 창. $ 는 그 창으로 옮긴 요소도 찾음
+const $=id=>document.getElementById(id)||(dvw&&!dvw.closed?dvw.document.getElementById(id):null);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const two=n=>String(n).padStart(2,'0');
 const fmt=n=>n.toLocaleString('en-US');
@@ -718,7 +754,7 @@ for(const u of U0){
 }
 
 // ===================================================================== 상태: A = 놓인 곳(Layer, 'x' = 제외, '' = 정하지 않음), REG = 등록, TOUCH = 사람이 만진 폴더
-let A={},REG=new Set(),TOUCH=new Set(),gone=new Set(),hvS=0,loading=null;   // loading = 넣는 중인 폴더
+let A={},REG=new Set(),TOUCH=new Set(),gone=new Set(),hvS=0,hvK='',loading=null;   // loading = 넣는 중인 폴더
 let PAIR={},SP={},cf={k:'',s:1};   // PAIR[리뷰 id] = 사람이 묶은 스캔 id('' = 따로), SP['Layer:Slot'] = 사람이 고른 묶음 id, cf = 키보드가 머무는 Slot 칸
 const live=()=>U0.filter(u=>!gone.has(u.root));
 const byId=id=>U0.find(u=>u.id===id);
@@ -727,7 +763,7 @@ const byAt=(a,b)=>a.at<b.at?-1:a.at>b.at?1:0;
 const inL=k=>live().filter(u=>A[u.id]===k).sort((a,b)=>(a.kind==='scan'?0:1)-(b.kind==='scan'?0:1)||byAt(a,b));   // 차례 고정: 스캔(날짜 순) → 리뷰
 const pend=u=>!REG.has(u.id)&&!TOUCH.has(u.id);   // 자동으로 등록하지 못해 사람 답을 기다림
 function reset(empty){   // empty = 처음(폴더 없음)
-  A={};REG=new Set();TOUCH=new Set();gone=new Set(empty?ROOTS.map(r=>r.id):[]);loading=null;hvS=0;PAIR={};SP={};
+  A={};REG=new Set();TOUCH=new Set();gone=new Set(empty?ROOTS.map(r=>r.id):[]);loading=null;hvS=0;hvK='';PAIR={};SP={};
   for(const u of U0)A[u.id]=u.ex?'x':u.auto;
   for(const u of U0){const k=A[u.id];if(!isL(k)||u.conf!=='sure')continue;
     if(u.kind==='scan'&&U0.some(o=>o!==u&&A[o.id]===k&&o.kind==='scan'))continue;   // 스캔 중복 = 사람이 정함
@@ -834,12 +870,13 @@ function footHtml(){
 function hvLine(){
   if(!hvS)return'Wafer에 마우스를 올리면 해당 Wafer의 자료가 나옵니다.';
   const s=hvS,miss=L.filter(l=>!info(l.k).cov[s-1].b).map(l=>l.k);
-  return`Slot ${two(s)}  ${WID[s-1]}: 진한 테두리 = 이 Wafer 에 쓰는 묶음(Layer 마다 하나), 칸을 누르면 바꾸기${miss.length?'. 자료 없음 = '+miss.join(', '):''}`;
+  return`Slot ${two(s)}  ${WID[s-1]}: 진한 테두리 = 이 Wafer 에 쓰는 묶음(Layer 마다 하나)${hvK?`, 초록 = 마우스를 올린 ${hvK}`:''}, 칸을 누르면 바꾸기${miss.length?'. 자료 없음 = '+miss.join(', '):''}`;
 }
-function markUse(s){   // Layer 마다 이 Wafer 에 쓰는 묶음 하나만 진하게
-  work.classList.toggle('hvw',!!s);work.querySelectorAll('.bx.use').forEach(x=>x.classList.remove('use'));
+function markUse(s){   // Layer 마다 이 Wafer 에 쓰는 묶음 하나만 진하게, 마우스를 올린 칸의 Layer(hvK) 묶음은 더 강조
+  work.classList.toggle('hvw',!!s);work.classList.toggle('hvk',!!(s&&hvK));work.querySelectorAll('.bx.use,.r.ly.hk').forEach(x=>x.classList.remove('use','me','hk'));
   if(!s)return;
-  for(const l of L){const b=info(l.k).cov[s-1].b;if(b)work.querySelector(`.r.ly[data-k="${l.k}"] .bx[data-b="${b.id}"]`)?.classList.add('use');}
+  for(const l of L){const b=info(l.k).cov[s-1].b;if(b)work.querySelector(`.r.ly[data-k="${l.k}"] .bx[data-b="${b.id}"]`)?.classList.add('use',...(l.k===hvK?['me']:[]));}
+  if(hvK)work.querySelector(`.r.ly[data-k="${hvK}"]`)?.classList.add('hk');
 }
 // Slot 칸 누르기 = 그 Slot 에 쓸 묶음 고르기
 const boxTxt=b=>[b.sa,b.ra].filter(Boolean).map(u=>`<span class="nm">${esc(u.name)}</span>${kindB(u)}`).join('<span class="pl">+</span>');
@@ -958,7 +995,7 @@ work.addEventListener('keydown',e=>{const c=e.target.closest?.('.r.ly .cel');if(
     c.tabIndex=-1;const n=work.querySelector(`.r.ly[data-k="${nk}"] .cel[data-s="${ns}"]`);n.tabIndex=0;n.focus();}
   else if(e.key==='Enter'||e.key===' '){e.preventDefault();openMenu(c,slotMenu(k,s));menu.querySelector('[aria-checked=true],button')?.focus();}
 });
-work.addEventListener('focusin',e=>{const c=e.target.closest?.('.r.ly .cel');if(c){cf={k:c.closest('.r.ly').dataset.k,s:+c.dataset.s};setHv(cf.s);}});
+work.addEventListener('focusin',e=>{const c=e.target.closest?.('.r.ly .cel');if(c){cf={k:c.closest('.r.ly').dataset.k,s:+c.dataset.s};setHv(cf.s,cf.k);}});
 work.addEventListener('keydown',e=>{const b=e.target.closest?.('[data-f]');if(!b)return;const id=b.dataset.f;
   if(e.key==='Enter'){e.preventDefault();toggleReg(id);}
   else if(e.key==='b'||e.key==='B'){e.preventDefault();const u=byId(id);if(!isL(A[id]))return;   // 묶을 짝을 차례로(마지막 = 따로)
@@ -988,8 +1025,8 @@ work.addEventListener('pointerover',e=>{
   const b=e.target.closest('[data-f]');
   if(b&&b!==tipFor&&!dragId){clearTimeout(tipT);tipT=setTimeout(()=>showTip(b),250);}
   else if(!b&&tipFor)hideTip();
-  const c=e.target.closest('.cel');setHv(c?+c.dataset.s:0);});
-function setHv(s){if(s===hvS)return;hvS=s;
+  const c=e.target.closest('.cel');setHv(c?+c.dataset.s:0,c?.closest('.r.ly')?.dataset.k||'');});
+function setHv(s,k=''){if(!s)k='';if(s===hvS&&k===hvK)return;hvS=s;hvK=k;
   work.querySelectorAll('.cel.hv').forEach(x=>x.classList.remove('hv'));work.querySelectorAll('.r.hd .vid.on').forEach(x=>x.classList.remove('on'));
   if(s){work.querySelectorAll(`.cel[data-s="${s}"]`).forEach(x=>x.classList.add('hv'));work.querySelectorAll('.r.hd .vid')[s-1]?.classList.add('on');}
   markUse(s);const h=$('hvl');if(h)h.textContent=hvLine();}
@@ -1253,7 +1290,7 @@ function paintStack(){
     if(!open&&sel&&l!==layer){c.globalAlpha=a;c.fillStyle=C.wash;c.fill(rim);}
     return rim;
   };
-  // 이어진 결함 = 선. 고른 결함이 있으면 그 선만, Layer 를 보면 그 Layer 를 지나는 선만 진하게
+  // 관통 결함 = 선. 고른 결함이 있으면 그 선만, Layer 를 보면 그 Layer 를 지나는 선만 진하게
   const hot=t=>hiTrack>=0?t===hiTrack:sel?t===sel.t:open?tr.tracks[t].from<=cur&&tr.tracks[t].to>=cur:true;
   const focus=hiTrack>=0||!!sel||open,enter=Math.min(...drop.map(s=>Math.max(0,1-s.v/48)));   // 웨이퍼를 바꿀 때 Layer 가 다 내려앉은 뒤 선이 나타남
   const nr=4.5*u,ring=(q,x,y)=>{q.moveTo(x+nr,y);q.ellipse(x,y,nr,Math.max(nr*K,.8*u),0,0,7);};
@@ -1297,7 +1334,7 @@ function coHtml(){
   const w=Wf(),x=w.layers[sel.l],d=x.D[sel.k],t=Tr().tracks[sel.t],[ci,cj]=dieOf(d.x,d.y),f=FM[x.fm],row=(a,b)=>`<dt>${a}</dt><dd>${b}</dd>`;
   return`<div class="co-h"><b>Defect #${d.id}</b><span class="badge">${LAYERS[sel.l]}</span><span class="badge ven">${kindShort(x)}</span><span class="sp"></span><button type="button" class="co-x" aria-label="말풍선 닫기, 선택 해제">✕</button></div>
     <div class="co-m">${d.photo?'<span class="co-ph"></span>':''}<dl>${row('좌표',`${d.x.toFixed(2)}, ${d.y.toFixed(2)} mm`)}${row('die',`${ci}, ${cj}`)}${x.fm!=='CR'?row('크기',f.sz(d)):''}${row('분류',esc(f.kn(f.cls(d))))}
-      ${row('이어짐',t.to>t.from?`${LAYERS[t.from]} → ${LAYERS[t.to]}, ${t.to-t.from+1}개 Layer`:'이 Layer 만')}</dl></div>
+      ${row('관통',t.to>t.from?`${LAYERS[t.from]} → ${LAYERS[t.to]}, ${t.to-t.from+1}개 Layer`:'이 Layer 만')}</dl></div>
     <p class="co-f">${esc(d.src)}${d.rv?', 리뷰 '+esc(d.rv.join(', ')):''}</p>`;
 }
 function placeCo(){
@@ -1326,7 +1363,7 @@ function layerAt(e){
 // 결함의 화면 자리(지금 그려진 자리). 캔버스 자리는 한 번만 잼
 function scrFn(){const r=scv.getBoundingClientRect(),q=r.width/VW,v=cam();return(l,k)=>{const [x,y]=ptOf(v,l,Wf().layers[l].D[k]);return[r.left+(v.ox+v.S*x)*q,r.top+(v.oy+v.S*y)*q];};}
 const scrOf=(l,k)=>scrFn()(l,k);
-// 마우스 아래 결함(화면 rad px 안): 펼친 Layer 의 결함 먼저, 없으면 그 Layer 를 지나는 이어진 결함의 다른 Layer 자리
+// 마우스 아래 결함(화면 rad px 안): 펼친 Layer 의 결함 먼저, 없으면 그 Layer 를 지나는 관통 결함의 다른 Layer 자리
 function defAtStack(e,rad){
   const cur=hov>=0?hov:layer,at=scrFn();let best=null,bd=rad*rad;
   const test=(l,k)=>{if(al(l)<1)return;const [x,y]=at(l,k),d=(x-e.clientX)**2+(y-e.clientY)**2;if(d<bd){bd=d;best={l,k};}};
@@ -1336,7 +1373,7 @@ function defAtStack(e,rad){
 }
 const tipHtml=(l,k,withL)=>{const d=Wf().layers[l].D[k],t=Tr().tracks[Tr().tid[l][k]],[ci,cj]=dieOf(d.x,d.y);
   return `<b>#${d.id}</b> ${withL?LAYERS[l]+', ':''}${Wf().layers[l].vendor}, (${d.x.toFixed(2)}, ${d.y.toFixed(2)}) mm, die ${ci}, ${cj}<br>`+
-    (t.to>t.from?`이어짐 ${LAYERS[t.from]} → ${LAYERS[t.to]}, ${t.to-t.from+1}개 Layer`:'이 Layer 에만 있음')+(withL?'<br>두 번 누르기 = Top view 에서 이 결함과 사진':'');};
+    (t.to>t.from?`관통 ${LAYERS[t.from]} → ${LAYERS[t.to]}, ${t.to-t.from+1}개 Layer`:'이 Layer 에만 있음')+(withL?'<br>두 번 누르기 = Top view 에서 이 결함과 사진':'');};
 function placeTip(el,box,e,html){
   const r=box.getBoundingClientRect();el.innerHTML=html;
   const tx=Math.min(e.clientX-r.left+14,r.width-el.offsetWidth-8),ty=e.clientY-r.top+16;
@@ -1582,23 +1619,23 @@ function photoCanvas(kind,d,l,w){const src=photo(kind,d.seed,l,d.size,camTxt(d))
 // 자료 꼴마다 보이는 값(Layer, Wafer 마다 쓰는 폴더를 따름). K = KLA KLARF(.001 스캔 결과, 리뷰 KLARF), CS = Camtek 스캔 결과(Surface.flt), CR = Camtek 리뷰 결과(사진 위 글자만)
 const FM={
   K:{ven:'KLA',ph:'kla',phN:'리뷰 사진',noPh:'사진 없음, .001 에만 있는 결함',cls:d=>d.cls,keys:KCLS.map(x=>x[0]),kn:c=>`${c} ${KCN[c]}`,
-    axes:[['cls','분류별'],['ch','채널별'],['clu','클러스터별'],['carry','이어짐별']],chips:['ph','cls','clu','ch'],
+    axes:[['cls','분류별'],['ch','채널별'],['clu','클러스터별'],['carry','관통별']],chips:['ph','cls','clu','ch'],
     rng:[['x','크기 X (XSIZE)','µm',d=>d.xs],['y','크기 Y (YSIZE)','µm',d=>d.ys],['i','INTENSITY','',d=>d.it]],
-    th:['DEFECTID','die','분류','크기 (µm)','INTENSITY','채널','클러스터','사진','이어짐'],
+    th:['DEFECTID','die','분류','크기 (µm)','INTENSITY','채널','클러스터','사진','관통'],
     td:(d,die,dot)=>[d.id,die,dot+`${d.cls} ${KCN[d.cls]}`,`${d.xs} × ${d.ys}`,d.it,d.ch,d.clu||'<span class="na">없음</span>'],
     sz:d=>`${d.xs} × ${d.ys} µm`,words:d=>[d.cls,KCN[d.cls],d.ch,d.it,d.file]},
   CS:{ven:'Camtek',ph:'cam',phN:'Color 사진',noPh:'사진 없음, Surface.flt 에만 있는 결함',cls:d=>d.cls,keys:CSCLS,kn:c=>c,
-    axes:[['cls','분류별'],['carry','이어짐별']],chips:['ph','cls'],
+    axes:[['cls','분류별'],['carry','관통별']],chips:['ph','cls'],
     rng:[['x','Width','µm',d=>d.wd],['y','Length','µm',d=>d.ln],['i','Area','µm²',d=>d.ar]],
-    th:['번호','die','분류 (장비 스캔)','Width × Length (µm)','Area (µm²)','사진','이어짐'],
+    th:['번호','die','분류 (장비 스캔)','Width × Length (µm)','Area (µm²)','사진','관통'],
     td:(d,die,dot)=>[d.id,die,dot+d.cls,`${d.wd} × ${d.ln}`,fmt(d.ar)],
     sz:d=>`${d.wd} × ${d.ln} µm`,words:d=>[d.cls,d.X,d.Y]},
   CR:{ven:'Camtek',ph:'cam',phN:'리뷰 사진',noPh:'',cls:d=>d.txt.cls,keys:CCLS,kn:c=>c,
-    axes:[['cls','분류별'],['carry','이어짐별']],chips:['cls'],rng:[],
-    th:['번호','die (사진 글자)','좌표 µm (사진 글자)','분류 (사진 글자)','사진','이어짐'],
+    axes:[['cls','분류별'],['carry','관통별']],chips:['cls'],rng:[],
+    th:['번호','die (사진 글자)','좌표 µm (사진 글자)','분류 (사진 글자)','사진','관통'],
     td:(d,die,dot)=>[d.id,`${d.txt.die[0]}, ${d.txt.die[1]}`,`${d.txt.xy[0]}, ${d.txt.xy[1]}`,dot+d.txt.cls],
     sz:d=>d.txt.cls,words:d=>[...d.txt.die,...d.txt.xy,d.txt.cls]},
-  '':{ven:'',ph:'cam',phN:'',noPh:'',cls:()=>'',keys:[],kn:c=>c,axes:[['carry','이어짐별']],chips:[],rng:[],th:['자료'],td:()=>[],sz:()=>'',words:()=>[]},
+  '':{ven:'',ph:'cam',phN:'',noPh:'',cls:()=>'',keys:[],kn:c=>c,axes:[['carry','관통별']],chips:[],rng:[],th:['자료'],td:()=>[],sz:()=>'',words:()=>[]},
 };
 const Fm=()=>Wf().layers[layer].fm,FF=()=>FM[Fm()];
 const kindTxt=x=>x.fm?`${x.vendor} ${x.kind==='scan'?'스캔 결과':'리뷰 결과'}`:'자료 없음';
@@ -1613,21 +1650,21 @@ function renderSide(){
   if(!sel){
     const m=Math.max(1,...tr.stats.map(s=>s.n)),longest=tr.long[0]?tr.long[0].t.to-tr.long[0].t.from+1:1;
     const has=w.layers.filter(x=>x.fm),nS=has.filter(x=>x.kind==='scan').length;
-    side.innerHTML=`<div style="--i:0"><h3 class="wid" style="font-size:16px">${w.id}</h3><p class="sub">Lot ${LOT.lot}, Slot ${two(w.slot)}. 결함을 누르면 사진과 이어진 Layer 가 여기에 나옵니다.</p></div>`+
+    side.innerHTML=`<div style="--i:0"><h3 class="wid" style="font-size:16px">${w.id}</h3><p class="sub">Lot ${LOT.lot}, Slot ${two(w.slot)}. 결함을 누르면 사진과 관통한 Layer 가 여기에 나옵니다.</p></div>`+
       `<dl style="--i:1"><div><dt>자료 있는 Layer</dt><dd>${has.length} / ${NL} (스캔 결과 ${nS}, 리뷰 결과 ${has.length-nS})</dd></div><div><dt>결함, 전 Layer</dt><dd>${fmt(tr.total)}개</dd></div>`+
-      `<div><dt>이어진 결함</dt><dd>${fmt(tr.carried)}개, ${pct(tr.carried,tr.total)}</dd></div><div><dt>가장 길게 이어짐</dt><dd>${longest}개 Layer</dd></div></dl>`+
-      `<div style="--i:2"><p class="cap">LAYER 별 이어짐 / 전체</p><ul class="bars">`+
+      `<div><dt>관통 결함</dt><dd>${fmt(tr.carried)}개, ${pct(tr.carried,tr.total)}</dd></div><div><dt>가장 긴 관통</dt><dd>${longest}개 Layer</dd></div></dl>`+
+      `<div style="--i:2"><p class="cap">LAYER 별 관통 / 전체</p><ul class="bars">`+
       tr.stats.map((s,l)=>({s,l})).reverse().map(({s,l},i)=>{const x=w.layers[l];return`<li data-l="${l}" class="${l===layer?'now':''}${x.fm?'':' no'}" title="${esc(useTxt(x))}"><b>${LAYERS[l]}</b><span class="ven">${kindShort(x)}</span>`+
         `<span class="bar"><i style="--i:${i};width:${s.inn/m*100}%"></i><i style="--i:${i};width:${(s.n-s.inn)/m*100}%"></i></span><em>${x.fm?s.inn+' / '+s.n:'-'}</em></li>`;}).join('')+`</ul></div>`+
-      `<div style="--i:3"><p class="cap">길게 이어진 결함</p>`+(tr.long.length?`<ul class="tracks">`+tr.long.slice(0,6).map(({t,i})=>{const d=w.layers[t.from].D[t.idx[0]];
+      `<div style="--i:3"><p class="cap">길게 관통한 결함</p>`+(tr.long.length?`<ul class="tracks">`+tr.long.slice(0,6).map(({t,i})=>{const d=w.layers[t.from].D[t.idx[0]];
         return`<li data-t="${i}"><i></i><span><b>${LAYERS[t.from]} → ${LAYERS[t.to]}</b></span><em>${t.to-t.from+1}개 Layer, (${d.x.toFixed(1)}, ${d.y.toFixed(1)})</em></li>`;}).join('')+`</ul>`
-        :`<p class="empty">이어진 결함이 없습니다.</p>`)+`</div>`+
+        :`<p class="empty">관통 결함이 없습니다.</p>`)+`</div>`+
       `<div style="--i:4"><p class="cap">이 WAFER 에 쓴 폴더 (1 단계에서 등록)</p><ul class="uses">`+LAYERS.map((_,l)=>l).reverse().map(l=>{const x=w.layers[l],t=esc(useTxt(x));
         return`<li class="${x.fm?'':'no'}"><b>${LAYERS[l]}</b><span title="${t}">${t}</span></li>`;}).join('')+`</ul></div>`;
     return;
   }
   const t=tr.tracks[sel.t],x=w.layers[sel.l],fm=x.fm,d=sel.k>=0?x.D[sel.k]:null,below=sel.l>t.from&&sel.l<=t.to?w.layers[sel.l-1].D[t.idx[sel.l-1-t.from]]:null,[ci,cj]=dieOf(sel.x,sel.y);
-  const say=t.to>t.from?`<b>${LAYERS[t.from]}</b> 에서 처음 나와 <b>${LAYERS[t.to]}</b> 까지 <b>${t.to-t.from+1}개 Layer</b> 에 이어졌습니다.`
+  const say=t.to>t.from?`<b>${LAYERS[t.from]}</b> 에서 처음 나와 <b>${LAYERS[t.to]}</b> 까지 <b>${t.to-t.from+1}개 Layer</b> 를 관통했습니다.`
     :`<b>${LAYERS[t.from]}</b> 에만 있습니다. 아래, 위 Layer 같은 자리에는 결함이 없습니다.`;
   const fig=(dd,l,cap)=>{const f=FM[w.layers[l].fm];return`<figure>${dd&&dd.photo?`<span data-ph="${f.ph}" data-l="${l}" data-k="${dd===d?'me':'below'}"></span>`:`<div class="none">${dd?f.noPh:cap[1]}</div>`}<figcaption>${cap[0]}</figcaption></figure>`;};
   const row=(a,b,na)=>`<div><dt>${a}</dt><dd${na?' class="na"':''}>${b}</dd></div>`;
@@ -1644,7 +1681,7 @@ function renderSide(){
     `<div style="--i:4"><p class="cap">LAYER 별 연결 (위 = 나중 공정, 누르면 그 Layer 의 이 결함)</p><ul class="chain">`+
     LAYERS.map((_,l)=>l).reverse().map((l,i)=>{const inn=l>=t.from&&l<=t.to,dd=inn?w.layers[l].D[t.idx[l-t.from]]:null;
       const cls=[inn?'in':'',l===t.from&&t.to>t.from?'first':'',inn&&l<t.to?'up':'',inn&&l>t.from?'down':'',l===sel.l?'now':''].join(' ');
-      const st=!inn?(w.layers[l].fm?'없음':'자료 없음'):l===t.from?(t.to>t.from?'처음':'여기만'):'이어짐';
+      const st=!inn?(w.layers[l].fm?'없음':'자료 없음'):l===t.from?(t.to>t.from?'처음':'여기만'):'관통';
       return`<li data-l="${l}" class="${cls}" style="--i:${i}"><span class="node"><i></i></span>${dd?(dd.photo?`<span class="th" data-th="${l}"></span>`:'<span class="th none">사진<br>없음</span>'):'<span class="th none">없음</span>'}`+
         `<span><b>${LAYERS[l]}</b><small>${kindShort(w.layers[l])}${dd?', #'+dd.id+', '+FM[w.layers[l].fm].sz(dd):''}</small></span><span class="st">${st}</span></li>`;}).join('')+`</ul></div>`;
   side.querySelectorAll('[data-ph]').forEach(e=>e.replaceWith(photoCanvas(e.dataset.ph,e.dataset.k==='me'?d:below,+e.dataset.l,160)));
@@ -1655,7 +1692,7 @@ side.addEventListener('click',e=>{
   if(a){if(a.dataset.act==='clear')setSel(null);else toast('앱에서는 사진 새 창(KLA, Camtek 공통)이 원래 창 옆에 열립니다. 시안에서는 열지 않습니다.');return;}
   const li=e.target.closest('li[data-l]');
   if(li){const l=+li.dataset.l;
-    // Layer 별 연결 줄 = 그 Layer 의 이 결함을 고름(Top view 고리 + 사진). 이어지지 않은 Layer 는 그 자리만(점선 고리)
+    // Layer 별 연결 줄 = 그 Layer 의 이 결함을 고름(Top view 고리 + 사진). 관통하지 않은 Layer 는 그 자리만(점선 고리)
     if(sel){const t=Tr().tracks[sel.t];if(l>=t.from&&l<=t.to){select(l,t.idx[l-t.from]);return;}}
     setLayer(l);return;}
   const tl=e.target.closest('li[data-t]');if(tl){const t=Tr().tracks[+tl.dataset.t];select(t.from,t.idx[0]);}
@@ -1696,27 +1733,27 @@ function renderTopHead(){
   $('topTitle').textContent=`${LAYERS[layer]} Top view`;
   $('topVen').textContent=`${kindTxt(x)}, 공정 ${TB500.layers[layer][1]}`;
   const wn=x.kind==='review'?'리뷰한 결함만':'';   // 자료 없음은 옆 배지와 지도 가운데 글에$('topWarn').textContent=wn;$('topWarn').hidden=!wn;
-  $('topStat').innerHTML=`결함 <b>${s.n}</b>, 아래서 이어짐 <b>${layer?s.inn+' ('+pct(s.inn,s.n)+')':'-'}</b>, 위로 이어짐 <b>${s.out===null?'-':s.out+' ('+pct(s.out,s.n)+')'}</b>`;
+  $('topStat').innerHTML=`결함 <b>${s.n}</b>, 아래부터 관통 <b>${layer?s.inn+' ('+pct(s.inn,s.n)+')':'-'}</b>, 위로 관통 <b>${s.out===null?'-':s.out+' ('+pct(s.out,s.n)+')'}</b>`;
 }
 
 // ===================================================================== Slot 칸 = 위 막대 + 펼침(소유자 12-04 결정 C). Lot 이름 + 12~13 글자 Wafer ID
 let maxT=1;
 const scStrip=$('scStrip'),scPop=$('scPop'),scOpen=$('scOpen');
 const keepIn=(box,el,top=0)=>{if(!box||!el)return;const b=box.getBoundingClientRect(),r=el.getBoundingClientRect();if(r.top<b.top+top)box.scrollTop+=r.top-b.top-top;else if(r.bottom>b.bottom)box.scrollTop+=r.bottom-b.bottom;};
-const label=i=>`Slot ${two(LOT.wafers[i].slot)}, ${LOT.wafers[i].id}, 결함 ${T[i].total}개 중 ${T[i].carried}개 이어짐`;
+const label=i=>`Slot ${two(LOT.wafers[i].slot)}, ${LOT.wafers[i].id}, 결함 ${T[i].total}개 중 ${T[i].carried}개 관통`;
 const mini=(i,w)=>`<span class="mini" style="width:${w}px" aria-hidden="true"><i style="width:${T[i].carried/maxT*100}%"></i><i style="width:${(T[i].total-T[i].carried)/maxT*100}%"></i></span>`;
 function buildSlots(){
   const W=LOT.wafers;maxT=Math.max(1,...T.map(t=>t.total));
   $('scLot').textContent=LOT.lot;
   const miss=i=>W[i].layers.filter(x=>!x.fm).length;   // 자료 없는 Layer 수
-  scStrip.innerHTML=W.map((w,i)=>`<button type="button" data-w="${i}" aria-pressed="false" aria-label="${label(i)}" title="${w.id}, Slot ${two(w.slot)}, 이어짐 ${T[i].carried} / ${T[i].total}${miss(i)?', 자료 없는 Layer '+miss(i):''}"><b style="height:${T[i].carried/maxT*36}px"></b><b style="height:${(T[i].total-T[i].carried)/maxT*36}px"></b></button>`).join('');
-  scPop.innerHTML=W.map((w,i)=>`<button type="button" class="sc-card" data-w="${i}" aria-pressed="false" aria-label="${label(i)}"><span class="wid">${w.id}</span><small>Slot ${two(w.slot)}</small>${mini(i,140)}<small>결함 ${T[i].total}</small><small>${miss(i)?'자료 없는 Layer '+miss(i):'이어짐 '+T[i].carried}</small></button>`).join('');
+  scStrip.innerHTML=W.map((w,i)=>`<button type="button" data-w="${i}" aria-pressed="false" aria-label="${label(i)}" title="${w.id}, Slot ${two(w.slot)}, 관통 ${T[i].carried} / ${T[i].total}${miss(i)?', 자료 없는 Layer '+miss(i):''}"><b style="height:${T[i].carried/maxT*36}px"></b><b style="height:${(T[i].total-T[i].carried)/maxT*36}px"></b></button>`).join('');
+  scPop.innerHTML=W.map((w,i)=>`<button type="button" class="sc-card" data-w="${i}" aria-pressed="false" aria-label="${label(i)}"><span class="wid">${w.id}</span><small>Slot ${two(w.slot)}</small>${mini(i,140)}<small>결함 ${T[i].total}</small><small>${miss(i)?'자료 없는 Layer '+miss(i):'관통 '+T[i].carried}</small></button>`).join('');
 }
 function syncSlots(){
   for(const b of document.querySelectorAll('#scStrip button,.sc-card'))b.setAttribute('aria-pressed',+b.dataset.w===wafer);
   const w=Wf(),tr=Tr();
   $('scId').textContent=w.id;
-  $('scSub').textContent=`Slot ${two(w.slot)} / ${LOT.wafers.length}, 결함 ${fmt(tr.total)}, 이어짐 ${fmt(tr.carried)}`;
+  $('scSub').textContent=`Slot ${two(w.slot)} / ${LOT.wafers.length}, 결함 ${fmt(tr.total)}, 관통 ${fmt(tr.carried)}`;
 }
 function setScPop(open){scPop.hidden=!open;scOpen.setAttribute('aria-expanded',open);if(open)scPop.querySelector('[aria-pressed=true]')?.focus();}
 document.addEventListener('click',e=>{
@@ -1731,20 +1768,23 @@ document.addEventListener('click',e=>{
 const dv=document.querySelector('.dv'),dvBtn=document.getElementById('dvBtn');
 const dmap=dv.querySelector('.dv-mapw'),dcv=dmap.querySelector('canvas'),dctx=dcv.getContext('2d'),dtip=dmap.querySelector('.tip');
 const F0=()=>({x0:'',x1:'',y0:'',y1:'',i0:'',i1:'',ph:new Set(),cls:new Set(),clu:new Set(),ch:new Set()});   // Set = 끈 칩
-const DV={open:false,key:'',axe:'cls',hi:new Set(),q:'',fOpen:false,flt:{K:F0(),CS:F0(),CR:F0(),'':F0()},k:1,px:0,py:0,hov:-1,ret:null};
+const DV={open:false,key:'',axe:'cls',hi:new Set(),q:'',fOpen:false,flt:{K:F0(),CS:F0(),CR:F0(),'':F0()},k:1,px:0,py:0,hov:-1,ret:null,sp:{},chk:new Set(),busy:false,halt:false,say:'',leg:[]};   // chk = 저장 목록(☑) '웨이퍼:Layer:번호', 처음 비어 있음(Wafer Map 탭과 같음)
+const dvb=dv.querySelector('.dv-box');   // 새 창으로 옮겨 가는 부분(창이 막히면 이 화면 위 .dv 안에 그대로)
+const PEN=['#7a8798','#d0652a','#b8402a','#93263b','#6d1f4f','#4b1d5e','#2e1a5a','#1b1442'];   // 관통 Layer 수: 1 = 이 Layer 만(회색), 2 부터 진해짐(흰 die 위 3:1 이상)
+const tlen=i=>{const t=Tr().tracks[Tr().tid[layer][i]];return t.to-t.from+1;};
 let DVL=[];   // 필터, 검색에 맞는 결함 번호
 const CR_NOTE='Camtek 리뷰 결과: 폴더에는 Defect 사진만 있고 리뷰한 결함만 있습니다. die, 좌표, 분류는 사진 위 글자를 읽어 채우는 자리이고(시안 = 가짜 글자), 크기, INTENSITY, 채널, 클러스터 값은 없어 필터와 열에서 뺐습니다. 글자 읽는 법은 예시 파일을 받은 뒤 정합니다(이 페이지 아래 \'할 일\').';
 const clsCol=c=>MACH_PAL[Math.max(0,FF().keys.indexOf(c))%MACH_PAL.length];
 const trackTxt=(l,i)=>{const t=Tr().tracks[Tr().tid[l][i]];return t.to>t.from?`${LAYERS[t.from]} → ${LAYERS[t.to]}, ${t.to-t.from+1}개`:'';};
 const grayK=d=>Fm()==='K'&&!d.photo;   // 앱 KLA Wafer Map 규칙: 사진 없음 = 회색
-function dvKey(d,i){switch(DV.axe){case'cls':return grayK(d)?'x':'c'+FF().cls(d);case'ch':return'h'+d.ch;case'clu':return d.clu?'in':'out';default:return Tr().prev[layer][i]>=0?'car':'new';}}
-function dvCol(d,i){switch(DV.axe){case'cls':return grayK(d)?C.gray:clsCol(FF().cls(d));case'ch':return MACH_PAL[(d.ch-1)%MACH_PAL.length];case'clu':return MACH_PAL[d.clu?0:1];default:return Tr().prev[layer][i]>=0?C.carry:C.nw;}}
+function dvKey(d,i){switch(DV.axe){case'cls':return grayK(d)?'x':'c'+FF().cls(d);case'ch':return'h'+d.ch;case'clu':return d.clu?'in':'out';default:return'n'+tlen(i);}}
+function dvCol(d,i){switch(DV.axe){case'cls':return grayK(d)?C.gray:clsCol(FF().cls(d));case'ch':return MACH_PAL[(d.ch-1)%MACH_PAL.length];case'clu':return MACH_PAL[d.clu?0:1];default:return PEN[Math.min(PEN.length,tlen(i))-1];}}
 function legItems(){
   const f=FF();
   if(DV.axe==='cls')return[...f.keys.map(c=>({k:'c'+c,name:f.kn(c),col:clsCol(c)})),...(Fm()==='K'?[{k:'x',name:'사진 없음',col:C.gray}]:[])];
   if(DV.axe==='ch')return[1,2,3,4].map(c=>({k:'h'+c,name:`채널 ${c}`,col:MACH_PAL[c-1]}));
   if(DV.axe==='clu')return[{k:'in',name:'클러스터 O',col:MACH_PAL[0]},{k:'out',name:'클러스터 X',col:MACH_PAL[1]}];
-  return[{k:'car',name:'아래 Layer 에서 이어짐',col:C.carry},{k:'new',name:'이 Layer 에서 처음',col:C.nw}];
+  return LAYERS.map((_,j)=>({k:'n'+(j+1),name:j?`${j+1}개 Layer 관통`:'이 Layer 만',col:PEN[Math.min(PEN.length-1,j)]}));   // 관통별 = 관통한 Layer 수(위, 아래 모두 셈)
 }
 const dvText=(d,i)=>[d.id,...dieOf(d.x,d.y),...FF().words(d),...d.img,d.src,...(d.rv||[]),trackTxt(layer,i)].join(' ').toLowerCase();
 function dvPass(d,i){
@@ -1764,10 +1804,11 @@ function renderDvAll(){
   $('dvSub').textContent=`Lot ${LOT.lot}, ${w.id}, Slot ${two(w.slot)}, ${kindTxt(x)}, 공정 ${TB500.layers[layer][1]}`;
   $('dvLayers').innerHTML=LAYERS.map((n,l)=>{const y=w.layers[l];return`<button type="button" role="tab" aria-selected="${l===layer}" data-dl="${l}">${n}<small>${y.fm?(y.vendor==='KLA'?'KLA':'Cam')+(y.kind==='review'?' 리뷰':''):'없음'}</small></button>`;}).join('');
   const note=!x.fm?`이 Wafer 의 ${LAYERS[layer]} 는 등록한 폴더에 자료가 없습니다. 1 폴더 불러오기에서 이 Layer 줄의 칸을 확인하세요.`
-    :x.fm==='CR'?CR_NOTE:x.kind==='review'?'리뷰 결과만 등록: 리뷰한 결함만 있어 아래, 위 Layer 와 이어짐이 적게 나올 수 있습니다(계획 4-2).':'';
+    :x.fm==='CR'?CR_NOTE:x.kind==='review'?'리뷰 결과만 등록: 리뷰한 결함만 있어 아래, 위 Layer 와 관통이 적게 나올 수 있습니다(계획 4-2).':'';
   $('dvNote').textContent=note;$('dvNote').hidden=!note;
   $('dvAxes').innerHTML=f.axes.map(([k,t])=>`<button type="button" role="radio" aria-checked="${DV.axe===k}" data-ax="${k}">${t}</button>`).join('');
-  $('dvTh').innerHTML=`<tr>${f.th.map(t=>`<th>${t}</th>`).join('')}</tr>`;
+  $('dvTh').innerHTML=`<tr><th class="ck" title="☑ = 저장 목록 (Space)">☑</th>${f.th.map(t=>`<th>${t}</th>`).join('')}</tr>`;
+  if(dvw&&!dvw.closed)dvw.document.title=`자세히 보기, ${LAYERS[layer]}, ${w.id}`;
   renderDvFlt();renderDvData();
 }
 function renderDvFlt(){
@@ -1778,8 +1819,8 @@ function renderDvFlt(){
   const chips=(g,list,fn,col)=>{const m=cnt(fn);return list.filter(([val])=>m[val]).map(([val,t])=>`<button type="button" class="chip" data-g="${g}" data-v="${val}" aria-pressed="${!f[g].has(val)}">${col?`<i style="--c:${col(val)}"></i>`:''}${t} <em>${m[val]}</em></button>`).join('');};
   const frow=(t,b,col)=>`<div class="frow"><span class="fh">${t}</span><div class="fb${col?' col':''}">${b}</div></div>`;
   let h='';
-  if(F_.rng.length)h+=frow('값 범위',F_.rng.map(([k,t,u])=>
-    `<label class="rng"><b>${t}</b><input type="number" data-n="${k}0" value="${f[k+'0']}" placeholder="최소" aria-label="${t} 최소">–<input type="number" data-n="${k}1" value="${f[k+'1']}" placeholder="최대" aria-label="${t} 최대">${u}</label>`).join(''),1);
+  DV.sp={};for(const [k,,,get] of F_.rng){let a=Infinity,b=-Infinity;for(const d of D){const v=get(d);if(v<a)a=v;if(v>b)b=v;}DV.sp[k]=b>a?[a,b]:null;}   // 막대 양 끝 = 이 Layer 값의 가장 작은 값, 큰 값
+  if(F_.rng.length)h+=`<div class="frow full"><span class="fh">값 범위</span><div class="fb col">${F_.rng.map(r=>rngHtml(r,f)).join('')}</div></div>`;
   if(F_.chips.includes('ph'))h+=frow(fm==='K'?'사진 (IMAGECOUNT)':'사진 (Color, 리뷰)',chips('ph',[['o','O'],['x','X']],d=>d.photo?'o':'x'));
   if(F_.keys.length)h+=frow({K:'분류 (CLASSNUMBER)',CS:'분류 (장비 스캔)',CR:'분류 (사진 글자)'}[fm],chips('cls',F_.keys.map(c=>[String(c),F_.kn(c)]),d=>F_.cls(d),c=>clsCol(fm==='K'?+c:c)));
   if(F_.chips.includes('clu')){
@@ -1788,20 +1829,50 @@ function renderDvFlt(){
   }
   if(fm==='CR')h+=`<p class="sub fnote">Camtek 리뷰 결과 폴더에는 크기, INTENSITY, 채널, 클러스터 값이 없어 그 필터는 두지 않습니다. die, 좌표, 사진 이름은 위 찾기 칸으로 거릅니다.</p>`;
   if(!fm)h+=`<p class="sub fnote">이 Wafer 의 이 Layer 는 자료가 없습니다.</p>`;
-  $('dvFb').innerHTML=h;
+  $('dvFb').innerHTML=h;F_.rng.forEach(([k])=>rngPaint(k));
 }
+// 값 범위 막대(Wafer Map 탭 Range 와 같은 동작): 막대를 누르거나 끌기 = 가까운 끝을 옮김(눈금 = 범위 ÷ 200 근처 1, 2, 5), 끝까지 = 그쪽 제한 없음, ← → = 한 눈금, Home End, 숫자 칸 = 그대로
+const nice=sp=>{const e=10**Math.floor(Math.log10(sp/200));return[1,2,5,10].map(m=>m*e).find(x=>sp/x<=200)||sp;};
+const nv=v=>Math.abs(v)>=1000?fmt(Math.round(v)):String(+v.toFixed(2));
+function rngHtml([k,t,u],f){const sp=DV.sp[k];
+  return`<div class="rng" role="group" aria-label="${t}" data-rk="${k}"><b>${t}</b><span class="prs${sp?'':' off'}" data-rk="${k}">${sp?`<span class="prs-lo">${nv(sp[0])}</span><span class="prs-hi">${nv(sp[1])}</span>`:''}<i class="prs-fill"></i>`+
+    [0,1].map(j=>`<span class="prs-th" tabindex="${sp?0:-1}" role="slider" data-j="${j}" aria-label="${t} ${j?'최대':'최소'} 막대"><i></i></span>`).join('')+
+    `</span><input type="number" step="any" data-n="${k}0" value="${f[k+'0']}" placeholder="최소" aria-label="${t} 최소"> ~ <input type="number" step="any" data-n="${k}1" value="${f[k+'1']}" placeholder="최대" aria-label="${t} 최대"><span class="prs-u">${u}</span></div>`;}
+function rngPaint(k){const g=dvb.querySelector(`.rng[data-rk="${k}"]`);if(!g)return;const sp=DV.sp[k],f=DV.flt[Fm()],a=f[k+'0'],b=f[k+'1'];
+  g.classList.toggle('on',a!==''||b!=='');if(!sp)return;
+  const fr=v=>Math.min(1,Math.max(0,(v-sp[0])/(sp[1]-sp[0]))),p0=a===''?0:fr(+a),p1=b===''?1:fr(+b),at=p=>`calc(${p*100}% + ${10-20*p}px)`,fill=g.querySelector('.prs-fill');
+  fill.style.left=p0?at(p0):'0px';fill.style.right=p1<1?at(1-p1):'0px';
+  g.querySelectorAll('.prs-th').forEach((th,j)=>{const v=j?b:a;th.style.left=at(j?p1:p0);th.setAttribute('aria-valuemin',sp[0]);th.setAttribute('aria-valuemax',sp[1]);th.setAttribute('aria-valuenow',v===''?sp[j]:+v);});}
+let rngT=0,rdrag=null;
+function rngGo(){clearTimeout(rngT);const c=fltN();$('dvFltN').textContent=c;$('dvFltN').hidden=!c;renderDvData();}
+function rngSet(k,j,fr,now){const sp=DV.sp[k];if(!sp)return;const f=DV.flt[Fm()],st=nice(sp[1]-sp[0]),dec=Math.max(0,-Math.floor(Math.log10(st)));
+  let v=(j===0&&fr<=.001)||(j===1&&fr>=.999)?'':+(sp[0]+Math.round(Math.min(1,Math.max(0,fr))*(sp[1]-sp[0])/st)*st).toFixed(dec);
+  const o=f[k+(j?'0':'1')];if(v!==''&&o!=='')v=j?Math.max(v,+o):Math.min(v,+o);
+  f[k+j]=String(v);const inp=dvb.querySelector(`input[data-n="${k}${j}"]`);if(inp)inp.value=f[k+j];rngPaint(k);
+  clearTimeout(rngT);if(now)rngGo();else rngT=setTimeout(rngGo,200);}
+const rngAt=(p,x)=>{const r=p.getBoundingClientRect();return r.width>20?(x-r.left-10)/(r.width-20):0;};
+dvb.addEventListener('pointerdown',e=>{const p=e.target.closest('.prs');if(!p||e.button||p.classList.contains('off'))return;e.preventDefault();
+  const k=p.dataset.rk,sp=DV.sp[k],f=DV.flt[Fm()],fr=rngAt(p,e.clientX),pv=j=>f[k+j]===''?j:(+f[k+j]-sp[0])/(sp[1]-sp[0]);
+  rdrag={k,p,j:Math.abs(fr-pv(0))<=Math.abs(fr-pv(1))?0:1};p.setPointerCapture(e.pointerId);p.querySelectorAll('.prs-th')[rdrag.j].focus({preventScroll:true});rngSet(k,rdrag.j,fr);});
+dvb.addEventListener('pointermove',e=>{if(rdrag)rngSet(rdrag.k,rdrag.j,rngAt(rdrag.p,e.clientX));});
+dvb.addEventListener('pointerup',()=>{if(rdrag){rdrag=null;rngGo();}});
+dvb.addEventListener('keydown',e=>{const th=e.target.closest?.('.prs-th');if(!th)return;const k=th.parentElement.dataset.rk,j=+th.dataset.j,sp=DV.sp[k];if(!sp)return;
+  const st=nice(sp[1]-sp[0]),v0=DV.flt[Fm()][k+j],cur=v0===''?sp[j]:+v0;let v;
+  if(e.key==='ArrowLeft'||e.key==='ArrowDown')v=cur-st;else if(e.key==='ArrowRight'||e.key==='ArrowUp')v=cur+st;else if(e.key==='Home')v=sp[0];else if(e.key==='End')v=sp[1];else return;
+  e.preventDefault();e.stopPropagation();rngSet(k,j,(v-sp[0])/(sp[1]-sp[0]),true);});
 function renderDvData(){
   const D=Wf().layers[layer].D,f=FF();
   DVL=[];D.forEach((d,i)=>{if(dvPass(d,i))DVL.push(i);});
   const items=legItems(),cnt={};for(const i of DVL){const k=dvKey(D[i],i);cnt[k]=(cnt[k]||0)+1;}
+  DV.leg=items.filter(x=>cnt[x.k]).map(x=>({...x,n:cnt[x.k]}));
   $('dvLeg').innerHTML=`<p class="cap">${f.axes.find(a=>a[0]===DV.axe)[1].toUpperCase()}, 누르면 진하게</p>`+items.filter(x=>cnt[x.k]).map(x=>`<button type="button" data-k="${x.k}" aria-pressed="${DV.hi.has(x.k)}"><i style="--c:${x.col}"></i><span>${x.name}</span><em>${cnt[x.k]}</em></button>`).join('');
   $('dvN').textContent=DVL.length===D.length?`${fmt(D.length)}개`:`${fmt(DVL.length)} / ${fmt(D.length)}개`;
   $('dvCnt').innerHTML=`Defect <b>${fmt(DVL.length)}</b>${DVL.length<D.length?` / ${fmt(D.length)}`:''}, 사진 ${fmt(DVL.filter(i=>D[i].photo).length)}`;
   $('dvTb').innerHTML=DVL.map(i=>{const d=D[i],[ci,cj]=dieOf(d.x,d.y),sl=sel&&sel.k===i?' class="sel"':'',tr=trackTxt(layer,i)||'<span class="na">-</span>',dot=`<i class="dot" style="--c:${dvCol(d,i)}"></i>`;
-    return`<tr data-i="${i}"${sl}>${f.td(d,`${ci}, ${cj}`,dot).map(v=>`<td>${v}</td>`).join('')}<td class="ox">${d.photo?'O':'X'}</td><td>${tr}</td></tr>`;}).join('')||
-    `<tr><td colspan="9" class="na" style="padding:12px">${D.length?'맞는 Defect 가 없습니다.':'이 Wafer 의 이 Layer 는 자료가 없습니다.'}</td></tr>`;
+    return`<tr data-i="${i}"${sl}><td class="ck"><input type="checkbox" data-ck="${i}" tabindex="-1"${DV.chk.has(ckKey(i))?' checked':''} aria-label="${d.id} 저장 목록"></td>${f.td(d,`${ci}, ${cj}`,dot).map(v=>`<td>${v}</td>`).join('')}<td class="ox">${d.photo?'O':'X'}</td><td>${tr}</td></tr>`;}).join('')||
+    `<tr><td colspan="10" class="na" style="padding:12px">${D.length?'맞는 Defect 가 없습니다.':'이 Wafer 의 이 Layer 는 자료가 없습니다.'}</td></tr>`;
   keepIn($('dvTw'),$('dvTb').querySelector('tr.sel'),30);
-  renderDvInfo();paintDv();
+  renderPick();renderDvInfo();paintDv();
 }
 function renderDvInfo(){
   const w=Wf(),x=w.layers[layer],fm=x.fm,el=$('dvInfo'),d=sel&&sel.k>=0?x.D[sel.k]:null;
@@ -1815,13 +1886,13 @@ function renderDvInfo(){
       pr('크기, INTENSITY','없음, Camtek 리뷰 결과에 없음',1,1);
   el.innerHTML=`<h4>${fm==='K'?'DEFECTID':'Defect'} ${d.id}<em>${w.id}, ${LAYERS[layer]}</em></h4><div class="in"><div class="ph${d.photo?' has':''}" id="dvPh">${d.photo?'':FM[fm].noPh}</div><dl>`+
     pr('Lot',LOT.lot)+pr('Wafer',`${w.id}, Slot ${two(w.slot)}`)+pr('Layer',`${LAYERS[layer]}, 공정 ${TB500.layers[layer][1]}, ${kindTxt(x)}`,0,1)+pr('사진',d.photo?`${d.img[d.img.length-1]} ${win}`:'없음',!d.photo,1)+
-    body+pr('폴더',esc(d.src),0,1)+(d.rv?pr('리뷰 결과',esc(d.rv.join(', ')),0,1):'')+pr('이어짐',tr,0,1)+`</dl></div>`;
+    body+pr('폴더',esc(d.src),0,1)+(d.rv?pr('리뷰 결과',esc(d.rv.join(', ')),0,1):'')+pr('관통',tr,0,1)+`</dl></div>`;
   if(d.photo)$('dvPh').append(photoCanvas(FM[fm].ph,d,layer,220));
 }
 function paintDv(){
   if(!DV.open)return;
   const W=dmap.clientWidth,H=dmap.clientHeight;if(W<50||H<50)return;
-  const dpr=devicePixelRatio||1;if(dcv.width!==Math.round(W*dpr)||dcv.height!==Math.round(H*dpr)){dcv.width=Math.round(W*dpr);dcv.height=Math.round(H*dpr);}
+  const dpr=dcv.ownerDocument.defaultView.devicePixelRatio||1;if(dcv.width!==Math.round(W*dpr)||dcv.height!==Math.round(H*dpr)){dcv.width=Math.round(W*dpr);dcv.height=Math.round(H*dpr);}
   const c=dctx,sc=(Math.min(W,H)-40)/TB500.diameter*DV.k,cx=W/2+DV.px,cy=H/2+DV.py,px=1/sc,D=Wf().layers[layer].D;
   c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
   c.save();c.setTransform(dpr*sc,0,0,-dpr*sc,dpr*cx,dpr*cy);
@@ -1857,27 +1928,159 @@ dcv.addEventListener('pointerup',e=>{const was=ddrag;ddrag=null;dcv.classList.re
 dcv.addEventListener('pointerleave',()=>{if(DV.hov>=0){DV.hov=-1;paintDv();}dtip.classList.remove('on');$('dvHover').textContent='';});
 dcv.addEventListener('wheel',e=>{e.preventDefault();const r=dcv.getBoundingClientRect(),k0=DV.k,k1=Math.min(40,Math.max(1,k0*Math.pow(1.2,-e.deltaY/100))),mx=e.clientX-r.left-r.width/2,my=e.clientY-r.top-r.height/2;
   DV.px=mx-(mx-DV.px)*k1/k0;DV.py=my-(my-DV.py)*k1/k0;DV.k=k1;if(k1===1)DV.px=DV.py=0;paintDv();},{passive:false});
-new ResizeObserver(paintDv).observe(dmap);
-dv.addEventListener('click',e=>{
-  if(e.target===dv||e.target.closest('[data-x]')){closeDv();return;}
+let dvRO=null;
+function dvObserve(w){dvRO?.disconnect();dvRO=new w.ResizeObserver(()=>paintDv());dvRO.observe(dmap);}   // 창마다 자기 ResizeObserver
+dvObserve(window);
+dv.addEventListener('click',e=>{if(e.target===dv)closeDv();});   // 새 창이 막혀 이 화면 위에 열었을 때 바깥 누르기
+dvb.addEventListener('click',e=>{
+  if(e.target.closest('[data-x]')){closeDv();return;}
+  const ck=e.target.closest('input[data-ck]');if(ck){flipChk(+ck.dataset.ck,ck.checked);return;}
+  const pv=e.target.closest('[data-pk],[data-sv],[data-halt],#dvSave');
+  if(pv){if(pv.dataset.pk)pickAll(pv.dataset.pk==='all');else if(pv.dataset.sv)saveList(pv.dataset.sv);else if(pv.dataset.halt!=null)DV.halt=true;else saveView();return;}
   const t=e.target.closest('[data-dl],[data-ax],.dv-leg button,.chip,tr[data-i],[data-act],#dvFltTog,#dvFltClr,#dvFit');if(!t)return;
   if(t.dataset.dl){setLayer(+t.dataset.dl);return;}
   if(t.dataset.ax){DV.axe=t.dataset.ax;DV.hi.clear();renderDvAll();return;}
   if(t.dataset.k){DV.hi.has(t.dataset.k)?DV.hi.delete(t.dataset.k):DV.hi.add(t.dataset.k);renderDvData();return;}
-  if(t.classList.contains('chip')){const s=DV.flt[Fm()][t.dataset.g],v=t.dataset.v;s.has(v)?s.delete(v):s.add(v);renderDvFlt();renderDvData();dv.querySelector(`.chip[data-g="${t.dataset.g}"][data-v="${v}"]`)?.focus();return;}
+  if(t.classList.contains('chip')){const s=DV.flt[Fm()][t.dataset.g],v=t.dataset.v;s.has(v)?s.delete(v):s.add(v);renderDvFlt();renderDvData();dvb.querySelector(`.chip[data-g="${t.dataset.g}"][data-v="${v}"]`)?.focus();return;}
   if(t.dataset.i){select(layer,+t.dataset.i);return;}
-  if(t.dataset.act){toast('앱에서는 사진 새 창(KLA, Camtek 공통)이 원래 창 옆에 열립니다. 시안에서는 열지 않습니다.');return;}
+  if(t.dataset.act){dvSay(PHWIN);return;}
   if(t.id==='dvFltTog'){DV.fOpen=!DV.fOpen;renderDvFlt();return;}
   if(t.id==='dvFltClr'){DV.flt[Fm()]=F0();renderDvFlt();renderDvData();return;}
   if(t.id==='dvFit'){DV.k=1;DV.px=DV.py=0;paintDv();}
 });
-dv.addEventListener('input',e=>{const n=e.target.dataset.n;if(n){DV.flt[Fm()][n]=e.target.value.trim();const c=fltN();$('dvFltN').textContent=c;$('dvFltN').hidden=!c;renderDvData();}
+dvb.addEventListener('input',e=>{const n=e.target.dataset.n;if(n){DV.flt[Fm()][n]=e.target.value.trim();rngPaint(n.slice(0,-1));const c=fltN();$('dvFltN').textContent=c;$('dvFltN').hidden=!c;renderDvData();}
   else if(e.target.id==='dvQ'){DV.q=e.target.value;renderDvData();}});
 function dvStep(dir){if(!DVL.length)return;const at=sel&&sel.k>=0?DVL.indexOf(sel.k):-1,n=at<0?(dir>0?0:DVL.length-1):Math.min(DVL.length-1,Math.max(0,at+dir));select(layer,DVL[n]);}
 function dvSync(){if(!DV.open)return;const key=wafer+':'+layer;if(DV.key!==key){DV.key=key;DV.hi.clear();DV.hov=-1;renderDvAll();}else renderDvData();}
-function openDv(){DV.open=true;DV.key=wafer+':'+layer;DV.ret=document.activeElement;DV.k=1;DV.px=DV.py=0;DV.hov=-1;dv.hidden=false;document.documentElement.style.overflow='hidden';
-  renderDvAll();dv.querySelector('[data-x]').focus();}
-function closeDv(){DV.open=false;dv.hidden=true;dtip.classList.remove('on');document.documentElement.style.overflow='';(DV.ret||dvBtn).focus?.();}
+// 자세히 보기 = 새 창(원래 창 옆, 스택 새 창과 같은 방식: 같은 화면을 옮겨 그림, 다시 읽지 않음). 원래 창에서 Wafer, Layer, 결함을 바꾸면 따라감. 창이 막히면 이 화면 위에
+function openDv(){
+  if(DV.open){if(dvw&&!dvw.closed)dvw.focus();return;}
+  DV.open=true;DV.key=wafer+':'+layer;DV.ret=document.activeElement;DV.k=1;DV.px=DV.py=0;DV.hov=-1;DV.say='';
+  const sw=screen.availWidth,sl=screen.availLeft||0,st=screen.availTop||0,w=Math.min(1440,sw),h=Math.min(940,screen.availHeight-40);
+  let x=screenX+outerWidth;if(x+w>sl+sw)x=screenX-w;if(x<sl)x=sl+sw-w;
+  const y=Math.max(st,Math.min(screenY,st+screen.availHeight-h-40));
+  dvw=window.open('','waferStackDv',`popup,width=${w},height=${h},left=${x},top=${y}`);
+  if(dvw){const d=dvw.document;d.documentElement.lang='ko';
+    d.head.innerHTML=`<meta charset="utf-8"><base href="${location.href}">`+[...document.querySelectorAll('style')].map(s=>`<style>${s.textContent}</style>`).join('');
+    d.body.className='dvpop';d.body.replaceChildren(dvb);d.addEventListener('keydown',onKey);dvw.addEventListener('pagehide',closeDv);dvObserve(dvw);
+    d.fonts.load('700 13px Pretendard').then(()=>paintDv());
+  }else{toast('새 창이 막혀 이 화면 위에 엽니다. 이 페이지의 팝업을 허용하면 새 창으로 열립니다.');dv.hidden=false;document.documentElement.style.overflow='hidden';}
+  renderDvAll();(dvw?$('dvTw'):dvb.querySelector('[data-x]')).focus();
+}
+function closeDv(){
+  if(!DV.open)return;DV.open=false;DV.halt=true;dtip.classList.remove('on');
+  if(dvb.ownerDocument!==document){dv.append(dvb);dvObserve(window);}
+  const w=dvw;dvw=null;if(w&&!w.closed)w.close();
+  dv.hidden=true;document.documentElement.style.overflow='';(DV.ret||dvBtn).focus?.();
+}
+addEventListener('pagehide',()=>{if(dvw&&!dvw.closed)dvw.close();});
+
+// ===================================================================== 저장(Wafer Map 탭과 같음): 💾 저장 = 보이는 지도 PNG + 보이는 Defect CSV, ☑ 저장 목록 = 📊 엑셀(사진이 칸 안), 🗂 사진 zip
+// 앱 = 로컬 결과 폴더 TB500 WaferStack\ 에만(덮어쓰기 없음, 원본 폴더에는 쓰지 않음). 시안 = 브라우저 다운로드 폴더
+const PHWIN='앱에서는 사진 새 창(KLA, Camtek 공통)이 원래 창 옆에 열립니다. 시안에서는 열지 않습니다.';
+const ckKey=i=>`${wafer}:${layer}:${i}`;
+function dvSay(m){DV.say=m;showMsg();}
+function showMsg(){const pre=`${wafer}:${layer}:`,on=new Set(DVL.map(i=>pre+i)),out=[...DV.chk].filter(k=>k.startsWith(pre)&&!on.has(k)).length,el=$('dvMsg');
+  const t=[DV.say,out?`필터, 검색 밖 ☑ ${fmt(out)}개는 저장하지 않음`:''].filter(Boolean);el.hidden=!t.length;el.innerHTML=t.join(', ');}
+function renderPick(){const D=Wf().layers[layer].D,L=DVL.filter(i=>DV.chk.has(ckKey(i))),b=$('dvPkn');
+  b.textContent=`☑ ${fmt(L.length)} / ${fmt(DVL.length)}개`;b.classList.toggle('on',L.length>0);
+  dvb.querySelector('[data-pk=all]').disabled=!DVL.length;dvb.querySelector('[data-pk=none]').disabled=!L.length;
+  dvb.querySelector('[data-sv=xlsx]').disabled=DV.busy||!L.length;dvb.querySelector('[data-sv=zip]').disabled=DV.busy||!L.some(i=>D[i].photo);$('dvSave').disabled=DV.busy||!Fm();showMsg();}
+function flipChk(i,on){const k=ckKey(i);on?DV.chk.add(k):DV.chk.delete(k);renderPick();}
+function pickAll(on){for(const i of DVL)on?DV.chk.add(ckKey(i)):DV.chk.delete(ckKey(i));renderDvData();}
+const stamp=()=>{const d=new Date();return`${d.getFullYear()}${two(d.getMonth()+1)}${two(d.getDate())}_${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}`;};
+const baseName=()=>`WaferStack_${LOT.lot}_${Wf().id}_${LAYERS[layer]}_${stamp()}`.replace(/[\\/:*?"<>|\s]/g,'_');
+function download(blob,name){const doc=dvb.ownerDocument,a=doc.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;doc.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);}
+const toBytes=(c,type,q)=>new Promise(r=>c.toBlob(b=>r(b),type,q)).then(async b=>new Uint8Array(await b.arrayBuffer()));
+const tags=v=>String(v).replace(/<[^>]+>/g,'');
+function rowVals(i){const w=Wf(),x=w.layers[layer],d=x.D[i],[ci,cj]=dieOf(d.x,d.y);   // CSV, 엑셀 같은 줄 = 리스트 열 + 앞뒤 정보
+  return[LOT.lot,w.id,two(w.slot),LAYERS[layer],kindTxt(x),...FF().td(d,`${ci}, ${cj}`,'').map(tags),+d.x.toFixed(3),+d.y.toFixed(3),d.photo?'O':'X',d.photo?d.img.join(', '):'',trackTxt(layer,i)||'이 Layer 만',d.src];}
+const rowHead=()=>['Lot','Wafer','Slot','Layer','자료',...FF().th.slice(0,-2),'TB500 X (mm)','TB500 Y (mm)','사진','사진 파일','관통','폴더'];
+async function saveView(){
+  if(DV.busy||!Fm())return;const name=baseName();
+  const h=DV.hov;DV.hov=-1;paintDv();   // 마우스 고리는 빼고 보이는 그대로(고른 결함 고리는 둠)
+  const W=dcv.width,H=dcv.height,k=W/dmap.clientWidth,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.drawImage(dcv,0,0);DV.hov=h;paintDv();
+  g.scale(k,k);g.font='700 13px Pretendard, "Malgun Gothic", sans-serif';g.textBaseline='middle';g.fillStyle=C.t1;
+  g.fillText(`Lot ${LOT.lot}, ${Wf().id}, ${LAYERS[layer]}, ${kindTxt(Wf().layers[layer])}, Defect ${fmt(DVL.length)}`,12,16);
+  const leg=DV.leg,cap=FF().axes.find(a=>a[0]===DV.axe)[1],lw=190,lx=W/k-lw-10;g.fillStyle='rgba(255,255,255,.94)';g.strokeStyle=C.line;g.fillRect(lx,8,lw,24+leg.length*18);g.strokeRect(lx,8,lw,24+leg.length*18);
+  g.font='700 11px Pretendard, "Malgun Gothic", sans-serif';g.fillStyle=C.t2;g.fillText(cap,lx+8,20);g.font='400 12px Pretendard, "Malgun Gothic", sans-serif';
+  leg.forEach((x,j)=>{const yy=38+j*18,a=DV.hi.size&&!DV.hi.has(x.k)?.35:1;g.globalAlpha=a;g.fillStyle=x.col;g.beginPath();g.arc(lx+13,yy,4.5,0,7);g.fill();g.fillStyle=C.t1;g.textAlign='left';g.fillText(x.name,lx+24,yy);g.textAlign='right';g.fillText(fmt(x.n),lx+lw-8,yy);g.globalAlpha=1;});
+  const q=v=>{const t=String(v??'');return/[",\r\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t;};
+  const csv='\ufeff'+[rowHead(),...DVL.map(rowVals)].map(r=>r.map(q).join(',')).join('\r\n');
+  download(new Blob([await toBytes(c,'image/png')],{type:'image/png'}),name+'.png');
+  setTimeout(()=>download(new Blob([csv],{type:'text/csv'}),name+'.csv'),400);
+  dvSay(`저장: ${name} .png, .csv (Defect ${fmt(DVL.length)}개). 앱 = 로컬 TB500 WaferStack 폴더, 시안 = 다운로드 폴더`);
+}
+async function saveList(kind){
+  if(DV.busy)return;const x=Wf().layers[layer],f=FF(),L=DVL.filter(i=>DV.chk.has(ckKey(i)));
+  if(!L.length){dvSay('저장 목록(☑)이 비어 있습니다. 리스트에서 줄을 ☑ 하세요.');return;}
+  const orig=$('dvXo').checked,name=baseName(),what=kind==='xlsx'?'엑셀':'사진 zip';DV.busy=true;DV.halt=false;renderPick();
+  const tick=k=>dvSay(`${what} 만드는 중 ${fmt(k)} / ${fmt(L.length)} <button type="button" class="sm" data-halt>■ 멈춤</button>`);
+  const pic=async d=>{const src=photo(f.ph,d.seed,layer,d.size,camTxt(d));if(orig)return{data:await toBytes(src,'image/png'),w:src.width,h:src.height,ext:'png'};   // 원본 = 사진 그대로, 끔 = 줄여 JPEG(Wafer Map 탭과 같음)
+    const c=document.createElement('canvas');c.width=240;c.height=Math.round(240*PHH/PW);c.getContext('2d').drawImage(src,0,0,c.width,c.height);return{data:await toBytes(c,'image/jpeg',.88),w:c.width,h:c.height,ext:'jpeg'};};
+  try{
+    let blob,say,k=0;
+    if(kind==='xlsx'){const head=rowHead(),cols=[...head.map(t=>[t,t==='폴더'?240:t==='사진 파일'||t==='관통'?170:Math.max(70,t.length*9+20)]),['사진',260]],rows=[],pics=[];
+      for(const i of L){if(DV.halt)break;const d=x.D[i];rows.push([...rowVals(i),d.photo?null:'(사진 없음)']);if(d.photo)pics.push({row:rows.length,col:head.length,...await pic(d)});if(++k%20===0){tick(k);await new Promise(r=>setTimeout(r));}}
+      if(!DV.halt){blob=xlsxBlob('저장 목록',cols,rows,pics);say=`Defect ${fmt(rows.length)}개, 사진 ${fmt(pics.length)}장`;}
+    }else{const files=[],names=new Set();
+      for(const i of L){if(DV.halt)break;const d=x.D[i];if(d.photo){const nm=d.img[d.img.length-1].replace(/\.[^.]+$/,'')+'.png';let p=`${LAYERS[layer]}/${nm}`,j=2;
+          while(names.has(p.toLowerCase()))p=`${LAYERS[layer]}/${nm.replace(/\.png$/,'')}_${j++}.png`;names.add(p.toLowerCase());files.push([p,(await pic({...d})).data]);}
+        if(++k%20===0){tick(k);await new Promise(r=>setTimeout(r));}}
+      if(!DV.halt){if(!files.length){dvSay('☑ Defect 에 사진이 없습니다.');return;}blob=zipStore(files,'application/zip');say=`사진 ${fmt(files.length)}장, 시안 = 가짜 사진 PNG`;}
+    }
+    if(DV.halt||!blob){dvSay('멈췄습니다. 저장하지 않았습니다.');return;}
+    const fn=name+(kind==='xlsx'?'.xlsx':'.zip');download(blob,fn);dvSay(`저장: ${fn} (${say}). 앱 = 로컬 TB500 WaferStack 폴더, 시안 = 다운로드 폴더`);
+  }finally{DV.busy=false;if(DV.open)renderPick();}
+}
+// xlsx, zip 만들기 = rev6 xlsxBlob, zipStore 와 같음(외부 라이브러리 없음, 저장 방식 zip). cols = [[제목, 폭 px]], pics = [{row(1부터), col(0부터), data, w, h, ext}]
+const XL_IMG_H=180;
+const xmlEsc=v=>String(v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const xlCol=n=>{let s='';n++;while(n){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=(n-1-m)/26;}return s;};
+function xlsxBlob(sheet,cols,rows,pics){const NS='http://schemas.openxmlformats.org/spreadsheetml/2006/main',RN='http://schemas.openxmlformats.org/officeDocument/2006/relationships',X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  const imgRow=new Set(pics.map(p=>p.row)),last=xlCol(cols.length-1)+(rows.length+1),E=9525;
+  const cell=(v,r,c,st)=>{const ref=xlCol(c)+r;if(v==null||v==='')return`<c r="${ref}" s="${st}"/>`;
+    return typeof v==='number'&&Number.isFinite(v)?`<c r="${ref}" s="${st}"><v>${v}</v></c>`:`<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;};
+  const sd=[`<row r="1" ht="33" customHeight="1">${cols.map((c,j)=>cell(c[0],1,j,1)).join('')}</row>`];
+  rows.forEach((R,k)=>{const r=k+2;sd.push(`<row r="${r}"${imgRow.has(k+1)?` ht="${(XL_IMG_H+10)*0.75}" customHeight="1"`:''}>${R.map((v,j)=>cell(v,r,j,2)).join('')}</row>`);});
+  const ws=X+`<worksheet xmlns="${NS}" xmlns:r="${RN}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`
+    +`<sheetFormatPr defaultRowHeight="15"/><cols>${cols.map((c,j)=>`<col min="${j+1}" max="${j+1}" width="${Math.max(4,(c[1]-5)/7).toFixed(2)}" customWidth="1"/>`).join('')}</cols>`
+    +`<sheetData>${sd.join('')}</sheetData><autoFilter ref="A1:${last}"/><drawing r:id="rId1"/></worksheet>`;
+  const anc=pics.map((p,k)=>{const bw=cols[p.col][1]-10,f=Math.min(bw/p.w,XL_IMG_H/p.h),cx=Math.round(p.w*f*E),cy=Math.round(p.h*f*E);
+    return`<xdr:oneCellAnchor><xdr:from><xdr:col>${p.col}</xdr:col><xdr:colOff>${5*E}</xdr:colOff><xdr:row>${p.row}</xdr:row><xdr:rowOff>${5*E}</xdr:rowOff></xdr:from><xdr:ext cx="${cx}" cy="${cy}"/>`
+      +`<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${k+2}" name="사진 ${k+1}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>`
+      +`<xdr:blipFill><a:blip r:embed="rId${k+1}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>`
+      +`<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`;}).join('');
+  return zipStore([
+    ['[Content_Types].xml',X+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="png" ContentType="image/png"/>`
+      +`<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`
+      +`<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>`],
+    ['_rels/.rels',X+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RN}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml',X+`<workbook xmlns="${NS}" xmlns:r="${RN}"><sheets><sheet name="${xmlEsc(sheet)}" sheetId="1" r:id="rId1"/></sheets>`
+      +`<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${xmlEsc(sheet)}'!$A$1:$${xlCol(cols.length-1)}$${rows.length+1}</definedName></definedNames></workbook>`],
+    ['xl/_rels/workbook.xml.rels',X+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RN}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${RN}/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml',X+`<styleSheet xmlns="${NS}"><fonts count="2"><font><sz val="10"/><name val="맑은 고딕"/></font><font><b/><sz val="10"/><name val="맑은 고딕"/></font></fonts>`
+      +`<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9E1F2"/><bgColor indexed="64"/></patternFill></fill></fills>`
+      +`<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>`
+      +`<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>`
+      +`<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+    ['xl/worksheets/sheet1.xml',ws],
+    ['xl/worksheets/_rels/sheet1.xml.rels',X+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RN}/drawing" Target="../drawings/drawing1.xml"/></Relationships>`],
+    ['xl/drawings/drawing1.xml',X+`<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="${RN}">${anc}</xdr:wsDr>`],
+    ['xl/drawings/_rels/drawing1.xml.rels',X+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${pics.map((p,k)=>`<Relationship Id="rId${k+1}" Type="${RN}/image" Target="../media/image${k+1}.${p.ext}"/>`).join('')}</Relationships>`],
+    ...pics.map((p,k)=>[`xl/media/image${k+1}.${p.ext}`,p.data])],'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');}
+const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(b){let c=0xffffffff;for(let i=0;i<b.length;i++)c=CRC_T[(c^b[i])&255]^(c>>>8);return(c^0xffffffff)>>>0;}
+function zipStore(files,type){const te=new TextEncoder(),parts=[],cen=[];let off=0;const d=new Date(),dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate(),tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1);
+  for(const [name,body] of files){const nm=te.encode(name),data=typeof body==='string'?te.encode(body):body,crc=crc32(data),h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,tm,true);h.setUint16(12,dt,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
+    parts.push(h.buffer,nm,data);const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint16(12,tm,true);c.setUint16(14,dt,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);
+    c.setUint16(28,nm.length,true);c.setUint32(42,off,true);cen.push(c.buffer,nm);off+=30+nm.length+data.length;}
+  const cl=cen.reduce((a,b)=>a+(b.byteLength!=null?b.byteLength:b.length),0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cl,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,e.buffer],{type});}
 dvBtn.addEventListener('click',openDv);
 
 // ===================================================================== 시안 막대: Top view 여는 움직임(소유자 답 기다림, 계획 6절)
@@ -1892,9 +2095,12 @@ $('replay').addEventListener('click',()=>startMotion(layer,layer));
 function onKey(e){
   if(step!==2&&!inPop())return;   // 1 단계에서는 Stack 키를 쓰지 않음
   const inField=e.target.closest&&e.target.closest('input,textarea,select');
-  if(DV.open){
+  if(DV.open&&e.currentTarget===dvb.ownerDocument){   // 자세히 보기 창 안의 키(창이 막혀 이 화면 위에 열었으면 이 화면 키)
+    const onBtn=e.target.closest&&e.target.closest('button,a,label,[role=slider]');
     if(e.key==='Escape'){if(inField&&e.target.value){return;}e.preventDefault();closeDv();}
     else if(!inField&&(e.key==='ArrowUp'||e.key==='ArrowDown')){e.preventDefault();dvStep(e.key==='ArrowDown'?1:-1);}
+    else if(!inField&&!onBtn&&e.key===' '&&sel&&sel.k>=0){e.preventDefault();flipChk(sel.k,!DV.chk.has(ckKey(sel.k)));renderDvData();}   // Space = ☑(Wafer Map 탭과 같음)
+    else if(!inField&&!onBtn&&e.key==='Enter'&&sel&&sel.k>=0){e.preventDefault();dvSay(PHWIN);}   // Enter = 사진 새 창
     return;
   }
   if(inField)return;

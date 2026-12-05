@@ -12,6 +12,7 @@
   Stack 자료 = 1 단계에서 등록한 폴더 그대로(Layer 마다 KLA .001, Camtek 스캔, Camtek 리뷰 = 사진 글자). 상태 글 '완료' → '스캔 결과'(소유자 12-05). 규칙 = `docs/feature/WaferStack_계획.md` 3-7절.
   12-05 후속(소유자): Slot 하나 = 묶음 하나(스캔 결과 + 리뷰 결과를 테두리 하나로, 자동 짝 + 끌어 놓기로 바꿈, 겹치면 가장 나중, Slot 칸 누르기 = 묶음 고르기, 계획 3-4절),
   Layer Stack 새 창 = 창에 맞춤 + 결함 누르기 = 선으로 이은 말풍선(움직임), Camtek 줄임말 = Cam, 시안은 애니메이션 줄이기 설정과 상관없이 움직임을 보여 줌.
+  12-05 후속 2(소유자): 화면 글 이어짐 → 관통, 1 단계 마우스를 올린 Layer 묶음 더 강조, 자세히 보기 = 새 창(값 범위 막대, 관통별 = Layer 수 색, ☑ 저장 목록 + 엑셀, 사진 zip, 💾 지도 PNG + CSV, 계획 3-7절).
 - **12-04 Wafer Stack 시안(세션 브랜치 `claude/pensive-goodall-ppwyqw` = 이 브랜치 + 시안만, 앱 코드 변경 없음)**: TB500 한 장의 Layer 8개(desktop_tb500.STAGES 차례)를 쌓아
   아래 Layer 같은 자리(0.10 mm 안) 결함이 이어지는지 봄. `docs/design/WaferStack_시안_v2.html`(탑뷰, 사진, Layer 별 연결, 스프링 움직임, KLA .001 좌표와 Camtek 장비 좌표를 같은 TB500 좌표로),
   v1 = 첫 시안(어두운 테마). **v5(최신) = v4 + 이름(Layer Stack, Top view, [고정]), Top view 여는 움직임 4가지를 위 막대에서 골라 봄(1 카드 변형, 2 3D 뒤집기, 3 스택에서 펼침, 4 짧고 조용히, `MOTIONS`, 모두 벡터로 그림),
