@@ -3,10 +3,10 @@
 <title>Wafer Stack 좌표 보정</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE: 엔지니어끼리 정하는 설계 메모, 공통좌표 그림과 같은 말투
-   IDEA: 같은 Lot 을 두 장비로 스캔한 자료에서 같은 결함 짝을 찾아 원점 차이를 재고, 그 재는 법을 앱 기능으로 옮김
-   PICTURE: 결론 → 자료 → 짝(지도) → 원점 차이(후보 산점도 + 확대) → 앱 구현(흐름, 계산, 저장, 판정, 화면, 시험) → 모르는 것 → 정할 것
-   COLOUR and TYPE: 공통좌표 그림과 같은 토큰(KLA 파랑, Camtek 초록, 짝과 원점 차이 주황, 결과 남색), Noto Sans KR */
+/* VOICE: 처음 보는 사람도 읽히는 쉬운 말, 만든 말 없이 파일에 있는 이름과 소유자 말만
+   IDEA: 같은 Lot 을 두 장비로 스캔한 자료에서 두 장비가 같이 찾은 결함으로 KLA 숫자를 Camtek 숫자로 바꾸는 값을 잼, 앱에서 그 일을 하는 차례
+   PICTURE: 결과 → 무엇을 재나(그림 0) → 자료 → 같은 결함 찾기(지도) → 잰 값(점 그림 + 확대) → 앱 차례 → 모르는 것 → 정할 것
+   COLOUR and TYPE: KLA 파랑, Camtek 초록, 결함 주황, 결과 남색, Noto Sans KR */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#10141c);--ink:light-dark(#141a26,#e6eaf2);--mut:light-dark(#5b6476,#9aa3b5);--line:light-dark(#d7dce5,#2b3240);--navy:light-dark(#1e3a6e,#8fb0ec);--kla:light-dark(#1d5fae,#7fb2f0);--cam:light-dark(#0f6e5a,#4fd1a8);--ask:light-dark(#c2410c,#ff9b62);--ok:light-dark(#15803d,#5bd68a);--soft:light-dark(#f4f6fa,#171c27)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
@@ -29,6 +29,7 @@ pre{background:var(--soft);border-radius:8px;padding:12px 14px;font-size:13px;li
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin-top:16px}
 .card{border:1px solid var(--line);border-radius:8px;padding:12px 14px}
 .card h3{margin:0 0 4px;font-size:14px;color:var(--mut);font-weight:600}
+.big.sm{font-size:19px}.pt code{white-space:nowrap}
 .big{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.3}.faint{color:var(--mut);font-size:13px}
 .num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;margin:14px 0;padding:0;list-style:none;counter-reset:s}
@@ -36,6 +37,11 @@ pre{background:var(--soft);border-radius:8px;padding:12px 14px;font-size:13px;li
 .steps li::before{content:counter(s);display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--navy);color:var(--bg);font-size:12px;font-weight:700;margin-right:6px}
 .steps li b{display:inline}
 .steps li.p{border-color:var(--ask)}.steps li.p::before{background:var(--ask)}
+.eq{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.7;margin:8px 0}
+.duo{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:820px){.duo{grid-template-columns:1fr}}
+dl.gl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:0;font-size:15px}dl.gl dt{font-weight:600}dl.gl dd{margin:0}
+@media (max-width:560px){dl.gl{grid-template-columns:1fr}dl.gl dd{margin-bottom:6px}}
 /* 화면 시안(꼴은 디자인 세션) */
 .ui{border:1px solid var(--line);border-radius:10px;overflow:hidden;max-width:960px;margin-top:14px;font-size:14px}
 .ui .hd{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 14px;background:var(--soft);border-bottom:1px solid var(--line)}
@@ -49,37 +55,84 @@ pre{background:var(--soft);border-radius:8px;padding:12px 14px;font-size:13px;li
 .ui td,.ui th{padding:6px 8px}
 </style></head><body>
 <div class="band">
-<h1>KLA ↔ Camtek 좌표 보정: 같은 Lot 을 두 장비로 스캔한 자료에서 같은 결함 2쌍으로 원점 차이를 쟀고, 앱에서는 '두 폴더 넣기 → 짝 자동 찾기 → 사람 확인 → KLA 레시피마다 저장'으로 만든다</h1>
-<p>공통 좌표(<code>WaferStack_공통좌표.html</code>)는 Camtek 꼴이고 KLA 만 x = XREL + ox, y = oy − YREL 로 바꾼다. 비어 있던 (ox, oy) 를 소유자가 올린 'KLA &amp; Camtek 좌표 보정' 자료(같은 Lot, 같은 Layer RDL3)로 처음 쟀다.
-다른 Layer 결함은 쓰지 않았다(소유자 12-06). 실제 자료 파일은 저장소에 넣지 않았고 숫자만 옮겼다.</p>
+<h1>KLA 와 Camtek 좌표 맞추기: 같은 Lot 자료로 잰 값과 앱에서 하는 법</h1>
+<p>같은 결함이라도 KLA 와 Camtek 은 위치를 다른 숫자로 적는다. 0 으로 삼는 점이 다르고, 세로로 재는 방향도 반대다.
+그래서 KLA 결함과 Camtek 결함이 같은 자리인지 보려면 KLA 숫자를 Camtek 숫자로 바꾸는 값을 알아야 한다.
+소유자가 올린 'KLA &amp; Camtek 좌표 보정' 자료(같은 Lot, 같은 Layer 를 두 장비로 스캔)에서 <b>두 장비가 같이 찾은 결함 2개</b>로 그 값을 쟀다.
+실제 자료 파일은 저장소에 넣지 않았고 숫자만 옮겼다.</p>
 
 <div class="row">
-<div class="card"><h3>잰 원점 차이 (짝 2개 평균)</h3><div class="big com">ox +94 µm</div><div class="big com">oy 44,810 µm</div><div class="faint">KLA 레시피 <code>RDL3_K1</code></div></div>
-<div class="card"><h3>임시 값과 차이</h3><div class="big">0.13 mm</div><div class="faint">임시 (0, DiePitch Y 44,905.3) 에서 x 94, y 95 µm. 임시 TOL 1.0 mm 안이었음</div></div>
-<div class="card"><h3>짝마다 흩어짐</h3><div class="big">24 µm</div><div class="faint">두 짝이 평균에서 각 23.9 µm. 사진 속 결함 크기 30 ~ 80 µm</div></div>
-<div class="card"><h3>모자란 것</h3><div class="big ask">짝 2개</div><div class="faint">KLA 가 25장 중 6장에 1개씩만 적음. 회전, 다른 Lot, 다른 레시피는 아직 모름</div></div>
+<div class="card"><h3>잰 결과 (KLA 레시피 RDL3_K1)</h3><div class="big sm com">Camtek x = KLA XREL + 94 µm</div><div class="big sm com">Camtek y = 44,810 µm − KLA YREL</div><div class="faint">같은 Die 안 위치끼리. Die 번호는 두 장비가 같음</div></div>
+<div class="card"><h3>KLA 가 0 으로 삼는 점</h3><div class="big">Die 칸 왼쪽 아래 모서리 근처</div><div class="faint">모서리에서 오른쪽 94 µm, 위로 95 µm</div></div>
+<div class="card"><h3>쓴 결함</h3><div class="big">2개</div><div class="faint">두 장비가 같이 찾은 같은 결함(사진으로도 확인). 둘로 잰 값이 서로 약 0.05 mm 다름</div></div>
+<div class="card"><h3>아직 모르는 것</h3><div class="big ask">다른 Lot, 다른 레시피</div><div class="faint">Wafer 가 조금 돌아갔는지도 결함 2개로는 모름</div></div>
 </div>
 
-<div class="box warn"><p><b>짝 2개로 낸 첫 값이다.</b> 원점이 어디쯤인지(임시 값에서 0.13 mm)는 분명하지만, 흩어짐 24 µm 가 결함 가운데를 두 장비가 다르게 잡아서인지, Wafer 회전 때문인지는 2개로 가를 수 없다.
-그래서 값을 코드에 박지 않고, 앱이 두 장비 자료가 있을 때마다 짝을 모아 사람이 확인하고 저장하게 만든다(4절).</p></div>
+<div class="box warn"><p><b>결함 2개로 낸 첫 값이다.</b> 대략 어디인지는 분명하지만 0.05 mm 차이가 왜 나는지는 2개로 가를 수 없다.
+그래서 값을 프로그램에 고정하지 않고, 두 장비 자료가 있을 때마다 앱이 같은 결함을 찾아 다시 재고 사람이 확인해서 저장하게 만든다(4절).</p></div>
+
+<div class="box"><p><b>이 보고서에 나오는 말</b></p>
+<dl class="gl">
+<dt>Die 칸</dt><dd>Wafer 위에 Die 가 되풀이되는 칸 하나(Die 사이 빈 띠 포함). 이 Lot 은 가로 37,247.9 µm, 세로 44,905.3 µm</dd>
+<dt>Die 번호</dt><dd>Wafer Map 에서 몇째 Die 인지. 이 Lot 은 두 장비가 같은 Die 를 같은 번호로 부른다(30개 모두 확인)</dd>
+<dt>KLA XREL, YREL</dt><dd>KLA 결과 파일(.001)에 적힌 결함 위치. Die 안에서 KLA 가 0 으로 삼는 점부터 오른쪽, 위로 잰 µm</dd>
+<dt>Camtek x, y</dt><dd>Camtek 스캔 결과(Surface.flt)의 결함 위치에서 Die 칸 안 몫만 남긴 것. Die 왼쪽 위 모서리부터 오른쪽, 아래로 잰 µm</dd>
+<dt>같은 결함</dt><dd>두 장비가 같은 Wafer, 같은 Die, 같은 자리에서 찾은 결함. 이번에는 사진을 나란히 놓고 눈으로도 확인</dd>
+<dt>관통</dt><dd>결함이 위 Layer 까지 같은 자리에 있는 것(앱 화면 말). 이 값은 KLA Layer 와 Camtek Layer 를 견줄 때 쓴다</dd>
+</dl></div>
+
+<h2>0. 무엇을 쟀나</h2>
+<div class="duo">
+<figure style="margin:0"><svg class="fig" viewBox="0 0 600 430" style="max-width:600px" role="img" aria-label="Die 칸 하나. Camtek 은 Die 왼쪽 위 모서리를 0 으로 삼아 결함까지 오른쪽, 아래로 잰다. KLA 는 Die 칸 왼쪽 아래 모서리 근처의 점을 0 으로 삼아 같은 결함까지 오른쪽, 위로 잰다.">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>
+<g font-size="13" fill="currentColor">
+<rect x="70" y="64" width="420" height="280" fill="var(--soft)" stroke="var(--mut)" stroke-width="2"/>
+<text x="480" y="334" text-anchor="end" font-size="12" fill="var(--mut)">Die 칸 하나</text>
+<line x1="78" y1="64" x2="370" y2="64" stroke="var(--cam)" stroke-width="2.5" marker-end="url(#ah)"/>
+<line x1="370" y1="64" x2="370" y2="164" stroke="var(--cam)" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="220.0" y="84" text-anchor="middle" fill="var(--cam)" font-weight="600">Camtek x (오른쪽으로)</text>
+<text x="378" y="123.0" fill="var(--cam)" font-weight="600">Camtek y (아래로)</text>
+<circle cx="70" cy="64" r="7" fill="var(--cam)" stroke="var(--bg)" stroke-width="2"/>
+<line x1="108" y1="318" x2="370" y2="318" stroke="var(--kla)" stroke-width="2.5" marker-end="url(#ah)"/>
+<line x1="370" y1="318" x2="370" y2="184" stroke="var(--kla)" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+<text x="235.0" y="308" text-anchor="middle" fill="var(--kla)" font-weight="600">KLA XREL (오른쪽으로)</text>
+<text x="378" y="276.0" fill="var(--kla)" font-weight="600">KLA YREL (위로)</text>
+<circle cx="100" cy="318" r="7" fill="var(--kla)" stroke="var(--bg)" stroke-width="2"/>
+<circle cx="370" cy="174" r="8" fill="var(--ask)" stroke="var(--bg)" stroke-width="2"/>
+<text x="356" y="179" text-anchor="end" fill="var(--ask)" font-weight="600">같은 결함</text>
+<text x="62" y="48" font-size="12" fill="var(--cam)">● Camtek 이 0 으로 삼는 점 = Die 왼쪽 위 모서리</text>
+<text x="62" y="372" font-size="12" fill="var(--kla)">● KLA 가 0 으로 삼는 점 = 이번에 잰 곳: Die 칸 왼쪽 아래 모서리에서</text>
+<text x="76" y="392" font-size="12" fill="var(--kla)">오른쪽 94 µm, 위로 95 µm (그림은 크게 과장)</text>
+</g></svg>
+<figcaption>그림 0. Die 칸 하나. 같은 결함을 Camtek 은 왼쪽 위 모서리에서, KLA 는 왼쪽 아래 근처의 점에서 잰다. 크기 비율은 무시.</figcaption></figure>
+<div>
+<p>한 결함을 두 장비가 모두 찾았으면, 두 장비가 적은 숫자를 보고 <b>KLA 가 0 으로 삼는 점이 Camtek 이 0 으로 삼는 점에서 얼마나 떨어져 있는지</b> 바로 셈할 수 있다.</p>
+<ol>
+<li>오른쪽으로: Camtek x − KLA XREL</li>
+<li>아래로: Camtek y + KLA YREL (KLA 는 위로 재므로 더함)</li>
+</ol>
+<p>이 두 수를 알면 다른 KLA 결함도 모두 Camtek 숫자로 바꿀 수 있다. 이번 자료에서는</p>
+<div class="eq"><span class="cam">Camtek x</span> = <span class="kla">KLA XREL</span> + 94 µm<br><span class="cam">Camtek y</span> = 44,810 µm − <span class="kla">KLA YREL</span></div>
+<p class="mut">44,810 µm 는 Die 칸 세로 44,905.3 µm 보다 95 µm 작다. 그래서 KLA 의 0 은 Die 칸 왼쪽 아래 모서리에서 오른쪽 94, 위로 95 µm 인 곳이다.</p>
+</div></div>
 
 <h2>1. 받은 자료</h2>
 <div class="scroll"><table>
 <thead><tr><th></th><th class="kla">KLA</th><th class="cam">Camtek</th></tr></thead>
 <tbody>
-<tr><td>폴더</td><td><code>TB500.INT1185@6322</code> 아래 Slot 폴더 25개(<code>2026-11-07-hh-mm_{Slot}</code>)</td><td>S/M <code>KAV-RDL3-LIFT</code> 아래 Wafer 폴더 25개(스캔 결과)</td></tr>
-<tr><td>레시피</td><td>SetupID <code>ROOT-HVM-4DT-TB500-H-M1-RDL3_K1</code>, StepID <code>RDL3_K1</code></td><td>RDL3 Lift 스캔, Recipe 1 개(결함 모두 recipe 0)</td></tr>
-<tr><td>읽은 파일</td><td>KLARF <code>.001</code> 25개, 짝 확인용 리뷰 사진 2장</td><td><code>Surface.flt</code> 25개, 짝 없는 4장은 <code>Surface_ORIG.flt</code> 도, <code>ProductInfo.ini</code>, <code>s_DieLocation.dat</code>, Color 사진 2장</td></tr>
-<tr><td>결함 수</td><td><b>6개</b>(6장에 1개씩, 19장은 0개)</td><td>396개(25장), 그중 KLA 결함이 있는 6장에 92개</td></tr>
-<tr><td>Die 칸</td><td><code>DiePitch</code> 37,247.9 × 44,905.3 µm, <code>SampleTestPlan</code> Die 30개(XINDEX −3 ~ 3, YINDEX −3 ~ 2)</td><td><code>XDieIndex</code> 37,247.9, <code>YDieIndex</code> 44,905.3 µm, <code>s_DieLocation</code> Die 30개(Col 2 ~ 8, Row 1 ~ 6)</td></tr>
-<tr><td>Die 번호(맵)</td><td>X = XINDEX + 3, Y = YINDEX + 3</td><td>X = Col − 2, Y = 6 − Row</td></tr>
+<tr><td>Lot, Layer</td><td colspan="2">TB500.INT1185@6322, RDL3 (같은 Wafer 25장을 두 장비가 스캔)</td></tr>
+<tr><td>폴더</td><td>Lot 폴더 아래 Slot 폴더 25개</td><td>S/M <code>KAV-RDL3-LIFT</code> 아래 Wafer 폴더 25개</td></tr>
+<tr><td>레시피</td><td><code>RDL3_K1</code></td><td>RDL3 Lift 스캔</td></tr>
+<tr><td>읽은 파일</td><td>결과 파일 <code>.001</code> 25개, 리뷰 사진 2장</td><td><code>Surface.flt</code> 25개(같은 결함 없는 4장은 <code>Surface_ORIG.flt</code> 도), Die 배치 파일, Color 사진 2장</td></tr>
+<tr><td>결함 수</td><td><b>6개</b>(6장에 1개씩, 나머지 19장은 0개)</td><td>396개(25장), 그중 KLA 결함이 있는 6장에 92개</td></tr>
+<tr><td>Die</td><td colspan="2">두 장비 모두 Die 30개, 같은 배치, Die 칸 크기도 같음(가로 37,247.9 µm, 세로 44,905.3 µm)</td></tr>
 </tbody></table></div>
-<p class="mut">두 장비 Die 30개가 같은 꼴(맵 번호로 겹침)이고, 아래 짝 2개도 같은 Die 번호에서 나왔다(흐름도 1-a 'Die 번호 = 맵 번호' 그대로). KLA <code>SampleCenterLocation</code> 은 이 Lot 18,519, −137 µm(앞 Lot RDL3 18,546, −219 와 다름).</p>
 
-<h2>2. 같은 결함 짝 찾기</h2>
-<p>같은 Wafer(Wafer ID), 같은 Die(맵 번호) 안에서 KLA 결함마다 Camtek 결함을 모두 이어 원점 차이 후보 (ox, oy) = (Camtek x − XREL, Camtek y + YREL) 를 냈다. 진짜 짝이면 후보가 한 곳에 모이고, 아니면 Die 안 아무 데나 흩어진다(3절 그림 2).</p>
+<h2>2. 두 장비가 같이 찾은 결함 찾기</h2>
+<p>KLA 결함 6개마다, 같은 Wafer 같은 Die 에 있는 Camtek 결함을 모두 붙여 보고 0절의 두 수를 셈했다.
+진짜 같은 결함끼리 붙이면 어느 결함이든 같은 값이 나오고, 다른 결함끼리 붙이면 엉뚱한 값이 나온다(3절 그림 2 왼쪽).</p>
 <figure><div class="scroll">
-<svg class="fig" viewBox="0 0 1000 760" role="img" aria-label="맵 번호 Die 30개에 Wafer 6장의 결함을 겹쳐 그림. Camtek 결함 92개는 작은 초록 원, KLA 결함 6개는 파란 점. KLA 결함 중 Slot 8 과 Slot 20 두 개만 같은 자리에 Camtek 결함이 있고 주황 고리로 표시.">
+<svg class="fig" viewBox="0 0 1000 760" role="img" aria-label="Die 30개에 Wafer 6장의 결함을 겹쳐 그림. Camtek 결함 92개는 작은 초록 원, KLA 결함 6개는 파란 점. KLA 결함 중 Slot 8 과 Slot 20 두 개만 같은 자리에 Camtek 결함이 있어 주황 고리로 표시(같은 결함).">
 <g font-size="13" fill="currentColor">
 <circle cx="393.3" cy="386.9" r="337.5" fill="none" stroke="var(--line)" stroke-width="2"/>
 <rect x="100.0" y="386.9" width="83.8" height="101.0" fill="var(--soft)" stroke="var(--line)"/>
@@ -125,8 +178,8 @@ pre{background:var(--soft);border-radius:8px;padding:12px 14px;font-size:13px;li
 <text x="90" y="340.4" text-anchor="end" font-size="12" fill="var(--mut)">3</text>
 <text x="90" y="239.3" text-anchor="end" font-size="12" fill="var(--mut)">4</text>
 <text x="90" y="138.3" text-anchor="end" font-size="12" fill="var(--mut)">5</text>
-<text x="393.3" y="730" text-anchor="middle" font-size="12" fill="var(--mut)">Die X (맵 번호, 왼쪽 0)</text>
-<text x="28" y="386.9" text-anchor="middle" font-size="12" fill="var(--mut)" transform="rotate(-90 28 386.9)">Die Y (아래 0)</text>
+<text x="393.3" y="730" text-anchor="middle" font-size="12" fill="var(--mut)">Die 번호 X (왼쪽 0)</text>
+<text x="28" y="386.9" text-anchor="middle" font-size="12" fill="var(--mut)" transform="rotate(-90 28 386.9)">Die 번호 Y (아래 0)</text>
 <circle cx="552.2" cy="461.2" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
 <circle cx="315.6" cy="158.9" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
 <circle cx="135.3" cy="462.0" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
@@ -233,27 +286,28 @@ pre{background:var(--soft);border-radius:8px;padding:12px 14px;font-size:13px;li
 <text x="479.6" y="551.7" font-size="12" font-weight="600" fill="var(--kla)" stroke="var(--bg)" stroke-width="3" paint-order="stroke">Slot 1</text>
 <circle cx="281.0" cy="192.5" r="5" fill="var(--kla)" stroke="var(--bg)" stroke-width="1.5"/>
 <text x="295.0" y="196.5" font-size="12" font-weight="600" fill="var(--kla)" stroke="var(--bg)" stroke-width="3" paint-order="stroke">Slot 4</text>
-<g transform="translate(752,90)"><text font-weight="600" font-size="14">Wafer 6장 겹쳐 보기</text><circle cx="8" cy="28" r="5" fill="var(--kla)"/><text x="22" y="32" fill="var(--kla)">KLA 결함 6개</text><circle cx="8" cy="54" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4"/><text x="22" y="58" fill="var(--cam)">Camtek 결함 92개</text><circle cx="8" cy="82" r="10" fill="none" stroke="var(--ask)" stroke-width="2.5"/><circle cx="8" cy="82" r="4" fill="var(--kla)"/><text x="26" y="86" fill="var(--ask)" font-weight="600">짝 2개 (24 µm 안)</text><text y="122" font-size="12" fill="var(--mut)">KLA 점 = 잰 원점 차이로 바꿔 그림</text><text y="140" font-size="12" fill="var(--mut)">(ox +94, oy 44,810 µm)</text><text y="176" font-size="12" fill="var(--mut)">짝 없는 KLA 4개: 같은 Die 안</text><text y="194" font-size="12" fill="var(--mut)">가장 가까운 Camtek 결함이 2.6 mm 넘게</text><text y="212" font-size="12" fill="var(--mut)">떨어짐(Surface_ORIG.flt 까지 봄)</text><text y="248" font-size="12" fill="var(--mut)">회색 원 = Wafer 300 mm</text></g>
+<g transform="translate(752,90)"><text font-weight="600" font-size="14">Wafer 6장 겹쳐 보기</text><circle cx="8" cy="28" r="5" fill="var(--kla)"/><text x="22" y="32" fill="var(--kla)">KLA 결함 6개</text><circle cx="8" cy="54" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4"/><text x="22" y="58" fill="var(--cam)">Camtek 결함 92개</text><circle cx="8" cy="82" r="10" fill="none" stroke="var(--ask)" stroke-width="2.5"/><circle cx="8" cy="82" r="4" fill="var(--kla)"/><text x="26" y="86" fill="var(--ask)" font-weight="600">같은 결함 2개 (두 장비 모두 찾음)</text><text y="122" font-size="12" fill="var(--mut)">KLA 점 = 잰 값으로 Camtek 숫자로 바꿔 그림</text><text y="140" font-size="12" fill="var(--mut)">(칸 왼쪽 아래에서 오른쪽 94, 위로 95 µm)</text><text y="176" font-size="12" fill="var(--mut)">Camtek 에 없는 KLA 결함 4개:</text><text y="194" font-size="12" fill="var(--mut)">그 Wafer 의 어느 Camtek 결함도 Die 안</text><text y="212" font-size="12" fill="var(--mut)">위치가 2.6 mm 안에 들지 않음</text><text y="248" font-size="12" fill="var(--mut)">회색 원 = Wafer 300 mm</text></g>
 </g></svg>
-</div><figcaption>그림 1. Wafer 6장(KLA 결함이 있는 장)을 맵 번호로 겹쳐 그림. KLA 결함 6개 중 Slot 8, Slot 20 두 개만 같은 자리에 Camtek 결함이 있다. 나머지 4개는 Camtek 스캔에 없다(분류가 re-passivation defect 3개, RDL defect 1개. Camtek Lift 스캔이 잡는 종류가 아닌 것으로 보임, 확인 전).</figcaption></figure>
+</div><figcaption>그림 1. KLA 결함이 있는 Wafer 6장을 Die 번호에 맞춰 겹쳐 그림. KLA 결함 6개 중 Slot 8, Slot 20 의 두 개만 같은 자리에 Camtek 결함이 있다.
+나머지 4개는 Camtek 스캔에 없다. 이 4개의 KLA 분류는 re-passivation defect 3개, RDL defect 1개다(Camtek Lift 스캔이 잡는 종류가 아닌 것으로 보이나 확인 전).</figcaption></figure>
 
-<div class="scroll"><table>
-<thead><tr><th>Slot</th><th>Wafer</th><th>Die (맵)</th><th class="kla">KLA 분류</th><th class="kla">XREL, YREL</th><th class="cam">Camtek Die 안 x, y</th><th>ox, oy (µm)</th><th></th></tr></thead>
+<div class="scroll"><table class="pt">
+<thead><tr><th>Slot</th><th>Wafer</th><th>Die 번호</th><th class="kla">KLA 분류</th><th class="kla">KLA XREL, YREL</th><th class="cam">Camtek x, y</th><th>셈한 KLA 0 위치 (칸 왼쪽 아래 모서리에서 오른쪽, 위로 µm)</th><th></th></tr></thead>
 <tbody>
-<tr><td class="num">1</td><td><code>S3M9N139XMG4</code></td><td class="num">4, 1</td><td>re-passivation defect</td><td class="num">13,404.3, 18,233.2</td><td class="mut">같은 Die 0개</td><td>-</td><td class="mut">없음</td></tr>
-<tr><td class="num">4</td><td><code>S3M9N188XMC5</code></td><td class="num">2, 4</td><td>RDL defect</td><td class="num">5,839.1, 41,407.7</td><td class="mut">같은 Die 0개</td><td>-</td><td class="mut">없음</td></tr>
-<tr><td class="num">8</td><td><code>S3M9N016XMA3</code></td><td class="num">6, 2</td><td>Metal Residue</td><td class="num">30,536.4, 19,093.5</td><td class="num cam">30,652.1, 25,727.8</td><td class="num"><b>+115.7, 44,821.3</b></td><td class="ok">짝</td></tr>
-<tr><td class="num">14</td><td><code>S3M9N104XMB2</code></td><td class="num">2, 1</td><td>re-passivation defect</td><td class="num">14,688.9, 5,896.4</td><td class="mut">같은 Die 0개</td><td>-</td><td class="mut">없음</td></tr>
-<tr><td class="num">20</td><td><code>S3M9N075XMB0</code></td><td class="num">2, 0</td><td>Metal Residue</td><td class="num">32,773.5, 32,488.8</td><td class="num cam">32,846.5, 12,310.9</td><td class="num"><b>+73.0, 44,799.7</b></td><td class="ok">짝</td></tr>
-<tr><td class="num">22</td><td><code>S3M9N077XMC1</code></td><td class="num">0, 3</td><td>re-passivation defect</td><td class="num">32,344.1, 35,913.4</td><td class="mut">같은 Die 2개, 25.9 mm</td><td>-</td><td class="mut">없음</td></tr>
+<tr><td class="num">1</td><td><code>S3M9N139XMG4</code></td><td class="num">4, 1</td><td>re-passivation defect</td><td class="num">13,404.3, 18,233.2</td><td class="mut">같은 Die 에 Camtek 결함 없음</td><td>-</td><td class="mut">Camtek 에 없음</td></tr>
+<tr><td class="num">4</td><td><code>S3M9N188XMC5</code></td><td class="num">2, 4</td><td>RDL defect</td><td class="num">5,839.1, 41,407.7</td><td class="mut">같은 Die 에 Camtek 결함 없음</td><td>-</td><td class="mut">Camtek 에 없음</td></tr>
+<tr><td class="num">8</td><td><code>S3M9N016XMA3</code></td><td class="num">6, 2</td><td>Metal Residue</td><td class="num">30,536.4, 19,093.5</td><td class="num cam">30,652.1, 25,727.8</td><td class="num"><b>115.7, 84.0</b></td><td class="ok">같은 결함</td></tr>
+<tr><td class="num">14</td><td><code>S3M9N104XMB2</code></td><td class="num">2, 1</td><td>re-passivation defect</td><td class="num">14,688.9, 5,896.4</td><td class="mut">같은 Die 에 Camtek 결함 없음</td><td>-</td><td class="mut">Camtek 에 없음</td></tr>
+<tr><td class="num">20</td><td><code>S3M9N075XMB0</code></td><td class="num">2, 0</td><td>Metal Residue</td><td class="num">32,773.5, 32,488.8</td><td class="num cam">32,846.5, 12,310.9</td><td class="num"><b>73.0, 105.6</b></td><td class="ok">같은 결함</td></tr>
+<tr><td class="num">22</td><td><code>S3M9N077XMC1</code></td><td class="num">0, 3</td><td>re-passivation defect</td><td class="num">32,344.1, 35,913.4</td><td class="mut">같은 Die 에 Camtek 결함 2개, 25 mm 넘게 어긋남</td><td>-</td><td class="mut">Camtek 에 없음</td></tr>
 </tbody></table></div>
-<div class="box good"><p><b>짝 2개는 사진으로도 같은 결함이다.</b> KLA 리뷰 사진(<code>S3M9N016XMA3_3_-1_3_1.jpg</code>)과 Camtek 스캔 Color 사진(<code>328634.205348.c.….jpeg</code>)에 같은 작은 패드를 둘러싼 밝은 잔여물, 같은 배선 굽이가 보인다.
-Slot 20 도 같은 자리(배선을 가로지르는 어두운 줄과 잘린 패드). Camtek Color 사진 이름의 앞 두 수 = <code>Surface.flt</code> x, y(1 µm 안)라서 앱도 좌표로 사진을 찾을 수 있다.</p>
-<p class="mut">KLA 사진 이름 = <code>{Wafer}_{XINDEX}_{YINDEX}_{분류}_{DEFECTID}.jpg</code>(KLARF <code>TiffFileName</code> 과 같음).</p></div>
+<div class="box good"><p><b>두 결함은 사진으로 봐도 같은 결함이다.</b> Slot 8 은 KLA 리뷰 사진과 Camtek Color 사진에 같은 작은 패드를 둘러싼 밝은 찌꺼기와 같은 배선 굽이가 보인다.
+Slot 20 도 같은 자리(배선을 가로지르는 어두운 줄과 잘린 패드)다.</p>
+<p class="mut">앱이 사진을 찾는 법: KLA 사진은 결과 파일에 이름이 적혀 있다. Camtek Color 사진은 파일 이름 앞 두 수가 Surface.flt 의 x, y 와 같아(1 µm 안) 위치로 찾는다.</p></div>
 
-<h2>3. 원점 차이</h2>
+<h2>3. 잰 값</h2>
 <figure><div class="scroll">
-<svg class="fig" viewBox="0 0 1000 560" role="img" aria-label="왼쪽: 같은 Die 안 KLA 결함과 Camtek 결함을 모두 이어 본 원점 차이 후보 6개. 짝 2개는 임시 값 근처 한 곳에 모이고 나머지 4개는 3 mm 에서 25 mm 떨어져 흩어짐. 오른쪽: Camtek Die 칸 왼쪽 아래 모서리 확대. 임시 KLA 원점, 짝 둘로 잰 원점, 평균, 사진으로 잰 원점, 0.10 mm 원.">
+<svg class="fig" viewBox="0 0 1000 560" role="img" aria-label="왼쪽: 같은 Die 의 KLA 결함과 Camtek 결함을 모두 붙여 계산한 KLA 0 위치 6개. 같은 결함 2개는 칸 왼쪽 아래 모서리 바로 옆 한 점에 모이고, 다른 결함끼리 붙인 4개는 11 mm 에서 26 mm 떨어진 엉뚱한 곳. 오른쪽: Die 칸 왼쪽 아래 모서리 확대. 결함 하나씩으로 잰 값 2개, 평균, 사진으로 잰 값, 0.1 mm 원.">
 <g font-size="13" fill="currentColor">
 <rect x="70" y="40" width="360" height="400" fill="none" stroke="var(--line)"/>
 <line x1="70.0" y1="40" x2="70.0" y2="440" stroke="var(--line)" stroke-width=".6"/><text x="70.0" y="458" text-anchor="middle" font-size="11" fill="var(--mut)">-14</text>
@@ -265,182 +319,149 @@ Slot 20 도 같은 자리(배선을 가로지르는 어두운 줄과 잘린 패�
 <line x1="340.0" y1="40" x2="340.0" y2="440" stroke="var(--line)" stroke-width=".6"/><text x="340.0" y="458" text-anchor="middle" font-size="11" fill="var(--mut)">-2</text>
 <line x1="385.0" y1="40" x2="385.0" y2="440" stroke="var(--line)" stroke-width=".6"/><text x="385.0" y="458" text-anchor="middle" font-size="11" fill="var(--mut)">0</text>
 <line x1="430.0" y1="40" x2="430.0" y2="440" stroke="var(--line)" stroke-width=".6"/><text x="430.0" y="458" text-anchor="middle" font-size="11" fill="var(--mut)">2</text>
-<line x1="70" y1="440.0" x2="430" y2="440.0" stroke="var(--line)" stroke-width=".6"/><text x="62" y="444.0" text-anchor="end" font-size="11" fill="var(--mut)">-4</text>
-<line x1="70" y1="390.0" x2="430" y2="390.0" stroke="var(--line)" stroke-width=".6"/><text x="62" y="394.0" text-anchor="end" font-size="11" fill="var(--mut)">0</text>
-<line x1="70" y1="340.0" x2="430" y2="340.0" stroke="var(--line)" stroke-width=".6"/><text x="62" y="344.0" text-anchor="end" font-size="11" fill="var(--mut)">4</text>
-<line x1="70" y1="290.0" x2="430" y2="290.0" stroke="var(--line)" stroke-width=".6"/><text x="62" y="294.0" text-anchor="end" font-size="11" fill="var(--mut)">8</text>
-<line x1="70" y1="240.0" x2="430" y2="240.0" stroke="var(--line)" stroke-width=".6"/><text x="62" y="244.0" text-anchor="end" font-size="11" fill="var(--mut)">12</text>
-<line x1="70" y1="190.0" x2="430" y2="190.0" stroke="var(--line)" stroke-width=".6"/><text x="62" y="194.0" text-anchor="end" font-size="11" fill="var(--mut)">16</text>
-<line x1="70" y1="140.0" x2="430" y2="140.0" stroke="var(--line)" stroke-width=".6"/><text x="62" y="144.0" text-anchor="end" font-size="11" fill="var(--mut)">20</text>
-<line x1="70" y1="90.0" x2="430" y2="90.0" stroke="var(--line)" stroke-width=".6"/><text x="62" y="94.0" text-anchor="end" font-size="11" fill="var(--mut)">24</text>
-<line x1="70" y1="40.0" x2="430" y2="40.0" stroke="var(--line)" stroke-width=".6"/><text x="62" y="44.0" text-anchor="end" font-size="11" fill="var(--mut)">28</text>
-<text x="250.0" y="480" text-anchor="middle" font-size="12" fill="var(--mut)">ox (mm)</text>
-<text x="26" y="240.0" text-anchor="middle" font-size="12" fill="var(--mut)" transform="rotate(-90 26 240.0)">oy − DiePitch Y (mm)</text>
-<circle cx="385.0" cy="390.0" r="22.5" fill="none" stroke="var(--navy)" stroke-dasharray="3 3"/>
-<text x="399.0" y="420.0" font-size="11" fill="var(--navy)">임시 값 둘레 1 mm</text>
-<circle cx="180.4" cy="299.0" r="5" fill="none" stroke="var(--mut)" stroke-width="2"/>
-<text x="189.4" y="290.0" font-size="11" fill="var(--mut)">Slot 8</text>
-<circle cx="387.6" cy="391.1" r="5" fill="var(--ask)" stroke="var(--bg)" stroke-width="1.5"/>
-<circle cx="123.5" cy="343.6" r="5" fill="none" stroke="var(--mut)" stroke-width="2"/>
-<text x="132.5" y="334.6" font-size="11" fill="var(--mut)">Slot 20</text>
-<circle cx="386.6" cy="391.3" r="5" fill="var(--ask)" stroke="var(--bg)" stroke-width="1.5"/>
-<circle cx="193.8" cy="85.8" r="5" fill="none" stroke="var(--mut)" stroke-width="2"/>
-<text x="202.8" y="76.8" font-size="11" fill="var(--mut)">Slot 22 (2개)</text>
-<circle cx="169.5" cy="88.3" r="5" fill="none" stroke="var(--mut)" stroke-width="2"/>
-<text x="375.0" y="376.0" text-anchor="end" font-size="12" font-weight="600" fill="var(--ask)">짝 2개가 한 곳에</text>
-<text x="70" y="26" font-weight="600" font-size="14">같은 Die 안 모든 (KLA, Camtek) 쌍의 원점 차이 후보 6개</text>
+<line x1="70" y1="440.0" x2="430" y2="440.0" stroke="var(--line)" stroke-width=".6"/><text x="62" y="444.0" text-anchor="end" font-size="11" fill="var(--mut)">-28</text>
+<line x1="70" y1="390.0" x2="430" y2="390.0" stroke="var(--line)" stroke-width=".6"/><text x="62" y="394.0" text-anchor="end" font-size="11" fill="var(--mut)">-24</text>
+<line x1="70" y1="340.0" x2="430" y2="340.0" stroke="var(--line)" stroke-width=".6"/><text x="62" y="344.0" text-anchor="end" font-size="11" fill="var(--mut)">-20</text>
+<line x1="70" y1="290.0" x2="430" y2="290.0" stroke="var(--line)" stroke-width=".6"/><text x="62" y="294.0" text-anchor="end" font-size="11" fill="var(--mut)">-16</text>
+<line x1="70" y1="240.0" x2="430" y2="240.0" stroke="var(--line)" stroke-width=".6"/><text x="62" y="244.0" text-anchor="end" font-size="11" fill="var(--mut)">-12</text>
+<line x1="70" y1="190.0" x2="430" y2="190.0" stroke="var(--line)" stroke-width=".6"/><text x="62" y="194.0" text-anchor="end" font-size="11" fill="var(--mut)">-8</text>
+<line x1="70" y1="140.0" x2="430" y2="140.0" stroke="var(--line)" stroke-width=".6"/><text x="62" y="144.0" text-anchor="end" font-size="11" fill="var(--mut)">-4</text>
+<line x1="70" y1="90.0" x2="430" y2="90.0" stroke="var(--line)" stroke-width=".6"/><text x="62" y="94.0" text-anchor="end" font-size="11" fill="var(--mut)">0</text>
+<line x1="70" y1="40.0" x2="430" y2="40.0" stroke="var(--line)" stroke-width=".6"/><text x="62" y="44.0" text-anchor="end" font-size="11" fill="var(--mut)">4</text>
+<text x="250.0" y="480" text-anchor="middle" font-size="12" fill="var(--mut)">칸 왼쪽 아래에서 오른쪽 (mm)</text>
+<text x="26" y="240.0" text-anchor="middle" font-size="12" fill="var(--mut)" transform="rotate(-90 26 240.0)">칸 왼쪽 아래에서 위로 (mm)</text>
+<line x1="385.0" y1="40" x2="385.0" y2="440" stroke="var(--cam)" stroke-width="1.2"/><line x1="70" y1="90.0" x2="430" y2="90.0" stroke="var(--cam)" stroke-width="1.2"/>
+<text x="377.0" y="108.0" text-anchor="end" font-size="11" fill="var(--cam)">0, 0 = Die 칸 왼쪽 아래 모서리</text>
+<circle cx="180.4" cy="181.0" r="5" fill="none" stroke="var(--mut)" stroke-width="2"/>
+<text x="189.4" y="172.0" font-size="11" fill="var(--mut)">Slot 8</text>
+<circle cx="387.6" cy="88.9" r="5" fill="var(--ask)" stroke="var(--bg)" stroke-width="1.5"/>
+<circle cx="123.5" cy="136.4" r="5" fill="none" stroke="var(--mut)" stroke-width="2"/>
+<text x="132.5" y="127.4" font-size="11" fill="var(--mut)">Slot 20</text>
+<circle cx="386.6" cy="88.7" r="5" fill="var(--ask)" stroke="var(--bg)" stroke-width="1.5"/>
+<circle cx="193.8" cy="394.2" r="5" fill="none" stroke="var(--mut)" stroke-width="2"/>
+<text x="202.8" y="385.2" font-size="11" fill="var(--mut)">Slot 22 (2개)</text>
+<circle cx="169.5" cy="391.7" r="5" fill="none" stroke="var(--mut)" stroke-width="2"/>
+<text x="375.0" y="76.0" text-anchor="end" font-size="12" font-weight="600" fill="var(--ask)">같은 결함 2개 (거의 한 점)</text>
+<text x="70" y="26" font-weight="600" font-size="14">같은 Die 결함끼리 모두 붙여 계산한 KLA 0 위치 6개</text>
 <rect x="560" y="60" width="416.0" height="416.0" fill="none" stroke="var(--line)"/>
 <rect x="592.0" y="60" width="384.0" height="344.6" fill="var(--soft)"/>
 <line x1="592.0" y1="60" x2="592.0" y2="476.0" stroke="var(--cam)" stroke-width="2"/>
 <line x1="560" y1="404.6" x2="976.0" y2="404.6" stroke="var(--cam)" stroke-width="2"/>
-<text x="598.0" y="76" font-size="11" fill="var(--cam)">Camtek x = 0 (칸 왼쪽)</text>
-<text x="969.6" y="420.6" text-anchor="end" font-size="11" fill="var(--cam)">y = 44,905.3 (칸 아래 끝 = Die 간격)</text>
+<text x="598.0" y="76" font-size="11" fill="var(--cam)">Die 칸 왼쪽 끝</text>
+<text x="969.6" y="420.6" text-anchor="end" font-size="11" fill="var(--cam)">Die 칸 아래 끝</text>
 <text x="592.0" y="492.0" text-anchor="middle" font-size="11" fill="var(--mut)">0</text>
 <text x="672.0" y="492.0" text-anchor="middle" font-size="11" fill="var(--mut)">50</text>
 <text x="752.0" y="492.0" text-anchor="middle" font-size="11" fill="var(--mut)">100</text>
 <text x="832.0" y="492.0" text-anchor="middle" font-size="11" fill="var(--mut)">150</text>
 <text x="912.0" y="492.0" text-anchor="middle" font-size="11" fill="var(--mut)">200</text>
-<line x1="556" y1="76.0" x2="560" y2="76.0" stroke="var(--mut)"/><text x="552" y="80.0" text-anchor="end" font-size="11" fill="var(--mut)">44,700</text>
-<line x1="556" y1="156.0" x2="560" y2="156.0" stroke="var(--mut)"/><text x="552" y="160.0" text-anchor="end" font-size="11" fill="var(--mut)">44,750</text>
-<line x1="556" y1="236.0" x2="560" y2="236.0" stroke="var(--mut)"/><text x="552" y="240.0" text-anchor="end" font-size="11" fill="var(--mut)">44,800</text>
-<line x1="556" y1="316.0" x2="560" y2="316.0" stroke="var(--mut)"/><text x="552" y="320.0" text-anchor="end" font-size="11" fill="var(--mut)">44,850</text>
-<line x1="556" y1="396.0" x2="560" y2="396.0" stroke="var(--mut)"/><text x="552" y="400.0" text-anchor="end" font-size="11" fill="var(--mut)">44,900</text>
-<line x1="556" y1="476.0" x2="560" y2="476.0" stroke="var(--mut)"/><text x="552" y="480.0" text-anchor="end" font-size="11" fill="var(--mut)">44,950</text>
-<text x="768.0" y="512.0" text-anchor="middle" font-size="12" fill="var(--mut)">ox (µm, Camtek x)</text>
+<line x1="556" y1="404.6" x2="560" y2="404.6" stroke="var(--mut)"/><text x="552" y="408.6" text-anchor="end" font-size="11" fill="var(--mut)">0</text>
+<line x1="556" y1="324.6" x2="560" y2="324.6" stroke="var(--mut)"/><text x="552" y="328.6" text-anchor="end" font-size="11" fill="var(--mut)">50</text>
+<line x1="556" y1="244.6" x2="560" y2="244.6" stroke="var(--mut)"/><text x="552" y="248.6" text-anchor="end" font-size="11" fill="var(--mut)">100</text>
+<line x1="556" y1="164.6" x2="560" y2="164.6" stroke="var(--mut)"/><text x="552" y="168.6" text-anchor="end" font-size="11" fill="var(--mut)">150</text>
+<line x1="556" y1="84.6" x2="560" y2="84.6" stroke="var(--mut)"/><text x="552" y="88.6" text-anchor="end" font-size="11" fill="var(--mut)">200</text>
+<text x="768.0" y="512.0" text-anchor="middle" font-size="12" fill="var(--mut)">칸 왼쪽 끝에서 오른쪽 (µm)</text>
+<text x="520" y="268.0" text-anchor="middle" font-size="12" fill="var(--mut)" transform="rotate(-90 520 268.0)">칸 아래 끝에서 위로 (µm)</text>
 <circle cx="742.9" cy="252.8" r="160.0" fill="none" stroke="var(--navy)" stroke-dasharray="4 4"/>
-<text x="854.9" y="134.4" font-size="11" fill="var(--navy)">0.10 mm</text>
-<circle cx="592.0" cy="404.6" r="6" fill="var(--bg)" stroke="var(--navy)" stroke-width="2"/>
-<text x="602.0" y="396.6" font-size="12" fill="var(--navy)">임시 (0, DiePitch Y)</text>
+<text x="854.9" y="134.4" font-size="11" fill="var(--navy)">0.1 mm</text>
+<text x="586.0" y="420.6" text-anchor="end" font-size="11" fill="var(--cam)">모서리</text>
 <circle cx="777.1" cy="270.1" r="5" fill="var(--ask)" stroke="var(--bg)" stroke-width="1.5"/><text x="786.1" y="274.1" text-anchor="start" font-size="11" fill="var(--ask)">Slot 8</text>
 <circle cx="708.8" cy="235.5" r="5" fill="var(--ask)" stroke="var(--bg)" stroke-width="1.5"/><text x="699.8" y="239.5" text-anchor="end" font-size="11" fill="var(--ask)">Slot 20</text>
 <rect x="719.2" y="240.0" width="8" height="8" fill="none" stroke="var(--ask)" stroke-width="1.6"/>
 <rect x="728.8" y="284.8" width="8" height="8" fill="none" stroke="var(--ask)" stroke-width="1.6"/>
-<circle cx="742.9" cy="252.8" r="7" fill="var(--navy)" stroke="var(--bg)" stroke-width="2"/>
-<line x1="747.9" y1="247.8" x2="760.9" y2="218.8" stroke="var(--navy)"/><text x="762.9" y="214.8" font-size="12" font-weight="600" fill="var(--navy)">잰 값 (+94, 44,810)</text>
-<text x="560" y="30" font-weight="600" font-size="14">확대: Camtek 칸 왼쪽 아래 모서리</text>
-<g transform="translate(560,538.0)" font-size="12"><circle cx="6" cy="-4" r="5" fill="var(--ask)"/><text x="16" fill="var(--ask)">짝 하나로 잰 값</text><rect x="132" y="-8" width="8" height="8" fill="none" stroke="var(--ask)" stroke-width="1.6"/><text x="146" fill="var(--ask)">사진 속 같은 패드로 잰 값</text></g>
+<circle cx="742.9" cy="252.8" r="7" fill="var(--kla)" stroke="var(--bg)" stroke-width="2"/>
+<line x1="747.9" y1="247.8" x2="760.9" y2="220.8" stroke="var(--kla)"/><text x="762.9" y="200.8" font-size="12" font-weight="600" fill="var(--kla)">두 결함 평균 = KLA 0 위치</text><text x="762.9" y="216.8" font-size="12" fill="var(--kla)">(오른쪽 94, 위로 95)</text>
+<text x="560" y="30" font-weight="600" font-size="14">확대: Die 칸 왼쪽 아래 모서리</text>
+<g transform="translate(560,538.0)" font-size="12"><circle cx="6" cy="-4" r="5" fill="var(--ask)"/><text x="16" fill="var(--ask)">결함 하나로 잰 값</text><rect x="132" y="-8" width="8" height="8" fill="none" stroke="var(--ask)" stroke-width="1.6"/><text x="146" fill="var(--ask)">사진 속 같은 패드로 잰 값</text></g>
 </g></svg>
-</div><figcaption>그림 2. 왼쪽: 같은 Die 안 모든 쌍의 후보 6개. 짝 2개는 임시 값 1 mm 안 한 곳에, 엉뚱한 쌍 4개는 3.7 ~ 24 mm 떨어져 흩어진다. 오른쪽: Camtek Die 칸 왼쪽 아래 모서리 확대(y 아래로 +, Camtek 꼴).
-KLA 0 은 Camtek 칸 왼쪽 끝에서 오른쪽 94 µm, 칸 아래 끝(Die 간격 44,905.3)에서 위로 95 µm. 네모 = 사진 속 같은 패드로 눈으로 잰 값(사진 가운데 = 좌표로 가정).</figcaption></figure>
+</div><figcaption>그림 2. 왼쪽: 같은 Die 결함끼리 모두 붙여 셈한 KLA 0 위치 6개(mm). 같은 결함 2개는 Die 칸 왼쪽 아래 모서리 바로 옆 한 곳에 모이고, 다른 결함끼리 붙인 4개는 11 ~ 26 mm 떨어진 엉뚱한 곳에 흩어진다.
+오른쪽: 그 모서리를 크게(µm). 주황 점 = 결함 하나로 셈한 값, 파랑 점 = 둘의 평균, 주황 네모 = 사진 속 같은 패드로 눈으로 잰 값.</figcaption></figure>
 <div class="scroll"><table>
-<thead><tr><th>재는 법</th><th>ox (µm)</th><th>oy (µm)</th><th>뜻</th></tr></thead>
+<thead><tr><th>재는 법</th><th>칸 왼쪽 아래 모서리에서 오른쪽 (µm)</th><th>위로 (µm)</th><th>뜻</th></tr></thead>
 <tbody>
-<tr><td>임시 값(종전)</td><td class="num">0</td><td class="num">44,905.3</td><td>KLARF <code>DiePitch</code> Y. 원점 확인 전</td></tr>
-<tr><td>짝 Slot 8</td><td class="num">+115.7</td><td class="num">44,821.3</td><td rowspan="2">결함 좌표 그대로. 평균에서 각 23.9 µm</td></tr>
-<tr><td>짝 Slot 20</td><td class="num">+73.0</td><td class="num">44,799.7</td></tr>
-<tr><td><b>평균 = 잰 값</b></td><td class="num"><b>+94</b></td><td class="num"><b>44,810.5</b></td><td>임시 값에서 0.13 mm</td></tr>
-<tr><td>사진 속 같은 패드(Slot 8, 20)</td><td class="num">+82, +88</td><td class="num">44,805, 44,833</td><td>평균 (85, 44,819), 위 평균과 10 µm 안. 눈으로 잼</td></tr>
+<tr><td>Slot 8 결함으로</td><td class="num">115.7</td><td class="num">84.0</td><td rowspan="2">두 값이 서로 약 0.05 mm(48 µm) 다름</td></tr>
+<tr><td>Slot 20 결함으로</td><td class="num">73.0</td><td class="num">105.6</td></tr>
+<tr><td><b>둘의 평균 = 잰 값</b></td><td class="num"><b>94</b></td><td class="num"><b>95</b></td><td>위 식의 94 와 44,810 (= 44,905 − 95)</td></tr>
+<tr><td>사진 속 같은 패드로 눈으로</td><td class="num">85</td><td class="num">86</td><td>평균과 약 13 µm 차이</td></tr>
 </tbody></table></div>
 <ul>
-<li>두 재는 법의 평균이 10 µm 안이므로 원점 값은 수십 µm 안에서 맞다고 본다. 짝마다 24 µm 흩어지는 까닭은 두 장비가 같은 결함(사진에서 30 ~ 80 µm 크기)의 가운데를 다르게 잡기 때문으로 보인다(확인 전, 짝이 더 있어야 회전과 가름).</li>
-<li>KLA 원점은 실제 Die 왼쪽 아래 모서리가 아니다(Camtek 0 이 실제 Die 왼쪽 위라면, x 로 94 µm 안쪽). 후보 A(장비 담당에게 <code>DieOrigin</code> 정의 묻기)의 답과 상관없이 잰 값을 쓴다.</li>
-<li>TOL: 잰 값을 쓰면 KLA ↔ Camtek 도 같은 장비끼리와 같은 <b>0.10 mm</b> 로 충분하다(이번 짝 24 µm 둘 다 들어가고, 같은 Die 안 다음으로 가까운 엉뚱한 후보는 2.6 mm 이상 떨어짐).</li>
+<li><b>두 결함으로 잰 값이 0.05 mm 다른 까닭</b>: 사진 속 결함 크기가 30 ~ 80 µm 라서 두 장비가 결함 가운데를 조금 다르게 잡았기 때문으로 보인다. Wafer 가 조금 돌아간 탓일 수도 있다. 둘을 가르려면 서로 떨어진 Die 3곳 이상에서 같은 결함이 있어야 한다.</li>
+<li><b>같은 자리로 볼 거리</b>: 이 값으로 바꾸면 같은 결함 2개는 평균에서 각각 24 µm 안에 든다. 같은 Die 의 다른 결함은 11 mm 넘게 떨어진다. 그래서 KLA 와 Camtek 을 견줄 때도 0.1 mm 안을 같은 자리로 보면 충분해 보인다(정할 것 3).</li>
 </ul>
 
-<h2>4. 앱에서 어떻게 만드나</h2>
-<h3>4-1. 흐름</h3>
+<h2>4. 앱에서 하는 법</h2>
+<h3>4-1. 차례</h3>
 <ol class="steps">
-<li><b>두 폴더 넣기</b>: 같은 Lot, 같은 Layer 의 KLA Lot 폴더 + Camtek 스캔 폴더(S/M)</li>
-<li><b>읽기(읽기 전용)</b>: KLARF = <code>klamap</code>, Camtek = <code>defect_fs</code> + rev6 <code>buildScan</code></li>
-<li><b>Wafer, Die 맞추기</b>: Wafer ID 같은 것, 맵 번호 같은 Die</li>
-<li><b>후보 내기</b>: 같은 Die 모든 쌍의 (ox, oy)</li>
-<li class="p"><b>모이는 곳 찾기</b>: 50 µm 안에 가장 많이 모인 곳 = 짝, 값 = 짝들의 가운데값</li>
-<li class="p"><b>사람 확인</b>: 짝마다 두 사진 나란히, ☑ 로 빼고 넣기</li>
-<li><b>저장</b>: 제품 + KLA 레시피마다 (ox, oy), 짝 수, 흩어짐, Lot, 날짜</li>
-<li><b>관통 판정이 씀</b>: '보정됨', TOL 0.10 mm. 없으면 임시 + '원점 확인 전'</li>
+<li><b>폴더 두 개 고르기</b>: 같은 Lot, 같은 Layer 를 스캔한 KLA 폴더와 Camtek 폴더</li>
+<li><b>읽기</b>: KLA 결과 파일과 Camtek Surface.flt 를 읽는다. 원본은 읽기만 한다</li>
+<li><b>같은 곳끼리 붙이기</b>: 같은 Wafer ID, 같은 Die 번호인 KLA 결함과 Camtek 결함을 모두 붙여 0절의 두 수를 셈한다</li>
+<li class="p"><b>모이는 곳 찾기</b>: 셈한 값이 0.05 mm 안에 가장 많이 모인 곳을 찾는다. 거기 모인 것 = 같은 결함, 그 가운데 값 = 바꾸는 값</li>
+<li class="p"><b>사람이 확인</b>: 같은 결함마다 KLA 사진과 Camtek 사진을 나란히 보이고, 아니면 ☐ 로 뺀다</li>
+<li><b>저장</b>: 제품, KLA 레시피마다 바꾸는 값과 쓴 결함 수, Lot, 잰 날</li>
+<li><b>관통 판정에 씀</b>: KLA 결함을 이 값으로 Camtek 숫자로 바꿔 Camtek 결함과 거리를 잰다</li>
 </ol>
+<p class="mut">같은 결함이 2개가 안 되거나, 모인 곳이 두 군데 이상 비슷하게 나오면 값을 내지 않고 '같은 결함이 모자람'이라고 알린다.
+'모이는 곳'을 찾는 까닭: 다른 KLA 레시피는 0 으로 삼는 점이 어디인지 몰라, 미리 범위를 정해 두고 찾을 수 없다.</p>
 
-<h3>4-2. 계산(화면 없는 함수, 관통 판정 <code>track</code> 과 같은 곳)</h3>
-<pre>// 같은 Wafer ID, 같은 맵 Die 의 모든 (KLA, Camtek) 쌍
-calibCands(klaWafers, camWafers)
-  → [{ wafer, die,
-       kla: { id, xrel, yrel, cls, img },
-       cam: { i, x, y, cls },
-       ox: x − xrel, oy: y + yrel }]
-
-calibSolve(cands, r = 50 µm)
-  1. 후보마다 r 안에 드는 후보 수를 센다
-     (KLA 결함이 다른 것만)
-  2. 가장 많은 곳 = 짝 무리.
-     KLA 결함 하나에 Camtek 하나(가장 가까운 것)
-  3. ox, oy = 짝들의 가운데값
-     흩어짐 = 짝마다 그 값과의 거리 중 가장 큰 것
-  4. 짝 2개 미만, 또는 1등과 2등 무리 수가 같음
-     → 결과 없음('짝 모자람')
-  → { ox, oy, pairs, spread, n, dies }</pre>
-<p class="mut">임시 값 근처만 찾지 않고 '모이는 곳'을 찾는 까닭: 다른 KLA 레시피의 원점이 임시 값에서 얼마나 먼지 모른다. 이 자료로 돌리면 후보 6개 중 2개가 24 µm 안에 모이고 나머지는 혼자라 (+94.3, 44,810.5) 가 나온다.
-KLARF 머리의 SetupID 는 <code>klamap.header</code> 에 아직 없어 한 줄 더한다(지금 <code>device</code>, <code>step</code> 은 있음).</p>
-
-<h3>4-3. 저장(흐름도 1-d)</h3>
+<h3>4-2. 저장할 곳(정할 것 2)</h3>
 <div class="scroll"><table>
-<thead><tr><th></th><th>안 1 (제안) 이 PC 설정</th><th>안 2 저장 폴더 공유 파일</th></tr></thead>
+<thead><tr><th></th><th>안 1: 이 PC 에만</th><th>안 2: 저장 폴더에 같이 쓰는 파일</th></tr></thead>
 <tbody>
-<tr><td>자리</td><td>로컬 <code>Cache/waferstack_calib.json</code>(KLA Wafer Map '확인 필요'의 <code>kla_wafermap_fixes.json</code> 와 같은 자리)</td><td>저장 폴더 파일 하나(<code>변환계수.xlsx</code> 처럼 사람이 확정할 때만 씀)</td></tr>
-<tr><td>열쇠</td><td colspan="2">제품(<code>DeviceID</code>) + KLA 레시피(<code>SetupID</code>). 값 = ox, oy, 짝 수, 흩어짐, Die 수, Lot, 잰 날</td></tr>
-<tr><td>좋은 점</td><td>OneDrive 쓰기 없음, Mini 에서도 됨</td><td>한 사람이 재면 모두 씀</td></tr>
-<tr><td>약한 점</td><td>PC 마다 한 번씩 재야 함(두 장비 자료가 그 PC 에서 보여야 함)</td><td>저장 폴더가 없는 PC(다른 부서 Mini)는 못 씀</td></tr>
+<tr><td>자리</td><td>이 PC 의 로컬 폴더(KLA Wafer Map '확인 필요'에서 정한 것을 두는 곳과 같은 자리)</td><td>저장 폴더 안 파일 하나(변환계수.xlsx 처럼 사람이 확정할 때만 씀)</td></tr>
+<tr><td>좋은 점</td><td>OneDrive 에 쓰지 않음, Mini 에서도 됨</td><td>한 사람이 재면 모두 씀</td></tr>
+<tr><td>약한 점</td><td>PC 마다 한 번씩 재야 함</td><td>저장 폴더가 없는 PC(다른 부서 Mini)는 못 씀</td></tr>
 </tbody></table></div>
 
-<h3>4-4. 관통 판정에 쓰기</h3>
-<div class="scroll"><table>
-<thead><tr><th>그 KLA 레시피 값</th><th>KLA → 공통</th><th>KLA ↔ Camtek TOL</th><th>화면 표시</th></tr></thead>
-<tbody>
-<tr><td>저장됨</td><td>x = XREL + ox, y = oy − YREL(잰 값)</td><td>0.10 mm(같은 장비끼리와 같음, 2-b)</td><td class="ok">보정됨 (RDL3_K1, 짝 2, 12-06)</td></tr>
-<tr><td>없음</td><td>ox 0, oy = 그 KLARF <code>DiePitch</code> Y(임시)</td><td>1.0 mm(1-c 그대로)</td><td class="ask">원점 확인 전</td></tr>
-</tbody></table></div>
-
-<h3>4-5. 화면(기능만, 꼴은 디자인 세션)</h3>
-<div class="ui" role="img" aria-label="좌표 보정 화면 시안: 머리에 레시피와 보정됨 표시, 왼쪽에 짝 표와 사진 두 칸, 오른쪽에 잰 값과 단추">
-<div class="hd"><b>좌표 보정</b><span>KLA <code>RDL3_K1</code> ↔ Camtek <code>KAV-RDL3-LIFT</code></span><span class="tag ask">저장 안 함</span><span style="margin-left:auto" class="btn">폴더 다시 고르기</span></div>
+<h3>4-3. 화면(무엇이 있어야 하는지만, 꼴은 디자인 세션)</h3>
+<div class="ui" role="img" aria-label="좌표 맞추기 화면 시안: 머리에 두 레시피와 저장 안 함 표시, 왼쪽에 같은 결함 표와 사진 두 칸, 오른쪽에 잰 값과 단추">
+<div class="hd"><b>좌표 맞추기</b><span>KLA <code>RDL3_K1</code> ↔ Camtek <code>KAV-RDL3-LIFT</code></span><span class="tag ask">저장 안 함</span><span style="margin-left:auto" class="btn">폴더 다시 고르기</span></div>
 <div class="bd">
 <div>
 <div class="scroll"><table>
-<thead><tr><th>☑</th><th>Slot</th><th>Die</th><th>KLA XREL, YREL</th><th>Camtek x, y</th><th>ox, oy</th><th>값과 거리</th></tr></thead>
+<thead><tr><th>☑</th><th>Slot</th><th>Die</th><th>KLA XREL, YREL</th><th>Camtek x, y</th><th>평균과 거리</th></tr></thead>
 <tbody>
-<tr><td>☑</td><td>8</td><td>6, 2</td><td class="num">30,536.4, 19,093.5</td><td class="num">30,652.1, 25,727.8</td><td class="num">+115.7, 44,821.3</td><td class="num">23.9 µm</td></tr>
-<tr><td>☑</td><td>20</td><td>2, 0</td><td class="num">32,773.5, 32,488.8</td><td class="num">32,846.5, 12,310.9</td><td class="num">+73.0, 44,799.7</td><td class="num">23.9 µm</td></tr>
+<tr><td>☑</td><td>8</td><td>6, 2</td><td class="num">30,536.4, 19,093.5</td><td class="num">30,652.1, 25,727.8</td><td class="num">24 µm</td></tr>
+<tr><td>☑</td><td>20</td><td>2, 0</td><td class="num">32,773.5, 32,488.8</td><td class="num">32,846.5, 12,310.9</td><td class="num">24 µm</td></tr>
 </tbody></table></div>
 <p class="faint" style="margin:8px 0 6px">고른 줄의 두 사진(새 창으로도 엶)</p>
 <div class="ph"><span>KLA 리뷰 사진</span><span>Camtek Color 사진</span></div>
-<p class="faint" style="margin:8px 0 0">짝 없는 KLA 결함 4개(Camtek 에 없음) 접힘</p>
+<p class="faint" style="margin:8px 0 0">Camtek 에 없는 KLA 결함 4개(접혀 있음)</p>
 </div>
 <div>
-<div class="faint">잰 값(짝 2개, Die 2곳)</div>
-<div class="big com">ox +94.3 µm</div><div class="big com">oy 44,810.5 µm</div>
-<div class="faint">흩어짐 23.9 µm, 임시 값에서 0.13 mm</div>
-<div style="margin-top:10px" class="faint">작은 산점도(그림 2 오른쪽과 같은 것)</div>
+<div class="faint">잰 값(같은 결함 2개, Die 2곳)</div>
+<div class="big sm com">Camtek x = XREL + 94</div><div class="big sm com">Camtek y = 44,810 − YREL</div>
+<div class="faint">두 결함 값 차이 0.05 mm</div>
+<div style="margin-top:10px" class="faint">작은 점 그림(그림 2 오른쪽과 같은 것)</div>
 <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><span class="btn main">이 값으로 정하기</span><span class="btn">저장된 값 보기</span></div>
-<div class="faint" style="margin-top:8px">정하면 관통 판정 머리가 '보정됨'</div>
 </div>
 </div></div>
 
-<h3>4-6. 시험(가짜 숫자, 실제 자료는 저장소에 넣지 않음)</h3>
+<h3>4-4. 시험(가짜 숫자로, 실제 자료는 저장소에 넣지 않음)</h3>
 <ul>
-<li>정해 둔 (ox, oy) 로 가짜 KLA 결함 20개를 만들고 Camtek 결함을 ±25 µm 흔들어 넣고 엉뚱한 Camtek 결함 200개 섞기 → 1 µm 안으로 되찾음.</li>
-<li>짝 0개, 1개, 1등과 2등 무리 수가 같음 → 결과 없음('짝 모자람').</li>
-<li>Wafer ID 가 다른 장, 맵 번호가 1 어긋난 맵 → 짝으로 쓰지 않음.</li>
-<li>사람이 ☐ 로 뺀 짝 → 다시 셈. 저장 → 다시 읽으면 같은 값, 원본 파일은 바뀌지 않음(<code>klamap</code>, <code>defect_fs</code> 읽기 전용 시험 그대로).</li>
-<li>관통 판정: 저장된 값이 있으면 TOL 0.10 mm + '보정됨', 없으면 1.0 mm + '원점 확인 전'.</li>
+<li>정해 둔 값으로 가짜 KLA 결함 20개와 같은 결함 Camtek 20개(±25 µm 흔듦)를 만들고 다른 Camtek 결함 200개를 섞음 → 1 µm 안으로 같은 값을 되찾음.</li>
+<li>같은 결함 0개, 1개, 모인 곳이 둘 → 값을 내지 않음.</li>
+<li>Wafer ID 가 다르거나 Die 번호가 다른 결함 → 붙이지 않음.</li>
+<li>사람이 ☐ 로 뺀 결함 → 다시 셈. 저장한 뒤 다시 열면 같은 값, 원본 파일은 그대로.</li>
 </ul>
 
-<h2>5. 아직 모르는 것, 다음에 있으면 좋은 자료</h2>
+<h2>5. 아직 모르는 것</h2>
 <ul>
-<li><b>짝 수</b>: 이 Lot 은 KLA 가 결함을 6개만 적어 짝이 2개다. 회전(서로 먼 Die 2곳에서 0.015° 면 40 µm 쯤 차이)과 흩어짐을 가르려면 서로 다른 Die 3곳 이상의 짝이 필요하다. KLA 결함이 많은 Lot 이면 좋다.</li>
-<li><b>다른 Lot</b>: 같은 레시피라도 <code>SampleCenterLocation</code> 이 Lot 마다 다르다. XREL 은 Die 원점 기준이라 원점 차이는 같을 것으로 보지만 확인 전.</li>
-<li><b>다른 KLA 레시피</b>(RDL1, RDL2, RDL4): 레시피마다 원점을 다르게 잡았을 수 있어 레시피마다 한 번씩 재야 한다. 앱은 레시피마다 따로 저장한다.</li>
-<li><b>Camtek 쪽</b>: Die 칸은 Layer 끼리 같음(앞 자료 11장). Die 안 원점이 Camtek 레시피(Layer)마다 같은지는 확인 전.</li>
-<li><b>짝 없는 KLA 4개</b>: Camtek 이 잡지 않은 결함이다(<code>Surface_ORIG.flt</code> 에도 없음). 관통 판정에서 한쪽 장비에만 있는 결함은 정상으로 둔다.</li>
+<li><b>같은 결함 수</b>: 이 Lot 은 KLA 가 결함을 6개만 적어 같은 결함이 2개뿐이다. Wafer 가 돌아갔는지 보려면 서로 떨어진 Die 3곳 이상에서 같은 결함이 필요하다. KLA 결함이 많은 Lot 이면 좋다.</li>
+<li><b>다른 Lot</b>: 같은 레시피면 같은 값일 것으로 보지만 확인 전.</li>
+<li><b>다른 KLA 레시피</b>(RDL1, RDL2, RDL4): 레시피마다 0 으로 삼는 점이 다를 수 있어 한 번씩 재야 한다. 앱은 레시피마다 따로 저장한다.</li>
+<li><b>Camtek 레시피가 다르면</b>: Camtek 이 0 으로 삼는 점(Die 왼쪽 위)이 다른 Camtek 레시피에서도 같은지 확인 전.</li>
+<li><b>Camtek 에 없는 KLA 결함 4개</b>: Camtek 이 잡지 않은 결함이다(Surface_ORIG.flt 에도 없음). 관통 판정에서 한 장비에만 있는 결함은 관통이 아니다.</li>
 </ul>
 
 <h2>6. 정할 것(소유자)</h2>
 <div class="scroll"><table>
-<thead><tr><th></th><th>무엇</th><th>제안</th></tr></thead>
+<thead><tr><th></th><th>물음</th><th>제안</th></tr></thead>
 <tbody>
-<tr><td>1-b</td><td>RDL3_K1 원점 차이</td><td>잰 값 (+94, 44,810) µm 를 첫 값으로. 앱 기능이 생기면 그 화면에서 다시 재 저장</td></tr>
-<tr><td>1-d</td><td>잰 값 두는 곳</td><td>안 1 이 PC 설정(4-3). 여러 PC 에서 같이 쓰려면 안 2</td></tr>
-<tr><td>2-b</td><td>보정 뒤 KLA ↔ Camtek TOL</td><td>0.10 mm(같은 장비끼리와 같음). 보정 전은 1.0 mm + '원점 확인 전' 그대로</td></tr>
-<tr><td>새것</td><td>'보정됨'으로 칠 짝 수</td><td>2개 이상 + 사람 확인. 화면에 짝 수, Die 수를 늘 보임</td></tr>
+<tr><td>1</td><td>RDL3_K1 은 이번에 잰 값(XREL + 94, 44,810 − YREL)을 쓸까?</td><td>첫 값으로 씀. 앱 화면이 생기면 거기서 다시 재 저장</td></tr>
+<tr><td>2</td><td>잰 값은 어디에 둘까?</td><td>안 1(이 PC 에만). 여러 PC 가 같이 써야 하면 안 2</td></tr>
+<tr><td>3</td><td>값을 정한 뒤 KLA, Camtek 결함을 같은 자리로 볼 거리는?</td><td>0.1 mm</td></tr>
+<tr><td>4</td><td>값을 아직 안 잰 KLA 레시피는?</td><td>KLA, Camtek 결함을 견주지 않고 '좌표 맞추기 필요'만 표시(어림값으로 견주면 관통을 잘못 판정할 수 있음)</td></tr>
+<tr><td>5</td><td>값을 몇 개 결함으로 정해도 될까?</td><td>같은 결함 2개 이상 + 사람이 사진으로 확인. 화면에 쓴 결함 수, Die 수를 늘 보임</td></tr>
 </tbody></table></div>
-<p class="mut">숫자 출처: KLARF 25개, Camtek <code>Surface.flt</code> 25개와 <code>Surface_ORIG.flt</code> 4개, 사진 4장(Drive 'KLA &amp; Camtek 좌표 보정', 12-06). 사진 속 패드 위치는 눈으로 잼.</p>
+<p class="mut">숫자 출처: KLA 결과 파일 25개, Camtek Surface.flt 25개와 Surface_ORIG.flt 4개, 사진 4장(Drive 'KLA &amp; Camtek 좌표 보정', 12-06). 사진 속 패드 위치는 눈으로 잼.</p>
 </div>
 </body></html>
