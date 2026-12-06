@@ -550,7 +550,7 @@ code{font:12px var(--font-mono)}
 <span class="say1 s1-only">스캔 결과 + 리뷰 결과 = 묶음(테두리), Slot 마다 묶음 하나. 끌어 옮기기, 다른 폴더 위 = 묶기, 두 번 누르기 = 등록, Slot 칸 누르기 = 묶음 고르기.</span>
 <span class="vsep s2-only" aria-hidden="true"></span>
 <span class="lab s2-only" id="lbMo">Top view 여는 움직임</span>
-<div class="seg s2-only" role="radiogroup" aria-labelledby="lbMo" id="segMo"><button type="button" role="radio" data-v="1">1 카드 변형</button><button type="button" role="radio" data-v="2">2 3D 뒤집기</button><button type="button" role="radio" data-v="3">3 스택에서 펼침</button><button type="button" role="radio" data-v="4">4 짧고 조용히</button></div>
+<div class="seg s2-only" role="radiogroup" aria-labelledby="lbMo" id="segMo"><button type="button" role="radio" data-v="1">1 카드 변형</button><button type="button" role="radio" data-v="2">2 3D 뒤집기</button><button type="button" role="radio" data-v="3">3 스택에서 펼침</button><button type="button" role="radio" data-v="4">4 짧고 조용히</button><button type="button" role="radio" data-v="5">5 돌며 내려앉기</button><button type="button" role="radio" data-v="6">6 테두리부터</button><button type="button" role="radio" data-v="7">7 스캔 선</button><button type="button" role="radio" data-v="8">8 눕혔다 펴기</button><button type="button" role="radio" data-v="9">9 점으로 모아</button></div>
 <button type="button" class="s2-only" id="replay">▶ 다시 보기</button>
 <p class="say s2-only" id="moSay"></p>
 </div>
@@ -1267,7 +1267,7 @@ const ptOf=(v,l,d)=>proj(v,d.x*MM,-d.y*MM,yOf(v,l));
 function rimPath(v,y){const p=new Path2D();RIM.forEach(([u,w],i)=>{const [x,yy]=proj(v,u,w,y);i?p.lineTo(x,yy):p.moveTo(x,yy);});p.closePath();return p;}
 function ell(c,y,r,K){c.beginPath();c.ellipse(0,y,r,r*K,0,0,7);}
 // 움직임 1, 2 = 누른 판이 스택을 떠나 Top view 로 감: 그동안 스택의 그 판은 흐리게, 끝나 갈 때 돌아옴
-function ghost(l){if(!mo||mo.kind===3||l!==mo.l)return 1;const p=(performance.now()-mo.t0)/mo.dur;return p<.7?.2:.2+.8*Math.min(1,(p-.7)/.3);}
+function ghost(l){if(!mo||mo.kind===3||mo.kind===6||mo.kind===7||l!==mo.l)return 1;const p=(performance.now()-mo.t0)/mo.dur;return p<.7?.2:.2+.8*Math.min(1,(p-.7)/.3);}
 function paintStack(){
   if(!LOT)return;   // 2 단계를 열기 전
   const c=sctx,dpr=scv.width/VW,v=cam(),{K,V,S}=v,cur=hov>=0?hov:layer,tr=Tr(),open=isOpen();
@@ -1496,7 +1496,7 @@ function drawSel(c,px,a=1){if(!sel||a<=0)return;c.save();c.globalAlpha*=a;c.begi
 // 짧고 조용히(움직임 4, ↑↓ 키, 오른쪽 목록): 지난 Layer 가 0.09초에 사라지고 새 Layer 가 0.15초에 살짝 커지며 나타남
 const QD=240,QO=.375;
 function shown(now){
-  if(mo){const p=(now-mo.t0)/mo.dur;return p<.18?{l:mo.prev,a:1-p/.18,s:1}:{l:layer,a:0,s:1};}   // 날아오는 동안 Top view 는 비워 둠
+  if(mo){const p=(now-mo.t0)/mo.dur;if(mo.kind===7)return{l:mo.prev,a:1,s:1};return p<.18?{l:mo.prev,a:1-p/.18,s:1}:{l:layer,a:0,s:1};}   // 날아오는 동안 Top view 는 비워 둠
   if(!qt)return{l:layer,a:1,s:1};
   const p=(now-qt.t0)/QD;
   if(p>=1){qt=null;return{l:layer,a:1,s:1};}
@@ -1545,7 +1545,7 @@ tcv.addEventListener('wheel',e=>{e.preventDefault();const r=tcv.getBoundingClien
 document.getElementById('fitBtn').addEventListener('click',()=>{zoom.t=1;panX.t=panY.t=0;kick();});
 new ResizeObserver(()=>{const d=devicePixelRatio||1;tW=topv.clientWidth;tH=topv.clientHeight;tcv.width=Math.round(tW*d);tcv.height=Math.round(tH*d);paintTop();}).observe(topv);
 
-// ===================================================================== 스택 → Top view 움직임 4가지(시안 비교, 위 막대에서 고름. 앱에는 하나만 옮김)
+// ===================================================================== 스택 → Top view 움직임 9가지(시안 비교, 위 막대에서 고름. 앱에는 하나만 옮김). 5~9 = 모션 쇼릴에서 가져옴(아래 '움직임 5~9')
 // 모두 Top view 와 같은 벡터 그림(drawWafer)을 그대로 옮겨 그림: v4 의 흐린 비트맵 확대, 끝의 겹쳐 바뀌기(crossfade)를 없앰
 const EMPH=bez(.2,0,0,1),INOUT=bez(.65,0,.35,1);
 const MOTIONS={
@@ -1557,6 +1557,16 @@ const MOTIONS={
      ref:[['Codrops, Stack to Content','https://tympanus.net/codrops/2022/05/11/stack-to-content-layout-transition/']]},
   4:{dur:QD,say:'날아가지 않고 Top view 만 0.24초 동안 바뀝니다(지난 Layer 가 사라지고 새 Layer 가 살짝 커지며 나타남). ↑↓ 키, 오른쪽 목록으로 바꿀 때는 늘 이 움직임입니다.',
      ref:[['Material, fade through','https://material.io/design/motion/the-motion-system.html']]},
+  5:{dur:700,say:'누른 판이 스택에서 살짝 떠오른 뒤 한 바퀴 돌며 Top view 자리로 날아가 정면으로 내려앉습니다(스프링, 넘치지 않음). 빠를 때는 움직이는 쪽으로 흐려집니다.',
+     ref:[['모션 쇼릴 6~8초(떠오름), 12~14초(돌며 내려앉음)','WaferStack_모션_쇼릴.html']]},
+  6:{dur:760,say:'날아가지 않고 Top view 에서 새로 그립니다: Notch 에서 테두리가 한 바퀴 그려지고, 가운데부터 die 가 차오른 뒤 결함 점이 가운데부터 나타납니다.',
+     ref:[['모션 쇼릴 4~6초(글자 O 가 웨이퍼 테두리, die, 결함)','WaferStack_모션_쇼릴.html']]},
+  7:{dur:840,say:'누른 판 가운데의 점이 가로선으로 늘어나 Top view 위로 옮겨 가고, 선이 위에서 아래로 훑으며 새 Layer 를 드러냅니다(선 아래는 지난 Layer).',
+     ref:[['모션 쇼릴 0~2초(점이 스캔 선으로, 커서가 글자를 드러냄)','WaferStack_모션_쇼릴.html']]},
+  8:{dur:860,say:'누른 판이 옆으로 누워 얇은 막대가 되고, 막대가 Top view 가운데로 옮겨 가며 길어진 뒤 정면으로 펴집니다.',
+     ref:[['모션 쇼릴 8~10초(옆으로 누운 판 = 막대)','WaferStack_모션_쇼릴.html']]},
+  9:{dur:880,say:'누른 판이 테두리부터 오므라들어 초록 점이 되고, 점이 곡선을 그리며 Top view 가운데로 옮겨 간 뒤 테두리가 되어 웨이퍼로 퍼집니다.',
+     ref:[['모션 쇼릴 14~15초(한 점으로 모임, 처음 점)','WaferStack_모션_쇼릴.html']]},
 };
 let MOTION=1,mo=null;   // mo = 날아가는 중 {kind, l, prev, t0, dur, A, B, from[], k0}
 const fcv=document.createElement('canvas'),fctx=fcv.getContext('2d');
@@ -1587,6 +1597,8 @@ function paintFly(now){
       const p=pose(i,t,EMPH),o=i-mo.l;
       if(i===mo.l)diskAt(c,d,i,{...p,fx:1,a:1,sel:t>.8?(t-.8)/.2:0});
       else diskAt(c,d,i,{...p,y:p.y-o*10*p.e,r:p.r*(1-.06*p.e),fx:1,a:Math.min(1,t/.12)*(1-p.e)*.9});}
+  }else if(FLY[mo.kind]){const t=Math.min(1,(now-mo.t0)/mo.dur);alive=t<1;
+    if(t>0)FLY[mo.kind](c,d,t,to,tr);c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.lineCap='butt';
   }else{
     const t=Math.min(1,(now-mo.t0)/mo.dur);alive=t<1;
     if(mo.kind===1){const p=pose(mo.l,t,EMPH);diskAt(c,d,mo.l,{...p,fx:1,a:1,sel:t>.8?(t-.8)/.2:0});}
@@ -1596,6 +1608,66 @@ function paintFly(now){
   if(!alive){mo=null;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,fcv.width,fcv.height);fcv.hidden=true;return false;}
   return true;
 }
+
+// ===================================================================== 움직임 5~9: 모션 쇼릴(WaferStack_모션_쇼릴.html, 12-06)에서 가져옴
+// 모두 시간 t(0~1) 하나로 모양을 계산(앞 그림을 기억하지 않음). 끝 그림 = Top view 와 같은 그림(drawWafer), 같은 자리, 같은 크기
+const mvO=t=>t>=1?1:1-2**(-10*t),mvI=t=>t<=0?0:2**(10*t-10),
+  mvIO=t=>t<=0?0:t>=1?1:t<.5?2**(20*t-10)/2:(2-2**(10-20*t))/2,
+  mvS=t=>t>=1?1:(1-(1+9*t)*Math.exp(-9*t))/(1-10*Math.exp(-9)),   // 임계 감쇠 스프링(넘치지 않고 멈춤)
+  mvC=t=>t<.5?4*t**3:1-(2-2*t)**3/2,mvP=(t,a,b)=>Math.min(1,Math.max(0,(t-a)/(b-a))),lerp=(a,b,e)=>a+(b-a)*e;
+console.assert(mvO(0)===0&&mvO(1)===1&&mvS(1)===1&&mvIO(.5)===.5&&mvS(.5)<1&&Math.abs(mvS(.999)-1)<.01,'움직임 곡선 자체 시험');
+// 빠를 때 흐림 = 바로 앞 순간 3개를 옅게 겹침(움직이는 쪽으로 번짐, 멈추면 한 자리에 겹쳐 안 보임)
+function smear(t,draw){for(let j=3;j>=1;j--){const u=t-j*5/mo.dur;if(u>0)draw(u,.18);}draw(t,1);}
+const MVC=tok('--accent');   // 스캔 선, 점 = 강조 초록(쇼릴의 라임 자리)
+const selIn=(u,a,from=.85)=>a===1&&u>from?(u-from)/(1-from):0;
+// 5 돌며 내려앉기 = 떠오름(쇼릴 6~8초) + 돌며 정면으로 내려앉음(12~14초)
+function fly5(c,d,t,to){const f=mo.from[mo.l];
+  smear(t,(u,a)=>{const up=mvO(mvP(u,0,.24)),e=mvS(mvP(u,.16,1));
+    diskAt(c,d,mo.l,{x:lerp(f.x,to.x,e),y:lerp(f.y-40*up,to.y,e),r:lerp(f.r*(1+.05*up),to.r,e),K:Math.cos(mo.A*(1-e)),
+      B:lerp(mo.B,2*Math.PI,e),k:lerp(mo.k0,1,e),fx:1,a,sel:selIn(u,a)});});}
+// 6 테두리부터 = 쇼릴 4~6초(테두리 한 바퀴, die 가 가운데부터, 결함 점이 스프링으로)
+function drawBuild(c,l,px,t){
+  const D=Wf().layers[l].D,prev=Tr().prev[l],{w,h}=TB500.die,o=mvIO(mvP(t,.1,.5)),fr=WR*mvO(mvP(t,.3,.7));
+  const disk=()=>{c.beginPath();c.arc(0,0,WR,-Math.PI/2+.03,3*Math.PI/2-.03);c.lineTo(0,-WR+5);c.closePath();};
+  if(fr>0){c.save();disk();c.clip();c.beginPath();c.arc(0,0,fr,0,7);c.fillStyle=C.sunk;c.fill();c.restore();}   // 안쪽 = 가운데부터 차오름
+  if(o>0){disk();c.setLineDash([o*(2*Math.PI*WR+20),1e4]);c.lineWidth=1.5*px;c.strokeStyle=C.strong;c.stroke();c.setLineDash([]);}   // 테두리 = Notch 에서 한 바퀴
+  c.beginPath();for(const [x,y] of DIES){const q=.3*Math.hypot(x+w/2,y+h/2)/WR,g=mvO(mvP(t,.28+q,.48+q));if(g>0)c.rect(x+w/2*(1-g),y+h/2*(1-g),w*g,h*g);}   // die = 제자리에서 커짐
+  c.fillStyle='#fff';c.fill();c.lineWidth=px;c.strokeStyle=C.strong;c.stroke();
+  [[C.nw,false,2.6],[C.carry,true,3.6]].forEach(([col,car,r])=>{const p=new Path2D();
+    D.forEach((dd,i)=>{if((prev[i]>=0)!==car)return;const q=.25*Math.hypot(dd.x,dd.y)/WR,g=mvS(mvP(t,.5+q,.72+q));if(g<=0)return;const rr=r*px*g;p.moveTo(dd.x+rr,dd.y);p.arc(dd.x,dd.y,rr,0,7);});
+    c.fillStyle=col;c.fill(p);if(car){c.lineWidth=px;c.strokeStyle='#fff';c.stroke(p);}});
+}
+function fly6(c,d,t,to){const s=to.r/WR;c.save();c.setTransform(d*s,0,0,d*s,d*to.x,d*to.y);c.scale(1,-1);drawBuild(c,mo.l,1/s,t);if(t>.9)drawSel(c,1/s,(t-.9)/.1);c.restore();}
+// 7 스캔 선 = 쇼릴 0~2초(점 → 가로선, 선이 지나간 곳만 드러남)
+function fly7(c,d,t,to,tr){const f=mo.from[mo.l],top=to.y-to.r-8,bot=to.y+to.r+8;
+  const at=u=>{const a=mvO(mvP(u,0,.14)),b=mvIO(mvP(u,.08,.34)),s=mvC(mvP(u,.34,.88)),z=mvI(mvP(u,.88,1));   // 훑기 = 부드러운 곡선(위에서 멈춰 있지 않게)
+    return{x:lerp(f.x,to.x,b),y:b<1?lerp(f.y,top,b):lerp(top,bot,s),w:lerp(f.r*a,to.r+12,b)*(1-z),z};};
+  const L=at(t);
+  if(t>=.34){c.save();c.setTransform(d,0,0,d,0,0);c.beginPath();c.rect(tr.left,tr.top,tr.width,Math.max(0,L.y-tr.top));c.clip();   // 선 위 = 새 Layer
+    diskAt(c,d,mo.l,{x:to.x,y:to.y,r:to.r,K:1,B:0,k:1,fx:1,a:1,sel:1});c.restore();}
+  const b=at(Math.max(0,t-16/mo.dur));c.setTransform(d,0,0,d,0,0);c.fillStyle=MVC;   // 빠를 때 흐림 = 한 틀 전 자리까지 옅은 띠(움직이는 쪽으로)
+  c.globalAlpha=.16;c.beginPath();c.moveTo(b.x-b.w,b.y);c.lineTo(b.x+b.w,b.y);c.lineTo(L.x+L.w,L.y);c.lineTo(L.x-L.w,L.y);c.closePath();c.fill();c.globalAlpha=1;
+  c.beginPath();c.moveTo(L.x-L.w,L.y);c.lineTo(L.x+L.w,L.y);c.lineCap='round';c.lineWidth=2.5*(1-L.z);c.strokeStyle=MVC;c.stroke();
+}
+// 8 눕혔다 펴기 = 쇼릴 8~10초(옆으로 누운 판 = 막대)
+function fly8(c,d,t,to){const f=mo.from[mo.l];
+  smear(t,(u,a)=>{const e=mvIO(mvP(u,0,.3)),b=mvIO(mvP(u,.28,.6)),o=1-(1-mvP(u,.58,1))**3;   // 펴기 = 천천히 끝나게(펴지는 것이 보이게)
+    const K=Math.max(.012,o>0?Math.sin(o*Math.PI/2):Math.cos(lerp(mo.A,Math.PI/2,e))),x=lerp(f.x,to.x,b),y=lerp(f.y,to.y,b),r=lerp(f.r,to.r,b);
+    diskAt(c,d,mo.l,{x,y,r,K,B:mo.B*(1-e),k:lerp(mo.k0,1,b),fx:1,a,sel:selIn(u,a)});
+    const bar=Math.max(0,1-K/.12)*a;   // 거의 옆면 = 두께 8 px 막대(테두리 초록)로 보이게
+    if(bar>0){c.setTransform(d,0,0,d,0,0);c.globalAlpha=bar;c.beginPath();c.roundRect(x-r,y-4,2*r,8,4);c.fillStyle=C.sunk;c.fill();c.lineWidth=1.5;c.strokeStyle=MVC;c.stroke();c.globalAlpha=1;}});}
+// 9 점으로 모아 = 쇼릴 14~15초(한 점으로 모임) + 처음 점. 점 = 테두리(초록)가 굵어지며 오므라든 것, 다시 테두리가 되어 퍼짐
+function fly9(c,d,t,to){const f=mo.from[mo.l],D0=7,K0=Math.cos(mo.A);
+  const at=u=>{const k1=mvIO(mvP(u,0,.28)),m=mvIO(mvP(u,.26,.58)),g=mvO(mvP(u,.58,1)),q=1-m,mx=(f.x+to.x)/2,my=Math.min(f.y,to.y)-120;   // 길 = 위로 굽은 곡선
+    const x=q*q*f.x+2*q*m*mx+m*m*to.x,y=q*q*f.y+2*q*m*my+m*m*to.y;
+    if(g>0){const r=lerp(D0/2,to.r,g);return{x,y,r,lw:D0*(1-g),K:1,B:0,k:r/to.r,m};}
+    const r=lerp(f.r,D0/2,k1);return{x,y,r,lw:D0*k1,K:lerp(K0,1,k1),B:mo.B*(1-k1),k:mo.k0*r/f.r,m};};
+  const p=at(t);c.setTransform(d,0,0,d,0,0);
+  if(p.m>0&&p.m<1){const b=at(Math.max(0,t-16/mo.dur));c.beginPath();c.moveTo(b.x,b.y);c.lineTo(p.x,p.y);c.lineCap='round';c.lineWidth=2*D0;c.strokeStyle=MVC;c.stroke();return;}   // 빠를수록 길게 늘어난 점
+  diskAt(c,d,mo.l,{x:p.x,y:p.y,r:p.r,K:p.K,B:p.B,k:p.k,fx:1,a:1,sel:selIn(t,1,.9)});
+  if(p.lw>.05){c.setTransform(d,0,0,d,0,0);c.beginPath();c.ellipse(p.x,p.y,p.r,p.r*p.K,0,0,7);c.lineWidth=p.lw;c.strokeStyle=MVC;c.stroke();}
+}
+const FLY={5:fly5,6:fly6,7:fly7,8:fly8,9:fly9};
 
 // ===================================================================== 가짜 사진(실제 = KLA 리뷰 사진 1장, Camtek Defect 사진 1장 + 사진 위 글자). 같은 결함 = 같은 모양
 const PH=new Map(),PW=360,PHH=313;
@@ -2187,7 +2259,7 @@ $('note').innerHTML=`시안 전용: 폴더, 자료, Wafer ID, 사진은 가짜�
   `TB500 die 크기(${TB500.die.w} × ${TB500.die.h} mm), 장비별 좌표 보정(0), 같은 자리 기준(${TOL.toFixed(2)} mm)은 임시값이고 소유자 자료로 바꿀 자리입니다(스크립트 <code>TB500</code>, <code>TOL</code>). `+
   `KLA 는 .001 좌표, Camtek 스캔 결과는 Surface.flt 좌표, Camtek 리뷰 결과는 사진 위 글자의 좌표를 원래 꼴로 만든 뒤 앱과 같은 식으로 읽어 겹칩니다.`;
 const Q=new URLSearchParams(location.search);
-setMotion([1,2,3,4].includes(+Q.get('motion'))?+Q.get('motion'):1,false);
+setMotion(MOTIONS[+Q.get('motion')]?+Q.get('motion'):1,false);
 reset(true);   // 처음 = 폴더 없음
 if(Q.get('folders')==='all')gone.clear();   // 시안 바로가기: 예시 폴더를 넣은 상태로 시작
 show(1);

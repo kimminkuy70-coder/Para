@@ -19,7 +19,7 @@ TB500 한 장의 Layer 8개(아래 RDL4 → 위 FS UBM, `desktop_tb500.STAGES` �
 | `WaferStack_폴더불러오기_시안_v2.html` | E 를 바탕으로 한 화면에 들어오게 줄인 후보 1~4(기록) |
 | `WaferStack_폴더불러오기_시안_v3.html` | v2 후보 4 바탕 + 소유자 12-04 피드백(끌어 놓기, 두 번 누르기 = 등록, 폴더 칸 격자). 기록(상태 글 '완료' 그대로) |
 | `WaferStack_모션_쇼릴.html` | 12-06 움직임 모음(15초, 120 BPM, 소유자가 시안에 가져다 쓸 움직임을 고름). 점 > 스캔 선 8줄(`hookLine`) > 커서가 글자를 드러냄(`type`, `caretAt`) > DOT 의 O 가 웨이퍼 테두리로(`oGlyph`, `shape`) > 다이 네모가 점으로(`dies`) > 기울여 8장 떠오름, 관통 선(`cam`, `lz`, `segDraw`) > 옆으로 누워 막대(`barP`) > 칩 고르기(`chipP`, `sel`, `curAt`) > 다시 스택, 크게 돌기, 한 장으로 합침 > 밑줄 제목(`title`) > 점. 모든 모양 = `seek(t)` 하나, 소리 = `makeWav`(OfflineAudioContext). MP4 와 렌더 스크립트(Playwright 60 fps, 3 subframe tmix)는 저장소에 넣지 않음 |
-| `WaferStack_전체과정_시안.html` | **최신(12-05)**. 폴더 불러오기 v3 + Wafer Stack v5 를 한 흐름으로(3-7절). 처음 = 폴더 없음 → 넣기 → 맞추기, 등록 → Wafer Stack 열기 → Stack. 상태 글 '완료' → '스캔 결과' |
+| `WaferStack_전체과정_시안.html` | **최신(12-05)**. 폴더 불러오기 v3 + Wafer Stack v5 를 한 흐름으로(3-7절). 처음 = 폴더 없음 → 넣기 → 맞추기, 등록 → Wafer Stack 열기 → Stack. 상태 글 '완료' → '스캔 결과'. Top view 여는 움직임 1~9(5~9 = 모션 쇼릴에서 가져옴, 12-06) |
 
 ## 3. 폴더 불러오기와 Layer 맞추기
 
@@ -102,6 +102,12 @@ TB500 한 장의 Layer 8개(아래 RDL4 → 위 FS UBM, `desktop_tb500.STAGES` �
     [🗂 사진 zip 저장](Layer 폴더 안 사진, 이름 겹치면 _2), [💾 저장] = 보이는 지도 PNG(범례 포함) + 보이는 Defect CSV. 열 = 리스트 열 + Lot, Wafer, Slot, Layer, 자료, TB500 좌표, 사진 파일, 관통, 폴더.
     앱 = 로컬 결과 폴더 `TB500 WaferStack\`(가칭)에만, 덮어쓰기 없음, 원본 폴더에는 쓰지 않음. 시안 = 브라우저 다운로드. Enter = 사진 새 창(시안은 열지 않음).
 - Camtek 줄임말 = Cam(소유자 12-05, 종전 CT): 'Cam 스캔', 'Cam 리뷰'.
+- Top view 여는 움직임 5~9(12-06 소유자 '영상에 있는 모션을 활용해서 Top view 여는 움직임 시안 5개'): 위 막대 [5]~[9], 주소 `?motion=5`~`9`. 모두 끝 그림 = Top view 와 같은 그림, 같은 자리.
+  5 돌며 내려앉기(쇼릴 6~8초 떠오름 + 12~14초 돌며 내려앉음, 0.7초): 판이 살짝 떠오른 뒤 한 바퀴 돌며 날아가 정면으로, 임계 감쇠 스프링(넘치지 않음), 빠를 때 움직이는 쪽으로 흐림.
+  6 테두리부터(쇼릴 4~6초, 0.76초): 날아가지 않음. Notch 에서 테두리 한 바퀴 → 가운데부터 die 가 제자리에서 커짐 → 결함 점이 가운데부터 나타남.
+  7 스캔 선(쇼릴 0~2초, 0.84초): 누른 판 가운데 점 → 가로선 → Top view 위로 옮겨 가 위에서 아래로 훑음(선 위 = 새 Layer, 아래 = 지난 Layer). 선, 점 색 = 강조 초록(`--accent`).
+  8 눕혔다 펴기(쇼릴 8~10초, 0.86초): 판이 옆으로 누워 막대(테두리 초록) → Top view 가운데로 옮겨 가며 길어짐 → 정면으로 펴짐.
+  9 점으로 모아(쇼릴 14~15초 + 처음 점, 0.88초): 테두리가 굵어지며 오므라들어 초록 점 → 위로 굽은 길로 옮겨 감(빠를수록 길게 늘어남) → 테두리가 되어 웨이퍼로 퍼짐.
 - Top view 여는 움직임: 시안은 PC 의 '애니메이션 줄이기'(Windows 애니메이션 효과 끔)가 켜져 있어도 움직임을 보여 줌(12-05 소유자 '움직임이 안 됨', 그 설정이면 시안이 움직임을 건너뛰었음). 앱은 이 설정을 따름.
 - 2 단계 위 [쓴 폴더 n개 ▾] = Layer 별로 쓴 폴더와 Wafer 수, 오른쪽 칸 'Wafer 에 쓴 폴더'. 1 에서 고치면 다시 열 때 새로 읽음, 고친 것이 없으면 바로 2 로(다시 읽지 않음).
 
@@ -142,7 +148,7 @@ TB500 한 장의 Layer 8개(아래 RDL4 → 위 FS UBM, `desktop_tb500.STAGES` �
 1. 전체 과정 시안 확인(12-05). (첫 시안 = E, Slot 칸 = C, v2 후보 4 바탕으로 결정됨, 12-04)
    정함(12-05): Slot 하나 = 묶음 하나(스캔 결과 + 리뷰 결과), 자동 + 사람이 바꿈, 같은 종류가 겹치면 가장 나중, Slot 칸 누르기로 고르기.
    정할 것: 확인할 것이 남은 채 열 때 '근거 없음' 폴더를 쓰지 않는 것이 맞는지. 묶음 자동 짝 규칙(Slot 가장 많이 겹침)이 실제 자료와 맞는지(예시 자료를 받은 뒤).
-2. v5 Top view 움직임(1~4).
+2. Top view 여는 움직임 1~9 중 앱에 넣을 하나(1~4 = v5, 5~9 = 모션 쇼릴에서 가져옴 12-06, 3-7절).
 3. TB500 die 배치, Camtek 사진 글자 예시 파일(v5 '할 일' 6개).
 4. 장비 간 보정 방식(5절).
 5. 앱에 넣는 곳(탭).
@@ -180,7 +186,7 @@ python3 tests/test_no_middle_dot.py
   확인할 것 = `checks()`(근거가 다름, 중복 `dupOf`, 근거 없음), 화면 = `gridHtml`, `boxHtml`, `cellK`, `markUse`, `setHv`, `slotMenu`, 끌어 놓기 짝 = `pairTo`.
 - 1 → 2: `openStack`(확인 창 `askOpen`, 여는 중 `readStack`), `usedUnits`, `sig()`(1 에서 바뀐 것이 없으면 다시 읽지 않음), `show(n)`.
 - 2 Wafer Stack: `LOT`, `T`(Wafer 마다 `prev`, `tid`, `tracks` = 관통 계산), `Wf()`, `Fm()`, `FF()`, 자료 꼴 `FM`(K = KLA .001, CS = Camtek 스캔 결과, CR = Camtek 리뷰 결과 = 사진 글자: 열, 필터, 구분).
-  Stack `paintStack`, 스택 새 창 `openPop`, `closePop`(말풍선 `coHtml`, `placeCo`), Top view 여는 움직임 `MOTIONS`, `startMotion`, 오른쪽 칸 `renderSide`.
+  Stack `paintStack`, 스택 새 창 `openPop`, `closePop`(말풍선 `coHtml`, `placeCo`), Top view 여는 움직임 `MOTIONS`, `startMotion`, `paintFly`(5~9 = `FLY` 의 `fly5`~`fly9`, 6 그리기 `drawBuild`, 흐림 `smear`, 곡선 `mvO` `mvI` `mvIO` `mvC` `mvS`), 오른쪽 칸 `renderSide`.
 - 자세히 보기(새 창): 상태 `DV`, 옮겨 가는 부분 `dvb`, `openDv`, `closeDv`, 그리기 `renderDvAll`, `renderDvFlt`(값 범위 막대 `rngHtml`, `rngPaint`, `rngSet`), `renderDvData`, 지도 `paintDv`,
   구분 `dvKey`, `dvCol`, `legItems`(관통별 = `tlen`, `PEN`), 저장 `renderPick`, `saveView`(💾), `saveList`(엑셀, zip), `xlsxBlob`, `zipStore`(rev6 HTML 것 복사, 외부 라이브러리 없음).
 - 새 창 규칙(스택, 자세히 보기 같음): 같은 화면 부품을 새 창 body 로 옮김(다시 읽지 않음), 스타일 복사, 창마다 자기 ResizeObserver, 그 창의 화면 배율, 그 창 문서에 `onKey`, 창을 닫으면(pagehide) 부품을 원래 자리로.
