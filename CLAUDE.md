@@ -1,7 +1,7 @@
 # Para — 장비 파라미터 관리 프로그램
 
 - **Wafer Stack(TB500, 세션 둘, 소유자 12-06)**: 디자인 세션 = 브랜치 `claude/pensive-goodall-ppwyqw`, 시안 HTML 만 고침(이어서 하기 = `docs/feature/WaferStack_계획.md` 7절, 시험 = `tools/test_waferstack_draft.mjs`).
-  기능 세션 = 브랜치 `claude/focused-heisenberg-s8f00a`, 시안을 앱으로 구현(이어서 하기 = **`docs/feature/WaferStack_기능.md`**, 흐름도 `docs/feature/WaferStack_흐름도.html`(v4 = 큰 정할 것 둘: 맵 맞추기, 관통 판정), 맵 그리기 `docs/feature/WaferStack_맵그리기.html`(5절 = Camtek 리뷰만 있을 때), 공통 좌표 그림 `docs/feature/WaferStack_공통좌표.html`(공통 = Camtek 꼴, Die 크기 값 안 씀), 좌표 보정 `docs/feature/WaferStack_좌표보정.html`(같은 Lot 두 장비 스캔으로 잰 KLA ↔ Camtek 원점 차이 + 앱 구현 계획)). 파일 주인, 합치는 차례 = 기능 문서 1절. 화면 글: 결함이 위 Layer 까지 같은 자리 = '관통', Camtek 줄임 = 'Cam'.
+  기능 세션 = 브랜치 `claude/focused-heisenberg-s8f00a`, 시안을 앱으로 구현(이어서 하기 = **`docs/feature/WaferStack_기능.md`**, 흐름도 `docs/feature/WaferStack_흐름도.html`(v4 = 큰 정할 것 둘: 맵 맞추기, 관통 판정), 맵 그리기 `docs/feature/WaferStack_맵그리기.html`(5절 = Camtek 리뷰만 있을 때), 공통 좌표 그림 `docs/feature/WaferStack_공통좌표.html`(공통 = Camtek 꼴, Die 크기 값 안 씀), 좌표 보정 `docs/feature/WaferStack_좌표보정.html`(같은 Lot 을 KLA 4f k1, Camtek 4f 5 로 스캔해 사람이 짝지은 16쌍: 보정 x + 86.5, 44,815 − y, 보정 뒤 35 µm 안, 같은 자리 50 µm 제안 + 앱에 넣는 법)). 파일 주인, 합치는 차례 = 기능 문서 1절. 화면 글: 결함이 위 Layer 까지 같은 자리 = '관통', Camtek 줄임 = 'Cam'.
 
 ## v14 (브랜치 `version_v14` = `version_v13` 복사, 2026-11-15~) — Defect 분석 탭
 

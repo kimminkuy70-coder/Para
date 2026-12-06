@@ -4,8 +4,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 처음 보는 사람도 읽히는 쉬운 말, 만든 말 없이 파일에 있는 이름과 소유자 말만
-   IDEA: 같은 Lot 을 두 장비로 스캔한 자료에서 두 장비가 같이 찾은 결함으로 KLA 숫자를 Camtek 숫자로 바꾸는 값을 잼, 앱에서 그 일을 하는 차례
-   PICTURE: 결과 → 무엇을 재나(그림 0) → 자료 → 같은 결함 찾기(지도) → 잰 값(점 그림 + 확대) → 앱 차례 → 모르는 것 → 정할 것
+   IDEA: 소유자가 사진으로 짝지은 16쌍으로 KLA, Camtek 위치 차이를 재고, 보정 값과 같은 자리로 볼 거리를 정함
+   PICTURE: 결과 → 무엇을 재나(그림 0) → 자료 → 보정 전, 뒤(그림 1) → 결함 크기(그림 2) → 자동으로 찾아도 같은가 → 몇 쌍이면 되나 → 앱 → 모르는 것 → 정할 것
    COLOUR and TYPE: KLA 파랑, Camtek 초록, 결함 주황, 결과 남색, Noto Sans KR */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#10141c);--ink:light-dark(#141a26,#e6eaf2);--mut:light-dark(#5b6476,#9aa3b5);--line:light-dark(#d7dce5,#2b3240);--navy:light-dark(#1e3a6e,#8fb0ec);--kla:light-dark(#1d5fae,#7fb2f0);--cam:light-dark(#0f6e5a,#4fd1a8);--ask:light-dark(#c2410c,#ff9b62);--ok:light-dark(#15803d,#5bd68a);--soft:light-dark(#f4f6fa,#171c27)}
 *{box-sizing:border-box;min-width:0}
@@ -55,30 +55,29 @@ dl.gl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:0;f
 .ui td,.ui th{padding:6px 8px}
 </style></head><body>
 <div class="band">
-<h1>KLA 와 Camtek 좌표 맞추기: 같은 Lot 자료로 잰 값과 앱에서 하는 법</h1>
-<p>같은 결함이라도 KLA 와 Camtek 은 위치를 다른 숫자로 적는다. 0 으로 삼는 점이 다르고, 세로로 재는 방향도 반대다.
-그래서 KLA 결함과 Camtek 결함이 같은 자리인지 보려면 KLA 숫자를 Camtek 숫자로 바꾸는 값을 알아야 한다.
-소유자가 올린 'KLA &amp; Camtek 좌표 보정' 자료(같은 Lot, 같은 Layer 를 두 장비로 스캔)에서 <b>두 장비가 같이 찾은 결함 2개</b>로 그 값을 쟀다.
-실제 자료 파일은 저장소에 넣지 않았고 숫자만 옮겼다.</p>
+<h1>KLA 와 Camtek 좌표 맞추기: 사람이 짝지은 16쌍으로 본 오차와 보정 방법</h1>
+<p>소유자가 올린 엑셀 <code>4f 5 TB500_RDL3 검증(4f k1 기준).xlsx</code> 은 같은 Lot(TB500.INT1185@6322, RDL3)을 KLA <b>4f k1</b> 과 Camtek <b>4f 5</b> 로 스캔하고, 사람이 사진을 보며 같은 결함끼리 짝지은 목록이다.
+여기 적힌 위치 숫자(1 µm 단위)로 두 장비가 같은 결함을 얼마나 다른 자리에 적는지 재고, 그 차이를 없애는 보정 값과 보정 뒤 '같은 자리'로 볼 거리를 정했다. 엑셀과 사진은 저장소에 넣지 않았고 숫자만 옮겼다.</p>
 
 <div class="row">
-<div class="card"><h3>잰 결과 (KLA 레시피 RDL3_K1)</h3><div class="big sm com">Camtek x = KLA XREL + 94 µm</div><div class="big sm com">Camtek y = 44,810 µm − KLA YREL</div><div class="faint">같은 Die 안 위치끼리. Die 번호는 두 장비가 같음</div></div>
-<div class="card"><h3>KLA 가 0 으로 삼는 점</h3><div class="big">Die 칸 왼쪽 아래 모서리 근처</div><div class="faint">모서리에서 오른쪽 94 µm, 위로 95 µm</div></div>
-<div class="card"><h3>쓴 결함</h3><div class="big">2개</div><div class="faint">두 장비가 같이 찾은 같은 결함(사진으로도 확인). 둘로 잰 값이 서로 약 0.05 mm 다름</div></div>
-<div class="card"><h3>아직 모르는 것</h3><div class="big ask">다른 Lot, 다른 레시피</div><div class="faint">Wafer 가 조금 돌아갔는지도 결함 2개로는 모름</div></div>
+<div class="card"><h3>보정 값 (KLA 4f k1 RDL3_K1 ↔ Camtek 4f 5)</h3><div class="big sm com">Camtek x = KLA XREL + 86.5 µm</div><div class="big sm com">Camtek y = 44,815 µm − KLA YREL</div><div class="faint">16쌍의 가운데 값. 같은 Die 안 위치끼리</div></div>
+<div class="card"><h3>보정 전 차이</h3><div class="big">117 ~ 148 µm</div><div class="faint">엑셀 숫자 그대로 견주면 16쌍 모두 이만큼 떨어짐(가운데 125 µm)</div></div>
+<div class="card"><h3>보정 뒤 남은 차이</h3><div class="big ok">16쌍 모두 35 µm 안</div><div class="faint">길이 40 µm 미만 결함은 10쌍 중 9쌍이 9 µm 안</div></div>
+<div class="card"><h3>같은 자리로 볼 거리 (제안)</h3><div class="big com">50 µm</div><div class="faint">16쌍이 다 들어가고 15 µm 남음. 짝 없는 결함은 1.5 mm 넘게 떨어져 있음</div></div>
 </div>
 
-<div class="box warn"><p><b>결함 2개로 낸 첫 값이다.</b> 대략 어디인지는 분명하지만 0.05 mm 차이가 왜 나는지는 2개로 가를 수 없다.
-그래서 값을 프로그램에 고정하지 않고, 두 장비 자료가 있을 때마다 앱이 같은 결함을 찾아 다시 재고 사람이 확인해서 저장하게 만든다(4절).</p></div>
+<div class="box"><p><b>남은 차이의 대부분은 결함 크기 때문이다.</b> 작은 결함은 두 장비가 거의 같은 점(몇 µm 안)을 적는다. 길이가 50 ~ 100 µm 인 긴 결함은 두 장비가 결함 안 다른 곳을 위치로 적어 11 ~ 34 µm 차이가 난다.
+Die 안 위치나 Wafer 에 따라 달라지는 것(돌아감)은 보이지 않았다. 그래서 보정은 <b>더하고 빼는 값 두 개</b>로 충분하고, 같은 자리 거리는 긴 결함까지 넣어 50 µm 로 둔다.</p></div>
 
 <div class="box"><p><b>이 보고서에 나오는 말</b></p>
 <dl class="gl">
 <dt>Die 칸</dt><dd>Wafer 위에 Die 가 되풀이되는 칸 하나(Die 사이 빈 띠 포함). 이 Lot 은 가로 37,247.9 µm, 세로 44,905.3 µm</dd>
-<dt>Die 번호</dt><dd>Wafer Map 에서 몇째 Die 인지. 이 Lot 은 두 장비가 같은 Die 를 같은 번호로 부른다(30개 모두 확인)</dd>
-<dt>KLA XREL, YREL</dt><dd>KLA 결과 파일(.001)에 적힌 결함 위치. Die 안에서 KLA 가 0 으로 삼는 점부터 오른쪽, 위로 잰 µm</dd>
-<dt>Camtek x, y</dt><dd>Camtek 스캔 결과(Surface.flt)의 결함 위치에서 Die 칸 안 몫만 남긴 것. Die 왼쪽 위 모서리부터 오른쪽, 아래로 잰 µm</dd>
-<dt>같은 결함</dt><dd>두 장비가 같은 Wafer, 같은 Die, 같은 자리에서 찾은 결함. 이번에는 사진을 나란히 놓고 눈으로도 확인</dd>
-<dt>관통</dt><dd>결함이 위 Layer 까지 같은 자리에 있는 것(앱 화면 말). 이 값은 KLA Layer 와 Camtek Layer 를 견줄 때 쓴다</dd>
+<dt>KLA XREL, YREL</dt><dd>KLA 결과에 적힌 결함 위치(엑셀의 'KLA원본 x, y'). Die 안에서 KLA 가 0 으로 삼는 점부터 오른쪽, 위로 잰 µm</dd>
+<dt>Camtek x, y</dt><dd>Camtek 스캔 결과의 결함 위치(엑셀 Camtek 칸의 x, y). Die 왼쪽 위 모서리부터 오른쪽, 아래로 잰 µm</dd>
+<dt>보정 값</dt><dd>KLA 숫자를 Camtek 숫자로 바꿀 때 더하고 빼는 값 두 개</dd>
+<dt>남은 차이</dt><dd>보정한 KLA 위치와 Camtek 위치 사이 거리. 0 이면 완전히 같은 점</dd>
+<dt>가운데 값</dt><dd>값을 크기 순으로 늘어놓았을 때 가운데. 크게 벗어난 값 하나에 끌려가지 않는다</dd>
+<dt>관통</dt><dd>결함이 위 Layer 까지 같은 자리에 있는 것(앱 화면 말). 이 보정은 KLA Layer 와 Camtek Layer 를 견줄 때 쓴다</dd>
 </dl></div>
 
 <h2>0. 무엇을 쟀나</h2>
@@ -101,367 +100,263 @@ dl.gl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:0;f
 <circle cx="370" cy="174" r="8" fill="var(--ask)" stroke="var(--bg)" stroke-width="2"/>
 <text x="356" y="179" text-anchor="end" fill="var(--ask)" font-weight="600">같은 결함</text>
 <text x="62" y="48" font-size="12" fill="var(--cam)">● Camtek 이 0 으로 삼는 점 = Die 왼쪽 위 모서리</text>
-<text x="62" y="372" font-size="12" fill="var(--kla)">● KLA 가 0 으로 삼는 점 = 이번에 잰 곳: Die 칸 왼쪽 아래 모서리에서</text>
-<text x="76" y="392" font-size="12" fill="var(--kla)">오른쪽 94 µm, 위로 95 µm (그림은 크게 과장)</text>
+<text x="62" y="372" font-size="12" fill="var(--kla)">● KLA 가 0 으로 삼는 점 = Die 칸 왼쪽 아래 모서리에서</text>
+<text x="76" y="392" font-size="12" fill="var(--kla)">오른쪽 86.5 µm, 위로 90 µm (그림은 크게 과장)</text>
 </g></svg>
 <figcaption>그림 0. Die 칸 하나. 같은 결함을 Camtek 은 왼쪽 위 모서리에서, KLA 는 왼쪽 아래 근처의 점에서 잰다. 크기 비율은 무시.</figcaption></figure>
 <div>
-<p>한 결함을 두 장비가 모두 찾았으면, 두 장비가 적은 숫자를 보고 <b>KLA 가 0 으로 삼는 점이 Camtek 이 0 으로 삼는 점에서 얼마나 떨어져 있는지</b> 바로 셈할 수 있다.</p>
+<p>두 장비가 같이 찾은 결함 하나마다 두 수가 나온다.</p>
 <ol>
 <li>오른쪽으로: Camtek x − KLA XREL</li>
 <li>아래로: Camtek y + KLA YREL (KLA 는 위로 재므로 더함)</li>
 </ol>
-<p>이 두 수를 알면 다른 KLA 결함도 모두 Camtek 숫자로 바꿀 수 있다. 이번 자료에서는</p>
-<div class="eq"><span class="cam">Camtek x</span> = <span class="kla">KLA XREL</span> + 94 µm<br><span class="cam">Camtek y</span> = 44,810 µm − <span class="kla">KLA YREL</span></div>
-<p class="mut">44,810 µm 는 Die 칸 세로 44,905.3 µm 보다 95 µm 작다. 그래서 KLA 의 0 은 Die 칸 왼쪽 아래 모서리에서 오른쪽 94, 위로 95 µm 인 곳이다.</p>
+<p>16쌍의 이 두 수를 크기 순으로 늘어놓고 가운데를 고른 것이 보정 값이다.</p>
+<div class="eq"><span class="cam">Camtek x</span> = <span class="kla">KLA XREL</span> + 86.5 µm<br><span class="cam">Camtek y</span> = 44,815 µm − <span class="kla">KLA YREL</span></div>
+<p class="mut">엑셀의 KLA 칸 숫자(예: x 30536 / y 25812)는 KLA원본 y 를 Die 칸 세로 44,905 µm 에서 뺀 값이다. 여기서 <b>x 에 86.5 를 더하고 y 에서 90 을 빼야</b> Camtek 숫자와 맞는다. 그래서 KLA 의 0 은 Die 칸 왼쪽 아래 모서리에서 오른쪽 86.5, 위로 90 µm 인 곳이다.</p>
 </div></div>
 
-<h2>1. 받은 자료</h2>
+<h2>1. 엑셀에 있는 것</h2>
 <div class="scroll"><table>
-<thead><tr><th></th><th class="kla">KLA</th><th class="cam">Camtek</th></tr></thead>
+<thead><tr><th></th><th>수</th><th>뜻</th></tr></thead>
 <tbody>
-<tr><td>Lot, Layer</td><td colspan="2">TB500.INT1185@6322, RDL3 (같은 Wafer 25장을 두 장비가 스캔)</td></tr>
-<tr><td>폴더</td><td>Lot 폴더 아래 Slot 폴더 25개</td><td>S/M <code>KAV-RDL3-LIFT</code> 아래 Wafer 폴더 25개</td></tr>
-<tr><td>레시피</td><td><code>RDL3_K1</code></td><td>RDL3 Lift 스캔</td></tr>
-<tr><td>읽은 파일</td><td>결과 파일 <code>.001</code> 25개, 리뷰 사진 2장</td><td><code>Surface.flt</code> 25개(같은 결함 없는 4장은 <code>Surface_ORIG.flt</code> 도), Die 배치 파일, Color 사진 2장</td></tr>
-<tr><td>결함 수</td><td><b>6개</b>(6장에 1개씩, 나머지 19장은 0개)</td><td>396개(25장), 그중 KLA 결함이 있는 6장에 92개</td></tr>
-<tr><td>Die</td><td colspan="2">두 장비 모두 Die 30개, 같은 배치, Die 칸 크기도 같음(가로 37,247.9 µm, 세로 44,905.3 µm)</td></tr>
+<tr><td>KLA 결함(4f k1)</td><td class="num">150개, Wafer 15장</td><td>KLA 사진 이름, Die 번호(col, row), KLA원본 x, y</td></tr>
+<tr><td>사람이 짝지은 것</td><td class="num"><b>16쌍</b>, Wafer 12장</td><td>KLA 사진과 Camtek 사진(4f 5)이 같은 결함. Camtek 결함은 15개(No 4, 5 는 KLA 사진 두 장이 Camtek 결함 하나)</td></tr>
+<tr><td>Camtek 에 없음</td><td class="num">134개</td><td>KLA 만 찾은 결함('미매칭 사진')</td></tr>
+<tr><td>Camtek 칸에 더 있는 것</td><td colspan="2">결함 길이, 폭, 넓이, contrast, zone, 레시피(x20)</td></tr>
 </tbody></table></div>
+<p class="mut">숫자 대조: 엑셀의 KLA 결함 중 6개는 Drive 'KLA &amp; Camtek 좌표 보정' 폴더의 KLA 결과 파일(.001)과 1 µm 안에서 같고, No 1, 3 의 Camtek 숫자는 Camtek 스캔 파일(Surface.flt)과 1 µm 안에서 같다.
+다만 Drive 의 KLA 결과 파일은 Wafer 마다 결함이 1개뿐이라, 엑셀의 나머지 KLA 결함(<code>FrontSideADRImg_…</code> 사진) 144개가 어느 파일에서 왔는지는 모른다(정할 것 5).</p>
 
-<h2>2. 두 장비가 같이 찾은 결함 찾기</h2>
-<p>KLA 결함 6개마다, 같은 Wafer 같은 Die 에 있는 Camtek 결함을 모두 붙여 보고 0절의 두 수를 셈했다.
-진짜 같은 결함끼리 붙이면 어느 결함이든 같은 값이 나오고, 다른 결함끼리 붙이면 엉뚱한 값이 나온다(3절 그림 2 왼쪽).</p>
+<h2>2. 보정 전과 보정 뒤</h2>
 <figure><div class="scroll">
-<svg class="fig" viewBox="0 0 1000 760" role="img" aria-label="Die 30개에 Wafer 6장의 결함을 겹쳐 그림. Camtek 결함 92개는 작은 초록 원, KLA 결함 6개는 파란 점. KLA 결함 중 Slot 8 과 Slot 20 두 개만 같은 자리에 Camtek 결함이 있어 주황 고리로 표시(같은 결함).">
+<svg class="fig" viewBox="0 0 980 640" role="img" aria-label="16쌍의 KLA, Camtek 위치 차이. 보정 전에는 모두 Camtek 이 KLA 보다 오른쪽 55 ~ 116 µm, 위로 75 ~ 122 µm 에 몰려 있고, 보정 뒤에는 0 둘레로 모인다. 길이 40 µm 미만 결함은 1개를 빼고 10 µm 원 안, 긴 결함은 35 µm 원 안.">
+<defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--mut)"/></marker></defs>
 <g font-size="13" fill="currentColor">
-<circle cx="393.3" cy="386.9" r="337.5" fill="none" stroke="var(--line)" stroke-width="2"/>
-<rect x="100.0" y="386.9" width="83.8" height="101.0" fill="var(--soft)" stroke="var(--line)"/>
-<rect x="100.0" y="285.9" width="83.8" height="101.0" fill="var(--soft)" stroke="var(--line)"/>
-<rect x="183.8" y="487.9" width="83.8" height="101.0" fill="var(--soft)" stroke="var(--line)"/>
-<rect x="183.8" y="386.9" width="83.8" height="101.0" fill="var(--soft)" stroke="var(--line)"/>
-<rect x="183.8" y="285.9" width="83.8" height="101.0" fill="var(--soft)" stroke="var(--line)"/>
-<rect x="183.8" y="184.8" width="83.8" height="101.0" fill="var(--soft)" stroke="var(--line)"/>
-<rect x="267.6" y="589.0" width="83.8" height="101.0" fill="var(--soft)" stroke="var(--line)"/>
-<rect x="267.6" y="487.9" width="83.8" height="101.0" fill="var(--soft)" stroke="var(--line)"/>
-<rect x="267.6" y="386.9" width="83.8" height="101.0" fill="var(--soft)" stroke="var(--line)"/>
-<rect x="267.6" y="285.9" width="83.8" height="101.0" fill="var(--soft)" stroke="var(--line)"/>
-<rect x="267.6" y="184.8" width="83.8" height="101.0" fill="var(--soft)" stroke="var(--line)"/>
-<rect x="267.6" y="83.8" width="83.8" height="101.0" fill="var(--soft)" stroke="var(--line)"/>
-<rect x="351.4" y="589.0" width="83.8" height="101.0" fill="var(--soft)" stroke="var(--line)"/>
-<rect x="351.4" y="487.9" width="83.8" height="101.0" fill="var(--soft)" stroke="var(--line)"/>
-<rect x="351.4" y="386.9" width="83.8" height="101.0" fill="var(--soft)" stroke="var(--line)"/>
-<rect x="351.4" y="285.9" width="83.8" height="101.0" fill="var(--soft)" stroke="var(--line)"/>
-<rect x="351.4" y="184.8" width="83.8" height="101.0" fill="var(--soft)" stroke="var(--line)"/>
-<rect x="351.4" y="83.8" width="83.8" height="101.0" fill="var(--soft)" stroke="var(--line)"/>
-<rect x="435.2" y="589.0" width="83.8" height="101.0" fill="var(--soft)" stroke="var(--line)"/>
-<rect x="435.2" y="487.9" width="83.8" height="101.0" fill="var(--soft)" stroke="var(--line)"/>
-<rect x="435.2" y="386.9" width="83.8" height="101.0" fill="var(--soft)" stroke="var(--line)"/>
-<rect x="435.2" y="285.9" width="83.8" height="101.0" fill="var(--soft)" stroke="var(--line)"/>
-<rect x="435.2" y="184.8" width="83.8" height="101.0" fill="var(--soft)" stroke="var(--line)"/>
-<rect x="435.2" y="83.8" width="83.8" height="101.0" fill="var(--soft)" stroke="var(--line)"/>
-<rect x="519.0" y="487.9" width="83.8" height="101.0" fill="var(--soft)" stroke="var(--line)"/>
-<rect x="519.0" y="386.9" width="83.8" height="101.0" fill="var(--soft)" stroke="var(--line)"/>
-<rect x="519.0" y="285.9" width="83.8" height="101.0" fill="var(--soft)" stroke="var(--line)"/>
-<rect x="519.0" y="184.8" width="83.8" height="101.0" fill="var(--soft)" stroke="var(--line)"/>
-<rect x="602.8" y="386.9" width="83.8" height="101.0" fill="var(--soft)" stroke="var(--line)"/>
-<rect x="602.8" y="285.9" width="83.8" height="101.0" fill="var(--soft)" stroke="var(--line)"/>
-<text x="141.9" y="708" text-anchor="middle" font-size="12" fill="var(--mut)">0</text>
-<text x="225.7" y="708" text-anchor="middle" font-size="12" fill="var(--mut)">1</text>
-<text x="309.5" y="708" text-anchor="middle" font-size="12" fill="var(--mut)">2</text>
-<text x="393.3" y="708" text-anchor="middle" font-size="12" fill="var(--mut)">3</text>
-<text x="477.1" y="708" text-anchor="middle" font-size="12" fill="var(--mut)">4</text>
-<text x="560.9" y="708" text-anchor="middle" font-size="12" fill="var(--mut)">5</text>
-<text x="644.8" y="708" text-anchor="middle" font-size="12" fill="var(--mut)">6</text>
-<text x="90" y="643.5" text-anchor="end" font-size="12" fill="var(--mut)">0</text>
-<text x="90" y="542.4" text-anchor="end" font-size="12" fill="var(--mut)">1</text>
-<text x="90" y="441.4" text-anchor="end" font-size="12" fill="var(--mut)">2</text>
-<text x="90" y="340.4" text-anchor="end" font-size="12" fill="var(--mut)">3</text>
-<text x="90" y="239.3" text-anchor="end" font-size="12" fill="var(--mut)">4</text>
-<text x="90" y="138.3" text-anchor="end" font-size="12" fill="var(--mut)">5</text>
-<text x="393.3" y="730" text-anchor="middle" font-size="12" fill="var(--mut)">Die 번호 X (왼쪽 0)</text>
-<text x="28" y="386.9" text-anchor="middle" font-size="12" fill="var(--mut)" transform="rotate(-90 28 386.9)">Die 번호 Y (아래 0)</text>
-<circle cx="552.2" cy="461.2" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="315.6" cy="158.9" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="135.3" cy="462.0" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="651.1" cy="461.3" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="671.8" cy="444.8" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="570.4" cy="360.7" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="304.4" cy="663.3" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="536.4" cy="386.2" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="552.2" cy="401.3" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="315.2" cy="625.2" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="341.5" cy="616.7" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="270.7" cy="374.2" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="146.9" cy="360.6" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="393.9" cy="176.2" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="619.9" cy="445.2" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="579.2" cy="483.3" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="565.5" cy="461.8" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="463.8" cy="663.2" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="383.4" cy="480.1" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="320.0" cy="562.9" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="297.5" cy="562.2" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="153.7" cy="360.8" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="151.2" cy="360.4" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="640.3" cy="461.2" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="651.1" cy="461.3" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="649.3" cy="461.8" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="133.0" cy="461.8" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="671.4" cy="332.3" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="615.4" cy="373.4" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="631.0" cy="360.3" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="302.5" cy="158.3" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="304.3" cy="158.8" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="236.8" cy="259.8" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="351.6" cy="528.0" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="556.5" cy="562.8" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="565.4" cy="562.4" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="656.0" cy="461.5" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="631.0" cy="461.6" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="565.5" cy="259.8" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="552.2" cy="259.2" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="379.0" cy="173.2" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="307.1" cy="362.4" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="320.1" cy="663.6" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="191.2" cy="465.2" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="130.6" cy="360.7" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="128.7" cy="360.3" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="457.3" cy="575.5" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="151.2" cy="461.8" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="304.3" cy="259.7" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="606.2" cy="352.8" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="657.9" cy="360.2" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="635.4" cy="360.4" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="608.5" cy="372.9" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="531.8" cy="466.2" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="450.8" cy="688.6" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="356.0" cy="376.3" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="383.2" cy="562.6" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="423.3" cy="539.4" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="320.1" cy="663.4" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="304.3" cy="562.8" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="286.5" cy="558.8" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="279.5" cy="494.4" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="279.5" cy="531.0" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="284.0" cy="334.6" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="275.2" cy="322.9" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="270.5" cy="376.8" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="257.1" cy="268.8" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="216.7" cy="351.4" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="221.2" cy="448.0" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="195.9" cy="420.2" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="198.5" cy="388.9" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="261.5" cy="575.9" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="214.1" cy="565.7" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="135.5" cy="461.8" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="131.2" cy="461.7" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="131.1" cy="360.8" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="657.9" cy="461.1" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="304.3" cy="259.7" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="631.0" cy="461.2" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="556.5" cy="446.0" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="595.5" cy="425.5" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="579.2" cy="254.0" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="423.2" cy="573.0" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="146.2" cy="360.8" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="137.4" cy="360.3" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="509.4" cy="441.1" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="320.0" cy="294.0" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="494.0" cy="131.2" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="216.8" cy="461.9" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="304.2" cy="392.0" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="437.9" cy="592.2" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="449.0" cy="543.4" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4" opacity=".8"/>
-<circle cx="671.8" cy="444.8" r="11" fill="none" stroke="var(--ask)" stroke-width="2.5"/>
-<circle cx="671.8" cy="444.8" r="5" fill="var(--kla)" stroke="var(--bg)" stroke-width="1.5"/>
-<text x="685.8" y="448.8" font-size="12" font-weight="600" fill="var(--ask)" stroke="var(--bg)" stroke-width="3" paint-order="stroke">Slot 8</text>
-<circle cx="341.6" cy="616.7" r="11" fill="none" stroke="var(--ask)" stroke-width="2.5"/>
-<circle cx="341.6" cy="616.7" r="5" fill="var(--kla)" stroke="var(--bg)" stroke-width="1.5"/>
-<text x="355.6" y="620.7" font-size="12" font-weight="600" fill="var(--ask)" stroke="var(--bg)" stroke-width="3" paint-order="stroke">Slot 20</text>
-<circle cx="173.0" cy="305.9" r="5" fill="var(--kla)" stroke="var(--bg)" stroke-width="1.5"/>
-<text x="187.0" y="309.9" font-size="12" font-weight="600" fill="var(--kla)" stroke="var(--bg)" stroke-width="3" paint-order="stroke">Slot 22</text>
-<circle cx="300.9" cy="575.5" r="5" fill="var(--kla)" stroke="var(--bg)" stroke-width="1.5"/>
-<text x="314.9" y="579.5" font-size="12" font-weight="600" fill="var(--kla)" stroke="var(--bg)" stroke-width="3" paint-order="stroke">Slot 14</text>
-<circle cx="465.6" cy="547.7" r="5" fill="var(--kla)" stroke="var(--bg)" stroke-width="1.5"/>
-<text x="479.6" y="551.7" font-size="12" font-weight="600" fill="var(--kla)" stroke="var(--bg)" stroke-width="3" paint-order="stroke">Slot 1</text>
-<circle cx="281.0" cy="192.5" r="5" fill="var(--kla)" stroke="var(--bg)" stroke-width="1.5"/>
-<text x="295.0" y="196.5" font-size="12" font-weight="600" fill="var(--kla)" stroke="var(--bg)" stroke-width="3" paint-order="stroke">Slot 4</text>
-<g transform="translate(752,90)"><text font-weight="600" font-size="14">Wafer 6장 겹쳐 보기</text><circle cx="8" cy="28" r="5" fill="var(--kla)"/><text x="22" y="32" fill="var(--kla)">KLA 결함 6개</text><circle cx="8" cy="54" r="3.2" fill="none" stroke="var(--cam)" stroke-width="1.4"/><text x="22" y="58" fill="var(--cam)">Camtek 결함 92개</text><circle cx="8" cy="82" r="10" fill="none" stroke="var(--ask)" stroke-width="2.5"/><circle cx="8" cy="82" r="4" fill="var(--kla)"/><text x="26" y="86" fill="var(--ask)" font-weight="600">같은 결함 2개 (두 장비 모두 찾음)</text><text y="122" font-size="12" fill="var(--mut)">KLA 점 = 잰 값으로 Camtek 숫자로 바꿔 그림</text><text y="140" font-size="12" fill="var(--mut)">(칸 왼쪽 아래에서 오른쪽 94, 위로 95 µm)</text><text y="176" font-size="12" fill="var(--mut)">Camtek 에 없는 KLA 결함 4개:</text><text y="194" font-size="12" fill="var(--mut)">그 Wafer 의 어느 Camtek 결함도 Die 안</text><text y="212" font-size="12" fill="var(--mut)">위치가 2.6 mm 안에 들지 않음</text><text y="248" font-size="12" fill="var(--mut)">회색 원 = Wafer 300 mm</text></g>
+<rect x="80" y="30" width="540.0" height="540.0" fill="none" stroke="var(--line)"/>
+<line x1="95.0" y1="30" x2="95.0" y2="570.0" stroke="var(--line)" stroke-width=".6"/><text x="95.0" y="588.0" text-anchor="middle" font-size="11" fill="var(--mut)">-40</text>
+<line x1="80" y1="555.0" x2="620.0" y2="555.0" stroke="var(--line)" stroke-width=".6"/><text x="72" y="559.0" text-anchor="end" font-size="11" fill="var(--mut)">-40</text>
+<line x1="155.0" y1="30" x2="155.0" y2="570.0" stroke="var(--line)" stroke-width=".6"/><text x="155.0" y="588.0" text-anchor="middle" font-size="11" fill="var(--mut)">-20</text>
+<line x1="80" y1="495.0" x2="620.0" y2="495.0" stroke="var(--line)" stroke-width=".6"/><text x="72" y="499.0" text-anchor="end" font-size="11" fill="var(--mut)">-20</text>
+<line x1="215.0" y1="30" x2="215.0" y2="570.0" stroke="var(--line)" stroke-width=".6"/><text x="215.0" y="588.0" text-anchor="middle" font-size="11" fill="var(--mut)">0</text>
+<line x1="80" y1="435.0" x2="620.0" y2="435.0" stroke="var(--line)" stroke-width=".6"/><text x="72" y="439.0" text-anchor="end" font-size="11" fill="var(--mut)">0</text>
+<line x1="275.0" y1="30" x2="275.0" y2="570.0" stroke="var(--line)" stroke-width=".6"/><text x="275.0" y="588.0" text-anchor="middle" font-size="11" fill="var(--mut)">20</text>
+<line x1="80" y1="375.0" x2="620.0" y2="375.0" stroke="var(--line)" stroke-width=".6"/><text x="72" y="379.0" text-anchor="end" font-size="11" fill="var(--mut)">20</text>
+<line x1="335.0" y1="30" x2="335.0" y2="570.0" stroke="var(--line)" stroke-width=".6"/><text x="335.0" y="588.0" text-anchor="middle" font-size="11" fill="var(--mut)">40</text>
+<line x1="80" y1="315.0" x2="620.0" y2="315.0" stroke="var(--line)" stroke-width=".6"/><text x="72" y="319.0" text-anchor="end" font-size="11" fill="var(--mut)">40</text>
+<line x1="395.0" y1="30" x2="395.0" y2="570.0" stroke="var(--line)" stroke-width=".6"/><text x="395.0" y="588.0" text-anchor="middle" font-size="11" fill="var(--mut)">60</text>
+<line x1="80" y1="255.0" x2="620.0" y2="255.0" stroke="var(--line)" stroke-width=".6"/><text x="72" y="259.0" text-anchor="end" font-size="11" fill="var(--mut)">60</text>
+<line x1="455.0" y1="30" x2="455.0" y2="570.0" stroke="var(--line)" stroke-width=".6"/><text x="455.0" y="588.0" text-anchor="middle" font-size="11" fill="var(--mut)">80</text>
+<line x1="80" y1="195.0" x2="620.0" y2="195.0" stroke="var(--line)" stroke-width=".6"/><text x="72" y="199.0" text-anchor="end" font-size="11" fill="var(--mut)">80</text>
+<line x1="515.0" y1="30" x2="515.0" y2="570.0" stroke="var(--line)" stroke-width=".6"/><text x="515.0" y="588.0" text-anchor="middle" font-size="11" fill="var(--mut)">100</text>
+<line x1="80" y1="135.0" x2="620.0" y2="135.0" stroke="var(--line)" stroke-width=".6"/><text x="72" y="139.0" text-anchor="end" font-size="11" fill="var(--mut)">100</text>
+<line x1="575.0" y1="30" x2="575.0" y2="570.0" stroke="var(--line)" stroke-width=".6"/><text x="575.0" y="588.0" text-anchor="middle" font-size="11" fill="var(--mut)">120</text>
+<line x1="80" y1="75.0" x2="620.0" y2="75.0" stroke="var(--line)" stroke-width=".6"/><text x="72" y="79.0" text-anchor="end" font-size="11" fill="var(--mut)">120</text>
+<line x1="215.0" y1="30" x2="215.0" y2="570.0" stroke="var(--mut)"/><line x1="80" y1="435.0" x2="620.0" y2="435.0" stroke="var(--mut)"/>
+<text x="350.0" y="610.0" text-anchor="middle" font-size="12" fill="var(--mut)">Camtek 이 KLA 보다 오른쪽 (µm)</text>
+<text x="32" y="300.0" text-anchor="middle" font-size="12" fill="var(--mut)" transform="rotate(-90 32 300.0)">Camtek 이 KLA 보다 위쪽 (µm)</text>
+<circle cx="215.0" cy="435.0" r="30.0" fill="none" stroke="var(--navy)" stroke-dasharray="2 3" stroke-width="1"/>
+<text x="233.1" y="473.5" font-size="11" fill="var(--navy)">10 µm</text>
+<circle cx="215.0" cy="435.0" r="105.0" fill="none" stroke="var(--navy)" stroke-dasharray="2 3" stroke-width="1"/>
+<text x="268.3" y="539.7" font-size="11" fill="var(--navy)">35 µm</text>
+<circle cx="215.0" cy="435.0" r="150.0" fill="none" stroke="var(--navy)" stroke-dasharray="6 4" stroke-width="1.6"/>
+<text x="337.2" y="539.3" font-size="11" fill="var(--navy)">50 µm</text>
+<circle cx="563.0" cy="179.0" r="5" fill="none" stroke="var(--mut)" stroke-width="1.6"/>
+<circle cx="470.0" cy="71.0" r="5" fill="none" stroke="var(--mut)" stroke-width="1.6"/>
+<circle cx="431.0" cy="116.0" r="5" fill="none" stroke="var(--mut)" stroke-width="1.6"/>
+<circle cx="494.0" cy="209.0" r="5" fill="none" stroke="var(--mut)" stroke-width="1.6"/>
+<circle cx="401.0" cy="104.0" r="5" fill="none" stroke="var(--mut)" stroke-width="1.6"/>
+<circle cx="479.0" cy="167.0" r="5" fill="none" stroke="var(--mut)" stroke-width="1.6"/>
+<circle cx="464.0" cy="161.0" r="5" fill="none" stroke="var(--mut)" stroke-width="1.6"/>
+<circle cx="473.0" cy="164.0" r="5" fill="none" stroke="var(--mut)" stroke-width="1.6"/>
+<circle cx="494.0" cy="179.0" r="5" fill="none" stroke="var(--mut)" stroke-width="1.6"/>
+<circle cx="494.0" cy="170.0" r="5" fill="none" stroke="var(--mut)" stroke-width="1.6"/>
+<circle cx="380.0" cy="125.0" r="5" fill="none" stroke="var(--mut)" stroke-width="1.6"/>
+<circle cx="491.0" cy="170.0" r="5" fill="none" stroke="var(--mut)" stroke-width="1.6"/>
+<circle cx="473.0" cy="164.0" r="5" fill="none" stroke="var(--mut)" stroke-width="1.6"/>
+<circle cx="479.0" cy="167.0" r="5" fill="none" stroke="var(--mut)" stroke-width="1.6"/>
+<circle cx="449.0" cy="143.0" r="5" fill="none" stroke="var(--mut)" stroke-width="1.6"/>
+<circle cx="476.0" cy="164.0" r="5" fill="none" stroke="var(--mut)" stroke-width="1.6"/>
+<line x1="464.5" y1="174.0" x2="245.0" y2="405.0" stroke="var(--mut)" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ah2)"/>
+<text x="478.5" y="57.0" font-size="12" fill="var(--mut)" font-weight="600">보정 전 (엑셀 숫자 그대로)</text>
+<text x="395.0" y="303.0" font-size="12" fill="var(--mut)">모두 오른쪽 86.5, 위로 90 만큼 옮김</text>
+<circle cx="120.5" cy="396.0" r="5" fill="var(--ask)" stroke="var(--bg)" stroke-width="1.5"/>
+<circle cx="171.5" cy="387.0" r="5" fill="var(--ask)" stroke="var(--bg)" stroke-width="1.5"/>
+<circle cx="234.5" cy="480.0" r="5" fill="var(--ask)" stroke="var(--bg)" stroke-width="1.5"/>
+<circle cx="141.5" cy="375.0" r="5" fill="var(--ask)" stroke="var(--bg)" stroke-width="1.5"/>
+<circle cx="189.5" cy="414.0" r="5" fill="var(--ask)" stroke="var(--bg)" stroke-width="1.5"/>
+<circle cx="303.5" cy="450.0" r="5" fill="var(--ask)" stroke="var(--bg)" stroke-width="1.5"/>
+<circle cx="219.5" cy="438.0" r="5" fill="var(--navy)" stroke="var(--bg)" stroke-width="1.5"/>
+<circle cx="234.5" cy="441.0" r="5" fill="var(--navy)" stroke="var(--bg)" stroke-width="1.5"/>
+<circle cx="231.5" cy="441.0" r="5" fill="var(--navy)" stroke="var(--bg)" stroke-width="1.5"/>
+<circle cx="234.5" cy="450.0" r="5" fill="var(--navy)" stroke="var(--bg)" stroke-width="1.5"/>
+<circle cx="219.5" cy="438.0" r="5" fill="var(--navy)" stroke="var(--bg)" stroke-width="1.5"/>
+<circle cx="210.5" cy="342.0" r="5" fill="var(--navy)" stroke="var(--bg)" stroke-width="1.5"/>
+<circle cx="216.5" cy="435.0" r="5" fill="var(--navy)" stroke="var(--bg)" stroke-width="1.5"/>
+<circle cx="213.5" cy="435.0" r="5" fill="var(--navy)" stroke="var(--bg)" stroke-width="1.5"/>
+<circle cx="204.5" cy="432.0" r="5" fill="var(--navy)" stroke="var(--bg)" stroke-width="1.5"/>
+<circle cx="213.5" cy="435.0" r="5" fill="var(--navy)" stroke="var(--bg)" stroke-width="1.5"/>
+<text x="89.0" y="309.0" font-size="12" fill="var(--navy)" font-weight="600">보정 뒤</text>
+<text x="218.5" y="356.0" text-anchor="start" font-size="11" fill="var(--navy)">No 2</text>
+<text x="112.5" y="412.0" text-anchor="end" font-size="11" fill="var(--ask)">No 11</text>
+<text x="133.5" y="391.0" text-anchor="end" font-size="11" fill="var(--ask)">No 5</text>
+<text x="311.5" y="454.0" text-anchor="start" font-size="11" fill="var(--ask)">No 1</text>
+<g transform="translate(654.0,50)" font-size="13"><text font-weight="600">16쌍 (사람이 사진으로 짝지음)</text><circle cx="6" cy="22" r="5" fill="none" stroke="var(--mut)" stroke-width="1.6"/><text x="18" y="27" fill="var(--mut)">보정 전: 117 ~ 148 µm 떨어짐</text><circle cx="6" cy="46" r="5" fill="var(--navy)"/><text x="18" y="51">보정 뒤, 결함 길이 40 µm 미만 (10쌍)</text><circle cx="6" cy="70" r="5" fill="var(--ask)"/><text x="18" y="75">보정 뒤, 결함 길이 40 µm 이상 (6쌍)</text><line x1="0" y1="96" x2="14" y2="96" stroke="var(--navy)" stroke-dasharray="6 4" stroke-width="1.6"/><text x="18" y="100">50 µm = 같은 자리로 볼 거리 제안</text><text y="132" font-size="12" fill="var(--mut)">결함 길이 = Camtek 이 잰 길이</text><text y="152" font-size="12" fill="var(--mut)">보정 값 = 16쌍의 가운데 값</text><text y="172" font-size="12" fill="var(--mut)">(크기 순으로 늘어놓은 가운데)</text></g>
 </g></svg>
-</div><figcaption>그림 1. KLA 결함이 있는 Wafer 6장을 Die 번호에 맞춰 겹쳐 그림. KLA 결함 6개 중 Slot 8, Slot 20 의 두 개만 같은 자리에 Camtek 결함이 있다.
-나머지 4개는 Camtek 스캔에 없다. 이 4개의 KLA 분류는 re-passivation defect 3개, RDL defect 1개다(Camtek Lift 스캔이 잡는 종류가 아닌 것으로 보이나 확인 전).</figcaption></figure>
+</div><figcaption>그림 1. 16쌍마다 Camtek 위치가 KLA 위치보다 오른쪽, 위쪽으로 얼마나 있나(µm). 회색 = 엑셀 숫자 그대로(보정 전), 색 = 보정 값을 넣은 뒤.
+보정 전에는 모두 한쪽으로 125 µm 쯤 밀려 있고, 보정하면 0 둘레로 모인다.</figcaption></figure>
 
 <div class="scroll"><table class="pt">
-<thead><tr><th>Slot</th><th>Wafer</th><th>Die 번호</th><th class="kla">KLA 분류</th><th class="kla">KLA XREL, YREL</th><th class="cam">Camtek x, y</th><th>셈한 KLA 0 위치 (칸 왼쪽 아래 모서리에서 오른쪽, 위로 µm)</th><th></th></tr></thead>
+<thead><tr><th>No</th><th>Slot</th><th>Wafer</th><th>Die (col, row)</th><th>결함 길이 (µm)</th><th>보정 전: 오른쪽, 위쪽 (µm)</th><th>보정 전 거리 (µm)</th><th>보정 뒤 남은 차이 (µm)</th></tr></thead>
 <tbody>
-<tr><td class="num">1</td><td><code>S3M9N139XMG4</code></td><td class="num">4, 1</td><td>re-passivation defect</td><td class="num">13,404.3, 18,233.2</td><td class="mut">같은 Die 에 Camtek 결함 없음</td><td>-</td><td class="mut">Camtek 에 없음</td></tr>
-<tr><td class="num">4</td><td><code>S3M9N188XMC5</code></td><td class="num">2, 4</td><td>RDL defect</td><td class="num">5,839.1, 41,407.7</td><td class="mut">같은 Die 에 Camtek 결함 없음</td><td>-</td><td class="mut">Camtek 에 없음</td></tr>
-<tr><td class="num">8</td><td><code>S3M9N016XMA3</code></td><td class="num">6, 2</td><td>Metal Residue</td><td class="num">30,536.4, 19,093.5</td><td class="num cam">30,652.1, 25,727.8</td><td class="num"><b>115.7, 84.0</b></td><td class="ok">같은 결함</td></tr>
-<tr><td class="num">14</td><td><code>S3M9N104XMB2</code></td><td class="num">2, 1</td><td>re-passivation defect</td><td class="num">14,688.9, 5,896.4</td><td class="mut">같은 Die 에 Camtek 결함 없음</td><td>-</td><td class="mut">Camtek 에 없음</td></tr>
-<tr><td class="num">20</td><td><code>S3M9N075XMB0</code></td><td class="num">2, 0</td><td>Metal Residue</td><td class="num">32,773.5, 32,488.8</td><td class="num cam">32,846.5, 12,310.9</td><td class="num"><b>73.0, 105.6</b></td><td class="ok">같은 결함</td></tr>
-<tr><td class="num">22</td><td><code>S3M9N077XMC1</code></td><td class="num">0, 3</td><td>re-passivation defect</td><td class="num">32,344.1, 35,913.4</td><td class="mut">같은 Die 에 Camtek 결함 2개, 25 mm 넘게 어긋남</td><td>-</td><td class="mut">Camtek 에 없음</td></tr>
+<tr><td class="num">1</td><td class="num">8</td><td><code>S3M9N016XMA3</code></td><td class="num">6, 2</td><td class="num">47.8</td><td class="num">116, 85</td><td class="num">144</td><td class="num"><b>29.9</b></td></tr>
+<tr><td class="num">2</td><td class="num">19</td><td><code>S3M9N074XME1</code></td><td class="num">3, 3</td><td class="num">19.3</td><td class="num">85, 121</td><td class="num">148</td><td class="num"><b>31.0</b></td></tr>
+<tr><td class="num">3</td><td class="num">20</td><td><code>S3M9N075XMB0</code></td><td class="num">2, 0</td><td class="num">78.8</td><td class="num">72, 106</td><td class="num">128</td><td class="num"><b>21.6</b></td></tr>
+<tr><td class="num">4</td><td class="num">21</td><td><code>S3M9N076XMF2</code></td><td class="num">3, 2</td><td class="num">78.6</td><td class="num">93, 75</td><td class="num">120</td><td class="num"><b>16.3</b></td></tr>
+<tr><td class="num">5</td><td class="num">21</td><td><code>S3M9N076XMF2</code></td><td class="num">3, 2</td><td class="num">78.6</td><td class="num">62, 110</td><td class="num">127</td><td class="num"><b>31.6</b></td></tr>
+<tr><td class="num">6</td><td class="num">14</td><td><code>S3M9N104XMB2</code></td><td class="num">2, 3</td><td class="num">26.4</td><td class="num">88, 89</td><td class="num">125</td><td class="num"><b>1.8</b></td></tr>
+<tr><td class="num">7</td><td class="num">14</td><td><code>S3M9N104XMB2</code></td><td class="num">4, 1</td><td class="num">11.2</td><td class="num">83, 91</td><td class="num">123</td><td class="num"><b>3.6</b></td></tr>
+<tr><td class="num">8</td><td class="num">13</td><td><code>S3M9N107XMG5</code></td><td class="num">2, 0</td><td class="num">11.2</td><td class="num">86, 90</td><td class="num">125</td><td class="num"><b>0.5</b></td></tr>
+<tr><td class="num">9</td><td class="num">12</td><td><code>S3M9N109XMA3</code></td><td class="num">3, 3</td><td class="num">27.0</td><td class="num">93, 85</td><td class="num">126</td><td class="num"><b>8.2</b></td></tr>
+<tr><td class="num">10</td><td class="num">12</td><td><code>S3M9N109XMA3</code></td><td class="num">3, 2</td><td class="num">31.2</td><td class="num">93, 88</td><td class="num">128</td><td class="num"><b>6.8</b></td></tr>
+<tr><td class="num">11</td><td class="num">1</td><td><code>S3M9N139XMG4</code></td><td class="num">4, 0</td><td class="num">96.7</td><td class="num">55, 103</td><td class="num">117</td><td class="num"><b>34.1</b></td></tr>
+<tr><td class="num">12</td><td class="num">15</td><td><code>S3M9N158XMD7</code></td><td class="num">4, 4</td><td class="num">28.4</td><td class="num">92, 88</td><td class="num">128</td><td class="num"><b>5.9</b></td></tr>
+<tr><td class="num">13</td><td class="num">15</td><td><code>S3M9N158XMD7</code></td><td class="num">2, 2</td><td class="num">15.4</td><td class="num">86, 90</td><td class="num">125</td><td class="num"><b>0.5</b></td></tr>
+<tr><td class="num">14</td><td class="num">4</td><td><code>S3M9N188XMC5</code></td><td class="num">4, 1</td><td class="num">37.4</td><td class="num">88, 89</td><td class="num">125</td><td class="num"><b>1.8</b></td></tr>
+<tr><td class="num">15</td><td class="num">25</td><td><code>S3M9N191XMG7</code></td><td class="num">3, 2</td><td class="num">65.2</td><td class="num">78, 97</td><td class="num">125</td><td class="num"><b>11.0</b></td></tr>
+<tr><td class="num">16</td><td class="num">16</td><td><code>S3M9N193XMA5</code></td><td class="num">2, 1</td><td class="num">18.7</td><td class="num">87, 90</td><td class="num">125</td><td class="num"><b>0.5</b></td></tr>
 </tbody></table></div>
-<div class="box good"><p><b>두 결함은 사진으로 봐도 같은 결함이다.</b> Slot 8 은 KLA 리뷰 사진과 Camtek Color 사진에 같은 작은 패드를 둘러싼 밝은 찌꺼기와 같은 배선 굽이가 보인다.
-Slot 20 도 같은 자리(배선을 가로지르는 어두운 줄과 잘린 패드)다.</p>
-<p class="mut">앱이 사진을 찾는 법: KLA 사진은 결과 파일에 이름이 적혀 있다. Camtek Color 사진은 파일 이름 앞 두 수가 Surface.flt 의 x, y 와 같아(1 µm 안) 위치로 찾는다.</p></div>
 
-<h2>3. 잰 값</h2>
+<h2>3. 남은 차이는 결함 크기를 따라간다</h2>
 <figure><div class="scroll">
-<svg class="fig" viewBox="0 0 1000 560" role="img" aria-label="왼쪽: 같은 Die 의 KLA 결함과 Camtek 결함을 모두 붙여 계산한 KLA 0 위치 6개. 같은 결함 2개는 칸 왼쪽 아래 모서리 바로 옆 한 점에 모이고, 다른 결함끼리 붙인 4개는 11 mm 에서 26 mm 떨어진 엉뚱한 곳. 오른쪽: Die 칸 왼쪽 아래 모서리 확대. 결함 하나씩으로 잰 값 2개, 평균, 사진으로 잰 값, 0.1 mm 원.">
+<svg class="fig" viewBox="0 0 980 390" role="img" aria-label="보정 뒤 남은 차이와 결함 길이. 길이 40 µm 미만 결함은 1개를 빼고 9 µm 안, 길이가 길수록 남은 차이가 커서 47 ~ 97 µm 결함은 11 ~ 34 µm. 모두 50 µm 아래.">
 <g font-size="13" fill="currentColor">
-<rect x="70" y="40" width="360" height="400" fill="none" stroke="var(--line)"/>
-<line x1="70.0" y1="40" x2="70.0" y2="440" stroke="var(--line)" stroke-width=".6"/><text x="70.0" y="458" text-anchor="middle" font-size="11" fill="var(--mut)">-14</text>
-<line x1="115.0" y1="40" x2="115.0" y2="440" stroke="var(--line)" stroke-width=".6"/><text x="115.0" y="458" text-anchor="middle" font-size="11" fill="var(--mut)">-12</text>
-<line x1="160.0" y1="40" x2="160.0" y2="440" stroke="var(--line)" stroke-width=".6"/><text x="160.0" y="458" text-anchor="middle" font-size="11" fill="var(--mut)">-10</text>
-<line x1="205.0" y1="40" x2="205.0" y2="440" stroke="var(--line)" stroke-width=".6"/><text x="205.0" y="458" text-anchor="middle" font-size="11" fill="var(--mut)">-8</text>
-<line x1="250.0" y1="40" x2="250.0" y2="440" stroke="var(--line)" stroke-width=".6"/><text x="250.0" y="458" text-anchor="middle" font-size="11" fill="var(--mut)">-6</text>
-<line x1="295.0" y1="40" x2="295.0" y2="440" stroke="var(--line)" stroke-width=".6"/><text x="295.0" y="458" text-anchor="middle" font-size="11" fill="var(--mut)">-4</text>
-<line x1="340.0" y1="40" x2="340.0" y2="440" stroke="var(--line)" stroke-width=".6"/><text x="340.0" y="458" text-anchor="middle" font-size="11" fill="var(--mut)">-2</text>
-<line x1="385.0" y1="40" x2="385.0" y2="440" stroke="var(--line)" stroke-width=".6"/><text x="385.0" y="458" text-anchor="middle" font-size="11" fill="var(--mut)">0</text>
-<line x1="430.0" y1="40" x2="430.0" y2="440" stroke="var(--line)" stroke-width=".6"/><text x="430.0" y="458" text-anchor="middle" font-size="11" fill="var(--mut)">2</text>
-<line x1="70" y1="440.0" x2="430" y2="440.0" stroke="var(--line)" stroke-width=".6"/><text x="62" y="444.0" text-anchor="end" font-size="11" fill="var(--mut)">-28</text>
-<line x1="70" y1="390.0" x2="430" y2="390.0" stroke="var(--line)" stroke-width=".6"/><text x="62" y="394.0" text-anchor="end" font-size="11" fill="var(--mut)">-24</text>
-<line x1="70" y1="340.0" x2="430" y2="340.0" stroke="var(--line)" stroke-width=".6"/><text x="62" y="344.0" text-anchor="end" font-size="11" fill="var(--mut)">-20</text>
-<line x1="70" y1="290.0" x2="430" y2="290.0" stroke="var(--line)" stroke-width=".6"/><text x="62" y="294.0" text-anchor="end" font-size="11" fill="var(--mut)">-16</text>
-<line x1="70" y1="240.0" x2="430" y2="240.0" stroke="var(--line)" stroke-width=".6"/><text x="62" y="244.0" text-anchor="end" font-size="11" fill="var(--mut)">-12</text>
-<line x1="70" y1="190.0" x2="430" y2="190.0" stroke="var(--line)" stroke-width=".6"/><text x="62" y="194.0" text-anchor="end" font-size="11" fill="var(--mut)">-8</text>
-<line x1="70" y1="140.0" x2="430" y2="140.0" stroke="var(--line)" stroke-width=".6"/><text x="62" y="144.0" text-anchor="end" font-size="11" fill="var(--mut)">-4</text>
-<line x1="70" y1="90.0" x2="430" y2="90.0" stroke="var(--line)" stroke-width=".6"/><text x="62" y="94.0" text-anchor="end" font-size="11" fill="var(--mut)">0</text>
-<line x1="70" y1="40.0" x2="430" y2="40.0" stroke="var(--line)" stroke-width=".6"/><text x="62" y="44.0" text-anchor="end" font-size="11" fill="var(--mut)">4</text>
-<text x="250.0" y="480" text-anchor="middle" font-size="12" fill="var(--mut)">칸 왼쪽 아래에서 오른쪽 (mm)</text>
-<text x="26" y="240.0" text-anchor="middle" font-size="12" fill="var(--mut)" transform="rotate(-90 26 240.0)">칸 왼쪽 아래에서 위로 (mm)</text>
-<line x1="385.0" y1="40" x2="385.0" y2="440" stroke="var(--cam)" stroke-width="1.2"/><line x1="70" y1="90.0" x2="430" y2="90.0" stroke="var(--cam)" stroke-width="1.2"/>
-<text x="377.0" y="108.0" text-anchor="end" font-size="11" fill="var(--cam)">0, 0 = Die 칸 왼쪽 아래 모서리</text>
-<circle cx="180.4" cy="181.0" r="5" fill="none" stroke="var(--mut)" stroke-width="2"/>
-<text x="189.4" y="172.0" font-size="11" fill="var(--mut)">Slot 8</text>
-<circle cx="387.6" cy="88.9" r="5" fill="var(--ask)" stroke="var(--bg)" stroke-width="1.5"/>
-<circle cx="123.5" cy="136.4" r="5" fill="none" stroke="var(--mut)" stroke-width="2"/>
-<text x="132.5" y="127.4" font-size="11" fill="var(--mut)">Slot 20</text>
-<circle cx="386.6" cy="88.7" r="5" fill="var(--ask)" stroke="var(--bg)" stroke-width="1.5"/>
-<circle cx="193.8" cy="394.2" r="5" fill="none" stroke="var(--mut)" stroke-width="2"/>
-<text x="202.8" y="385.2" font-size="11" fill="var(--mut)">Slot 22 (2개)</text>
-<circle cx="169.5" cy="391.7" r="5" fill="none" stroke="var(--mut)" stroke-width="2"/>
-<text x="375.0" y="76.0" text-anchor="end" font-size="12" font-weight="600" fill="var(--ask)">같은 결함 2개 (거의 한 점)</text>
-<text x="70" y="26" font-weight="600" font-size="14">같은 Die 결함끼리 모두 붙여 계산한 KLA 0 위치 6개</text>
-<rect x="560" y="60" width="416.0" height="416.0" fill="none" stroke="var(--line)"/>
-<rect x="592.0" y="60" width="384.0" height="344.6" fill="var(--soft)"/>
-<line x1="592.0" y1="60" x2="592.0" y2="476.0" stroke="var(--cam)" stroke-width="2"/>
-<line x1="560" y1="404.6" x2="976.0" y2="404.6" stroke="var(--cam)" stroke-width="2"/>
-<text x="598.0" y="76" font-size="11" fill="var(--cam)">Die 칸 왼쪽 끝</text>
-<text x="969.6" y="420.6" text-anchor="end" font-size="11" fill="var(--cam)">Die 칸 아래 끝</text>
-<text x="592.0" y="492.0" text-anchor="middle" font-size="11" fill="var(--mut)">0</text>
-<text x="672.0" y="492.0" text-anchor="middle" font-size="11" fill="var(--mut)">50</text>
-<text x="752.0" y="492.0" text-anchor="middle" font-size="11" fill="var(--mut)">100</text>
-<text x="832.0" y="492.0" text-anchor="middle" font-size="11" fill="var(--mut)">150</text>
-<text x="912.0" y="492.0" text-anchor="middle" font-size="11" fill="var(--mut)">200</text>
-<line x1="556" y1="404.6" x2="560" y2="404.6" stroke="var(--mut)"/><text x="552" y="408.6" text-anchor="end" font-size="11" fill="var(--mut)">0</text>
-<line x1="556" y1="324.6" x2="560" y2="324.6" stroke="var(--mut)"/><text x="552" y="328.6" text-anchor="end" font-size="11" fill="var(--mut)">50</text>
-<line x1="556" y1="244.6" x2="560" y2="244.6" stroke="var(--mut)"/><text x="552" y="248.6" text-anchor="end" font-size="11" fill="var(--mut)">100</text>
-<line x1="556" y1="164.6" x2="560" y2="164.6" stroke="var(--mut)"/><text x="552" y="168.6" text-anchor="end" font-size="11" fill="var(--mut)">150</text>
-<line x1="556" y1="84.6" x2="560" y2="84.6" stroke="var(--mut)"/><text x="552" y="88.6" text-anchor="end" font-size="11" fill="var(--mut)">200</text>
-<text x="768.0" y="512.0" text-anchor="middle" font-size="12" fill="var(--mut)">칸 왼쪽 끝에서 오른쪽 (µm)</text>
-<text x="520" y="268.0" text-anchor="middle" font-size="12" fill="var(--mut)" transform="rotate(-90 520 268.0)">칸 아래 끝에서 위로 (µm)</text>
-<circle cx="742.9" cy="252.8" r="160.0" fill="none" stroke="var(--navy)" stroke-dasharray="4 4"/>
-<text x="854.9" y="134.4" font-size="11" fill="var(--navy)">0.1 mm</text>
-<text x="586.0" y="420.6" text-anchor="end" font-size="11" fill="var(--cam)">모서리</text>
-<circle cx="777.1" cy="270.1" r="5" fill="var(--ask)" stroke="var(--bg)" stroke-width="1.5"/><text x="786.1" y="274.1" text-anchor="start" font-size="11" fill="var(--ask)">Slot 8</text>
-<circle cx="708.8" cy="235.5" r="5" fill="var(--ask)" stroke="var(--bg)" stroke-width="1.5"/><text x="699.8" y="239.5" text-anchor="end" font-size="11" fill="var(--ask)">Slot 20</text>
-<rect x="719.2" y="240.0" width="8" height="8" fill="none" stroke="var(--ask)" stroke-width="1.6"/>
-<rect x="728.8" y="284.8" width="8" height="8" fill="none" stroke="var(--ask)" stroke-width="1.6"/>
-<circle cx="742.9" cy="252.8" r="7" fill="var(--kla)" stroke="var(--bg)" stroke-width="2"/>
-<line x1="747.9" y1="247.8" x2="760.9" y2="220.8" stroke="var(--kla)"/><text x="762.9" y="200.8" font-size="12" font-weight="600" fill="var(--kla)">두 결함 평균 = KLA 0 위치</text><text x="762.9" y="216.8" font-size="12" fill="var(--kla)">(오른쪽 94, 위로 95)</text>
-<text x="560" y="30" font-weight="600" font-size="14">확대: Die 칸 왼쪽 아래 모서리</text>
-<g transform="translate(560,538.0)" font-size="12"><circle cx="6" cy="-4" r="5" fill="var(--ask)"/><text x="16" fill="var(--ask)">결함 하나로 잰 값</text><rect x="132" y="-8" width="8" height="8" fill="none" stroke="var(--ask)" stroke-width="1.6"/><text x="146" fill="var(--ask)">사진 속 같은 패드로 잰 값</text></g>
+<rect x="70" y="24" width="620" height="300" fill="none" stroke="var(--line)"/>
+<line x1="70.0" y1="24" x2="70.0" y2="324" stroke="var(--line)" stroke-width=".6"/><text x="70.0" y="342" text-anchor="middle" font-size="11" fill="var(--mut)">0</text>
+<line x1="194.0" y1="24" x2="194.0" y2="324" stroke="var(--line)" stroke-width=".6"/><text x="194.0" y="342" text-anchor="middle" font-size="11" fill="var(--mut)">20</text>
+<line x1="318.0" y1="24" x2="318.0" y2="324" stroke="var(--line)" stroke-width=".6"/><text x="318.0" y="342" text-anchor="middle" font-size="11" fill="var(--mut)">40</text>
+<line x1="442.0" y1="24" x2="442.0" y2="324" stroke="var(--line)" stroke-width=".6"/><text x="442.0" y="342" text-anchor="middle" font-size="11" fill="var(--mut)">60</text>
+<line x1="566.0" y1="24" x2="566.0" y2="324" stroke="var(--line)" stroke-width=".6"/><text x="566.0" y="342" text-anchor="middle" font-size="11" fill="var(--mut)">80</text>
+<line x1="690.0" y1="24" x2="690.0" y2="324" stroke="var(--line)" stroke-width=".6"/><text x="690.0" y="342" text-anchor="middle" font-size="11" fill="var(--mut)">100</text>
+<line x1="70" y1="324.0" x2="690" y2="324.0" stroke="var(--line)" stroke-width=".6"/><text x="62" y="328.0" text-anchor="end" font-size="11" fill="var(--mut)">0</text>
+<line x1="70" y1="269.5" x2="690" y2="269.5" stroke="var(--line)" stroke-width=".6"/><text x="62" y="273.5" text-anchor="end" font-size="11" fill="var(--mut)">10</text>
+<line x1="70" y1="214.9" x2="690" y2="214.9" stroke="var(--line)" stroke-width=".6"/><text x="62" y="218.9" text-anchor="end" font-size="11" fill="var(--mut)">20</text>
+<line x1="70" y1="160.4" x2="690" y2="160.4" stroke="var(--line)" stroke-width=".6"/><text x="62" y="164.4" text-anchor="end" font-size="11" fill="var(--mut)">30</text>
+<line x1="70" y1="105.8" x2="690" y2="105.8" stroke="var(--line)" stroke-width=".6"/><text x="62" y="109.8" text-anchor="end" font-size="11" fill="var(--mut)">40</text>
+<line x1="70" y1="51.3" x2="690" y2="51.3" stroke="var(--line)" stroke-width=".6"/><text x="62" y="55.3" text-anchor="end" font-size="11" fill="var(--mut)">50</text>
+<text x="380.0" y="364" text-anchor="middle" font-size="12" fill="var(--mut)">Camtek 이 잰 결함 길이 (µm)</text>
+<text x="26" y="174.0" text-anchor="middle" font-size="12" fill="var(--mut)" transform="rotate(-90 26 174.0)">보정 뒤 남은 차이 (µm)</text>
+<line x1="70.0" y1="324.0" x2="690.0" y2="51.3" stroke="var(--mut)" stroke-dasharray="4 4"/>
+<text x="686.0" y="105.8" text-anchor="end" font-size="11" fill="var(--mut)">결함 길이의 절반</text>
+<line x1="70" y1="51.3" x2="690" y2="51.3" stroke="var(--navy)" stroke-dasharray="6 4" stroke-width="1.6"/>
+<text x="76" y="45.3" font-size="11" fill="var(--navy)">50 µm (제안)</text>
+<line x1="318.0" y1="24" x2="318.0" y2="324" stroke="var(--mut)" stroke-width="1"/>
+<text x="312.0" y="40" text-anchor="end" font-size="11" fill="var(--mut)">40 µm 미만</text><text x="324.0" y="40" font-size="11" fill="var(--mut)">40 µm 이상</text>
+<circle cx="366.2" cy="160.8" r="5" fill="var(--ask)" stroke="var(--bg)" stroke-width="1.5"/>
+<circle cx="189.6" cy="154.7" r="5" fill="var(--navy)" stroke="var(--bg)" stroke-width="1.5"/>
+<circle cx="558.3" cy="206.2" r="5" fill="var(--ask)" stroke="var(--bg)" stroke-width="1.5"/>
+<circle cx="557.4" cy="234.8" r="5" fill="var(--ask)" stroke="var(--bg)" stroke-width="1.5"/>
+<circle cx="557.4" cy="151.5" r="5" fill="var(--ask)" stroke="var(--bg)" stroke-width="1.5"/>
+<circle cx="233.7" cy="314.2" r="5" fill="var(--navy)" stroke="var(--bg)" stroke-width="1.5"/>
+<circle cx="139.8" cy="304.1" r="5" fill="var(--navy)" stroke="var(--bg)" stroke-width="1.5"/>
+<circle cx="139.4" cy="321.3" r="5" fill="var(--navy)" stroke="var(--bg)" stroke-width="1.5"/>
+<circle cx="237.4" cy="279.3" r="5" fill="var(--navy)" stroke="var(--bg)" stroke-width="1.5"/>
+<circle cx="263.8" cy="286.9" r="5" fill="var(--navy)" stroke="var(--bg)" stroke-width="1.5"/>
+<circle cx="669.5" cy="138.1" r="5" fill="var(--ask)" stroke="var(--bg)" stroke-width="1.5"/>
+<circle cx="245.8" cy="292.1" r="5" fill="var(--navy)" stroke="var(--bg)" stroke-width="1.5"/>
+<circle cx="165.7" cy="321.3" r="5" fill="var(--navy)" stroke="var(--bg)" stroke-width="1.5"/>
+<circle cx="302.1" cy="314.2" r="5" fill="var(--navy)" stroke="var(--bg)" stroke-width="1.5"/>
+<circle cx="474.3" cy="263.9" r="5" fill="var(--ask)" stroke="var(--bg)" stroke-width="1.5"/>
+<circle cx="185.8" cy="321.3" r="5" fill="var(--navy)" stroke="var(--bg)" stroke-width="1.5"/>
+<text x="199.6" y="158.7" text-anchor="start" font-size="11" fill="var(--navy)">No 2 (폭 9.7 µm)</text>
+<text x="548.3" y="210.2" text-anchor="end" font-size="11" fill="var(--ask)">No 3</text>
+<text x="547.4" y="238.8" text-anchor="end" font-size="11" fill="var(--ask)">No 4</text>
+<text x="547.4" y="155.5" text-anchor="end" font-size="11" fill="var(--ask)">No 5</text>
+<text x="659.5" y="142.1" text-anchor="end" font-size="11" fill="var(--ask)">No 11</text>
+<text x="376.2" y="164.8" text-anchor="start" font-size="11" fill="var(--ask)">No 1</text>
+<g transform="translate(720,54)" font-size="12"><circle cx="6" cy="-4" r="5" fill="var(--navy)"/><text x="18">길이 40 µm 미만</text><circle cx="6" cy="20" r="5" fill="var(--ask)"/><text x="18" y="24">길이 40 µm 이상</text><text y="56" fill="var(--mut)">긴 결함은 두 장비가</text><text y="74" fill="var(--mut)">결함 안 다른 곳을</text><text y="92" fill="var(--mut)">위치로 적는다</text><text y="124" fill="var(--mut)">No 4, 5 = KLA 가 한 결함을</text><text y="142" fill="var(--mut)">두 점으로 적은 것</text></g>
 </g></svg>
-</div><figcaption>그림 2. 왼쪽: 같은 Die 결함끼리 모두 붙여 셈한 KLA 0 위치 6개(mm). 같은 결함 2개는 Die 칸 왼쪽 아래 모서리 바로 옆 한 곳에 모이고, 다른 결함끼리 붙인 4개는 11 ~ 26 mm 떨어진 엉뚱한 곳에 흩어진다.
-오른쪽: 그 모서리를 크게(µm). 주황 점 = 결함 하나로 셈한 값, 파랑 점 = 둘의 평균, 주황 네모 = 사진 속 같은 패드로 눈으로 잰 값.</figcaption></figure>
-<div class="scroll"><table>
-<thead><tr><th>재는 법</th><th>칸 왼쪽 아래 모서리에서 오른쪽 (µm)</th><th>위로 (µm)</th><th>뜻</th></tr></thead>
-<tbody>
-<tr><td>Slot 8 결함으로</td><td class="num">115.7</td><td class="num">84.0</td><td rowspan="2">두 값이 서로 약 0.05 mm(48 µm) 다름</td></tr>
-<tr><td>Slot 20 결함으로</td><td class="num">73.0</td><td class="num">105.6</td></tr>
-<tr><td><b>둘의 평균 = 잰 값</b></td><td class="num"><b>94</b></td><td class="num"><b>95</b></td><td>위 식의 94 와 44,810 (= 44,905 − 95)</td></tr>
-<tr><td>사진 속 같은 패드로 눈으로</td><td class="num">85</td><td class="num">86</td><td>평균과 약 13 µm 차이</td></tr>
-</tbody></table></div>
+</div><figcaption>그림 2. 보정 뒤 남은 차이와 Camtek 이 잰 결함 길이. 긴 결함일수록 차이가 크고, 대부분 결함 길이의 절반 아래다.</figcaption></figure>
 <ul>
-<li><b>두 결함으로 잰 값이 0.05 mm 다른 까닭</b>: 사진 속 결함 크기가 30 ~ 80 µm 라서 두 장비가 결함 가운데를 조금 다르게 잡았기 때문으로 보인다. Wafer 가 조금 돌아간 탓일 수도 있다. 둘을 가르려면 서로 떨어진 Die 3곳 이상에서 같은 결함이 있어야 한다.</li>
-<li><b>같은 자리로 볼 거리</b>: 이 값으로 바꾸면 같은 결함 2개는 평균에서 각각 24 µm 안에 든다. 같은 Die 의 다른 결함은 11 mm 넘게 떨어진다. 그래서 KLA 와 Camtek 을 견줄 때도 0.1 mm 안을 같은 자리로 보면 충분해 보인다(정할 것 3).</li>
+<li><b>길이 40 µm 미만 (10쌍)</b>: 9쌍이 0.5 ~ 8.2 µm. 두 장비가 거의 같은 점을 적는다. 하나(No 2, 31 µm)는 폭이 9.7 µm 로 다른 결함보다 3배 넓은 결함이다.</li>
+<li><b>길이 40 µm 이상 (6쌍)</b>: 11 ~ 34 µm. No 4, 5 는 KLA 가 79 µm 짜리 결함 하나를 두 점으로 적었고, Camtek 은 한 점으로 적었다. 그래서 앱은 <b>Camtek 결함 하나에 KLA 결함 여럿</b>이 붙을 수 있게 해야 한다.</li>
+<li><b>위치에 따른 차이</b>: 작은 결함 9쌍으로 보면 Die 안 왼쪽 끝과 오른쪽 끝의 차이가 5 µm 안팎, 위아래는 1 µm 안이다. 같은 Wafer 의 두 쌍끼리도 6 µm 안에서 같다. Wafer 가 돌아가서 생기는 차이는 보이지 않는다.</li>
 </ul>
 
-<h2>4. 앱에서 하는 법</h2>
-<h3>4-1. 차례</h3>
-<ol class="steps">
-<li><b>폴더 두 개 고르기</b>: 같은 Lot, 같은 Layer 를 스캔한 KLA 폴더와 Camtek 폴더</li>
-<li><b>읽기</b>: KLA 결과 파일과 Camtek Surface.flt 를 읽는다. 원본은 읽기만 한다</li>
-<li><b>같은 곳끼리 붙이기</b>: 같은 Wafer ID, 같은 Die 번호인 KLA 결함과 Camtek 결함을 모두 붙여 0절의 두 수를 셈한다</li>
-<li class="p"><b>모이는 곳 찾기</b>: 셈한 값이 0.05 mm 안에 가장 많이 모인 곳을 찾는다. 거기 모인 것 = 같은 결함, 그 가운데 값 = 바꾸는 값</li>
-<li class="p"><b>사람이 확인</b>: 같은 결함마다 KLA 사진과 Camtek 사진을 나란히 보이고, 아니면 ☐ 로 뺀다</li>
-<li><b>저장</b>: 제품, KLA 레시피마다 바꾸는 값과 쓴 결함 수, Lot, 잰 날</li>
-<li><b>관통 판정에 씀</b>: KLA 결함을 이 값으로 Camtek 숫자로 바꿔 Camtek 결함과 거리를 잰다</li>
-</ol>
-<p class="mut">같은 결함이 2개가 안 되거나, 모인 곳이 두 군데 이상 비슷하게 나오면 값을 내지 않고 '같은 결함이 모자람'이라고 알린다.
-'모이는 곳'을 찾는 까닭: 다른 KLA 레시피는 0 으로 삼는 점이 어디인지 몰라, 미리 범위를 정해 두고 찾을 수 없다.</p>
+<h2>4. 같은 자리로 볼 거리</h2>
+<div class="scroll"><table>
+<thead><tr><th>거리</th><th>16쌍 중 들어가는 수</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><td>보정 없이</td><td class="num">150 µm 라야 16</td><td>보정 전 차이가 117 ~ 148 µm. 거리를 이만큼 넓혀야 해서 엉뚱한 결함이 끼기 쉬움</td></tr>
+<tr><td>보정 뒤 10 µm</td><td class="num">9</td><td>작은 결함만. 긴 결함은 빠짐</td></tr>
+<tr><td>보정 뒤 35 µm</td><td class="num">16</td><td>모두 들어가지만 여유 없음(가장 먼 것 34.1 µm)</td></tr>
+<tr><td><b>보정 뒤 50 µm (제안)</b></td><td class="num"><b>16</b></td><td>15 µm 여유. 이 Lot 에서는 짝 없는 결함이 1.5 mm 넘게 떨어져 있어 엉뚱한 결함이 끼지 않음(5절)</td></tr>
+<tr><td>보정 뒤 100 µm</td><td class="num">16</td><td>다른 Lot, 다른 호기에서 보정 값이 조금 달라도 버팀. 결함이 빽빽한 Lot 이면 엉뚱한 결함이 낄 수 있음</td></tr>
+</tbody></table></div>
+<p class="mut">결함 크기에 따라 거리를 바꾸는 방법(예: 15 µm + 결함 길이의 절반)도 봤지만 No 2 처럼 짧고 넓은 결함이 빠져서, 고정 50 µm 가 더 단순하고 빠짐이 없다.</p>
 
-<h3>4-2. 저장할 곳(정할 것 2)</h3>
+<h2>5. 자동으로 찾아도 사람 판단과 같은가</h2>
+<p>Camtek 스캔 파일(Surface.flt)이 있는 Wafer 6장(Slot 1, 4, 8, 14, 20, 22)으로, 보정 값을 넣고 '같은 Wafer, 같은 Die 안에서 가장 가까운 Camtek 결함'을 찾아 봤다.</p>
+<div class="scroll"><table>
+<thead><tr><th>사람 판단</th><th>KLA 결함</th><th>자동으로 찾은 가장 가까운 Camtek 결함</th></tr></thead>
+<tbody>
+<tr><td class="ok">같은 결함</td><td class="num">6</td><td>6개 모두 같은 Die 안 2 ~ 34 µm 에 있음 = 사람이 고른 그 결함</td></tr>
+<tr><td>Camtek 에 없음</td><td class="num">43</td><td>같은 Die 안에서 가장 가까운 것도 6 mm 넘게, Die 번호를 안 따져도 1.5 mm 넘게 떨어짐</td></tr>
+</tbody></table></div>
+<p>같은 결함은 34 µm 안, 아닌 결함은 1.5 mm 밖이라 사이가 크게 벌어져 있다. 이 Lot 에서는 50 µm 로 자동으로 짝지어도 사람 판단과 49개 모두 같다.</p>
+
+<h2>6. 보정 값을 정하려면 같은 결함이 몇 쌍 있어야 하나</h2>
+<p>16쌍에서 몇 쌍만 무작위로 골라 가운데 값을 냈을 때, 16쌍으로 낸 값과 얼마나 다른지 4,000번 해 봤다.</p>
+<div class="scroll"><table>
+<thead><tr><th>고른 쌍 수</th><th>보통 차이</th><th>100번 중 95번은 이 안</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td class="num">6.8 µm</td><td class="num">34 µm</td></tr>
+<tr><td class="num">2</td><td class="num">9.3 µm</td><td class="num">22 µm</td></tr>
+<tr><td class="num">3</td><td class="num">1.8 µm</td><td class="num">20 µm</td></tr>
+<tr><td class="num"><b>5</b></td><td class="num">1.8 µm</td><td class="num"><b>13 µm</b></td></tr>
+<tr><td class="num">8</td><td class="num">1.1 µm</td><td class="num">6 µm</td></tr>
+</tbody></table></div>
+<p><b>5쌍 이상이면 보정 값이 13 µm 안으로 정해진다.</b> 앞서 Drive 의 KLA 결과 파일로 낸 값(2쌍, 오른쪽 94, 위로 95)은 이번 값과 9 µm 다르다. 그 2쌍(No 1, 3)이 마침 긴 결함이라 남은 차이가 큰 쪽이었다. 작은 결함(길이 40 µm 미만)만 쓰면 더 적은 쌍으로도 맞는다.</p>
+
+<h2>7. 앱에 넣는 법</h2>
+<ol class="steps">
+<li><b>폴더 두 개 고르기</b>: 같은 Lot, 같은 Layer 를 스캔한 KLA 폴더와 Camtek 폴더. 원본은 읽기만 한다</li>
+<li><b>같은 곳끼리 붙이기</b>: 같은 Wafer ID, 같은 Die 번호인 KLA 결함과 Camtek 결함을 모두 붙여 0절의 두 수를 셈한다</li>
+<li class="p"><b>모이는 곳 찾기</b>: 두 수가 50 µm 안에 가장 많이 모인 곳 = 같은 결함. 그 가운데 값 = 보정 값</li>
+<li class="p"><b>사람이 확인</b>: 엑셀처럼 KLA 사진과 Camtek 사진을 나란히 보이고, 아니면 ☐ 로 뺀다. 5쌍 미만이면 '같은 결함이 모자람'</li>
+<li><b>저장</b>: KLA 호기 + KLA 레시피 + Camtek 호기마다 보정 값, 쓴 쌍 수, Lot, 잰 날</li>
+<li><b>관통 판정에 씀</b>: KLA 결함을 보정 값으로 Camtek 숫자로 바꾸고, 같은 Die 안 50 µm 안이면 같은 자리. Camtek 결함 하나에 KLA 결함 여럿이 붙어도 됨</li>
+</ol>
+<p class="mut">사람 확인 화면은 소유자가 만든 엑셀과 같은 꼴(KLA 사진, Camtek 사진, 각 위치 숫자, 남은 차이)로 두면 된다. 화면 꼴은 디자인 세션 몫.</p>
+
+<h3>저장할 곳(정할 것 4)</h3>
 <div class="scroll"><table>
 <thead><tr><th></th><th>안 1: 이 PC 에만</th><th>안 2: 저장 폴더에 같이 쓰는 파일</th></tr></thead>
 <tbody>
-<tr><td>자리</td><td>이 PC 의 로컬 폴더(KLA Wafer Map '확인 필요'에서 정한 것을 두는 곳과 같은 자리)</td><td>저장 폴더 안 파일 하나(변환계수.xlsx 처럼 사람이 확정할 때만 씀)</td></tr>
 <tr><td>좋은 점</td><td>OneDrive 에 쓰지 않음, Mini 에서도 됨</td><td>한 사람이 재면 모두 씀</td></tr>
 <tr><td>약한 점</td><td>PC 마다 한 번씩 재야 함</td><td>저장 폴더가 없는 PC(다른 부서 Mini)는 못 씀</td></tr>
 </tbody></table></div>
 
-<h3>4-3. 화면(무엇이 있어야 하는지만, 꼴은 디자인 세션)</h3>
-<div class="ui" role="img" aria-label="좌표 맞추기 화면 시안: 머리에 두 레시피와 저장 안 함 표시, 왼쪽에 같은 결함 표와 사진 두 칸, 오른쪽에 잰 값과 단추">
-<div class="hd"><b>좌표 맞추기</b><span>KLA <code>RDL3_K1</code> ↔ Camtek <code>KAV-RDL3-LIFT</code></span><span class="tag ask">저장 안 함</span><span style="margin-left:auto" class="btn">폴더 다시 고르기</span></div>
-<div class="bd">
-<div>
-<div class="scroll"><table>
-<thead><tr><th>☑</th><th>Slot</th><th>Die</th><th>KLA XREL, YREL</th><th>Camtek x, y</th><th>평균과 거리</th></tr></thead>
-<tbody>
-<tr><td>☑</td><td>8</td><td>6, 2</td><td class="num">30,536.4, 19,093.5</td><td class="num">30,652.1, 25,727.8</td><td class="num">24 µm</td></tr>
-<tr><td>☑</td><td>20</td><td>2, 0</td><td class="num">32,773.5, 32,488.8</td><td class="num">32,846.5, 12,310.9</td><td class="num">24 µm</td></tr>
-</tbody></table></div>
-<p class="faint" style="margin:8px 0 6px">고른 줄의 두 사진(새 창으로도 엶)</p>
-<div class="ph"><span>KLA 리뷰 사진</span><span>Camtek Color 사진</span></div>
-<p class="faint" style="margin:8px 0 0">Camtek 에 없는 KLA 결함 4개(접혀 있음)</p>
-</div>
-<div>
-<div class="faint">잰 값(같은 결함 2개, Die 2곳)</div>
-<div class="big sm com">Camtek x = XREL + 94</div><div class="big sm com">Camtek y = 44,810 − YREL</div>
-<div class="faint">두 결함 값 차이 0.05 mm</div>
-<div style="margin-top:10px" class="faint">작은 점 그림(그림 2 오른쪽과 같은 것)</div>
-<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><span class="btn main">이 값으로 정하기</span><span class="btn">저장된 값 보기</span></div>
-</div>
-</div></div>
-
-<h3>4-4. 시험(가짜 숫자로, 실제 자료는 저장소에 넣지 않음)</h3>
+<h2>8. 아직 모르는 것</h2>
 <ul>
-<li>정해 둔 값으로 가짜 KLA 결함 20개와 같은 결함 Camtek 20개(±25 µm 흔듦)를 만들고 다른 Camtek 결함 200개를 섞음 → 1 µm 안으로 같은 값을 되찾음.</li>
-<li>같은 결함 0개, 1개, 모인 곳이 둘 → 값을 내지 않음.</li>
-<li>Wafer ID 가 다르거나 Die 번호가 다른 결함 → 붙이지 않음.</li>
-<li>사람이 ☐ 로 뺀 결함 → 다시 셈. 저장한 뒤 다시 열면 같은 값, 원본 파일은 그대로.</li>
+<li><b>다른 Lot</b>: 이 값은 Lot 하나에서 나왔다. 같은 호기, 같은 레시피면 같을 것으로 보지만 확인 전.</li>
+<li><b>다른 호기</b>: KLA 4f k1 과 Camtek 4f 5 사이 값이다. 다른 KLA 호기나 다른 Camtek 호기는 값이 다를 수 있어 따로 재야 한다.</li>
+<li><b>다른 KLA 레시피</b>(RDL1, RDL2, RDL4): 레시피마다 KLA 의 0 이 다를 수 있다.</li>
+<li><b>1 µm 단위</b>: 엑셀 숫자가 1 µm 단위라 남은 차이 몇 µm 아래는 가를 수 없다. 앱은 파일의 소수 숫자를 쓰므로 더 고르게 나올 것이다.</li>
+<li><b>KLA 결함 150개 중 Camtek 에 있는 것은 15개</b>: 나머지 134개는 Camtek 이 잡지 않았다. 관통 판정에서 한 장비에만 있는 결함은 관통이 아니다.</li>
 </ul>
 
-<h2>5. 아직 모르는 것</h2>
-<ul>
-<li><b>같은 결함 수</b>: 이 Lot 은 KLA 가 결함을 6개만 적어 같은 결함이 2개뿐이다. Wafer 가 돌아갔는지 보려면 서로 떨어진 Die 3곳 이상에서 같은 결함이 필요하다. KLA 결함이 많은 Lot 이면 좋다.</li>
-<li><b>다른 Lot</b>: 같은 레시피면 같은 값일 것으로 보지만 확인 전.</li>
-<li><b>다른 KLA 레시피</b>(RDL1, RDL2, RDL4): 레시피마다 0 으로 삼는 점이 다를 수 있어 한 번씩 재야 한다. 앱은 레시피마다 따로 저장한다.</li>
-<li><b>Camtek 레시피가 다르면</b>: Camtek 이 0 으로 삼는 점(Die 왼쪽 위)이 다른 Camtek 레시피에서도 같은지 확인 전.</li>
-<li><b>Camtek 에 없는 KLA 결함 4개</b>: Camtek 이 잡지 않은 결함이다(Surface_ORIG.flt 에도 없음). 관통 판정에서 한 장비에만 있는 결함은 관통이 아니다.</li>
-</ul>
-
-<h2>6. 정할 것(소유자)</h2>
+<h2>9. 정할 것(소유자)</h2>
 <div class="scroll"><table>
 <thead><tr><th></th><th>물음</th><th>제안</th></tr></thead>
 <tbody>
-<tr><td>1</td><td>RDL3_K1 은 이번에 잰 값(XREL + 94, 44,810 − YREL)을 쓸까?</td><td>첫 값으로 씀. 앱 화면이 생기면 거기서 다시 재 저장</td></tr>
-<tr><td>2</td><td>잰 값은 어디에 둘까?</td><td>안 1(이 PC 에만). 여러 PC 가 같이 써야 하면 안 2</td></tr>
-<tr><td>3</td><td>값을 정한 뒤 KLA, Camtek 결함을 같은 자리로 볼 거리는?</td><td>0.1 mm</td></tr>
-<tr><td>4</td><td>값을 아직 안 잰 KLA 레시피는?</td><td>KLA, Camtek 결함을 견주지 않고 '좌표 맞추기 필요'만 표시(어림값으로 견주면 관통을 잘못 판정할 수 있음)</td></tr>
-<tr><td>5</td><td>값을 몇 개 결함으로 정해도 될까?</td><td>같은 결함 2개 이상 + 사람이 사진으로 확인. 화면에 쓴 결함 수, Die 수를 늘 보임</td></tr>
+<tr><td>1</td><td>KLA 4f k1 RDL3_K1 ↔ Camtek 4f 5 보정 값을 'x + 86.5, 44,815 − y'로 쓸까?</td><td>씀. 앱 화면이 생기면 거기서 다시 재 저장</td></tr>
+<tr><td>2</td><td>보정 뒤 같은 자리로 볼 거리는?</td><td>50 µm</td></tr>
+<tr><td>3</td><td>보정 값을 무엇마다 따로 둘까?</td><td>KLA 호기 + KLA 레시피 + Camtek 호기</td></tr>
+<tr><td>4</td><td>보정 값은 어디에 둘까?</td><td>안 1(이 PC 에만). 여러 PC 가 같이 써야 하면 안 2</td></tr>
+<tr><td>5</td><td>엑셀의 KLA 결함 150개(<code>FrontSideADRImg_…</code> 사진 포함)는 어느 KLA 파일에서 왔나?</td><td>앱이 같은 파일을 읽어야 함. Drive 의 KLA 결과 파일은 Wafer 마다 결함 1개뿐</td></tr>
+<tr><td>6</td><td>보정 값을 몇 쌍으로 정해도 될까?</td><td>5쌍 이상 + 사람이 사진으로 확인</td></tr>
+<tr><td>7</td><td>보정 값이 없는 조합(호기, 레시피)은?</td><td>KLA, Camtek 결함을 견주지 않고 '좌표 맞추기 필요'만 표시</td></tr>
 </tbody></table></div>
-<p class="mut">숫자 출처: KLA 결과 파일 25개, Camtek Surface.flt 25개와 Surface_ORIG.flt 4개, 사진 4장(Drive 'KLA &amp; Camtek 좌표 보정', 12-06). 사진 속 패드 위치는 눈으로 잼.</p>
+<p class="mut">숫자 출처: 소유자 엑셀(Drive 'KLA &amp; Camtek 좌표 보정', 12-06) 의 16쌍과 134개, Camtek 스캔 파일 6장, KLA 결과 파일 6개. 엑셀 숫자는 1 µm 단위.</p>
 </div>
 </body></html>
