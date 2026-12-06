@@ -4,155 +4,271 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 엔지니어끼리 정하는 설계 메모, 조용하고 정확하게
-   IDEA: 공정 흐름도(PFD) 한 장, 테마마다 글자 표(A~E)를 붙임
-   PICTURE: 위에서 아래로, 가운데서 KLA / Camtek 스캔 / Camtek 리뷰 세 줄로 갈라졌다 다시 합침
-   COLOUR and TYPE: 흰 바탕, 남색 선, 테마 표시만 주황, Noto Sans KR
-   LAYOUT: 결론 → 흐름도 → 지금 앱으로 되는 것 → 테마별 정리 → 구현 차례 */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10141c);--ink:light-dark(#141a26,#e6eaf2);--mut:light-dark(#5b6476,#9aa3b5);--line:light-dark(#d7dce5,#2b3240);--navy:light-dark(#1e3a6e,#8fb0ec);--kla:light-dark(#1d5fae,#7fb2f0);--scan:light-dark(#0f6e5a,#4fd1a8);--rev:light-dark(#7a3fb0,#c69af0);--ask:light-dark(#c2410c,#ff9b62);--ok:light-dark(#15803d,#5bd68a);--soft:light-dark(#f4f6fa,#171c27)}
+   IDEA: 공정 흐름도 한 장에 부분마다 번호와 상태 표시, 번호로 아래 표를 찾음
+   PICTURE: 위에서 아래로 9단계, 4 에서 세 줄로 갈라졌다 5 에서 합침, 6(짝 보정)만 주황 굵은 테두리
+   COLOUR and TYPE: 흰 바탕, 남색 선, 상태만 초록(확인함) 남색(정함) 주황(정할 것), Noto Sans KR
+   LAYOUT: 결론 → 원점 차이 답(숫자, 점 그림) → 흐름도 → 부분마다 표 → 짝 보정 설계 → 정할 것 → 자료 → 차례 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10141c);--ink:light-dark(#141a26,#e6eaf2);--mut:light-dark(#5b6476,#9aa3b5);--line:light-dark(#d7dce5,#2b3240);--navy:light-dark(#1e3a6e,#8fb0ec);--kla:light-dark(#1d5fae,#7fb2f0);--scan:light-dark(#0f6e5a,#4fd1a8);--rev:light-dark(#7a3fb0,#c69af0);--ask:light-dark(#c2410c,#ff9b62);--ok:light-dark(#15803d,#5bd68a);--soft:light-dark(#f4f6fa,#171c27);
+ --s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
-h1{font-size:clamp(28px,4vw,40px);line-height:1.15;margin:0 0 10px;text-wrap:balance;font-weight:800}
-h2{font-size:22px;margin:44px 0 12px}
-p{max-width:75ch}.mut{color:var(--mut);font-size:14px}
-figure{margin:20px 0 0}figcaption{color:var(--mut);font-size:14px;margin-top:8px}
-svg.flow{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;color:var(--ink)}
+h1{font-size:clamp(26px,3.6vw,38px);line-height:1.2;margin:0 0 10px;text-wrap:balance;font-weight:800}
+h2{font-size:22px;margin:48px 0 12px}h3{font-size:17px;margin:20px 0 6px}
+p{max-width:78ch}.mut{color:var(--mut);font-size:14px}
+figure{margin:20px 0 0}figcaption{color:var(--mut);font-size:14px;margin-top:8px;max-width:90ch}
 .scroll{overflow-x:auto}
+svg.flow{width:100%;min-width:720px;max-width:1000px;height:auto;display:block;margin:0 auto;color:var(--ink)}
+svg.sc{width:100%;min-width:560px;max-width:820px;height:auto;display:block;color:var(--ink)}
+svg.sc .pt:hover{stroke:var(--ink)}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
 th{background:var(--soft);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 code{font-size:13px;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
-.k{font-weight:600;white-space:nowrap}.y{color:var(--ok);font-weight:800}.n{color:var(--ask);font-weight:800}
-.t{border:1px solid var(--line);border-left:4px solid var(--ask);border-radius:8px;padding:14px 18px;margin:14px 0}
-.t h3{margin:0 0 4px;font-size:18px}.t .L{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ask);color:#fff;font-weight:800;font-size:14px;margin-right:8px}
-.t ul{margin:6px 0;padding-left:20px}.t li{margin:3px 0}.add{color:var(--ask);font-weight:600}
-.rec{font-size:14px;color:var(--navy);font-weight:600;margin:6px 0 0}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+.k{font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0}
+.tile{border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+.tile b{display:block;font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums}
+.tile span{color:var(--mut);font-size:13px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin:12px 0 4px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.st{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;color:#fff;font-size:12px;font-weight:800;margin-right:4px;vertical-align:-3px}
+.st.g{background:var(--ok)}.st.n{background:var(--navy)}.st.a{background:var(--ask)}
+.box{border:1px solid var(--line);border-left:4px solid var(--ask);border-radius:8px;padding:14px 18px;margin:14px 0}
+.box.n{border-left-color:var(--navy)}
+.box h3{margin:0 0 6px}.box ul,.box ol{margin:6px 0;padding-left:22px}.box li{margin:4px 0}
+.rec{color:var(--navy);font-weight:600}
+details{margin:12px 0}summary{cursor:pointer;color:var(--navy);font-weight:600}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <div class="band">
-<h1>세 갈래 중 두 갈래(KLA, Camtek 스캔)는 지금 앱으로 이미 읽힌다. 새로 만들 것은 Camtek 리뷰, 좌표 공통화, 같은 결함 기준이다</h1>
-<p>Wafer Stack 구현 흐름도 v2 (브랜치 <code>claude/focused-heisenberg-s8f00a</code>, 2026-12-05, 소유자 피드백 반영). 근거 = <code>docs/feature/WaferStack_계획.md</code>, 앱 코드 <code>klamap.py</code>, <code>CamtekWaferMap.tsx</code>, <code>CamtekDefectClass.tsx</code>, <code>desktop_tb500.py</code>, rev6 <code>CNAME_RE</code>. 주황 글자 A~E = 아래 테마.</p>
+<h1>원점 차이는 Layer 짝마다 다르다. 그래서 같은 결함 짝을 모아 Layer 마다 보정값을 재는 '짝 보정' 단계를 흐름에 새로 넣는다</h1>
+<p>Wafer Stack 구현 흐름도 v3 (브랜치 <code>claude/focused-heisenberg-s8f00a</code>, 2026-12-06). v2(12-05) 뒤에 Drive 자료(TB500 Lot 하나)로 확인한 것과 소유자 답을 모두 넣고, 부분마다 지금 상태, 막힌 것, 정할 것을 붙였다. 자세한 근거 = <code>docs/feature/WaferStack_기능.md</code> 3-1절, 좌표 식 그림 = <code>WaferStack_공통좌표.html</code>.</p>
 
-<figure>
-<svg class="flow" viewBox="0 0 1000 1150" role="img" aria-label="폴더를 원본, 리뷰 상관없이 넣으면 KLA KLARF, Camtek 스캔, Camtek 리뷰 세 가지로 나누고, Layer Lot Wafer 를 맞춘 뒤 사람이 등록한다. KLA 와 Camtek 스캔은 지금 앱 코드로 좌표를 읽고, Camtek 리뷰는 전문가 모드로 스캔 폴더를 연결하면 정확한 좌표, 아니면 사진 이름으로 추정한다. 같은 Layer 안에서 합친 뒤 공통 좌표로 바꾸고 장비 편차를 보정해 같은 결함을 판정한다">
-<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
-<g id="b"><circle r="12" fill="var(--ask)"/></g></defs>
+<h2>(+68, −42) µm 는 Wafer 하나, 짝 2개로 낸 값이었다. 같은 Lot 전체로 다시 쟀다</h2>
+<p>소유자 질문대로 앞의 값은 Wafer 00RV7067XYH1 한 장에서 관통 결함 2개로 낸 것이다. 이번에는 Drive Lot 의 KLA 결과 파일(RDL4 22장, RDL3 13장)과 Camtek 리뷰 사진 이름(PIDS3 135장, PIDS5 38장)을 모두 받아, 같은 Wafer, 같은 Die 안에서 400 µm 안의 가장 가까운 결함끼리 짝을 지었다.</p>
+<div class="tiles">
+<div class="tile"><b>15 짝</b><span>RDL4(KLA) ↔ PIDS3(Camtek), Wafer 11장</span></div>
+<div class="tile"><b>(+63, −40) µm</b><span>KLA 좌표에 더할 보정, 짝 15개 가운데값(아래 점 그림의 가운데 (−63, +40) 의 부호를 뒤집은 값)</span></div>
+<div class="tile"><b>약 9 µm</b><span>보정 뒤 짝이 가운데값에서 떨어진 정도(가운데값), 가장 먼 짝 48 µm</span></div>
+<div class="tile"><b>(+33, +13) µm</b><span>RDL3 ↔ PIDS5 는 다른 값, 짝 3개뿐</span></div>
+</div>
+<div class="legend" aria-hidden="true"><span><i style="background:var(--s1)"></i>RDL4(KLA K1, K2) ↔ PIDS3(Camtek PI4)</span><span><i style="background:var(--s2)"></i>RDL3(KLA K3) ↔ PIDS5(Camtek PI3)</span><span><i style="background:var(--s3)"></i>RDL3(KLA K3) ↔ PIDS3</span><span><i style="border:2px solid var(--mut)"></i>뺀 짝</span><span>✚ 가운데값</span></div>
+<figure><div class="scroll"><svg class="sc" viewBox="0 0 806 464" role="img" aria-label="KLA 와 Camtek 결함 짝의 좌표 차이. RDL4 와 PIDS3 짝 15개는 가로 −63, 세로 +40 µm 근처에 모이고, RDL3 와 PIDS5 짝 3개는 가로 −33, 세로 −13 µm 근처에 따로 모인다">
+<g font-size="12" fill="var(--mut)">
+<line x1="56.0" y1="16" x2="56.0" y2="416" stroke="var(--line)" stroke-width="1"/><text x="56.0" y="434" text-anchor="middle">−100</text>
+<line x1="148.3" y1="16" x2="148.3" y2="416" stroke="var(--line)" stroke-width="1"/><text x="148.3" y="434" text-anchor="middle">−80</text>
+<line x1="240.6" y1="16" x2="240.6" y2="416" stroke="var(--line)" stroke-width="1"/><text x="240.6" y="434" text-anchor="middle">−60</text>
+<line x1="332.9" y1="16" x2="332.9" y2="416" stroke="var(--line)" stroke-width="1"/><text x="332.9" y="434" text-anchor="middle">−40</text>
+<line x1="425.2" y1="16" x2="425.2" y2="416" stroke="var(--line)" stroke-width="1"/><text x="425.2" y="434" text-anchor="middle">−20</text>
+<line x1="517.5" y1="16" x2="517.5" y2="416" stroke="var(--line)" stroke-width="1.5"/><text x="517.5" y="434" text-anchor="middle">0</text>
+<line x1="609.8" y1="16" x2="609.8" y2="416" stroke="var(--line)" stroke-width="1"/><text x="609.8" y="434" text-anchor="middle">+20</text>
+<line x1="56" y1="387.4" x2="656" y2="387.4" stroke="var(--line)" stroke-width="1"/><text x="48" y="391.4" text-anchor="end">−40</text>
+<line x1="56" y1="330.3" x2="656" y2="330.3" stroke="var(--line)" stroke-width="1"/><text x="48" y="334.3" text-anchor="end">−20</text>
+<line x1="56" y1="273.1" x2="656" y2="273.1" stroke="var(--line)" stroke-width="1.5"/><text x="48" y="277.1" text-anchor="end">0</text>
+<line x1="56" y1="216.0" x2="656" y2="216.0" stroke="var(--line)" stroke-width="1"/><text x="48" y="220.0" text-anchor="end">+20</text>
+<line x1="56" y1="158.9" x2="656" y2="158.9" stroke="var(--line)" stroke-width="1"/><text x="48" y="162.9" text-anchor="end">+40</text>
+<line x1="56" y1="101.7" x2="656" y2="101.7" stroke="var(--line)" stroke-width="1"/><text x="48" y="105.7" text-anchor="end">+60</text>
+<line x1="56" y1="44.6" x2="656" y2="44.6" stroke="var(--line)" stroke-width="1"/><text x="48" y="48.6" text-anchor="end">+80</text>
+<text x="356.0" y="456" text-anchor="middle">가로 차이 KLA − Camtek (µm)</text>
+<text transform="translate(14 216.0) rotate(-90)" text-anchor="middle">세로 차이, 위가 + (µm)</text></g>
+<circle class="pt" cx="584.9" cy="289.1" r="5" fill="none" stroke="var(--mut)" stroke-width="2"><title>뺀 짝(큰 결함 한 곳에 사진 21장), Wafer 00RV7086XYE4, KLA K3: 가로 +14.6, 세로 −5.6 µm</title></circle>
+<circle class="pt" cx="488.9" cy="225.7" r="5" fill="none" stroke="var(--mut)" stroke-width="2"><title>뺀 짝(큰 결함 한 곳에 사진 21장), Wafer 00RV7086XYE4, KLA K3: 가로 −6.2, 세로 +16.6 µm</title></circle>
+<circle class="pt" cx="605.7" cy="279.1" r="5" fill="none" stroke="var(--mut)" stroke-width="2"><title>뺀 짝(큰 결함 한 곳에 사진 21장), Wafer 00RV7086XYE4, KLA K3: 가로 +19.1, 세로 −2.1 µm</title></circle>
+<circle class="pt" cx="404.9" cy="284.9" r="5" fill="none" stroke="var(--mut)" stroke-width="2"><title>뺀 짝(큰 결함 한 곳에 사진 21장), Wafer 00RV7086XYE4, KLA K3: 가로 −24.4, 세로 −4.1 µm</title></circle>
+<circle class="pt" cx="181.5" cy="145.7" r="5" fill="var(--s1)" stroke="var(--bg)" stroke-width="2"><title>RDL4 ↔ PIDS3, Wafer 00RV7067XYH1, KLA K2: 가로 −72.8, 세로 +44.6 µm</title></circle>
+<circle class="pt" cx="272.0" cy="138.6" r="5" fill="var(--s1)" stroke="var(--bg)" stroke-width="2"><title>RDL4 ↔ PIDS3, Wafer 00RV7067XYH1, KLA K2: 가로 −53.2, 세로 +47.1 µm</title></circle>
+<circle class="pt" cx="217.1" cy="176.0" r="5" fill="var(--s1)" stroke="var(--bg)" stroke-width="2"><title>RDL4 ↔ PIDS3, Wafer 00RV7069XYA7, KLA K2: 가로 −65.1, 세로 +34.0 µm</title></circle>
+<circle class="pt" cx="256.3" cy="162.0" r="5" fill="var(--s1)" stroke="var(--bg)" stroke-width="2"><title>RDL4 ↔ PIDS3, Wafer 00RV7072XYF1, KLA K1: 가로 −56.6, 세로 +38.9 µm</title></circle>
+<circle class="pt" cx="262.3" cy="169.1" r="5" fill="var(--s1)" stroke="var(--bg)" stroke-width="2"><title>RDL4 ↔ PIDS3, Wafer 00RV7072XYF1, KLA K1: 가로 −55.3, 세로 +36.4 µm</title></circle>
+<circle class="pt" cx="204.2" cy="158.9" r="5" fill="var(--s1)" stroke="var(--bg)" stroke-width="2"><title>RDL4 ↔ PIDS3, Wafer 00RV7076XYA0, KLA K1: 가로 −67.9, 세로 +40.0 µm</title></circle>
+<circle class="pt" cx="220.8" cy="180.3" r="5" fill="var(--s1)" stroke="var(--bg)" stroke-width="2"><title>RDL4 ↔ PIDS3, Wafer 00RV7076XYA0, KLA K1: 가로 −64.3, 세로 +32.5 µm</title></circle>
+<circle class="pt" cx="225.4" cy="153.4" r="5" fill="var(--s1)" stroke="var(--bg)" stroke-width="2"><title>RDL4 ↔ PIDS3, Wafer 00RV7077XYE2, KLA K1: 가로 −63.3, 세로 +41.9 µm</title></circle>
+<circle class="pt" cx="110.5" cy="41.7" r="5" fill="var(--s1)" stroke="var(--bg)" stroke-width="2"><title>RDL4 ↔ PIDS3, Wafer 00RV7078XYB1, KLA K1: 가로 −88.2, 세로 +81.0 µm</title></circle>
+<circle class="pt" cx="271.5" cy="202.0" r="5" fill="var(--s1)" stroke="var(--bg)" stroke-width="2"><title>RDL4 ↔ PIDS3, Wafer 00RV7079XYF3, KLA K1: 가로 −53.3, 세로 +24.9 µm</title></circle>
+<circle class="pt" cx="221.7" cy="160.3" r="5" fill="var(--s1)" stroke="var(--bg)" stroke-width="2"><title>RDL4 ↔ PIDS3, Wafer 00RV7084XYD3, KLA K1: 가로 −64.1, 세로 +39.5 µm</title></circle>
+<circle class="pt" cx="189.8" cy="141.1" r="5" fill="var(--s1)" stroke="var(--bg)" stroke-width="2"><title>RDL4 ↔ PIDS3, Wafer 00RV7088XYF5, KLA K1: 가로 −71.0, 세로 +46.2 µm</title></circle>
+<circle class="pt" cx="255.4" cy="112.0" r="5" fill="var(--s1)" stroke="var(--bg)" stroke-width="2"><title>RDL4 ↔ PIDS3, Wafer 00RV7090XYF5, KLA K1: 가로 −56.8, 세로 +56.4 µm</title></circle>
+<circle class="pt" cx="231.4" cy="131.7" r="5" fill="var(--s1)" stroke="var(--bg)" stroke-width="2"><title>RDL4 ↔ PIDS3, Wafer 00RV7092XYG6, KLA K1: 가로 −62.0, 세로 +49.5 µm</title></circle>
+<circle class="pt" cx="289.5" cy="221.7" r="5" fill="var(--s1)" stroke="var(--bg)" stroke-width="2"><title>RDL4 ↔ PIDS3, Wafer 00RV7092XYG6, KLA K1: 가로 −49.4, 세로 +18.0 µm</title></circle>
+<circle class="pt" cx="256.3" cy="155.7" r="5" fill="var(--s3)" stroke="var(--bg)" stroke-width="2"><title>RDL3 ↔ PIDS3, Wafer 00RV7076XYA0, KLA K3: 가로 −56.6, 세로 +41.1 µm</title></circle>
+<circle class="pt" cx="390.6" cy="294.6" r="5" fill="var(--s2)" stroke="var(--bg)" stroke-width="2"><title>RDL3 ↔ PIDS5, Wafer 00RV7068XYE0, KLA K3: 가로 −27.5, 세로 −7.5 µm</title></circle>
+<circle class="pt" cx="323.2" cy="311.1" r="5" fill="var(--s2)" stroke="var(--bg)" stroke-width="2"><title>RDL3 ↔ PIDS5, Wafer 00RV7084XYD3, KLA K3: 가로 −42.1, 세로 −13.3 µm</title></circle>
+<circle class="pt" cx="364.3" cy="376.6" r="5" fill="var(--s2)" stroke="var(--bg)" stroke-width="2"><title>RDL3 ↔ PIDS5, Wafer 00RV7092XYG6, KLA K3: 가로 −33.2, 세로 −36.2 µm</title></circle>
+<path d="M214.4 158.9H236.4M225.4 147.9V169.9" stroke="var(--ink)" stroke-width="2"/>
+<line x1="225.4" y1="158.9" x2="295.4" y2="88.9" stroke="var(--mut)"/>
+<text x="299.4" y="88.9" font-size="13" fill="var(--ink)">RDL4 ↔ PIDS3 가운데 (−63, +40)</text>
+<path d="M353.3 311.1H375.3M364.3 300.1V322.1" stroke="var(--ink)" stroke-width="2"/>
+<line x1="364.3" y1="311.1" x2="424.3" y2="371.1" stroke="var(--mut)"/>
+<text x="428.3" y="371.1" font-size="13" fill="var(--ink)">RDL3 ↔ PIDS5 가운데 (−33, −13)</text>
+<line x1="256.3" y1="155.7" x2="356.3" y2="149.7" stroke="var(--mut)"/><text x="360.3" y="153.7" font-size="13" fill="var(--ink)">RDL3 ↔ PIDS3 짝 하나</text>
+</svg></div>
+<figcaption>점 하나 = 같은 결함으로 보이는 KLA 결함과 Camtek 리뷰 사진 한 쌍의 좌표 차이(KLA − Camtek, Camtek 세로는 실제 Die 높이 − y). 점에 마우스를 올리면 Wafer 와 KLA 호기. 빈 원 = Wafer 00RV7086XYE4 의 큰 Metal Residue 한 곳(Camtek 사진 21장, KLA 결함 4개)이라 어느 것끼리 짝인지 몰라 뺌.</figcaption></figure>
+<details><summary>짝 목록 표로 보기</summary><div class="scroll"><table><thead><tr><th>Layer 짝</th><th>Wafer</th><th>KLA 호기</th><th class="num">가로 차이 µm</th><th class="num">세로 차이 µm</th></tr></thead><tbody>
+<tr><td>RDL4 ↔ PIDS3</td><td>00RV7067XYH1</td><td>K2</td><td class="num">−72.8</td><td class="num">+44.6</td></tr>
+<tr><td>RDL4 ↔ PIDS3</td><td>00RV7067XYH1</td><td>K2</td><td class="num">−53.2</td><td class="num">+47.1</td></tr>
+<tr><td>RDL4 ↔ PIDS3</td><td>00RV7069XYA7</td><td>K2</td><td class="num">−65.1</td><td class="num">+34.0</td></tr>
+<tr><td>RDL4 ↔ PIDS3</td><td>00RV7072XYF1</td><td>K1</td><td class="num">−56.6</td><td class="num">+38.9</td></tr>
+<tr><td>RDL4 ↔ PIDS3</td><td>00RV7072XYF1</td><td>K1</td><td class="num">−55.3</td><td class="num">+36.4</td></tr>
+<tr><td>RDL4 ↔ PIDS3</td><td>00RV7076XYA0</td><td>K1</td><td class="num">−67.9</td><td class="num">+40.0</td></tr>
+<tr><td>RDL4 ↔ PIDS3</td><td>00RV7076XYA0</td><td>K1</td><td class="num">−64.3</td><td class="num">+32.5</td></tr>
+<tr><td>RDL4 ↔ PIDS3</td><td>00RV7077XYE2</td><td>K1</td><td class="num">−63.3</td><td class="num">+41.9</td></tr>
+<tr><td>RDL4 ↔ PIDS3</td><td>00RV7078XYB1</td><td>K1</td><td class="num">−88.2</td><td class="num">+81.0</td></tr>
+<tr><td>RDL4 ↔ PIDS3</td><td>00RV7079XYF3</td><td>K1</td><td class="num">−53.3</td><td class="num">+24.9</td></tr>
+<tr><td>RDL4 ↔ PIDS3</td><td>00RV7084XYD3</td><td>K1</td><td class="num">−64.1</td><td class="num">+39.5</td></tr>
+<tr><td>RDL4 ↔ PIDS3</td><td>00RV7088XYF5</td><td>K1</td><td class="num">−71.0</td><td class="num">+46.2</td></tr>
+<tr><td>RDL4 ↔ PIDS3</td><td>00RV7090XYF5</td><td>K1</td><td class="num">−56.8</td><td class="num">+56.4</td></tr>
+<tr><td>RDL4 ↔ PIDS3</td><td>00RV7092XYG6</td><td>K1</td><td class="num">−62.0</td><td class="num">+49.5</td></tr>
+<tr><td>RDL4 ↔ PIDS3</td><td>00RV7092XYG6</td><td>K1</td><td class="num">−49.4</td><td class="num">+18.0</td></tr>
+<tr><td>RDL3 ↔ PIDS3</td><td>00RV7076XYA0</td><td>K3</td><td class="num">−56.6</td><td class="num">+41.1</td></tr>
+<tr><td>RDL3 ↔ PIDS5</td><td>00RV7068XYE0</td><td>K3</td><td class="num">−27.5</td><td class="num">−7.5</td></tr>
+<tr><td>RDL3 ↔ PIDS5</td><td>00RV7084XYD3</td><td>K3</td><td class="num">−42.1</td><td class="num">−13.3</td></tr>
+<tr><td>RDL3 ↔ PIDS5</td><td>00RV7092XYG6</td><td>K3</td><td class="num">−33.2</td><td class="num">−36.2</td></tr>
+<tr><td>뺀 짝 (큰 결함)</td><td>00RV7086XYE4</td><td>K3</td><td class="num">+14.6</td><td class="num">−5.6</td></tr>
+<tr><td>뺀 짝 (큰 결함)</td><td>00RV7086XYE4</td><td>K3</td><td class="num">−6.2</td><td class="num">+16.6</td></tr>
+<tr><td>뺀 짝 (큰 결함)</td><td>00RV7086XYE4</td><td>K3</td><td class="num">+19.1</td><td class="num">−2.1</td></tr>
+<tr><td>뺀 짝 (큰 결함)</td><td>00RV7086XYE4</td><td>K3</td><td class="num">−24.4</td><td class="num">−4.1</td></tr>
+</tbody></table></div></details>
+<h3>읽은 것</h3>
+<ul>
+<li><b>RDL4 ↔ PIDS3 는 한 값으로 모인다.</b> 짝 15개, Wafer 11장, KLA 호기 K1(12개)과 K2(3개)의 가운데값이 3 ~ 5 µm 안에서 같다. 호기가 아니라 레시피가 원점을 정한다는 뜻이다. 앞의 (+68, −42)는 이 값에서 5 µm 안이었다.</li>
+<li><b>RDL3 ↔ PIDS3 짝 하나는 같은 자리</b>(−57, +41), <b>RDL3 ↔ PIDS5 짝 3개는 다른 자리</b>(−33, −13). 같은 KLA RDL3 가 Camtek 두 Layer 와 다르게 어긋나므로 Camtek PIDS5(PI3 레시피)의 원점이 PIDS3(PI4)과 약 60 µm 다르다. 한 값(KLA ↔ Camtek)으로 전부 고치면 PIDS5 쪽은 오히려 60 µm 틀린다.</li>
+<li>Die 안 자리에 따라 차이가 바뀌는지(회전, 크기 차이): 짝 14개로 본 기울기는 1 mm 마다 0.3 µm 안팎, Die 끝에서 10 µm 정도라 아직 잡음과 구분이 안 된다.</li>
+<li>재지 못한 것: RDL2(K3), RDL1(K1)과 PIDS7, FS UBM. Camtek Layer 끼리(PIDS3 와 PIDS5)는 이 Lot 에서 겹친 자리가 하나도 없다.</li>
+</ul>
+<div class="box n"><h3>정확하게 알려면</h3><ol>
+<li><b>Layer 짝마다 짝 10개 이상, Wafer 5장 이상.</b> 가운데값이 흔들리는 정도 ≈ 흩어짐 ÷ √짝 수. 지금 RDL4 ↔ PIDS3 는 9 µm, 15개라 약 2 ~ 3 µm 로 이미 쓸 만하고, RDL3 ↔ PIDS5 는 3개라 약 10 µm 흔들린다.</li>
+<li><b>Die 안 여러 곳에 퍼진 짝</b>(네 귀퉁이 쪽 포함): 회전이나 크기 차이가 있으면 자리마다 차이가 달라 보인다. 퍼져 있어야 그것을 잰다.</li>
+<li><b>사람이 사진으로 확인한 짝만</b>: 가까이 있는 다른 결함을 짝으로 잡으면 값이 끌려간다. 큰 결함(사진이 몰린 곳)은 뺀다.</li>
+<li><b>평균 대신 가운데값</b>, 멀리 떨어진 짝은 보여 주고 사람이 뺄지 정함(지금 48 µm 짝 하나).</li>
+<li><b>모든 Layer 를 사슬로 잇기</b>: Camtek 끼리 겹친 자리가 없어도 KLA Layer 를 사이에 두고 이을 수 있다(PIDS3 ← RDL3 → PIDS5).</li>
+<li><b>후보 C 자료</b>(같은 Wafer, 같은 Layer 를 KLA, Camtek 둘 다로 스캔): 같은 결함 수십 개가 한 번에 나와 가장 정확하다. 소유자가 올릴 예정.</li>
+</ol>
+<p class="rec">이 여섯 가지를 앱이 늘 하게 만드는 것이 아래 6번 '짝 보정'이다(소유자 제안).</p></div>
+
+<h2>흐름도 v3</h2>
+<p class="mut"><span class="st g">✓</span>자료로 확인함, 또는 앱에 있음 <span class="st n">=</span>규칙 정함, 코드 전 <span class="st a">?</span>정할 것, 막힌 것 있음. 번호 = 아래 표의 줄.</p>
+<figure><div class="scroll">
+<svg class="flow" viewBox="0 0 1000 900" role="img" aria-label="1 폴더 넣기, 2 장비 가르기, 3 Layer Lot Wafer 맞추기 뒤에 4 에서 KLA 결과 파일, Camtek 리뷰 사진 이름, Camtek 스캔 결과 세 줄로 읽고, 5 공통 좌표로 합친 뒤 6 짝 보정으로 Layer 마다 원점 차이를 고치고, 7 관통 판정, 8 화면, 9 저장으로 간다. 후보 C 자료가 6 에, 맵 txt 가 8 에 들어간다">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
 <g font-size="13" text-anchor="middle" fill="currentColor">
  <rect x="330" y="10" width="340" height="50" rx="8" fill="none" stroke="currentColor"/>
- <text x="500" y="31" font-weight="600">폴더 끌어 놓기 (원본, 리뷰, 섞어도 됨)</text><text x="500" y="49" font-size="12" opacity=".7">defect_root = 읽기 전용 뿌리</text>
+ <text x="500" y="31" font-weight="600">1 폴더 넣기</text><text x="500" y="49" font-size="12" opacity=".75">읽기 전용 뿌리, 원본과 리뷰 섞어도 됨</text>
+ <circle cx="670" cy="10" r="11" fill="var(--ok)"/><text x="670" y="15" fill="#fff" font-weight="800">✓</text>
  <line x1="500" y1="60" x2="500" y2="88" stroke="currentColor" marker-end="url(#a)"/>
  <rect x="330" y="90" width="340" height="50" rx="8" fill="none" stroke="currentColor"/>
- <text x="500" y="111" font-weight="600">이름만 훑기, 종류 알아보기</text><text x="500" y="129" font-size="12" opacity=".7">파일 안 엶 (KLARF 만 첫 32 바이트)</text>
+ <text x="500" y="111" font-weight="600">2 장비 가르기</text><text x="500" y="129" font-size="12" opacity=".75">KLARF + .pass 짝 → 사진 이름 숫자 꼴</text>
+ <circle cx="670" cy="90" r="11" fill="var(--ok)"/><text x="670" y="95" fill="#fff" font-weight="800">✓</text>
  <line x1="500" y1="140" x2="500" y2="168" stroke="currentColor" marker-end="url(#a)"/>
- <polygon points="500,170 630,215 500,260 370,215" fill="none" stroke="currentColor"/>
- <text x="500" y="211" font-weight="600">폴더 안에</text><text x="500" y="228" font-weight="600">무엇이 있나</text>
- <line x1="370" y1="215" x2="170" y2="215" stroke="currentColor"/><line x1="170" y1="215" x2="170" y2="288" stroke="currentColor" marker-end="url(#a)"/>
- <line x1="630" y1="215" x2="830" y2="215" stroke="currentColor"/><line x1="830" y1="215" x2="830" y2="288" stroke="currentColor" marker-end="url(#a)"/>
- <line x1="500" y1="260" x2="500" y2="288" stroke="currentColor" marker-end="url(#a)"/>
- <text x="270" y="207" font-size="12">KLARF (FileVersion)</text><text x="730" y="207" font-size="12">TB500_ , - Multi_ 사진만</text><text x="545" y="279" font-size="12">Surface.flt</text>
- <rect x="40" y="290" width="260" height="80" rx="8" fill="none" stroke="var(--kla)"/>
- <text x="170" y="312" font-weight="600" fill="var(--kla)">KLA 원본 / 리뷰</text><text x="170" y="331" font-size="12">원본 = 이름 .001, 리뷰 = 이름 Wafer ID</text><text x="170" y="350" font-size="12">klamap.kind = org / rev</text>
- <text x="170" y="365" font-size="11" fill="var(--ok)" font-weight="600">지금 앱으로 읽힘</text>
- <rect x="370" y="290" width="260" height="80" rx="8" fill="none" stroke="var(--scan)"/>
- <text x="500" y="312" font-weight="600" fill="var(--scan)">Camtek 스캔 결과</text><text x="500" y="331" font-size="12">Scanresult\Job\Setup\S/M\Wafer ID</text><text x="500" y="350" font-size="12">findSlots, buildScan</text>
- <text x="500" y="365" font-size="11" fill="var(--ok)" font-weight="600">지금 앱으로 읽힘</text>
- <rect x="700" y="290" width="260" height="80" rx="8" fill="none" stroke="var(--rev)"/>
- <text x="830" y="312" font-weight="600" fill="var(--rev)">Camtek 리뷰 결과</text><text x="830" y="331" font-size="12">Conder Scan\Lot(S/M)\Layer 폴더</text><text x="830" y="350" font-size="12">사진만, 좌표 파일 없음</text>
- <text x="830" y="365" font-size="11" fill="var(--ask)" font-weight="600">새로 만듦</text>
- <line x1="170" y1="370" x2="170" y2="438" stroke="currentColor"/><line x1="170" y1="438" x2="248" y2="438" stroke="currentColor" marker-end="url(#a)"/>
- <line x1="830" y1="370" x2="830" y2="438" stroke="currentColor"/><line x1="830" y1="438" x2="752" y2="438" stroke="currentColor" marker-end="url(#a)"/>
- <line x1="500" y1="370" x2="500" y2="408" stroke="currentColor" marker-end="url(#a)"/>
+ <rect x="330" y="170" width="340" height="50" rx="8" fill="none" stroke="currentColor"/>
+ <text x="500" y="191" font-weight="600">3 Layer, Lot, Wafer 맞추기</text><text x="500" y="209" font-size="12" opacity=".75">{번호}. {Layer}, _재리뷰, ★ 는 뺌</text>
+ <circle cx="670" cy="170" r="11" fill="var(--ask)"/><text x="670" y="175" fill="#fff" font-weight="800">?</text>
+ <line x1="500" y1="220" x2="500" y2="240" stroke="currentColor"/><line x1="170" y1="240" x2="830" y2="240" stroke="currentColor"/>
+ <line x1="170" y1="240" x2="170" y2="266" stroke="currentColor" marker-end="url(#a)"/><line x1="500" y1="240" x2="500" y2="266" stroke="currentColor" marker-end="url(#a)"/><line x1="830" y1="240" x2="830" y2="266" stroke="currentColor" marker-end="url(#a)"/>
+ <rect x="40" y="268" width="260" height="100" rx="8" fill="none" stroke="var(--kla)" stroke-width="1.5"/>
+ <text x="170" y="291" font-weight="600" fill="var(--kla)">4a KLA 결과 파일 (KLARF)</text><text x="170" y="312" font-size="12">Die = XINDEX − 가장 작은 번호</text><text x="170" y="330" font-size="12">Die 안 = XREL, YREL (µm)</text><text x="170" y="348" font-size="12">사진 = DEFECTID, 원본 리뷰 둘 다</text>
+ <circle cx="300" cy="268" r="11" fill="var(--ok)"/><text x="300" y="273" fill="#fff" font-weight="800">✓</text>
+ <rect x="370" y="268" width="260" height="100" rx="8" fill="none" stroke="var(--rev)" stroke-width="1.5"/>
+ <text x="500" y="291" font-weight="600" fill="var(--rev)">4b Camtek 리뷰 사진 이름</text><text x="500" y="312" font-size="12">소수 둘 = Die 안 x, y, 나머지 = 분류</text><text x="500" y="330" font-size="12">같은 자리 여러 분류 = 쉼표, 사진 한 장</text><text x="500" y="348" font-size="12">_Engr = 재리뷰</text>
+ <circle cx="630" cy="268" r="11" fill="var(--navy)"/><text x="630" y="273" fill="#fff" font-weight="800">=</text>
+ <rect x="700" y="268" width="260" height="100" rx="8" fill="none" stroke="var(--scan)" stroke-width="1.5" stroke-dasharray="5 3"/>
+ <text x="830" y="291" font-weight="600" fill="var(--scan)">4c Camtek 스캔 (있을 때)</text><text x="830" y="312" font-size="12">Surface.flt = 사진 이름 숫자 (오차 0)</text><text x="830" y="330" font-size="12">크기, 장비 분류를 더 붙임</text><text x="830" y="348" font-size="12">폴더 = 사람이 연결 (전문가)</text>
+ <circle cx="960" cy="268" r="11" fill="var(--ok)"/><text x="960" y="273" fill="#fff" font-weight="800">✓</text>
+ <line x1="700" y1="318" x2="634" y2="318" stroke="currentColor" marker-end="url(#a)"/><text x="667" y="310" font-size="12">짝</text>
+ <line x1="170" y1="368" x2="170" y2="438" stroke="currentColor"/><line x1="170" y1="438" x2="248" y2="438" stroke="currentColor" marker-end="url(#a)"/>
+ <line x1="500" y1="368" x2="500" y2="408" stroke="currentColor" marker-end="url(#a)"/>
  <rect x="250" y="410" width="500" height="56" rx="8" fill="none" stroke="currentColor"/>
- <text x="500" y="433" font-weight="600">Layer, Lot, Wafer 맞추기, 자동 제외</text><text x="500" y="453" font-size="12" opacity=".7">원본과 리뷰가 섞여도 같은 Lot 의 같은 Layer 로 모음, 다른 Lot, ★, Skip = 제외</text>
- <use href="#b" x="750" y="410"/><text x="750" y="415" fill="#fff" font-size="13" font-weight="800">D</text>
- <line x1="500" y1="466" x2="500" y2="488" stroke="currentColor" marker-end="url(#a)"/>
- <rect x="330" y="490" width="340" height="50" rx="8" fill="none" stroke="var(--navy)" stroke-width="2"/>
- <text x="500" y="511" font-weight="600">맞추기 화면 (시안 v3), 사람이 등록</text><text x="500" y="529" font-size="12" opacity=".7">디자인 세션</text>
- <line x1="500" y1="540" x2="500" y2="565" stroke="currentColor"/><line x1="170" y1="565" x2="830" y2="565" stroke="currentColor"/>
- <line x1="170" y1="565" x2="170" y2="588" stroke="currentColor" marker-end="url(#a)"/><line x1="500" y1="565" x2="500" y2="588" stroke="currentColor" marker-end="url(#a)"/><line x1="830" y1="565" x2="830" y2="588" stroke="currentColor" marker-end="url(#a)"/>
- <rect x="40" y="590" width="260" height="70" rx="8" fill="none" stroke="var(--kla)"/>
- <text x="170" y="612">klamap 읽기</text><text x="170" y="631" font-size="12">좌표 = KLARF X, Y (µm), die</text><text x="170" y="649" font-size="12">원본 = 결함 전부, 리뷰 = 고른 것</text>
- <rect x="370" y="590" width="260" height="70" rx="8" fill="none" stroke="var(--scan)"/>
- <text x="500" y="612">lightOf + buildScan</text><text x="500" y="631" font-size="12">좌표 = Surface.flt µm, die, 크기</text><text x="500" y="649" font-size="12">Color 사진 이름 = X.Y.c.….jpg</text>
- <polygon points="830,590 960,635 830,680 700,635" fill="none" stroke="var(--rev)"/>
- <text x="830" y="631">스캔 폴더를</text><text x="830" y="648">연결했나 (전문가)</text>
- <line x1="830" y1="680" x2="830" y2="690" stroke="currentColor"/><line x1="760" y1="690" x2="918" y2="690" stroke="currentColor"/>
- <line x1="760" y1="690" x2="760" y2="703" stroke="currentColor" marker-end="url(#a)"/><line x1="918" y1="690" x2="918" y2="703" stroke="currentColor" marker-end="url(#a)"/>
- <text x="748" y="684" font-size="12">예</text><text x="938" y="684" font-size="12">아니오</text>
- <rect x="690" y="705" width="140" height="96" rx="8" fill="none" stroke="var(--rev)"/>
- <text x="760" y="726" font-size="12">TB500 조회로</text><text x="760" y="743" font-size="12">호기, Job 안내</text><text x="760" y="760" font-size="12">→ 스캔 폴더 지정</text><text x="760" y="777" font-size="12">→ 사진 짝</text><text x="760" y="794" font-size="12" fill="var(--ok)" font-weight="600">정확한 좌표</text>
- <rect x="845" y="705" width="145" height="96" rx="8" fill="none" stroke="var(--rev)" stroke-dasharray="4 3"/>
- <text x="918" y="726" font-size="12">사진 이름으로</text><text x="918" y="743" font-size="12">좌표 추정</text><text x="918" y="760" font-size="12">(예시 이름 필요)</text><text x="918" y="794" font-size="12" fill="var(--ask)" font-weight="600">대략 좌표</text>
- <use href="#b" x="965" y="600"/><text x="965" y="605" fill="#fff" font-size="13" font-weight="800">B</text>
- <line x1="170" y1="660" x2="170" y2="868" stroke="currentColor"/><line x1="170" y1="868" x2="248" y2="868" stroke="currentColor" marker-end="url(#a)"/>
- <line x1="500" y1="660" x2="500" y2="838" stroke="currentColor" marker-end="url(#a)"/>
- <line x1="760" y1="801" x2="760" y2="838" stroke="currentColor" marker-end="url(#a)"/>
- <line x1="918" y1="801" x2="918" y2="868" stroke="currentColor"/><line x1="918" y1="868" x2="782" y2="868" stroke="currentColor" marker-end="url(#a)"/>
- <rect x="250" y="840" width="530" height="56" rx="8" fill="none" stroke="currentColor"/>
- <text x="515" y="863" font-weight="600">같은 Layer 안 합치기</text><text x="515" y="883" font-size="12" opacity=".7">좌표 = 원본, 스캔 우선 / 사진 = 리뷰 / 리뷰만 있는 Layer = '리뷰 결과' 표시</text>
- <use href="#b" x="780" y="840"/><text x="780" y="845" fill="#fff" font-size="13" font-weight="800">D</text>
- <line x1="515" y1="896" x2="515" y2="918" stroke="currentColor" marker-end="url(#a)"/>
- <rect x="285" y="920" width="460" height="56" rx="8" fill="none" stroke="currentColor"/>
- <text x="515" y="943" font-weight="600">공통 좌표로 바꿈 + KLA, Camtek 장비 편차 보정</text><text x="515" y="963" font-size="12" opacity=".7">Wafer 중심 0, Notch 아래, mm / 보정값 = Drive 자료 받은 뒤</text>
- <use href="#b" x="745" y="920"/><text x="745" y="925" fill="#fff" font-size="13" font-weight="800">A</text>
- <line x1="515" y1="976" x2="515" y2="998" stroke="currentColor" marker-end="url(#a)"/>
- <rect x="285" y="1000" width="460" height="56" rx="8" fill="none" stroke="currentColor"/>
- <text x="515" y="1023" font-weight="600">같은 결함 판정</text><text x="515" y="1043" font-size="12" opacity=".7">같은 Wafer, 거리 r 안 (r = 좌표 출처마다 다름, 기준 정하기)</text>
- <use href="#b" x="745" y="1000"/><text x="745" y="1005" fill="#fff" font-size="13" font-weight="800">C</text>
- <line x1="515" y1="1056" x2="515" y2="1078" stroke="currentColor" marker-end="url(#a)"/>
- <rect x="285" y="1080" width="460" height="56" rx="8" fill="none" stroke="var(--navy)" stroke-width="2"/>
- <text x="515" y="1103" font-weight="600">Layer Stack, Top view, 저장</text><text x="515" y="1123" font-size="12" opacity=".7">시안 v5 (디자인 세션)</text>
- <use href="#b" x="745" y="1080"/><text x="745" y="1085" fill="#fff" font-size="13" font-weight="800">E</text>
-</g></svg>
-<figcaption>파랑 = KLA, 초록 = Camtek 스캔 결과, 보라 = Camtek 리뷰 결과, 점선 = 예시 자료가 와야 정하는 것. 맞추기 화면까지는 이름만 보고, 등록한 묶음만 파일을 엽니다.</figcaption>
-</figure>
+ <text x="500" y="433" font-weight="600">5 공통 좌표 (계산 안에서만)</text><text x="500" y="453" font-size="12" opacity=".75">Die 번호 + Die 안 µm (왼쪽 아래 0, 위 +), Camtek v = H − y, KLA = XREL + 보정</text>
+ <circle cx="750" cy="410" r="11" fill="var(--navy)"/><text x="750" y="415" fill="#fff" font-weight="800">=</text>
+ <line x1="500" y1="466" x2="500" y2="496" stroke="currentColor" marker-end="url(#a)"/>
+ <rect x="250" y="498" width="500" height="124" rx="10" fill="var(--soft)" stroke="var(--ask)" stroke-width="2.5"/>
+ <text x="500" y="522" font-weight="800">6 짝 보정 (새로 넣음, 소유자 제안)</text>
+ <text x="500" y="545" font-size="12">후보 짝 자동 → 사람이 사진으로 확인 → 가운데값, 흩어짐 → Layer 마다 기억</text>
+ <text x="500" y="570" font-size="12">지금 잰 것: RDL4 ↔ PIDS3 (+63, −40) µm, 짝 15, 흩어짐 약 9 µm</text>
+ <text x="500" y="590" font-size="12">RDL3 ↔ PIDS5 (+33, +13) µm, 짝 3 (더 모아야 함)</text>
+ <text x="500" y="610" font-size="12" opacity=".75">Camtek 끼리는 KLA Layer 를 사이에 두고 사슬로 이음</text>
+ <circle cx="750" cy="498" r="11" fill="var(--ask)"/><text x="750" y="503" fill="#fff" font-weight="800">?</text>
+ <rect x="790" y="520" width="195" height="80" rx="8" fill="none" stroke="currentColor" stroke-dasharray="5 3"/>
+ <text x="887" y="543" font-weight="600">후보 C 자료 (기다림)</text><text x="887" y="563" font-size="12">같은 Wafer, 같은 Layer 를</text><text x="887" y="581" font-size="12">KLA, Camtek 둘 다로 스캔</text>
+ <line x1="790" y1="560" x2="754" y2="560" stroke="currentColor" marker-end="url(#a)"/>
+ <line x1="500" y1="622" x2="500" y2="648" stroke="currentColor" marker-end="url(#a)"/>
+ <rect x="250" y="650" width="500" height="56" rx="8" fill="none" stroke="currentColor"/>
+ <text x="500" y="673" font-weight="600">7 관통 판정</text><text x="500" y="693" font-size="12" opacity=".75">같은 Die + 보정 뒤 거리 TOL 안, 보정 없는 Layer 짝 = '보정 전' 표시</text>
+ <circle cx="750" cy="650" r="11" fill="var(--ask)"/><text x="750" y="655" fill="#fff" font-weight="800">?</text>
+ <line x1="500" y1="706" x2="500" y2="736" stroke="currentColor" marker-end="url(#a)"/>
+ <rect x="250" y="738" width="500" height="56" rx="8" fill="none" stroke="var(--navy)" stroke-width="2"/>
+ <text x="500" y="761" font-weight="600">8 화면</text><text x="500" y="781" font-size="12" opacity=".75">KLA, Camtek 좌표 둘 다, Camtek 스캔, 리뷰 강조, 관통 = 위 Layer 까지 같은 자리</text>
+ <circle cx="750" cy="738" r="11" fill="var(--ask)"/><text x="750" y="743" fill="#fff" font-weight="800">?</text>
+ <rect x="15" y="738" width="200" height="56" rx="8" fill="none" stroke="currentColor" stroke-dasharray="5 3"/>
+ <text x="115" y="761" font-weight="600">맵 {Wafer}.txt</text><text x="115" y="781" font-size="12">Die 배치 그림만 (µm 아님)</text>
+ <line x1="215" y1="766" x2="248" y2="766" stroke="currentColor" marker-end="url(#a)"/>
+ <line x1="500" y1="794" x2="500" y2="824" stroke="currentColor" marker-end="url(#a)"/>
+ <rect x="250" y="826" width="500" height="50" rx="8" fill="none" stroke="currentColor"/>
+ <text x="500" y="847" font-weight="600">9 저장</text><text x="500" y="865" font-size="12" opacity=".75">로컬 결과 폴더만, 엑셀 + 그림, 원본에 쓰지 않음</text>
+ <circle cx="750" cy="826" r="11" fill="var(--navy)"/><text x="750" y="831" fill="#fff" font-weight="800">=</text>
+</g></svg></div>
+<figcaption>파랑 = KLA, 보라 = Camtek 리뷰, 초록 = Camtek 스캔(점선 = 있을 때만), 점선 상자 = 밖에서 들어오는 자료. v2 의 테마와 이어짐: A(좌표 매칭, 보정) = 5, 6 / B(Camtek 리뷰) = 4b, 4c / C(같은 결함 기준) = 7 / D(폴더 맞추기) = 3 / E(결과, 저장) = 8, 9.</figcaption></figure>
 
-<h2>지금 앱으로 되는 것 (코드로 확인함, 실제 자료로는 확인 전)</h2>
-<div class="scroll"><table class="stack"><thead><tr><th>올리는 폴더</th><th>지금 Wafer Map</th><th>근거</th><th>Wafer Stack 에서</th></tr></thead><tbody>
-<tr><td class="k">KLA 원본 (스캔)</td><td class="y">됨</td><td>KLA › Wafer Map. <code>klamap.kind</code> = org (이름 .001), 시험 <code>test_klamap.py</code></td><td>그대로 씀. 결함 전부, µm 좌표, die</td></tr>
-<tr><td class="k">KLA 리뷰</td><td class="y">됨</td><td>같은 화면. kind = rev (이름 = 폴더 = Wafer ID, 확장자 없음), <code>place</code> = Layer 폴더</td><td>그대로 씀. 좌표 있음. 리뷰한 결함만인지 확인 전</td></tr>
-<tr><td class="k">KLA 원본 + 리뷰 같이</td><td class="y">됨</td><td>둘 다 읽어 따로 줄(Wafer ID 와 구분이 다름)</td><td>새 규칙: 같은 Wafer 면 좌표 = 원본, 사진 = 리뷰</td></tr>
-<tr><td class="k">Camtek 스캔</td><td class="y">됨</td><td>CAMTEK › Defect 분석 › Wafer Map. <code>Surface.flt</code> 있는 폴더 = Slot, rev6core</td><td>그대로 씀. Color 사진 이름에 µm 좌표(<code>CNAME_RE</code>)</td></tr>
-<tr><td class="k">Camtek 리뷰</td><td class="n">안 됨</td><td><code>Surface.flt</code> 가 없어 Slot 으로 안 잡힘. 사진만 있음</td><td>새로 만듦 (테마 B)</td></tr>
+<h2>부분마다 지금 상태, 막힌 것, 정할 것</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>부분</th><th>지금 상태</th><th>막힌 것</th><th>정할 것 (아래 번호)</th></tr></thead><tbody>
+<tr><td class="k"><span class="st g">✓</span>1 폴더 넣기</td><td>앱에 읽기 전용 통로 있음(<code>defect_root</code>, <code>fsWalk</code>). 원본에 쓰는 코드 없음</td><td>없음</td><td>앱에 넣는 탭 자리 (정할 것 10)</td></tr>
+<tr><td class="k"><span class="st g">✓</span>2 장비 가르기</td><td>TB500 조회에 1 → 2 → 5 차례로 구현(<code>e3b26a4</code>, 시험 통과). Wafer Stack 은 이름 읽기에서 같은 꼴(소수 둘 = Camtek, 정수 넷 = KLA)</td><td>없음</td><td>TB500 조회 고침을 <code>version_v14</code> 로 올릴지 (정할 것 9)</td></tr>
+<tr><td class="k"><span class="st a">?</span>3 맞추기</td><td>Conder Lot 폴더 꼴 확인: <code>{번호}. {Layer}</code>, <code>_재리뷰</code>, <code>★</code>, Wafer 폴더</td><td>예시가 Lot 하나뿐(다른 Lot 이름 규칙은 확인 전)</td><td>1차와 재리뷰가 다를 때 어느 것(이 Lot 은 73곳 중 70곳 같음), 결함 없는 Layer 처리 (정할 것 11)</td></tr>
+<tr><td class="k"><span class="st g">✓</span>4a KLA 결과 파일</td><td>자료로 확인: Die 번호 차이 = <code>SampleTestPlan</code> 가장 작은 번호(이 Lot −3), XREL, YREL, 사진 끝 번호 = DEFECTID. 원본, 리뷰 둘 다 앱 <code>klamap</code> 이 읽음</td><td>없음</td><td>없음</td></tr>
+<tr><td class="k"><span class="st n">=</span>4b Camtek 리뷰 이름</td><td>사진 이름 349장 꼴 확인, 규칙 정함(소수 둘 = 좌표, 나머지 = 분류, <code>_Engr</code>, 같은 자리 여러 분류 = 쉼표 + 사진 한 장)</td><td>코드 전 (다음 할 일 1)</td><td>없음</td></tr>
+<tr><td class="k"><span class="st g">✓</span>4c Camtek 스캔</td><td>Surface.flt 좌표와 사진 이름 숫자 오차 1e-11 µm. 앱 rev6 <code>buildScan</code> 이 이미 읽음</td><td>스캔 폴더는 사람이 찾아 연결(TB500 조회가 호기, Job 안내)</td><td>연결한 스캔 폴더를 이 PC 에 기억할지</td></tr>
+<tr><td class="k"><span class="st n">=</span>5 공통 좌표</td><td>식 정함(<code>WaferStack_공통좌표.html</code>). 화면에는 안 보이고 계산 안에서만</td><td>없음(Die 높이 H 가 레시피마다 조금 달라도 6 의 보정이 받아 줌)</td><td>없음</td></tr>
+<tr><td class="k"><span class="st a">?</span>6 짝 보정 (새로)</td><td>손으로 해 봄: RDL4 ↔ PIDS3 (+63, −40) µm 짝 15, RDL3 ↔ PIDS5 (+33, +13) µm 짝 3. 원점 차이 = Layer(레시피)마다 다름 확인</td><td>Camtek 끼리 겹친 자리 없음, RDL2, RDL1, PIDS7, FS UBM 짝 아직 안 셈, 큰 결함(사진 몰림)은 짝을 못 정함</td><td>정할 것 1 ~ 6</td></tr>
+<tr><td class="k"><span class="st a">?</span>7 관통 판정</td><td>시안 함수 <code>track</code> 있음(가짜 자료)</td><td>보정 없이는 Layer 짝마다 60 ~ 80 µm 어긋나 작은 결함은 놓침</td><td>TOL 기본값 (정할 것 7), 건너뛴 Layer 도 볼지 (정할 것 11)</td></tr>
+<tr><td class="k"><span class="st a">?</span>8 화면</td><td>소유자 정함: 두 장비 좌표 둘 다, Camtek 스캔, 리뷰 강조, 지도 = 맵 .txt. 시안 = 디자인 세션</td><td>짝 확인 화면 시안이 없음(디자인 세션에 전할 것)</td><td>탭 자리, Mini 포함 (정할 것 10)</td></tr>
+<tr><td class="k"><span class="st n">=</span>9 저장</td><td>규칙 = 로컬 결과 폴더만(KLA, Camtek 다른 탭과 같음)</td><td>없음</td><td>엑셀에 쓴 보정값, 짝 수도 남길지 (제안: 남김)</td></tr>
 </tbody></table></div>
 
-<h2>테마별 정리 (소유자 3가지 + 빠진 것 2가지)</h2>
+<h2>6 짝 보정 설계 (제안)</h2>
+<div class="box"><h3>계산 모델</h3><ul>
+<li>Layer(스캔 레시피)마다 원점 하나. 기준 Layer 하나를 0 으로 두고, 짝 하나 = 두 Layer 원점 차이 하나. 직접 짝이 없는 Layer 는 사이 Layer 로 이음(PIDS5 ← RDL3 → PIDS3).</li>
+<li>기억하는 이름 = KLA 는 KLARF <code>StepID</code>(예 <code>RDL4_NEW</code>), Camtek 은 사진 이름의 Job(예 <code>R_TB500_LIVE_PI3_0126</code>). KLA 호기(K1, K2)는 적어 두되 나누지 않음(지금 자료로 차이 없음).</li></ul></div>
+<div class="box"><h3>앱이 하는 차례</h3><ol>
+<li><b>후보 찾기 (자동)</b>: 같은 Wafer, 같은 Die, 보정 없이 300 µm 안에서 가장 가까운 것끼리. 한 곳에 사진이 몰린 큰 결함(150 µm 안 5장 이상)은 '큰 결함'으로 표시하고 기본 뺌.</li>
+<li><b>사람 확인</b>: KLA 사진과 Camtek 사진을 나란히, 거리, 분류, 크기. ☑ 같은 결함 / ☐ 아님. 가운데값에서 먼 짝을 맨 위에.</li>
+<li><b>계산</b>: 가운데값, 흩어짐(가운데값에서 떨어진 정도의 가운데값), 짝 수, Wafer 수. 흩어짐의 3배 넘게 먼 짝은 표시만 하고 사람이 뺄지 정함.</li>
+<li><b>기억</b>: Layer 마다 보정값, 짝 수, 흩어짐, 잰 날짜.</li>
+<li><b>쓰기</b>: 관통 판정이 보정한 좌표를 씀. 화면에 '보정 짝 15, 약 9 µm', 보정 없는 Layer 짝은 '보정 전'.</li>
+<li><b>다시 확인</b>: 새 Lot 을 열 때 같은 레시피 짝을 자동으로 다시 찾아 기억한 값과 견줌. 20 µm 넘게 다르면 알림(레시피를 바꿨을 수 있음).</li></ol>
+<p class="rec">믿음 기준(제안): 짝 5개 이상, Wafer 3장 이상 = '믿음'. 그 아래 = '참고'(관통 판정은 넓은 TOL).</p></div>
 
-<div class="t"><h3><span class="L">A</span>KLA, Camtek 좌표 매칭 + 장비 편차 보정</h3><ul>
-<li>공통 좌표 = Wafer 중심 0, Notch 아래, mm. KLA = KLARF SampleCenterLocation, OrientationMarkLocation, CoordinatesMirrored. Camtek = 맵 기준 v14.3.12 (Wafer2Table 역변환, Flat Pos 3 = Notch 아래).</li>
-<li>장비 편차 보정: 같은 Wafer 를 KLA, Camtek 이 모두 본 자료로 이동, 회전 크기를 잼. 후보 A~D (계획 5절). <b>Drive 에 자료가 올라오면 확인</b>.</li>
-<li class="add">빠지기 쉬운 것: Notch 방향과 좌우 뒤집힘(CoordinatesMirrored)이 장비마다 다름, TB500 die 배치(die 번호로 맞추는 C안의 전제), 보정값을 어디에 둘지(이 PC, 공유), 보정 전 후 비교 화면.</li></ul>
-<p class="rec">제안: 1단계는 보정 없이(0) 공통 좌표만 맞추고, 같은 Wafer 짝의 차이 분포를 화면에 보여 줌. 그 분포가 보정값의 근거가 됨.</p></div>
+<h2>정할 것 (소유자 답 기다림)</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>번호</th><th>정할 것</th><th>제안</th></tr></thead><tbody>
+<tr><td class="k">1</td><td>짝 보정을 넣을지</td><td>넣음. 원점 차이가 Layer 짝마다 다르고(60 µm 차이), 미리 넣을 수 있는 상수가 아님</td></tr>
+<tr><td class="k">2</td><td>보정 단위</td><td>Layer(레시피)마다 원점 하나. KLA ↔ Camtek 한 값은 PIDS5 에서 60 µm 틀림</td></tr>
+<tr><td class="k">3</td><td>기준 Layer</td><td>맨 아래 Camtek Layer 자동(이 Lot = PIDS3), 사람이 바꿀 수 있음</td></tr>
+<tr><td class="k">4</td><td>보정값 저장 자리</td><td>이 PC 로컬(<code>Cache</code>) 먼저. 다른 사람과 나누려면 저장 폴더(OneDrive)에 확정 때 한 번만 쓰는 공유 파일, 원하면 그때</td></tr>
+<tr><td class="k">5</td><td>사람 확인을 꼭 거칠지</td><td>처음 한 번은 사람 확인. 그 뒤 새 Lot 은 자동 후보로 기억 값과 견주기만(다를 때만 알림)</td></tr>
+<tr><td class="k">6</td><td>최소 짝 수</td><td>짝 5개 + Wafer 3장 = '믿음', 그 아래 '참고'</td></tr>
+<tr><td class="k">7</td><td>관통 판정 TOL</td><td>보정 뒤 30 µm(흩어짐 9 µm 의 약 3배), 보정 전 150 µm + '보정 전' 표시. 결함이 크면 크기만큼 넓힘</td></tr>
+<tr><td class="k">8</td><td>장비 담당에게 KLA 원점 정의를 물을지</td><td>짝 보정이 있으면 꼭 필요하지 않음(이 레시피 원점이 모서리가 아님은 이미 확인)</td></tr>
+<tr><td class="k">9</td><td>TB500 조회 고침(<code>e48d121</code>, <code>e3b26a4</code>)을 <code>version_v14</code> 로 올릴지</td><td>올림(판 번호 그대로면 릴리스 없음)</td></tr>
+<tr><td class="k">10</td><td>앱에 넣는 탭 자리, Mini 포함</td><td>종전 그대로 답 기다림</td></tr>
+<tr><td class="k">11</td><td>결함 없는 Layer 를 건너뛰고 위 Layer 와 이을지, 1차와 재리뷰 중 어느 것</td><td>건너뜀 허용 + '건너뜀' 표시, 재리뷰가 있으면 재리뷰 좌표(같으면 하나로)</td></tr>
+</tbody></table></div>
 
-<div class="t"><h3><span class="L">B</span>Camtek 리뷰 폴더 처리</h3><ul>
-<li>기본 모드: 사진 이름만 보고 좌표를 추정. 이름 꼴을 아직 모름 → <b>예시 사진 이름 몇 개 필요</b>(파일은 필요 없음). 이름에 Camtek Color 사진 이름(<code>X.Y.c.….jpg</code>, µm) 이 그대로 들어 있으면 정확, 아니면 대략.</li>
-<li>전문가 모드: 사람이 리뷰 결과에 맞는 스캔 결과 폴더를 연결 → 그 폴더의 사진 중 리뷰 사진과 같은 것만 골라 정확한 결함 자리.
- 연결을 돕는 것 = TB500 조회(<code>desktop_tb500.lookup</code>): Lot 코드 + Layer 로 호기, 스캔 시각, Job 을 Batch Report 캐시에서 찾음. 호기 루트가 등록돼 있으면 경로 <code>{호기}\Scanresult*\{Job}\{Setup}\{S/M}\{Wafer ID}</code> 를 후보로 보여 줄 수 있음(확인 전).</li>
-<li class="add">빠지기 쉬운 것: 리뷰 사진과 스캔 사진의 짝 기준(같은 파일 이름 / 크기와 날짜 / 이름 속 좌표), 짝 못 찾은 사진 처리, 리뷰 사진의 Wafer 구분(하위 폴더 또는 이름), 재리뷰와 기본 리뷰가 같이 있을 때, 연결한 스캔 폴더를 이 PC 에 기억할지.</li></ul></div>
-
-<div class="t"><h3><span class="L">C</span>같은 결함으로 볼 범위 (기준)</h3><ul>
-<li>지금 시안 = 0.10 mm 하나. 실제로는 좌표 출처마다 오차가 다르므로 기준도 달라야 함: 스캔끼리(같은 장비) &lt; 스캔끼리(KLA ↔ Camtek, 보정 뒤) &lt; 이름 추정 좌표.</li>
-<li>함께 볼 것: 같은 die 인지, 결함 크기(큰 결함은 기준을 넓힘), 한 결함에 두 개가 걸리면 가까운 쪽 하나만, 바로 위 Layer 만 볼지 건너뛴 Layer 도 볼지.</li></ul>
-<p class="rec">제안: 기준 = 화면에서 바꿀 수 있는 값 하나 + 좌표 출처별 기본값. 실제 자료로 짝 거리 분포를 보고 기본값을 정함.</p></div>
-
-<div class="t"><h3><span class="L">D</span>폴더 맞추기와 원본, 리뷰 섞어 올리기 <span class="add">(빠진 테마)</span></h3><ul>
-<li>사용자가 원본, 리뷰 어느 것을 올려도 동작: 종류는 폴더 안 내용으로 알아봄(이름 규칙 아님).</li>
-<li>Lot, Layer, Wafer 를 회사가 달라도 같은 것으로 묶는 규칙: KLA <code>{Lot}@{공정번호}</code>, Camtek S/M Lot 코드, Conder Lot 폴더 <code>A2417K(CCP)</code>, Wafer ID 형식이 같은지.</li>
-<li>한 Layer 에 원본 + 리뷰, 스캔 중복(재스캔) 이 있을 때 무엇을 쓰는지 (시안 v3 규칙: 최신 스캔본).</li></ul></div>
-
-<div class="t"><h3><span class="L">E</span>결과 보기, 저장, 규모 <span class="add">(빠진 테마)</span></h3><ul>
-<li>리뷰 결과만 있는 Layer 의 '없음' = 정말 없음이 아닐 수 있음 → 이어짐 수 옆에 표시.</li>
-<li>저장: 이어진 결함 목록 엑셀(Layer 마다 좌표, 사진 이름), 지도 그림. 로컬 결과 폴더만(원본 폴더에 쓰지 않음).</li>
-<li>규모: 8 Layer × 25장 × 결함 수천 개, NAS 읽기 시간, 앱에 넣는 탭(Mini 포함 여부).</li>
-<li>시험: 실제 자료는 저장소에 넣지 않음 → 가짜 KLARF(<code>tests/klarf_fixture.py</code>), 가짜 Surface.flt 로 시험.</li></ul></div>
+<h2>기다리는 자료</h2>
+<ul>
+<li><b>후보 C 자료</b>(소유자가 올릴 예정): 같은 Wafer, 같은 Layer 를 KLA, Camtek 둘 다로 스캔. 짝이 적은 Layer(PIDS5, PIDS7, FS UBM)부터면 가장 도움 됨.</li>
+<li>다른 Lot 자료가 더 있으면 Camtek Layer 끼리 겹친 자리와 RDL2, RDL1 짝을 셀 수 있음(지금 Lot 에서 계속 셀 수도 있음).</li>
+</ul>
 
 <h2>구현 차례 (제안)</h2>
 <ol>
-<li>D: 섞어 올린 폴더 분류 + Layer, Lot, Wafer 맞추기 모듈 (이름만, 가짜 폴더 시험). 맞추기 화면에 줄 자료 모양을 디자인 세션과 맞춤.</li>
-<li>A 1단계 + C: KLA, Camtek 스캔을 공통 좌표로 바꾸고 기준 r 로 이어짐 계산 (보정 0, 가짜 자료 시험).</li>
-<li>B 전문가 모드: TB500 조회 연결 + 스캔 폴더 지정 + 사진 짝 (예시 사진 이름 받은 뒤 기본 모드).</li>
-<li>A 2단계: Drive 자료로 장비 편차를 재고 보정 방식 결정.</li></ol>
-<p class="mut">기다리는 자료: Camtek 리뷰 사진 이름 예시와 폴더 구조, Drive 의 장비 편차 자료, TB500 die 배치.</p>
+<li>4b 이름 읽기 함수 + 가짜 이름 시험(음수 Die, 빈칸 분류, <code>_Engr</code>, 같은 자리 여러 분류).</li>
+<li>5 공통 좌표 + 6 의 후보 찾기, 계산(화면 없이, 오늘 잰 숫자를 가짜 이름으로 흉내 내 시험).</li>
+<li>6 기억, 다시 확인 + 7 관통 판정(보정 좌표, TOL).</li>
+<li>3 폴더 맞추기(가짜 폴더 시험).</li>
+<li>8 화면: 디자인 세션 시안을 받은 뒤. 짝 확인 화면 시안은 디자인 세션에 요청.</li>
+<li>후보 C 자료가 오면 6 의 값과 흩어짐을 다시 재고 TOL 을 정함.</li>
+</ol>
+<p class="mut">실제 자료(Drive)는 저장소에 넣지 않는다. 이 페이지의 숫자는 이 세션 컨테이너에서 받아 계산한 결과다.</p>
 </div>
 </body></html>

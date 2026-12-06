@@ -157,13 +157,15 @@ Camtek 맵 XDIES 37.17 mm 는 10 µm 단위로 반올림한 그림용 값이고 
 <tbody>
 <tr><td><span class="cam">Camtek 사진 이름</span> ↔ <span class="cam">Camtek 스캔</span></td><td><b>0</b> (1e-11 µm, 같은 숫자)</td><td>PIDS7 Wafer 00RV7067XYH1 사진 4장 모두</td></tr>
 <tr><td><span class="kla">KLA RDL4</span> ↔ <span class="cam">Camtek PIDS3</span>, 원점 차이 안 고침</td><td>약 80 µm</td><td>RDL4 결함이 바로 위 PIDS3 에서 다시 보인 2곳(Over Sized Bump)</td></tr>
-<tr><td>같은 짝, 원점 차이 (+68, −42) 고침</td><td><b>약 10 µm</b> (결함 크기 21, 35 µm 안)</td><td>두 곳의 KLA − Camtek 차이 (−73, +44), (−64, +39)</td></tr>
+<tr><td>같은 짝, 원점 차이 (+68, −42) 고침</td><td><b>약 10 µm</b> (결함 크기 21, 35 µm 안)</td><td>두 곳의 KLA − Camtek 차이 (−73, +44), (−64, +39). Wafer 1장 값</td></tr>
+<tr><td>Lot 전체 짝 15개(Wafer 11장)로 다시 잼, 보정 (+63, −40)</td><td><b>약 9 µm</b> (가장 먼 짝 48 µm)</td><td>RDL4 ↔ PIDS3. KLA 호기 K1, K2 가 3 ~ 5 µm 안에서 같음 = 원점은 레시피가 정함. 그림 = 흐름도 v3 점 그림</td></tr>
 <tr><td>머리 값으로 원점 차이 셈(후보 E)</td><td>수백 µm 틀림</td><td>KLARF SampleCenterLocation(Wafer 중심)이 KLA 장비마다 약 290 µm 까지 다름</td></tr>
 <tr><td><span class="cam">Camtek</span> Layer ↔ <span class="cam">Camtek</span> Layer</td><td>확인 전(몇 µm 예상)</td><td>이 Wafer 의 PIDS3, 5, 7 사진끼리 겹친 자리 없음</td></tr>
-<tr><td><span class="kla">KLA</span> 다른 레시피(K1, K3) ↔ Camtek</td><td>확인 전</td><td>RDL3, RDL2, RDL1 결함과 겹친 Camtek 결함 없음. 레시피마다 원점이 다를 수 있음(Die 간격도 37247.0, 37247.9 로 다름)</td></tr>
+<tr><td><span class="kla">KLA RDL3</span> ↔ <span class="cam">Camtek PIDS5</span></td><td>보정 (+33, +13), 짝 3개</td><td>PIDS5 원점이 PIDS3 와 약 60 µm 다름 = 원점 차이는 Layer 마다. RDL3 ↔ PIDS3 짝 1개는 RDL4 와 같은 값</td></tr>
+<tr><td><span class="kla">KLA RDL2, RDL1</span>, <span class="cam">PIDS7, FS UBM</span></td><td>확인 전</td><td>이 Lot 에서 짝을 아직 안 셈</td></tr>
 </tbody></table></div>
 <div class="box warn"><p style="margin:0"><b>TB500 디바이스 정보(설계 Die 크기 등)는 필요 없다.</b> 틀어지는 원인은 Die 크기가 아니라 KLA 레시피가 원점을 어디에 두었나이고, 이것은 설계 자료에 없다.
-필요한 것 = KLA 레시피마다 원점 차이 하나. 이 Lot 처럼 관통 결함 쌍으로 재거나(후보 B), 같은 Wafer 를 두 장비로 스캔해 재면(후보 C, 소유자가 자료 올림 예정) 된다.</p></div>
+필요한 것 = Layer(레시피)마다 원점 차이 하나(위 그림의 +68, −42 는 Wafer 1장 값, Lot 전체로는 +63, −40). 흐름도 v3 의 6단계 짝 보정이 이것을 잰다. 이 Lot 처럼 관통 결함 쌍으로 재거나(후보 B), 같은 Wafer 를 두 장비로 스캔해 재면(후보 C, 소유자가 자료 올림 예정) 된다.</p></div>
 <p class="mut">기록: <code>docs/feature/WaferStack_기능.md</code> 3-1절, 4절. 브랜치 <code>claude/focused-heisenberg-s8f00a</code>, 2026-12-06.</p>
 </div>
 </body></html>
