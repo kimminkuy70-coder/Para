@@ -96,7 +96,8 @@
   Conder Scan 폴더 = 설정 `tb500_conder`(없으면 기본 `DEFAULT_CONDER` = 소유자 UNC), 글자로만 확인. **Conder Scan · OneDrive 에 쓰지 않는다**(쓰기 = 이 PC 설정 `tb500_conder` · `tb500_imported` 뿐).
   IPC `tb500_state` · `tb500_set_conder` · `tb500_lookup`(작업 스레드, 읽기 전용, [중단] = `tb500_stop`) · `tb500_history` · `tb500_report`. [폴더 열기] = Conder Scan 폴더 안만(`DesktopTb500.allows`, desktop_open).
   **12-01(소유자, `design_rebuild`)**: 조회 결과 첫 열 Lot 아래 [복사](`CopyButton`, 글 = `Lot "S/M"` — S/M = Conder 폴더 이름 괄호 안, 없으면 Lot 만) · 호기 · 스캔 시각 칸 = 스캔마다 머리띠 카드(후보 C: 머리 = 호기 색 점 + 호기 · 스캔 일자(YYYY-MM-DD, 전체 시각은 마우스 title), 몸 = **Job** = 스캔한 레시피 `_hit_public.job`(`_` · `@` 뒤에서만 줄바꿈 `jobWrap`), 아래 = 결과, 한글은 keep-all), KLA 는 Job 없음 · 호기 색 = `MACH_PAL`.
-  **12-06(소유자)**: 장비 판정 사진 이름 = Camtek 은 이름에 `TB500` 이 들어 있으면(종전 `^TB500_`, R&D Job `R_TB500_LIVE_PI2_…` 가 '모름'), KLA 는 Die 번호 음수 허용(`{Wafer}_-3_-1_23_4`). HTML(`version_TB500_review`)은 원격에 브랜치가 없어 못 고침.
+  **12-06(소유자)**: Layer 장비 판정 = 1 → 2 → 5 차례(`desktop_tb500.folder_equipment`, 폴더마다 파일 이름만): 1 KLARF + `.pass` 짝 = KLA, 2 사진 이름 숫자 꼴(Die 안 소수 좌표 둘 = Camtek, `{Wafer}_-3_-1_23_4` 정수 넷 = KLA),
+  그래도 모름이면 5 그 Layer 스캔이 Camtek 캐시, KLA 색인 중 한쪽에만 있으면 그 장비(종전 Job 글자 `TB500_`, ` - Multi_` 규칙 뺌). HTML(`version_TB500_review`)은 원격에 브랜치가 없어 못 고침.
 - **v14.4.0(소유자 2026-11-23) — 프로그램 이름 = `AOI Manager`(종전 Camtek AOI Manager) + 간단판 `AOI Manager Mini`**. 같은 설치 · 같은 `app/` · 같은 업데이트, 실행 단추만 둘:
   설치 zip 맨 위 `AOI_Manager.bat` · `AOI_Manager_Mini.bat`(= 같은 시작 파일 + `--mini`, `tools/build_install.py STARTERS`). 소유자는 zip 을 풀어 `AOI_Manager.bat` 만 지우고 다시 압축해 다른 부서에 준다.
   **Mini 에 보이는 기능(소유자 선택) = Batch Report 분석의 [Batch Report 찾기 · 취합]만(탭 글 'Batch Report 찾기 · 취합', 가동률 조사 및 분석 · 지난 결과 복원 · 자동 분석 없음) · Defect 분석(하위 3개) · Wafer Map 수정하기 · KLA 자재 찾기 · 설정**(메모 · Recipe 관리 · 자동 분석 및 취합 · Commonality 없음).
