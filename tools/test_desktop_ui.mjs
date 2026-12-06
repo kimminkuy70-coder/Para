@@ -1059,7 +1059,7 @@ z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state
   // v14.4.2 TB500 Review 조회: 맨 위 탭(KLA 와 설정 사이). Conder Scan 폴더는 이름만 읽고(쓰기 없음), 호기 · 시각은 로컬 Batch Report · KLA 캐시에서.
   // 브라우저 허용 창 없음 — 폴더는 Windows 고르기 창(시험 = pick_folder.txt)이나 경로 입력으로 정한다.
   const conder=join(fixture,'conder','129. 4DT-TB500-H-M1'),t5lot=join(conder,'976. TB500.INT1041 (CMS)');
-  for(const [d,f] of [['1. RDL4','TB500_a.jpg'],['1-1. RDL4_재리뷰','m1.txt'],['7. RDL1','TB500_RDL1 - Multi_x.jpg'],['★ 메모','x.txt']]){
+  for(const [d,f] of [['1. RDL4','J_CMS_W01_3_1_25901.8_37697.3_Foreign Material.jpg'],['1-1. RDL4_재리뷰','m1.txt'],['7. RDL1','J_CMS_W04_2_4_Bump Defect_Engr_120.5_88.25.jpg'],['★ 메모','x.txt']]){   // 장비 = 사진 이름 숫자 꼴(소수 좌표 = Camtek)
     await mkdir(join(t5lot,d),{recursive:true});await writeFile(join(t5lot,d,f),'x');}
   const t5cache=join(fixture,'local','배치분석','누적');await mkdir(t5cache,{recursive:true});
   const t5file='TB500_RDL1-Multi_Setup1_CMS-RDL1_26-Oct-20_(09.10.00)_BatchReport.htm';

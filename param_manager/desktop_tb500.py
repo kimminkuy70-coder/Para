@@ -7,7 +7,8 @@
 - Lot 폴더 바로 아래 하위 폴더 = 실제 이름 그대로 한 줄씩(이름 순). 이름으로 Layer(STAGES) · 종류(재리뷰 · Skip · 재스캔 · 기본).
   `★` 로 시작하는 폴더 = 리뷰 대상 아님(이름만). Layer 상태 = 재리뷰 폴더가 있으면 '재리뷰 완료', Skip 폴더가 있으면 'Skip',
   아니면 '재리뷰 필요'. 장비 · 호기는 재리뷰 필요 · 재리뷰 완료 Layer 의 기본 · 재스캔 폴더에만(#85).
-- 장비 판정 = 폴더 아래 이미지 파일 이름(`TB500_…` · ` - Multi_` = Camtek, `영문숫자_숫자×4 이상` = KLA). 파일은 열지 않는다.
+- 장비 판정(소유자 12-06 차례) = 폴더마다 파일 이름으로 1 KLARF + `.pass` 짝 = KLA, 2 사진 이름 숫자 꼴(소수 좌표 둘 = Camtek,
+  `영문숫자_정수×4 이상`(음수 포함) = KLA), 못 정하면 5 캐시 대조(그 Layer 스캔이 한쪽 캐시에만 있으면 그 장비). 파일은 열지 않는다.
 - Camtek 호기 · 스캔 시각 = 로컬 Batch Report 캐시(배치분석/누적)에서 S/M 의 Lot 코드가 같고 Job 이름에 그 Layer 가 있는 Batch Report.
   wafer 판정은 `lotmodel.attempt` 그대로(HTML 의 waferCells 는 그 JS 복사본이었다).
 - KLA 장비 · 시각 = 로컬 KLA 캐시(KLA캐시/KLA색인.json)에서 `{Lot}@{공정번호}` 폴더(공정번호 → Layer).
@@ -67,8 +68,9 @@ ORDER = {s["key"]: i for i, s in enumerate(STAGES)}
 STATUS_DONE, STATUS_NEED, STATUS_SKIP, STATUS_REREVIEW = "done", "need", "skip", "rereview"
 SCAN_SHOWN = {STATUS_NEED, STATUS_DONE}        # 장비 · 호기를 보이는 줄(#85)
 IMAGE_EXT = (".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp")
-# Camtek = 이름에 TB500(R&D Job `R_TB500_LIVE_…` 도, 소유자 12-06), KLA = Die 번호 음수 있음(`W_-3_-1_23_4`)
-CAMTEK_IMG = [re.compile(r"TB500", re.I), re.compile(r"\s-\sMulti_", re.I)]
+# 사진 이름 숫자 꼴(소유자 12-06): Camtek = Die 안 µm 소수 좌표 둘(`…_3_1_25901.8_37697.3_분류`, 분류 먼저 · `_Engr` 도),
+# KLA = `{Wafer}_{XINDEX}_{YINDEX}_{분류번호}_{DEFECTID}`(가운데 0 이라 음수 있음). Job, 제품 이름은 보지 않는다.
+CAMTEK_IMG = re.compile(r"_-?\d+\.\d+_-?\d+\.\d+(?:_|$)")
 KLA_IMG = re.compile(r"^[A-Z0-9]+(?:_-?\d+){4,}$", re.I)
 SLOT_ONLY = re.compile(r"(?:slot\s*)?\d{1,2}", re.I)           # `Slot 14` · `25` = 진짜 Wafer ID 아님
 FILE_TIME = re.compile(r"_(\d{2})-([A-Za-z]{3})-(\d{2})_\((\d{2})\.(\d{2})\.(\d{2})\)_")
@@ -112,7 +114,7 @@ def is_star(name):
 
 def classify_image(file_name):
     base = re.sub(r"\.[^.]+$", "", str(file_name or "")).strip()
-    if any(rx.search(base) for rx in CAMTEK_IMG):
+    if CAMTEK_IMG.search(base):
         return "Camtek"
     if KLA_IMG.match(base):
         return "KLA"
@@ -184,13 +186,14 @@ def _dirs(path):
     return out
 
 
-def _walk(path, entries, seconds, on_file, cancel):
-    """폴더 아래를 이름만 훑는다(정해 둔 개수 · 시간까지). on_file 이 True 면 그만. 끝까지 봤으면 True."""
+def _walk(path, entries, seconds, on_folder, cancel):
+    """폴더 아래를 이름만 훑는다(정해 둔 개수 · 시간까지). 폴더마다 파일 이름 목록으로 on_folder, True 면 그만. 끝까지 봤으면 True."""
     started, stack, seen = time.monotonic(), [path], 0
     while stack:
         if cancel.is_set():
             raise Stopped()
         folder = stack.pop()
+        names, full = [], True
         try:
             it = os.scandir(folder)
         except OSError:
@@ -199,27 +202,44 @@ def _walk(path, entries, seconds, on_file, cancel):
             for e in it:
                 seen += 1
                 if seen > entries or time.monotonic() - started > seconds:
-                    return False
+                    full = False
+                    break
                 try:
                     is_dir = e.is_dir(follow_symlinks=False) and not e.is_symlink()
                 except OSError:
                     continue
                 if is_dir:
                     stack.append(e.path)
-                elif on_file(e.name) is True:
-                    return True
+                else:
+                    names.append(e.name)
+        if on_folder(names) is True:
+            return True
+        if not full:
+            return False
     return True
+
+
+def folder_equipment(names):
+    """한 폴더의 파일 이름으로(소유자 12-06 차례): 1 KLARF + `.pass` 짝(`W` 또는 `W.001` 과 `W.pass`) = KLA, 2 사진 이름 숫자 꼴."""
+    low = {n.lower() for n in names}
+    if any(n.endswith(".pass") and (n[:-5] in low or n[:-5] + ".001" in low) for n in low):
+        return "KLA"
+    for n in names:
+        if n.lower().endswith(IMAGE_EXT):
+            kind = classify_image(n)
+            if kind != "Unknown":
+                return kind
+    return "Unknown"
 
 
 def equipment_of(path, cancel):
     found = []
 
-    def look(name):
-        if name.lower().endswith(IMAGE_EXT):
-            kind = classify_image(name)
-            if kind != "Unknown":
-                found.append(kind)
-                return True
+    def look(names):
+        kind = folder_equipment(names)
+        if kind != "Unknown":
+            found.append(kind)
+            return True
         return False
     _walk(path, WALK_ENTRIES, WALK_SEC, look, cancel)
     return found[0] if found else "Unknown"
@@ -228,9 +248,8 @@ def equipment_of(path, cancel):
 def count_txt(path, cancel):
     n = [0]
 
-    def look(name):
-        if name.lower().endswith(".txt"):
-            n[0] += 1
+    def look(names):
+        n[0] += sum(x.lower().endswith(".txt") for x in names)
     done = _walk(path, TXT_ENTRIES, TXT_SEC, look, cancel)
     return dict(count=n[0], partial=not done)
 
@@ -626,6 +645,10 @@ class DesktopTb500:
                             hits += [dict(vendor="KLA", machine=k["machine"], at=k["at"], lot=k["lot"], slots=k["slots"],
                                           path=k["path"], review=k["proc"] == st["rev"], layer=st["key"])
                                      for k in kla.by_lot.get(lot.lower(), []) if PROC.get(k["proc"]) is st]
+                        if row["equipment"] == "Unknown":          # 5 캐시 대조: 한쪽 캐시에만 있으면 그 장비(둘 다면 모름 그대로)
+                            vendors = {h["vendor"] for h in hits}
+                            if len(vendors) == 1:
+                                row["equipment"] = vendors.pop()
                         hits.sort(key=lambda h: h["at"], reverse=True)
                         row["total"] = len(hits)
                         row["machines"] = len({h["machine"] for h in hits})
