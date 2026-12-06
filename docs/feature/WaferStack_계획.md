@@ -1,10 +1,6 @@
 # Wafer Stack 계획 (TB500)
 
-2026-12-04 시작. 시안만 있고 앱 코드는 아직 없다. 작업 브랜치 = `claude/focused-heisenberg-s8f00a`(종전 `claude/pensive-goodall-ppwyqw` + 시안).
-
-**세션 나눔(소유자 2026-12-05)**: 디자인 세션 = 시안, 화면 모양. 기능 세션 = 폴더 분류, 맞추기, 읽기, 이어짐 계산이 맞게 도는지 구현과 시험.
-두 세션 모두 같은 브랜치에서 일하고, push 전에 `git fetch origin claude/focused-heisenberg-s8f00a && git merge --no-edit FETCH_HEAD`.
-**구현 흐름도 = `docs/feature/WaferStack_흐름도.html`**(Camtek 스캔 폴더와 리뷰 폴더 두 갈래, 같이 정할 것 1~6, 구현 차례). 정할 것 답이 오면 흐름도와 6절을 같이 고친다.
+2026-12-04 시작. 시안만 있고 앱 코드는 아직 없다. 작업 브랜치 = `claude/pensive-goodall-ppwyqw`(version_v14_next + 시안).
 
 ## 1. 목적
 
@@ -149,7 +145,7 @@ TB500 한 장의 Layer 8개(아래 RDL4 → 위 FS UBM, `desktop_tb500.STAGES` �
 4. 장비 간 보정 방식(5절).
 5. 앱에 넣는 곳(탭).
 
-## 7. 다른 세션에서 이어서 하기: 디자인 세션 (12-06 정리)
+## 7. 다른 세션에서 이어서 하기 (12-06 정리)
 
 **지금 상태**: 시안만 있고 앱 코드는 없다. 최신 = `docs/design/WaferStack_전체과정_시안.html`(커밋 `ef93dc0` 까지 소유자 12-05 수정 반영, 소유자 확인 기다림).
 `WaferStack_시안_v1~v5.html`, `WaferStack_폴더불러오기_시안*.html` = 기록(고치지 않음). 시안은 이 HTML 한 파일을 직접 고친다(예전 만들기 스크립트 없음).
@@ -188,64 +184,3 @@ python3 tests/test_no_middle_dot.py
 
 **남은 것**: 6절 질문 전부. 시안에서 안 한 것 = 사진 새 창(Enter, ⧉ 새 창은 안내 글만), 💾 저장 = 파일 2개라 브라우저가 '여러 파일 받기'를 한 번 물을 수 있음, 저장 폴더 이름 `TB500 WaferStack` = 가칭,
 Top view 움직임이 안 된 원인 = '애니메이션 줄이기' 설정으로 추정(소유자 확인 전), 새 창과 끌어 놓기는 Chromium 에서만 확인.
-7. **12-05 소유자 피드백(흐름도 v2 반영)**: KLA = 원본, 리뷰 어느 것을 올려도 동작(KLA Wafer Map 이 이미 둘 다 읽음, 코드 확인). Camtek 리뷰 = 사진 이름으로 좌표 추정 + **전문가 모드**(사람이 스캔 결과 폴더를 연결, TB500 조회로 호기 안내, 그 폴더에서 리뷰 사진과 같은 사진만 골라 정확한 자리).
-   장비 편차 보정 = 소유자가 Google Drive 에 자료 폴더를 올리면 확인. 테마 = A 좌표 매칭 + 보정, B Camtek 리뷰, C 같은 결함 기준, D 폴더 맞추기와 원본/리뷰 섞어 올리기, E 결과 보기, 저장, 규모(D, E = 빠진 테마로 제안, 확인 전).
-6. 흐름도 v1 의 '같이 정할 것' 1~6(12-05, v2 에서 테마 A~E 로 옮김): 리뷰 사진 좌표 출처, 리뷰 사진과 스캔 결함 짝, 리뷰 사진의 Wafer, 리뷰 Lot 과 스캔 Lot 묶기, 리뷰만 있는 Layer, 읽는 코드 자리. 1~3 은 리뷰 폴더 예시(사진 이름, 폴더 구조)가 있으면 바로 정할 수 있다.
-
-## 8. 기능 세션 검토: 전체 과정 시안의 계산(12-05)
-
-`WaferStack_전체과정_시안.html` 안 계산은 가짜 자료로 돌지만, 식은 실제 코드로 옮길 바탕이 된다.
-
-| 시안 함수 | 하는 일 | 실제 코드로 옮길 때 |
-|---|---|---|
-| `klaToMm` | KLA X, Y(µm, 중심 기준) → mm, CoordinatesMirrored, OrientationMarkLocation 돌림 | `KlaWaferMap.tsx` fwd 와 같은 식이라 그대로. KLA 원본, 리뷰 모두 KLARF 에 머리 값이 있음 |
-| `camMap`, `camToMm` | Camtek 장비 µm → 맵 기준(rev6 toMap) → 원 중심 0 | 맵 범위(cMin, rMax), 원 중심은 스캔 결과 폴더(ProductInfo, s_DieLocation, Wafer2Table)에만 있음 |
-| `align` | 장비마다 dx, dy, 회전 = 0 | 장비 편차 보정 자리(5절, Drive 자료 뒤) |
-| `track` | 바로 아래 Layer 와 TOL(0.10 mm) 안 가장 가까운 결함, 하나에 하나, 격자 해시 | 그대로 옮기고 시험 붙임. 아래 '빠진 것' 2, 3 |
-| `layerOf`, `addRv` | Layer 마다 스캔 결과 = 결함, 리뷰 결과 = 사진을 같은 결함에 붙임 | 시안은 가짜 '같은 결함'(같은 객체)으로 붙임. 실제 짝 규칙이 필요(빠진 것 1) |
-
-빠진 것(소유자 확인 전):
-1. 리뷰 사진을 스캔 결함에 붙이는 실제 규칙이 없음(시안은 정답을 알고 붙임). 후보 = 같은 Wafer + 거리 r 안 가장 가까운 결함, 또는 사진 이름 속 Color 사진 이름(`X.Y.c.….jpg`)이나 번호.
-2. Camtek 리뷰 결과만 있는 Layer: 시안은 사진 글자 좌표를 `camToMm` 으로 바꾸는데, 그 식의 맵 범위, 원 중심이 리뷰 폴더에는 없다. 같은 Lot 의 스캔 결과 폴더(전문가 모드)나 TB500 고정값이 있어야 한다.
-3. `track` 은 바로 아래 Layer 만 본다. 그 Wafer 의 Layer 하나가 '자료 없음'이거나 리뷰 결과만(리뷰한 결함만) 있으면 관통이 거기서 끊긴다. 빈 Layer 를 건너뛰어 볼지 정할 것.
-4. 기준 TOL 하나(0.10 mm). 좌표 출처마다(같은 장비 스캔, KLA 와 Camtek, 사진 이름 추정) 다르게 둘지 정할 것(흐름도 테마 C).
-
-## 9. 다른 세션에서 이어서 하기: 기능 세션 (12-06 정리)
-
-소유자 12-05: 디자인 세션(7절)과 기능 세션을 나눔. 기능 세션 = 시안의 동작을 실제 앱 코드로 옮기고 맞게 도는지 시험.
-
-**브랜치** = `claude/focused-heisenberg-s8f00a`(기능 세션). 디자인 세션 브랜치 `claude/pensive-goodall-ppwyqw` 를 시작할 때마다 합쳐 따라간다(이 브랜치 = 디자인 브랜치 + 흐름도, 검토).
-```
-git fetch origin claude/focused-heisenberg-s8f00a claude/pensive-goodall-ppwyqw
-git checkout -B claude/focused-heisenberg-s8f00a origin/claude/focused-heisenberg-s8f00a
-git merge --no-edit origin/claude/pensive-goodall-ppwyqw     # 문서 충돌은 두 쪽 다 남김
-```
-디자인 세션은 이 브랜치를 합치지 않으므로, 기능 세션은 시안 HTML 을 고치지 않는다(고칠 것은 이 문서 8절, 6절에 적어 디자인 세션이 반영).
-앱 코드(`frontend/src`, `param_manager`)는 기능 세션만 고친다. `version_v14_next` 합치기, 판 올림, PR = 소유자가 말할 때만.
-
-**환경**: 클라우드 환경 'aoi' setup script = `Para/frontend` 에서 `npm ci`(새 컨테이너 첫 확인 전). 안 되어 있으면 `cd frontend && npm ci`.
-
-**시험**(고친 뒤 늘):
-```
-python3 tests/test_klamap.py && python3 tests/test_camtekmap.py && python3 tests/test_tb500.py && python3 tests/test_defect_fs.py && python3 tests/test_no_middle_dot.py
-PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules node tools/test_waferstack_draft.mjs
-cd frontend && npm run build     # 화면을 고쳤으면 dist 도 커밋
-```
-
-**읽을 것 차례**: 흐름도 `docs/feature/WaferStack_흐름도.html`(테마 A~E, 지금 앱으로 되는 것) → 이 문서 8절(시안 계산 검토, 빠진 것 1~4) → 6절 7번(소유자 12-05 피드백) → 4~5절(좌표 정확도, 장비 보정).
-
-**정한 것(소유자 12-05)**:
-- KLA = 원본, 리뷰 어느 것을 올려도 동작(앱 `klamap` 이 내용으로 알아봄, 시험 `test_klamap.py` 가 둘 다 확인).
-- Camtek 리뷰 = 사진 이름으로 좌표 추정 + 전문가 모드(사람이 스캔 결과 폴더를 연결, TB500 조회 `desktop_tb500.lookup` 로 호기, Job 안내, 그 폴더에서 리뷰 사진과 같은 사진만 골라 정확한 자리).
-- 장비 편차 보정 = 소유자가 Google Drive 에 자료 폴더를 올리면 확인.
-
-**다음 할 일(차례)**:
-1. 시안의 `klaToMm`, `camMap`, `camToMm`, `align`, `track` 을 화면 없이 도는 모듈로 옮기고 시험(가짜 숫자). 자리 = `frontend/src/` 새 파일 하나(제안, 확인 전), 디자인 세션 화면이 이 결과를 쓰게.
-2. 실제 읽기 연결: KLA = `klamap`(엔진 IPC, KLA Wafer Map 과 같은 통로), Camtek 스캔 = `CamtekDefectClass.tsx` `findSlots`, `lightOf`, rev6 `buildScan`(defect_fs 읽기 전용 통로).
-3. 결과 폴더 분류 + Layer, Lot, Wafer 맞추기(이름만, `stage_of`, `kind_of`, `klamap.kind`/`place`, `lotmodel.lot_code`) 가짜 폴더 시험.
-4. Camtek 리뷰: 예시 사진 이름을 받은 뒤 기본 모드, 그다음 전문가 모드.
-5. 장비 편차 보정: Drive 자료 뒤.
-
-**기다리는 자료**: Camtek 리뷰 사진 이름 예시와 폴더 구조(파일은 필요 없음), Drive 장비 편차 자료, TB500 die 배치. 실제 자료는 저장소에 넣지 않음.
-
-**정할 것(소유자 답 기다림)**: 8절 빠진 것 1~4(리뷰 사진과 스캔 결함 짝 규칙, Camtek 리뷰만 있는 Layer 의 좌표, 빈 Layer 를 건너뛰어 관통을 볼지, 같은 결함 기준을 좌표 출처마다 다르게 둘지), 앱에 넣는 탭.

@@ -2,9 +2,9 @@
 
 ## v14 (브랜치 `version_v14` = `version_v13` 복사, 2026-11-15~) — Defect 분석 탭
 
-- **Wafer Stack 시안(TB500, 브랜치 `claude/pensive-goodall-ppwyqw` = `version_v14_next` + 시안, 앱 코드 없음)**: 이어서 하기 = `docs/feature/WaferStack_계획.md` 7절,
-  최신 시안 = `docs/design/WaferStack_전체과정_시안.html`(직접 고침), 시험 = `tools/test_waferstack_draft.mjs`. **기능 구현 세션 = 브랜치 `claude/focused-heisenberg-s8f00a`, 이어서 하기 = 같은 문서 9절**(흐름도 `docs/feature/WaferStack_흐름도.html`). 화면 글: 결함이 위 Layer 까지 같은 자리 = '관통', Camtek 줄임 = 'Cam'.
-- **작업 브랜치 = `version_v14_next`(소유자 2026-12-02)**: `version_v14`(14.4.6) 복사본. 다음 판 작업은 여기서 하고, 끝나면 소유자가 말할 때 `version_v14` 를 이 브랜치로 fast-forward 해서 릴리스(CI 는 `version_v14` push 때만 돈다).
+- **Wafer Stack(TB500, 세션 둘, 소유자 12-06)**: 디자인 세션 = 브랜치 `claude/pensive-goodall-ppwyqw`, 시안 HTML 만 고침(이어서 하기 = `docs/feature/WaferStack_계획.md` 7절, 시험 = `tools/test_waferstack_draft.mjs`).
+  기능 세션 = 브랜치 `claude/focused-heisenberg-s8f00a`, 시안을 앱으로 구현(이어서 하기 = **`docs/feature/WaferStack_기능.md`**, 흐름도 `docs/feature/WaferStack_흐름도.html`). 파일 주인, 합치는 차례 = 기능 문서 1절. 화면 글: 결함이 위 Layer 까지 같은 자리 = '관통', Camtek 줄임 = 'Cam'.
+- **작업 브랜치 = `version_v14`(최신 브랜치, 소유자 2026-12-04)**: 다음 작업도 `version_v14` 에서 한다. `version_v14_next` 는 v14.4.7 로 `version_v14` 에 다 옮겨 끝났고 소유자가 나중에 지운다(그 브랜치에서 작업하지 말 것). 아래 `version_v14_next`, '배포 안 함', '시험판만' 이라고 적힌 줄은 모두 v14.4.7 로 릴리스됨.
 - **다음 판 진행(`version_v14_next`, 자세히 = `docs/feature/이어서_하기.md` '다음 판')**: KLA › Wafer Map **구분 [분류별 | Slot별 | 채널별 | 클러스터별](점 색, 범례, 문구 = 소유자 12-03) + 범례 줄 누르기 = 진하게(여러 개, 다시 누르면 뺌), wafer 줄 마우스 = 그 wafer 진하게**(소유자 12-02 시안 확정).
   **여러 Lot + 확인 필요 창(소유자 12-03 시안 확정, 12-03 push)**: 폴더 여러 개(`klm_add` `klm_remove` `klm_clear`, 고르기 창 `pick_folders`), Lot, Layer = `klamap.place`, 확인 필요(D A C E F G, 정한 것 = 로컬 `Cache/kla_wafermap_fixes.json`, `klm_fix`),
   Lot ⧉ 새 창(`main.tsx` `#klm=`, 엔진 요청 번호 = 겹치지 않음만 확인 `SEEN_IDS`), 사진 새 창(`KlaPhotoWin.tsx`), ☑ 저장 엑셀, zip(`klm_put` `klm_export`, 로컬 `KLA WaferMap\`). `version_v14` 합치기는 소유자가 말할 때만.
@@ -13,6 +13,7 @@
   창이 막히면 화면 오른쪽 칸(`.klm-pwfloat`, 모달 아님, 뒤도 누름). `.wm-viewer` 는 모달(뒤 스크롤 잠금)이라 사진 창에 쓰지 않음.
 - **중간점 금지(소유자 2026-12-02 "앞으로도 중간점은 절대 쓰지 마")**: 보이는 글(화면, 알림, 결과 HTML, 엑셀)에 `·` 를 쓰지 않는다. 나열 = 쉼표(붙어 쓴 나열도), 하이픈 = 이름 `Color-Gray 매칭` 만. 예외 = 레시피 이름 구분 기호(`Job · Recipe(s)`, 이름표라 그대로).
   검사 `tests/test_no_middle_dot.py`, 고침 `tools/middle_dot.py --fix`, `tools/middle_dot.cjs --fix`. 새 문서, 커밋 글, 보고에도 쓰지 않는다(기존 문서는 그대로, 소유자 선택).
+- **v14.4.7(소유자 2026-12-04 "다른 사용자도 이용가능하게 브랜치 합치고 릴리스까지")**: `version_v14_next`(아래 다음 판 줄 전부: Defect 분석 Wafer Map, Defect 분류 새 화면, rev6 탭 뺌, KLA Wafer Map 여러 Lot, 사진 새 창)를 `version_v14` 로 fast-forward 하고 판 14.4.7(노트 `docs/release_notes/v14.4.7.md`). 최신 브랜치 = `version_v14`, `version_v14_next` 는 소유자가 나중에 지움.
 - **v14.4.6(소유자 2026-12-02 "이거까지 작업 다하면 다음 버전 릴리즈")**: KLA › Wafer Map 사진 칸, 사진 미리 받기, wafer 목록 폭(아래 'KLA › Wafer Map' 끝 줄) → `version_v14` 로 옮겨 판 14.4.6(노트 `docs/release_notes/v14.4.6.md`).
 - **v14.4.5(소유자 2026-12-02 "design_rebuild 를 version_v14 로 옮겨 모두가 쓰게, 마지막 자리 1 올려 릴리스")**: `design_rebuild`(디자인 감사 정리, 중간점 쉼표 + 아래 KLA › Wafer Map)를 `version_v14` 로 옮기고 판 14.4.5(노트 `docs/release_notes/v14.4.5.md`).
 - **이름 바꿈 + 분포 그래프(소유자 2026-12-04, `version_v14_next` 만, 배포 안 함)**: Defect 분석 하위 탭 'Defect Map' → **'Wafer Map'**(`DefectAnalysis.tsx` TABS, id `basic` 그대로),

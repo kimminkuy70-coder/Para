@@ -1,12 +1,22 @@
 # AI 공통 인수인계
 
-## Wafer Stack 시안 이어서 하기 (TB500, 브랜치 `claude/pensive-goodall-ppwyqw`, 12-06 정리)
+## Wafer Stack (TB500, 세션 둘, 12-06 정리)
 
-- 시안만 있고 앱 코드 없음. 최신 = `docs/design/WaferStack_전체과정_시안.html`, 이어서 하기(브랜치, 시험, 코드 지도, 일하는 방식, 남은 것) = `docs/feature/WaferStack_계획.md` 7절,
-  정한 것 = 3절, 소유자 답 기다리는 것 = 6절. **기능 구현 세션**(브랜치 `claude/focused-heisenberg-s8f00a`, 디자인 브랜치를 합쳐 따라감) = 같은 문서 9절, 흐름도 `docs/feature/WaferStack_흐름도.html`. 시험 = `node tools/test_waferstack_draft.mjs`(PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules).
+- 디자인 세션 = 브랜치 `claude/pensive-goodall-ppwyqw`, 시안 HTML 만 고침. 이어서 하기 = `docs/feature/WaferStack_계획.md` 7절, 최신 시안 = `docs/design/WaferStack_전체과정_시안.html`.
+- 기능 세션 = 브랜치 `claude/focused-heisenberg-s8f00a`, 시안을 앱으로 구현. 이어서 하기와 지금 상태 = **`docs/feature/WaferStack_기능.md` 0절**, 흐름도 `docs/feature/WaferStack_흐름도.html`.
+- 두 세션은 서로 다른 파일만 고친다(기능 문서 1절). Wafer Stack 진행 기록은 각 문서에 적고 이 절은 안내만 둔다.
 
 
-## 새 session 시작 = 여기부터 (`version_v14_next`, 2026-12-03 KST)
+## 새 session 시작 = 여기부터 (`version_v14`, 2026-12-04 KST)
+
+- **작업 브랜치 = `version_v14`(최신 브랜치, 소유자 2026-12-04)**. `version_v14_next` 는 v14.4.7(`02acbbf`)로 `version_v14` 에 다 옮겼고 소유자가 나중에 지운다. 그 브랜치에서 작업하지 말 것.
+  ```
+  git fetch origin version_v14 && git checkout -B version_v14 origin/version_v14
+  ```
+- `version_v14` push = CI 시험 + 설치 zip, `docs/release_notes/v{판}.md` 가 있고 그 릴리스가 없으면 릴리스까지 만든다. 판 올림, 릴리스는 소유자가 말할 때만.
+- v14.4.7 릴리스(12-04): Defect 분석 Wafer Map, Defect 분류 새 화면, rev6 탭 뺌, KLA Wafer Map 여러 Lot, 사진 새 창. 남은 소유자 결정 = Wafer Map 탭 반복 스캔 비교(둘지, 뺄지, 합칠지).
+
+## (지난 기록) `version_v14_next` 작업 (2026-12-03 KST)
 
 - **작업 브랜치 = `version_v14_next`**(소유자 지정, push 허락 받음, CI 릴리스는 `version_v14` push 때만이라 이 브랜치 push 는 안전).
   `camtek_wafermap_design` 은 12-03 이 브랜치로 합침(`5419222`), 앞으로 Camtek 작업도 여기서. `version_v14` 로 옮기기, 판 올림, 릴리스, PR 은 소유자가 말할 때만.
@@ -18,12 +28,7 @@
   12-05 후속(소유자): Slot 하나 = 묶음 하나(스캔 결과 + 리뷰 결과를 테두리 하나로, 자동 짝 + 끌어 놓기로 바꿈, 겹치면 가장 나중, Slot 칸 누르기 = 묶음 고르기, 계획 3-4절),
   Layer Stack 새 창 = 창에 맞춤 + 결함 누르기 = 선으로 이은 말풍선(움직임), Camtek 줄임말 = Cam, 시안은 애니메이션 줄이기 설정과 상관없이 움직임을 보여 줌.
   12-05 후속 2(소유자): 화면 글 이어짐 → 관통, 1 단계 마우스를 올린 Layer 묶음 더 강조, 자세히 보기 = 새 창(값 범위 막대, 관통별 = Layer 수 색, ☑ 저장 목록 + 엑셀, 사진 zip, 💾 지도 PNG + CSV, 계획 3-7절).
-- **12-05 Wafer Stack 기능 세션(브랜치 `claude/focused-heisenberg-s8f00a`, 디자인 세션 = `claude/pensive-goodall-ppwyqw`, 기능 세션이 디자인 브랜치를 merge 해서 따라감)**: 소유자 = 디자인은 다른 세션, 이 세션들은 기능이 맞게 도는지 구현.
-  전체 과정 시안 검토 = 계획 문서 8절(시안 안 계산 = 실제 코드로 옮길 바탕, 빠진 것 4개).
-  흐름도 v2(같은 날, 소유자 피드백): 세 갈래 KLA 원본/리뷰(지금 앱으로 읽힘), Camtek 스캔(읽힘), Camtek 리뷰(새로, 이름 추정 + 전문가 모드 스캔 폴더 연결), 테마 A~E, 계획 6절 7번. 기다리는 자료 = Camtek 리뷰 사진 이름 예시, Drive 장비 편차 자료.
-  흐름도 v1 `docs/feature/WaferStack_흐름도.html`(Camtek 스캔 폴더 = Surface.flt 로 정확한 좌표, 리뷰 폴더 = 사진만, 같이 정할 것 1~6), 계획 문서 맨 위와 6절 갱신. 앱 코드 변경 없음.
-  환경: 클라우드 환경 'aoi' 에 setup script 저장(`Para/frontend` 에서 `npm ci`) = 새 세션에서 바로 `cd frontend && npm run build`, UI 시험 가능(새 컨테이너에서는 확인 전, 이 세션에서는 같은 명령 통과).
-  확인한 시험: test_camtekmap, test_klamap, test_tb500, test_defect_fs, test_no_middle_dot 통과, build 결과 dist 변경 없음.
+- **12-05 Wafer Stack 기능 세션**(브랜치 `claude/focused-heisenberg-s8f00a`): 흐름도 v1, v2, 전체 과정 시안 계산 검토, 클라우드 환경 'aoi' setup script. 내용은 12-06 에 `docs/feature/WaferStack_기능.md` 로 옮김(종전 계획 문서 6절 6, 7번, 8절, 9절).
 - **12-04 Wafer Stack 시안(세션 브랜치 `claude/pensive-goodall-ppwyqw` = 이 브랜치 + 시안만, 앱 코드 변경 없음)**: TB500 한 장의 Layer 8개(desktop_tb500.STAGES 차례)를 쌓아
   아래 Layer 같은 자리(0.10 mm 안) 결함이 이어지는지 봄. `docs/design/WaferStack_시안_v2.html`(탑뷰, 사진, Layer 별 연결, 스프링 움직임, KLA .001 좌표와 Camtek 장비 좌표를 같은 TB500 좌표로),
   v1 = 첫 시안(어두운 테마). **v5(최신) = v4 + 이름(Layer Stack, Top view, [고정]), Top view 여는 움직임 4가지를 위 막대에서 골라 봄(1 카드 변형, 2 3D 뒤집기, 3 스택에서 펼침, 4 짧고 조용히, `MOTIONS`, 모두 벡터로 그림),
