@@ -1,5 +1,5 @@
 // Wafer Stack 전체 과정 시안(docs/design/WaferStack_전체과정_시안.html) 시험. 시안 전용(앱 코드 아님), 가짜 자료로 처음부터 끝까지 눌러 봄.
-// 흐름: 1 폴더 불러오기(폴더 넣기 → 묶음, Slot 칸 마우스 = 그 Layer 묶음 강조) → 확인 창 → 여는 중 → 2 Wafer Stack(Top view 여는 움직임 5~9)
+// 흐름: 1 폴더 불러오기(폴더 넣기 → 묶음, Slot 칸 마우스 = 그 Layer 묶음 강조) → 확인 창 → 여는 중 → 2 Wafer Stack(Top view 여는 움직임 5~10)
 //   → 자세히 보기 새 창(값 범위 막대, 관통별, ☑ 저장 목록 → 엑셀, zip, 💾 PNG + CSV, 원래 창 따라감, 닫기, 창이 막히면 화면 위) → Layer Stack 새 창 말풍선 → 1 로 가면 새 창 닫힘.
 // 실행: PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules node tools/test_waferstack_draft.mjs   (PARA_WS_SHOTS=폴더 이면 화면 사진)
 import {createRequire} from 'node:module';
@@ -15,7 +15,7 @@ const root=resolve(new URL('..',import.meta.url).pathname),out=await mkdtemp(joi
 const URL_=pathToFileURL(join(root,'docs/design/WaferStack_전체과정_시안.html')).href;
 const browser=await chromium.launch();const ctx=await browser.newContext({viewport:{width:1440,height:900},acceptDownloads:true});
 const errs=[];const hook=g=>{g.on('pageerror',e=>errs.push(e.message));g.on('console',m=>{if(m.type()==='error')errs.push(m.text());});};ctx.on('page',hook);
-const MOTIONS_DUR={5:700,6:760,7:840,8:860,9:880};   // 시안 MOTIONS 의 dur 과 같게
+const MOTIONS_DUR={5:700,6:760,7:840,8:860,9:880,10:960};   // 시안 MOTIONS 의 dur 과 같게
 const shot=async(g,n)=>{if(shots)await g.screenshot({path:join(shots,n+'.png')});};
 const p=await ctx.newPage();
 try{
@@ -35,14 +35,15 @@ try{
   await p.click('#askGo');await p.waitForTimeout(2900);
   assert.equal(await p.evaluate(()=>document.body.dataset.step),'2','2 Wafer Stack');
   assert.equal(await p.evaluate(()=>LOT.wafers.find(w=>w.slot===7).layers[LAYERS.indexOf('RDL2')].units.join(',')),'c6,v6','Stack 자료 = 1 단계 묶음');
-  // Top view 여는 움직임 5~9(모션 쇼릴에서 가져옴): 도는 동안 날아가는 캔버스가 보이고, 끝나면 사라지고 Top view = 누른 Layer
-  for(const m of [5,6,7,8,9]){
+  assert.equal(await p.evaluate(()=>MOTION),10,'처음 움직임 = 10(6 + 9, 소유자 12-06)');
+  // Top view 여는 움직임 5~10(5~9 = 모션 쇼릴에서 가져옴, 10 = 6 + 9): 도는 동안 날아가는 캔버스가 보이고, 끝나면 사라지고 Top view = 누른 Layer
+  for(const m of [5,6,7,8,9,10]){
     await p.evaluate(m=>{setMotion(m,false);setLayer(layer===0?1:0,true,'stack');},m);await p.waitForTimeout(MOTIONS_DUR[m]*.45);
     assert.deepEqual(await p.evaluate(()=>[!!mo,mo&&mo.kind,fcv.hidden]),[true,m,false],`움직임 ${m} 도는 중`);
     await p.waitForTimeout(MOTIONS_DUR[m]*.55+250);
     assert.deepEqual(await p.evaluate(()=>[mo,fcv.hidden,shown(performance.now()).l===layer]),[null,true,true],`움직임 ${m} 끝`);
   }
-  await p.evaluate(()=>{setMotion(1,false);setLayer(NL-1);});await p.waitForTimeout(300);   // 처음 Layer(FS UBM)로 되돌림
+  await p.evaluate(()=>{setMotion(10,false);setLayer(NL-1);});await p.waitForTimeout(300);   // 처음 Layer(FS UBM)로 되돌림
 
   // 자세히 보기 = 새 창
   const [w]=await Promise.all([ctx.waitForEvent('page'),p.click('#dvBtn')]);await w.waitForTimeout(600);
