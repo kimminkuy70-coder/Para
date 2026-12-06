@@ -1569,7 +1569,7 @@ const MOTIONS={
      ref:[['모션 쇼릴 8~10초(옆으로 누운 판 = 막대)','WaferStack_모션_쇼릴.html']]},
   9:{dur:880,say:'누른 판이 테두리부터 오므라들어 초록 점이 되고, 점이 곡선을 그리며 Top view 가운데로 옮겨 간 뒤 테두리가 되어 웨이퍼로 퍼집니다.',
      ref:[['모션 쇼릴 14~15초(한 점으로 모임, 처음 점)','WaferStack_모션_쇼릴.html']]},
-  10:{dur:700,say:'6 + 9(소유자 12-06): 실제로 쌓인 웨이퍼처럼 누른 판 위가 올라가 간격이 벌어지고, 판이 빠져나와 Top view 가운데로 날아가며 줄어 구가 된 뒤 멈추지 않고 다시 커져 웨이퍼로 펴집니다. 이어서 가운데부터 die, 결함 점. 웨이퍼 색만.',
+  10:{dur:700,say:'6 + 9(소유자 12-06): 실제로 쌓인 웨이퍼처럼 누른 판 위가 올라가 간격이 벌어지고, 판이 빠져나와 Top view 가운데로 날아가며 점점 느려지면서 줄어 구가 되고, 살짝 눌렸다가 팍 튀어나와 웨이퍼로 펴집니다(조금 넘쳤다 자리잡음). 이어서 가운데부터 die, 결함 점. 웨이퍼 색만.',
      ref:[['모션 쇼릴 14~15초(한 점으로 모임) + 4~6초(웨이퍼, die, 결함)','WaferStack_모션_쇼릴.html']]},
 };
 let MOTION=10,mo=null;   // mo = 날아가는 중 {kind, l, prev, t0, dur, A, B, from[], k0}
@@ -1618,7 +1618,7 @@ function paintFly(now){
 const mvO=t=>t>=1?1:1-2**(-10*t),mvI=t=>t<=0?0:2**(10*t-10),
   mvIO=t=>t<=0?0:t>=1?1:t<.5?2**(20*t-10)/2:(2-2**(10-20*t))/2,
   mvS=t=>t>=1?1:(1-(1+9*t)*Math.exp(-9*t))/(1-10*Math.exp(-9)),   // 임계 감쇠 스프링(넘치지 않고 멈춤)
-  mvC=t=>t<.5?4*t**3:1-(2-2*t)**3/2,mvQ=t=>t<.5?2*t*t:1-2*(1-t)**2,mvP=(t,a,b)=>Math.min(1,Math.max(0,(t-a)/(b-a))),lerp=(a,b,e)=>a+(b-a)*e;
+  mvC=t=>t<.5?4*t**3:1-(2-2*t)**3/2,mvQ=t=>t<.5?2*t*t:1-2*(1-t)**2,mvB=t=>t>=1?1:1-Math.exp(-10*t)*Math.cos(11*t),mvP=(t,a,b)=>Math.min(1,Math.max(0,(t-a)/(b-a))),lerp=(a,b,e)=>a+(b-a)*e;
 console.assert(mvO(0)===0&&mvO(1)===1&&mvS(1)===1&&mvIO(.5)===.5&&mvS(.5)<1&&Math.abs(mvS(.999)-1)<.01,'움직임 곡선 자체 시험');
 // 빠를 때 흐림 = 바로 앞 순간 3개를 옅게 겹침(움직이는 쪽으로 번짐, 멈추면 한 자리에 겹쳐 안 보임)
 function smear(t,draw){for(let j=3;j>=1;j--){const u=t-j*5/mo.dur;if(u>0)draw(u,.18);}draw(t,1);}
@@ -1630,7 +1630,7 @@ function fly5(c,d,t,to){const f=mo.from[mo.l];
     diskAt(c,d,mo.l,{x:lerp(f.x,to.x,e),y:lerp(f.y-40*up,to.y,e),r:lerp(f.r*(1+.05*up),to.r,e),K:Math.cos(mo.A*(1-e)),
       B:lerp(mo.B,2*Math.PI,e),k:lerp(mo.k0,1,e),fx:1,a,sel:selIn(u,a)});});}
 // 6 테두리부터 = 쇼릴 4~6초(테두리 한 바퀴, die 가 가운데부터, 결함 점이 스프링으로)
-const B6={o:[.1,.5],f:[.3,.7],die:[.28,.2,.3],dot:[.5,.22,.25]},B10={die:[.66,.14,.14],dot:[.76,.12,.12]};   // [시작, 길이, 가장자리가 늦는 정도], o, f 없음 = 처음부터 다 있음
+const B6={o:[.1,.5],f:[.3,.7],die:[.28,.2,.3],dot:[.5,.22,.25]},B10={die:[.63,.14,.14],dot:[.73,.12,.12]};   // [시작, 길이, 가장자리가 늦는 정도], o, f 없음 = 처음부터 다 있음
 function drawBuild(c,l,px,t,P=B6){
   const D=Wf().layers[l].D,prev=Tr().prev[l],{w,h}=TB500.die,o=P.o?mvIO(mvP(t,...P.o)):1,fr=P.f?WR*mvO(mvP(t,...P.f)):WR;
   const disk=()=>{c.beginPath();c.arc(0,0,WR,-Math.PI/2+.03,3*Math.PI/2-.03);c.lineTo(0,-WR+5);c.closePath();};
@@ -1676,11 +1676,11 @@ function fly9(c,d,t,to){const f=mo.from[mo.l],D0=7,K0=Math.cos(mo.A);
 //   Top view 가운데로 날아가며 줄어 구가 되고, 멈추지 않고 그 자리에서 다시 커져 웨이퍼로 펴진 뒤 6 처럼 die, 결함. 웨이퍼 색만
 function fly10(c,d,t,to){const f=mo.from[mo.l],R0=18;
   mvGap=40*mvC(mvP(t,0,.2))*(1-mvC(mvP(t,.55,.85)));   // 간격: 열림 0~0.14초, 닫힘 0.39~0.6초
-  const m=mvC(mvP(t,.1,.6)),sh=mvQ(mvP(t,.18,.6)),gr=mvQ(mvP(t,.6,.84));   // 옮겨 감, 줄어듦, 다시 커짐(가장 작을 때 = 가운데 도착, 사이에 멈춤 없음)
+  const m=1-(1-mvP(t,.1,.58))**3,sh=m,pr=mvC(mvP(t,.5,.58)),gr=t>.58?mvB(mvP(t,.58,1)):0;   // 쫀득: 갈수록 느려지며 구 → 살짝 눌림 → 팍 튀어나와 조금 넘쳤다 자리잡음(사이에 멈춤 없음)
   const q=1-m,cx=lerp(f.x,to.x,.45),x=q*q*f.x+2*q*m*cx+m*m*to.x,y=q*q*f.y+2*q*m*f.y+m*m*to.y;   // 처음엔 옆으로 빠져나옴
-  const r=gr>0?lerp(R0,to.r,gr):lerp(f.r,R0,sh),K=gr>0?1:lerp(Math.cos(mo.A),1,sh),sc=r/WR,px=1/sc,ball=Math.min(1,Math.max(0,(64-r)/(64-R0)));   // 작을수록 구
+  const r=gr>0?lerp(R0*.86,to.r,gr):lerp(f.r,R0,sh)*(1-.14*pr),K=gr>0?1:lerp(Math.cos(mo.A),1,sh),sc=r/WR,px=1/sc,ball=gr>0?Math.min(1,Math.max(0,(64-r)/(64-R0))):mvP(sh,.7,.97);   // 느려지며 차츰 구가 됨, 튀어나오면 바로 웨이퍼
   c.save();c.setTransform(d*sc,0,0,d*sc*K,d*x,d*y);c.rotate(gr>0?0:mo.B*(1-sh));c.scale(1,-1);
-  if(t>=.6){drawBuild(c,mo.l,px,t,B10);if(t>.92)drawSel(c,px,(t-.92)/.08);}
+  if(t>.58){drawBuild(c,mo.l,px,t,B10);if(t>.92)drawSel(c,px,(t-.92)/.08);}
   else{c.beginPath();c.arc(0,0,WR,-Math.PI/2+.03,3*Math.PI/2-.03);c.lineTo(0,-WR+5);c.closePath();c.fillStyle=C.sunk;c.fill();c.lineWidth=1.5*px;c.strokeStyle=C.strong;c.stroke();
     const al=Math.min(1,Math.max(0,(r-R0)/(f.r-R0)))**1.5;if(al>0){c.globalAlpha=al;drawWafer(c,mo.l,px,mo.k0*r/f.r);c.globalAlpha=1;}}   // 작아질수록 die, 결함이 옅어짐
   c.restore();
