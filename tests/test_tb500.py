@@ -114,8 +114,11 @@ class Tb500(unittest.TestCase):
                          ["PIDS5", "PIDS3", "RDL3", None])
         self.assertEqual([tb.kind_of(x) for x in ["1-1. RDL4_재리뷰", "1. RDL4_재스캔 (#24,25)", "4. PIDS5_Skip (RDL3 재리뷰 결과 나오면)", "3. RDL3 (#23X)"]],
                          ["rereview", "rescan", "skip", "base"])
-        self.assertEqual([tb.classify_image(x) for x in ["TB500_a.jpg", "TB500_RDL1 - Multi_x.jpg", "ABC123_1_2_3_4.jpg", "x.jpg"]],
-                         ["Camtek", "Camtek", "KLA", "Unknown"])
+        self.assertEqual([tb.classify_image(x) for x in ["TB500_a.jpg", "TB500_RDL1 - Multi_x.jpg", "ABC123_1_2_3_4.jpg", "x.jpg",
+                                                          "R_TB500_LIVE_PI2_KXT-PIDS7_W1_3_1_25901.8_37697.3_Foreign Material.jpg",
+                                                          "R_TB500 LIVE_FS_KXT_W1_3_2_Repassivation Defect_34821.1_16745.3.jpg",
+                                                          "W1_-3_-1_23_4.jpg"]],
+                         ["Camtek", "Camtek", "KLA", "Unknown", "Camtek", "Camtek", "KLA"])
         names = ["977. TB500.INT10412 (ZZZ)", "976. TB500.INT1041 (CMS)"]
         self.assertEqual(tb.find_lot("TB500.INT1041", names), "976. TB500.INT1041 (CMS)")    # 10412 는 단어 경계로 걸러짐
         self.assertIsNone(tb.find_lot("TB500.INT948", names))
