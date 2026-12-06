@@ -10,6 +10,9 @@
 - 시험 12-06: test_klamap, test_camtekmap, test_tb500, test_defect_fs, test_no_middle_dot, test_waferstack_draft 통과.
 - **12-06 Drive 자료 확인(3-1절)**: Camtek 리뷰 사진 이름의 숫자 = 스캔 결과 Surface.flt 결함 좌표 그대로(오차 0). 3절 빠진 것 1, 2 가 풀림. 할 일 차례를 4절에 새로 적음.
 - **12-06 소유자 답(4절)**: 화면 = KLA, Camtek 좌표 둘 다 + Camtek 스캔, 리뷰 강조(3절 '시안에 바랄 것'). TB500 Review 조회 이름 규칙 고침(`e48d121`, `version_v14` 바탕, push 는 소유자 허락 뒤).
+- **12-06 소유자 답 둘째**: 같은 자리 여러 분류 = 분류 쉼표(`Over Sized Bump, Undersized Bump`), 사진 한 장. TB500 조회 장비 판정 = 1 → 2 → 5 차례로 고침(`e3b26a4`, 같은 `tb500-name-fix` 줄기).
+  공통 좌표 그림 = **`docs/feature/WaferStack_공통좌표.html`**. µm 정확도 검토(3-1절 끝): 관통 결함 2개로 KLA RDL4 와 Camtek 원점 차이 = (+68, −42) µm, 고친 뒤 약 10 µm, TB500 디바이스 정보는 필요 없음.
+  후보 C 자료(같은 Wafer, 같은 Layer 를 두 장비로)는 소유자가 나중에 Drive 에 올림.
 - 기다림: 아래 4절 '정할 것'.
 
 ## 1. 두 세션 규칙 (소유자 12-06: 디자인 = 시안만, 구현 = 기능 세션)
@@ -69,7 +72,7 @@ git merge --no-edit origin/version_v14
 시안에 바랄 것(소유자 12-06, 소유자가 디자인 세션에 전함):
 1. 결함마다 KLA, Camtek 좌표를 둘 다 보임. 그 결함을 찍은 장비의 원래 값(KLA = XINDEX, YINDEX, XREL, YREL, Camtek = Die X, Y, 칸 안 x, y)은 진하게, 다른 장비 번호로 바꾼 값은 흐리게 '환산'. Die 안 위치 환산은 원점 차이(4절 할 일 7) 확인 전이라 '확인 전' 표시.
 2. Camtek 에서 스캔한 결함, 리뷰한 결함을 눈에 띄게(어떻게는 디자인 세션).
-3. 같은 리뷰 폴더 안에서 같은 자리 사진이 분류만 달라 여러 장이면 결함 하나, 분류는 쉼표로 이어 씀(3-1절).
+3. 같은 리뷰 폴더 안에서 같은 자리 사진이 분류만 달라 여러 장이면 결함 하나, 분류는 쉼표로 이어 씀(`Over Sized Bump, Undersized Bump`), 사진은 한 장만 보임(소유자 12-06 정함, 3-1절).
 
 ## 3-1. Drive 자료로 확인한 것 (12-06)
 
@@ -114,13 +117,23 @@ X, Y = 맵 번호(왼쪽 0, 아래 0), x, y = Die 칸 안 µm, 분류는 빈칸 
 - KLA ↔ Camtek Die 번호: 같은 Wafer 의 KLA 맵과 KLARF 를 대조하면 KLA (XINDEX, YINDEX) = Camtek 맵 번호 (X − 3, Y − 3). 두 맵 모두 노치 아래(KLA OrientationMarkLocation DOWN, Camtek Flat Pos 3).
   3 = KLARF `SampleTestPlan`(Die 30개 번호)의 가장 작은 XINDEX, YINDEX(둘 다 −3)라 KLARF 에서 읽힌다(맵 번호 = 번호 − 가장 작은 번호).
 - Camtek 칸 안 원점 = **실제 Die 의 왼쪽 위 모서리**: s_DieLocation 레코드 60개 모두(Die 30개가 두 번) Die 가장자리가 격자선(Col × XDieIndex, Row × YDieIndex)과 0.1 µm 안, Die 37140.4 × 44797.8 µm, 스트리트(약 107, 105 µm)는 칸의 오른쪽, 아래.
-  칸 안 y 는 위에서 아래로, KLA YREL 은 아래에서 위로(KLARF `DieOrigin 0 0` = 레시피가 정한 Die 원점, 그 점이 실제 Die 모서리인지는 모름). 원점 차이는 같은 결함을 두 장비가 본 예가 없어 확인 못 함(4절 할 일 7).
+  칸 안 y 는 위에서 아래로, KLA YREL 은 아래에서 위로(KLARF `DieOrigin 0 0` = 레시피가 정한 Die 원점, 그 점이 실제 Die 모서리인지는 모름). 원점 차이 = 아래 '관통 결함으로 잰 원점 차이'(12-06, RDL4 KLA 만).
   머리 값으로 셈해 봄(같은 Wafer 00RV7067XYH1, KLARF SampleCenterLocation 과 Camtek Wafer2Table 중심): KLA Die 원점이 Camtek 보다 왼쪽 0.43 mm, 아래 0.13 mm. 두 장비의 '중심' 이 같은 점이라는 보장이 없어(Camtek 은 척 중심일 수 있음) 이 값만으로는 믿지 않음.
 - 맵 `{Wafer}.txt` 는 Camtek Layer 폴더(PIDS3, 5, 7, FS UBM 과 재리뷰)에도 모두 있음: ROWCT 6, COLCT 7, RowData `___` = Die 없음(Die 30개 자리), FNLOC 180(노치 아래), DEVICE `4DT-TB500-H-M1`, LOT `TB500.INT055@{공정번호}`.
   Camtek 맵 XDIES 37.17, YDIES 44.83 mm(그림용, 스캔 값 Die 37.140, 간격 37.247 과 30 µm 안팎 다름), KLA 맵은 XDIES, YDIES 빈칸(KLARF DiePitch 를 씀). 리뷰 Die 분류 번호(031) 자리 = 사진 Die 번호.
 - KLA 리뷰 Wafer 폴더 = 사진 + KLARF(확장자 없는 `{Wafer}`) + `{Wafer}.pass`, Camtek 리뷰 Wafer 폴더 = 사진만. KLARF 머리 `InspectionStationID "KLA-Tencor" "KRONOS" "K2"`.
 - 같은 자리 여러 분류 4곳은 모두 한 폴더(`4. PIDS5_재리뷰` 의 00RV7067XYH1, Die 3, 1) 안: 같은 사진을 `Over Sized Bump`, `Undersized Bump` 두 이름으로 둠. 그 Die 의 1차 리뷰 6장은 모두 `Foreign Material`.
 - `Map 변환` = KLA 맵 머리 글만 Camtek 꼴로 바꾼 것(REFPY, XDIES, YDIES). RowData 는 같음.
+- **관통 결함으로 잰 원점 차이**(12-06, 소유자 질문 'µm 를 맞출 수 있나', 후보 B 를 이 Lot 으로 해 봄, 그림 = `WaferStack_공통좌표.html`):
+  Wafer 00RV7067XYH1 의 KLARF 8개(RDL4 ~ RDL1 과 재리뷰, 결함 20개)와 Camtek 사진 62자리를 같은 Die 안에서 견줌. **RDL4(KLA K2) 결함 2개가 바로 위 PIDS3(Camtek)에서 `Over Sized Bump` 로 다시 보임**(Die (4, 5), (3, 0), 1차, 재리뷰 둘 다).
+  KLA − Camtek 차이(Camtek y 는 실제 Die 높이 44797.8 − y) = (−73.1, +44.4), (−63.8, +38.5)(뒤는 Camtek 조각 7개 가운데). 두 쌍이 9, 6 µm 안에서 같음 = 우연 아님.
+  → KLA 원점(DieOrigin)은 실제 Die 왼쪽 아래 모서리에서 오른쪽 약 68 µm, 아래 약 42 µm(스트리트 안). **후보 A 의 답 = '모서리 아님'**(이 레시피). 고치면 약 10 µm 안(결함 크기 21, 35 µm), 안 고치면 약 80 µm.
+  머리 값 계산(후보 E)은 수백 µm 틀림: KLARF SampleCenterLocation(Wafer 중심)이 KLA KLARF 마다 18261 ~ 18546 으로 약 290 µm 다름.
+  확인 못 한 것: 다른 KLA 레시피(RDL3, RDL2 = K3 `LDS CIRCL`, RDL1 = K1, Die 간격 37247.0 과 37247.93 처럼 레시피마다 다름)의 원점, Camtek Layer 끼리(이 Wafer 의 PIDS3, 5, 7 사진끼리 겹친 자리 없음).
+  PIDS7 사진 4장은 PIDS7 스캔 Surface.flt 와 오차 1e-11 µm(다시 확인). RDL1 ~ RDL3 KLA 결함과 PIDS7 스캔 결함 230개는 같은 Die 에서 가장 가까운 것도 2.8 mm(겹친 결함 없음).
+- **µm 정확도와 TB500 디바이스 정보**(12-06 소유자 질문): 맵 `.txt` 는 Die 칸 배치만, µm 계산에 쓰지 않음(XDIES 37.17 mm 는 10 µm 단위 그림용, 실제 간격과 77 µm 차이, 위치 계산에 쓰면 Die 하나마다 쌓임).
+  µm 는 사진 이름, KLARF XREL, YREL, Surface.flt 에서만 옴. 틀어지는 원인 = KLA 레시피가 원점을 둔 자리이고 설계 자료(Die 크기)에 없음 → **TB500 디바이스 정보는 필요 없음**, KLA 레시피마다 원점 차이 하나가 필요(B 로 늘 재고, C 로 확인).
+  Die 높이 H 가 조금 틀려도 같은 H 로 잰 원점 차이가 받아 줌.
 
 **TB500 상수를 미리 넣어 둘지 다시 검토(12-06 소유자 질문 '리뷰 사진으로 계산이 안 될 때를 생각한 것, 꼭 필요한가')** → 필요 없음.
 
@@ -136,7 +149,8 @@ X, Y = 맵 번호(왼쪽 0, 아래 0), x, y = Die 칸 안 µm, 분류는 빈칸 
 
 **다른 기능에서 본 것(v14 TB500 Review 조회)**: 조회는 사진을 열지 않고, Layer 폴더 안 사진 **파일 이름 꼴**로 그 Layer 를 리뷰한 장비(KLA, Camtek)를 정한 뒤 그 장비의 로컬 캐시에서 호기, 스캔 시각을 찾는다.
 그 규칙 `desktop_tb500.classify_image` 가 이 자료의 Camtek 사진(`R_TB500_…`, 규칙은 `^TB500_`)과 Die 번호가 음수인 KLA 사진(`…_-3_-1_23_4`)을 '알 수 없음' 으로 봐서 장비 칸 = '모름', 두 캐시를 다 찾았다(결과가 틀리지는 않음).
-**12-06 고침(소유자)**: Camtek = 이름에 `TB500`, KLA = Die 번호 음수 허용. 커밋 `e48d121` 은 `version_v14`(`ca01a9b`) 바로 위라 그대로 `version_v14` 로 올릴 수 있음(push 는 소유자 허락 뒤, 판 번호 그대로면 릴리스 없음). HTML(`version_TB500_review`)은 원격에 브랜치가 없어 못 고침.
+**12-06 고침(소유자)**: Camtek = 이름에 `TB500`, KLA = Die 번호 음수 허용(`e48d121`). 같은 날 둘째 답으로 **장비 판정 = 1 → 2 → 5 차례**(`e3b26a4`, 4절 '장비 가르기 후보'): 폴더마다 파일 이름으로 1 KLARF + `.pass` 짝 = KLA, 2 사진 이름 숫자 꼴(소수 좌표 둘 = Camtek, 정수 넷 = KLA), 그래도 모름이면 5 그 Layer 스캔이 한쪽 캐시에만 있으면 그 장비. Job 글자(`TB500`, ` - Multi_`) 규칙은 뺌.
+두 커밋은 로컬 줄기 `tb500-name-fix`(`version_v14` `ca01a9b` 바로 위)에 있어 그대로 `version_v14` 로 올릴 수 있음(push 는 소유자 허락 뒤, 판 번호 그대로면 릴리스 없음). HTML(`version_TB500_review`)은 원격에 브랜치가 없어 못 고침.
 Layer 장비를 가르는 방법 후보(소유자 12-06 요청, 겹치지 않게) = 4절 '장비 가르기 후보'. Wafer Stack 은 이 함수를 쓰지 않는다(자기 이름 읽기: 소수 좌표 = Camtek, 정수 넷 = KLA).
 
 ## 4. 이어서 하기
@@ -154,8 +168,10 @@ cd frontend && npm run build     # 화면을 고쳤으면 dist 도 커밋
 
 **다음 할 일(차례, 12-06 Drive 자료 뒤 다시 정함)**:
 1. 이름 읽기: 3-1절 이름 꼴(Camtek = 좌표, 분류 차례 둘 + `_Engr`, KLA 사진, 맵 .txt)을 읽는 화면 없는 함수 + 가짜 이름 시험(음수 Die, 빈칸 분류, `_Engr`, Job 꼬리, Job 안 빈칸). Wafer ID 는 폴더 이름으로 잡고 그 앞을 Job, S/M 으로 둠.
+   같은 폴더 같은 자리(Die, x, y 같음) 여러 분류 = 결함 하나, 분류 = 나온 차례대로 쉼표(`Over Sized Bump, Undersized Bump`), 사진 = 한 장(소유자 12-06 정함).
 2. 좌표: **화면 = 두 장비 좌표 둘 다**(소유자 12-06, 3절 '시안에 바랄 것'). 관통 판정은 위아래 Layer 를 한 기준으로 비교해야 하므로 계산 안에서만 Die 번호(Camtek 맵 번호) + Die 안 µm 로 바꿈(화면에 따로 안 보임).
    Camtek = 이름 숫자, KLA = XINDEX, YINDEX − SampleTestPlan 가장 작은 번호 와 XREL, YREL. 같은 폴더 같은 자리 여러 분류 = 결함 하나(분류 쉼표). 시안의 `klaToMm`, `camToMm` 은 화면 그림(mm)용으로만.
+   식 = 그림 `WaferStack_공통좌표.html`: u = x, v = H − y(Camtek), u = XREL + ox, v = YREL + oy(KLA, 원점 차이 KLA 레시피마다).
 3. 스캔 결과 짝: Camtek 스캔 폴더가 있으면 rev6 `buildScan` 결과에 사진을 같은 숫자로 붙임(가짜 Surface.flt 시험). KLA 는 KLARF DEFECTID.
 4. 폴더 분류: Conder Scan Lot 폴더 꼴(`{번호}. {Layer}`, `_재리뷰`, `★`) + Camtek 스캔 폴더 + KLA. `desktop_tb500.stage_of`, `klamap.kind` 를 씀. 가짜 폴더 시험.
 5. `track`(관통) 을 공통 좌표로 옮기고 시험. 같은 Die 안 거리 TOL.
@@ -167,13 +183,14 @@ cd frontend && npm run build     # 화면을 고쳤으면 dist 도 커밋
 | | 방법 | 필요한 것 | 좋은 점 | 약한 점 |
 |---|---|---|---|---|
 | A | 장비 정의 확인: KLA 레시피 Die 원점(`DieOrigin 0 0`)이 실제 Die 왼쪽 아래 모서리인지 장비 담당에게 물음 | 질문 하나 | 맞으면 차이 = 0(Camtek y 만 Die 높이 − y), 계산 없음 | 사람 답에 기댐, 레시피마다 다를 수 있음 |
-| B | 관통 후보 통계: 실제 Lot 에서 KLA Layer 와 붙은 Camtek Layer 의 같은 Die 안 가까운 결함 쌍 차이를 모아 몰리는 값 | 지금 자료(이 Lot RDL4 KLA 와 PIDS3 Camtek) | 추가 스캔 없음, 앱이 늘 다시 셀 수 있음 | 결함이 적으면 흩어짐, 진짜 관통이 있어야 함 |
+| B | 관통 후보 통계: 실제 Lot 에서 KLA Layer 와 붙은 Camtek Layer 의 같은 Die 안 가까운 결함 쌍 차이를 모아 몰리는 값 | 지금 자료(이 Lot RDL4 KLA 와 PIDS3 Camtek) | 추가 스캔 없음, 앱이 늘 다시 셀 수 있음. **12-06 해 봄: 쌍 2개, (+68, −42) µm, 쌍끼리 10 µm 안(3-1절)** | 결함이 적으면 흩어짐, 진짜 관통이 있어야 함, 레시피마다 따로 |
 | C | 시험 스캔: 같은 Wafer, 같은 Layer 를 KLA, Camtek 둘 다로 한 번 | 장비 시간 | 같은 결함 수십 개, 차이와 흩어짐까지 가장 정확 | 장비, 사람 손 |
 | D | 사람이 짝 지정: 화면에서 두 장비 사진을 보고 같은 결함 한 쌍을 골라 보정값으로 저장 | 화면 기능 | 결함 적은 Lot 도 됨 | 사람 판단, 한 쌍 오차 |
 | E | 머리 값 계산: KLARF SampleCenterLocation 과 Camtek Wafer2Table 중심으로 두 Die 격자를 Wafer 중심에 맞춤 | 지금 자료 | 결함 필요 없음 | 해 보니 0.43, 0.13 mm. 두 장비 중심 정의가 다를 수 있어 단독으로 못 믿음(3-1절) |
 | F | 사진 속 범프로 재기: 리뷰 사진에 보이는 범프 줄을 기준으로 결함이 몇 번째 범프 옆인지 | 사진 처리 | 원점과 무관 | 무겁고, 사진 배율, 범프 모양마다 다름 |
 
 제안: A 를 먼저 묻고(답이 '모서리'면 끝), B 로 맞는지 늘 확인, 정밀이 더 필요하면 C. 정할 때까지 관통 판정은 같은 Die + 넓은 거리, 화면에 '원점 확인 전'.
+12-06 결과: B 로 RDL4 레시피 원점이 모서리가 아님(+68, −42 µm)을 확인 → 원점 차이는 KLA 레시피(KLARF `StepID` 또는 `SetupID`)마다 이 PC 에 기억하고 B 로 다시 셈, C 자료가 오면 흩어짐까지 확인.
 
 **장비 가르기 후보**(TB500 Review 조회 Layer 폴더, 소유자 12-06 요청, 겹치지 않게):
 
@@ -187,15 +204,16 @@ cd frontend && npm run build     # 화면을 고쳤으면 dist 도 커밋
 | 6 | Layer 고정 표: RDL = KLA, PIDS, FS UBM = Camtek(`STAGES` 에 장비 열) | 안 봄 | 가장 빠름 | 장비를 바꿔 스캔하면 틀림 |
 
 제안: 1 → 2 → 5 차례(모두 파일을 안 열고, 앞에서 못 정할 때만 다음). 호기까지 바로 알고 싶으면 4. 맵 `.txt` 머리(Camtek 만 XDIES 있음)는 `Map 변환` 이 머리를 바꾸므로 후보에서 뺌.
+**12-06 소유자 정함 = 1 → 2 → 5, 구현 `e3b26a4`**(`desktop_tb500.folder_equipment`, `equipment_of`, `lookup` 의 캐시 대조). 1, 2 는 폴더마다 이름 목록을 다 본 뒤 정하므로 KLA 리뷰 폴더의 사진 꼴보다 KLARF 짝이 먼저.
 
-**기다리는 자료**: 같은 결함을 KLA, Camtek 이 둘 다 본 예(있으면 7번이 빨라짐). Drive 장비 편차 자료(종전 그대로).
+**기다리는 자료**: **후보 C 자료 = 소유자가 나중에 Drive 에 올림**(소유자 12-06: 같은 Wafer, 같은 Layer 를 KLA, Camtek 둘 다로 스캔한 것). 오면 원점 차이와 흩어짐을 다시 재고 TOL 을 정함. Drive 장비 편차 자료(종전 그대로).
 
 **정할 것(소유자 답 기다림)**:
-1. 원점 차이 풀기(위 A~F 중, 제안 A + B).
-2. TB500 Review 조회 장비 가르기(위 1~6 중, 제안 1 → 2 → 5)와 `e48d121` 을 `version_v14` 로 올릴지.
+1. 원점 차이: B 결과(+68, −42 µm)를 KLA 레시피마다 기억하는 방식으로 갈지(C 자료 오기 전까지), A 질문(장비 담당에게 DieOrigin 정의)도 할지.
+2. TB500 조회 고침 `e48d121`, `e3b26a4` 를 `version_v14` 로 올릴지(장비 가르기 차례는 12-06 정함).
 3. 3절 빠진 것 3(빈 Layer 건너뛰기), 4(TOL 을 좌표 출처마다), 앱에 넣는 탭(종전 그대로).
 
-(12-06 정함: 화면 좌표 = 두 장비 둘 다 + Camtek 강조, 같은 자리 여러 분류 = 결함 하나, TB500 상수 = 필요 없음(지도는 맵 .txt), TB500 이름 규칙 = `TB500` 포함.)
+(12-06 정함: 화면 좌표 = 두 장비 둘 다 + Camtek 강조, 같은 자리 여러 분류 = 결함 하나 + 분류 쉼표 + 사진 한 장, TB500 상수와 디바이스 정보 = 필요 없음(지도는 맵 .txt), TB500 조회 장비 판정 = 1 → 2 → 5.)
 
 ## 5. 기록
 
@@ -206,3 +224,5 @@ cd frontend && npm run build     # 화면을 고쳤으면 dist 도 커밋
 - 12-06: 사진 이름 349개 전부 확인(3-1절 표 고침: 좌표, 분류 차례는 Layer 마다 다르고 재리뷰는 모두 분류 먼저 + `_Engr`). TB500 상수 다시 검토 = 필요 없음(정할 것에서 뺌), KLA 번호 차이 3 = KLARF SampleTestPlan 에서 읽힘.
 - 12-06 소유자 답 5개: 화면 좌표 둘 다 + Camtek 강조(3절 시안에 바랄 것), 같은 자리 여러 분류 = 결함 하나(4곳 모두 한 폴더 안), 지도 그림 = 맵 .txt(Camtek 폴더에도 있음 확인),
   원점 차이 풀기 후보 A~F(머리 값 계산 해 봄 = 0.43, 0.13 mm, 못 믿음), Camtek 칸 안 원점 = Die 왼쪽 위 모서리(s_DieLocation), TB500 Review 조회 이름 규칙 고침(`e48d121`)과 장비 가르기 후보 1~6.
+- 12-06 소유자 답 둘째: 같은 자리 여러 분류 = 분류 쉼표 + 사진 한 장, 공통 좌표 그림(`WaferStack_공통좌표.html`), TB500 조회 장비 판정 1 → 2 → 5(`e3b26a4`, 시험 test_tb500 + UI 시험 통과),
+  µm 정확도 검토 = 관통 결함 2개로 KLA RDL4 원점 차이 (+68, −42) µm(3-1절), TB500 디바이스 정보 필요 없음, 후보 C 자료는 소유자가 나중에 올림.
