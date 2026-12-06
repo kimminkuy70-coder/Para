@@ -1,6 +1,7 @@
 # Wafer Stack 계획 (TB500)
 
-2026-12-04 시작. 시안만 있고 앱 코드는 아직 없다. 작업 브랜치 = `claude/pensive-goodall-ppwyqw`(version_v14_next + 시안).
+2026-12-04 시작. 시안만 있고 앱 코드는 아직 없다. 작업 브랜치 = `claude/pensive-goodall-ppwyqw`.
+바탕 = `version_v14` 의 `8e199c8`(14.4.7 앞, 그때 `version_v14_next` 끝, `version_v14_next` 는 소유자가 지움) + 시안.
 
 ## 1. 목적
 
@@ -150,11 +151,18 @@ TB500 한 장의 Layer 8개(아래 RDL4 → 위 FS UBM, `desktop_tb500.STAGES` �
 **지금 상태**: 시안만 있고 앱 코드는 없다. 최신 = `docs/design/WaferStack_전체과정_시안.html`(커밋 `ef93dc0` 까지 소유자 12-05 수정 반영, 소유자 확인 기다림).
 `WaferStack_시안_v1~v5.html`, `WaferStack_폴더불러오기_시안*.html` = 기록(고치지 않음). 시안은 이 HTML 한 파일을 직접 고친다(예전 만들기 스크립트 없음).
 
-**브랜치** = `claude/pensive-goodall-ppwyqw`(= `version_v14_next` + Wafer Stack 시안, 앱 코드 변경 없음). push 는 이 브랜치만, PR, `version_v14_next` 합치기는 소유자가 말할 때만.
+**브랜치** = `claude/pensive-goodall-ppwyqw`. 바탕 = `version_v14` 의 `8e199c8`(지운 `version_v14_next` 의 끝) + Wafer Stack 시안, 앱 코드 변경 없음.
+push 는 이 브랜치만, PR, 다른 브랜치로 합치기는 소유자가 말할 때만.
 ```
 git fetch origin claude/pensive-goodall-ppwyqw && git checkout -B claude/pensive-goodall-ppwyqw origin/claude/pensive-goodall-ppwyqw
 ```
-새 세션에 다른 작업 브랜치가 정해졌으면 그 브랜치를 이 브랜치 끝에서 시작한다(시안, 이 문서, 시험이 다 있어야 함).
+새 세션에 다른 작업 브랜치가 정해져도 이 브랜치에서 작업하고 이 브랜치에 push 한다(소유자 12-06, 기능 세션이 이 브랜치를 합침).
+
+**두 세션 규칙**(소유자 12-06, 기능 세션 문서 1절과 같음): 디자인 세션 = 시안만, 구현 = 기능 세션(브랜치 `claude/focused-heisenberg-s8f00a`).
+- 디자인 세션이 고치는 파일 = `docs/design/WaferStack_*.html`, `tools/test_waferstack_draft.mjs`, 이 문서 셋뿐. 인수인계 = 이 7절.
+  `docs/AI_HANDOFF.md`, `CLAUDE.md` 는 고치지 않는다(기능 세션이 디자인 브랜치를 합칠 때 충돌, 12-06 합치기 시험).
+- 기능 브랜치는 합치지 않고 읽기만: `git fetch origin claude/focused-heisenberg-s8f00a && git show FETCH_HEAD:docs/feature/WaferStack_기능.md`.
+  기능 세션이 시안에 바라는 것 = 그 문서 3절(소유자가 전함).
 
 **시험**(고치면 같이 고침):
 ```
@@ -177,7 +185,7 @@ python3 tests/test_no_middle_dot.py
   `$(id)` 는 자세히 보기 창의 요소도 찾음. 키: 자세히 보기 창 안 = `onKey` 의 `e.currentTarget===dvb.ownerDocument` 갈래. 원래 창 페이지를 닫거나 1 단계로 가면 새 창 모두 닫힘.
 
 **일하는 방식**(소유자와 지금까지): 소유자가 번호 붙인 수정사항 → 애매한 것은 고치기 전에 묻기(소유자 '애매한 부분 있으면 질문해', 이름처럼 '먼저 정하고 한 번에'라고 하면 묻고 나서 한 번에) →
-시안 고치기 → 시험, 화면 사진으로 확인 → 이 문서 3-7절(정한 것), 6절(남은 질문), `docs/AI_HANDOFF.md` 12-05 줄에 한 줄 → 커밋, push → 시안 파일을 소유자에게 보내기 → 한국어로 짧게 보고(끝에 안 한 것, 확인 못 한 것).
+시안 고치기 → 시험, 화면 사진으로 확인 → 이 문서 3-7절(정한 것), 6절(남은 질문), 7절(인수인계) → 커밋, push → 시안 파일을 소유자에게 보내기 → 한국어로 짧게 보고(끝에 안 한 것, 확인 못 한 것).
 
 **지킬 것**: 보이는 글, 문서, 커밋 글에 중간점 금지(쉼표). 화면 글 = Camtek 줄임 'Cam', 결함이 위 Layer 까지 같은 자리 = **'관통'**(종전 이어짐), 찾은 폴더 단위 = '결과 폴더', 스캔 결과 + 리뷰 결과 = '묶음', 상태 글 '스캔 결과'(종전 완료).
 실제 자료(폴더, 사진, 파일 이름)는 저장소에 넣지 않음. 장비, 원본 폴더는 읽기만. 프로그램 화면 글에 GitHub 글자 금지.
