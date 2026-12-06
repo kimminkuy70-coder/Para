@@ -164,12 +164,12 @@ Camtek 맵 <code>XDIES</code>, <code>YDIES</code> 는 10 µm 단위로 반올림
 <tbody>
 <tr><td><span class="cam">Camtek 사진 이름</span> ↔ <span class="cam">Camtek 스캔</span></td><td><b>0</b> (1e-11 µm, 같은 숫자)</td><td><code>6. PIDS7</code> 리뷰 폴더와 <code>KXT-PIDS7</code> 스캔 폴더, Wafer 11장 사진 48장(<code>WaferStack_리뷰스캔_11장.html</code>)</td></tr>
 <tr><td><span class="cam">Camtek 리뷰 맵</span> ↔ <span class="cam">리뷰 사진</span>(스캔 없는 Wafer)</td><td><b>0</b> (표시 Die = 사진 Die)</td><td><code>6. PIDS7</code> 에서 스캔이 없는 Wafer 12장: 맵 표시 Die 33곳 = 사진 Die 33곳(<code>WaferStack_맵그리기.html</code> 5절)</td></tr>
-<tr><td><span class="kla">KLA</span> ↔ <span class="cam">Camtek</span> 원점 차이</td><td>모름</td><td>같은 Wafer, 같은 Layer 를 두 장비로 스캔한 자료(후보 C)로 잼. 다른 Layer 결함끼리는 실제로 뚫린 결함인지 몰라 재는 데 쓰지 않음(소유자 12-06)</td></tr>
+<tr><td><span class="kla">KLA</span> ↔ <span class="cam">Camtek</span> 원점 차이</td><td><code>RDL3_K1</code> 만 잼: ox +94.3, oy 44,810.5 µm(짝 2, 12-06). 다른 레시피 모름</td><td>같은 Wafer, 같은 Layer 를 두 장비로 스캔한 자료(후보 C)로 잼(<code>WaferStack_좌표보정.html</code>). 다른 Layer 결함끼리는 실제로 뚫린 결함인지 몰라 재는 데 쓰지 않음(소유자 12-06)</td></tr>
 <tr><td>머리 값으로 원점 차이 셈(후보 E)</td><td>수백 µm 틀림</td><td>KLARF SampleCenterLocation(Wafer 중심)이 KLA 결과 파일마다 약 290 µm 까지 다름</td></tr>
 <tr><td><span class="cam">Camtek</span> Layer ↔ <span class="cam">Camtek</span> Layer</td><td>확인 전</td><td>Camtek 은 실제 Die 왼쪽 위를 원점으로 씀(스캔 결과 s_DieLocation, PIDS7 만 확인)</td></tr>
 </tbody></table></div>
 <div class="box warn"><p style="margin:0"><b>TB500 디바이스 정보(설계 Die 크기 등)는 필요 없다.</b> 틀어질 수 있는 곳은 Die 크기가 아니라 KLA 레시피가 원점을 어디에 두었나이고, 이것은 설계 자료에 없다.
-필요한 것 = KLA 레시피마다 원점 차이 하나. 같은 Wafer, 같은 Layer 를 두 장비로 스캔해 잰다(후보 C, 소유자가 자료 올림 예정).</p></div>
+필요한 것 = KLA 레시피마다 원점 차이 하나. 같은 Wafer, 같은 Layer 를 두 장비로 스캔해 잰다(후보 C). 12-06 RDL3 자료로 첫 값을 잼: 임시 값에서 0.13 mm(<code>WaferStack_좌표보정.html</code>).</p></div>
 <p class="mut">기록: <code>docs/feature/WaferStack_기능.md</code> 3-1절, 4절. 브랜치 <code>claude/focused-heisenberg-s8f00a</code>, 2026-12-06.</p>
 </div>
 </body></html>
