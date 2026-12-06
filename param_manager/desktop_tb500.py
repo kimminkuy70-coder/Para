@@ -67,8 +67,9 @@ ORDER = {s["key"]: i for i, s in enumerate(STAGES)}
 STATUS_DONE, STATUS_NEED, STATUS_SKIP, STATUS_REREVIEW = "done", "need", "skip", "rereview"
 SCAN_SHOWN = {STATUS_NEED, STATUS_DONE}        # 장비 · 호기를 보이는 줄(#85)
 IMAGE_EXT = (".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp")
-CAMTEK_IMG = [re.compile(r"^TB500_", re.I), re.compile(r"\s-\sMulti_", re.I)]
-KLA_IMG = re.compile(r"^[A-Z0-9]+(?:_\d+){4,}$", re.I)
+# Camtek = 이름에 TB500(R&D Job `R_TB500_LIVE_…` 도, 소유자 12-06), KLA = Die 번호 음수 있음(`W_-3_-1_23_4`)
+CAMTEK_IMG = [re.compile(r"TB500", re.I), re.compile(r"\s-\sMulti_", re.I)]
+KLA_IMG = re.compile(r"^[A-Z0-9]+(?:_-?\d+){4,}$", re.I)
 SLOT_ONLY = re.compile(r"(?:slot\s*)?\d{1,2}", re.I)           # `Slot 14` · `25` = 진짜 Wafer ID 아님
 FILE_TIME = re.compile(r"_(\d{2})-([A-Za-z]{3})-(\d{2})_\((\d{2})\.(\d{2})\.(\d{2})\)_")
 KLA_SLOT_TIME = re.compile(r"^(\d{4}-\d{2}-\d{2})-(\d{2})-(\d{2})")
