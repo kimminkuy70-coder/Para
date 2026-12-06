@@ -30,7 +30,10 @@ git merge --no-edit origin/version_v14
 - **시안이 바뀐 것 알아내기**: `git log --oneline a3cb25e..origin/claude/pensive-goodall-ppwyqw -- docs/design tools/test_waferstack_draft.mjs`, 내용은 `git diff a3cb25e origin/claude/pensive-goodall-ppwyqw -- docs/design/WaferStack_전체과정_시안.html`.
   반영하면 0절의 '구현에 반영한 시안' 커밋을 고친다.
 - 기능 세션은 시안 HTML 을 고치지 않는다. 시안에 바랄 것은 이 문서 3절에 적고 소유자가 디자인 세션에 전한다.
-- `version_v14` 를 합칠 때 `CLAUDE.md`, `docs/AI_HANDOFF.md` 맨 위에서 충돌이 날 수 있다(다른 기능 세션도 맨 위를 고침). 두 쪽 다 남긴다.
+- `CLAUDE.md` 의 Wafer Stack 줄은 `## v14` 제목 위에 둔다. 다른 세션이 자주 고치는 '작업 브랜치' 줄과 붙으면 `version_v14` 를 합칠 때 충돌이 난다(12-06 시험에서 실제로 남).
+  그래도 충돌이 나면 두 쪽 다 남긴다.
+- **12-06 합치기 시험**(임시 작업 폴더, 흉내 커밋): 디자인 세션이 자기 파일만 고침 = 충돌 없음, 기능 쪽이 앱 코드와 이 문서를 고친 뒤 합침 = 충돌 없음,
+  `version_v14` 에서 다른 세션이 맨 위 절, 작업 브랜치 줄, 릴리스 줄을 고침 = 충돌 없음, **디자인 세션이 `AI_HANDOFF.md` 나 `CLAUDE.md` 를 고침 = 충돌**.
 - **`version_v14` 로 옮기기, 판 올림, 릴리스, PR = 소유자가 말할 때만.** 옮길 때 `.github/workflows/build-desktop.yml`, `fire-routine.yml` 은 가져가지 않는다:
   디자인 브랜치가 `main` 에서 시작해 딸려 왔고 `version_v14` 에는 없다. `build-desktop.yml` 은 `v*.*.*` 태그 push 때 예전 빌드를 돌린다.
 
