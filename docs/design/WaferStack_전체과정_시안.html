@@ -1262,12 +1262,14 @@ const zTarget=()=>{const c=locked||hov<0?layer:hov,o=isOpen();return LAYERS.map(
 function layoutStack(){zTarget().forEach((v,l)=>zs[l].t=v);kick();}
 // 판 위 점(u, w) → 스택 좌표(가운데 0, 확대 전). y = 그 Layer 판 가운데 높이
 const proj=(v,u,w,y)=>[u*v.cb-w*v.sb,(u*v.sb+w*v.cb)*v.K+y];
-const yOf=(v,l)=>8+zs[NL-1].v*v.V/2-zs[l].v*v.V-drop[l].v,al=l=>Math.max(0,1-drop[l].v/48);
+let mvGap=0;   // 움직임 10: 누른 판 위 Layer 들이 올라가 벌어진 간격(스택 z). paintFly 가 틀마다 시간으로 정함
+const yOf=(v,l)=>8+zs[NL-1].v*v.V/2-zs[l].v*v.V-drop[l].v-(mvGap&&mo&&l>mo.l?mvGap*v.V:0),al=l=>Math.max(0,1-drop[l].v/48);
 const ptOf=(v,l,d)=>proj(v,d.x*MM,-d.y*MM,yOf(v,l));
 function rimPath(v,y){const p=new Path2D();RIM.forEach(([u,w],i)=>{const [x,yy]=proj(v,u,w,y);i?p.lineTo(x,yy):p.moveTo(x,yy);});p.closePath();return p;}
 function ell(c,y,r,K){c.beginPath();c.ellipse(0,y,r,r*K,0,0,7);}
 // 움직임 1, 2 = 누른 판이 스택을 떠나 Top view 로 감: 그동안 스택의 그 판은 흐리게, 끝나 갈 때 돌아옴
-function ghost(l){if(!mo||mo.kind===3||mo.kind===6||mo.kind===7||l!==mo.l)return 1;const p=(performance.now()-mo.t0)/mo.dur;return p<.7?.2:.2+.8*Math.min(1,(p-.7)/.3);}
+function ghost(l){if(!mo||mo.kind===3||mo.kind===6||mo.kind===7||l!==mo.l)return 1;const p=(performance.now()-mo.t0)/mo.dur;if(mo.kind===10)return Math.min(1,Math.max(0,(p-.6)/.3));   // 10 = 빠져나간 자리는 비었다가 간격이 닫히며 돌아옴
+  return p<.7?.2:.2+.8*Math.min(1,(p-.7)/.3);}
 function paintStack(){
   if(!LOT)return;   // 2 단계를 열기 전
   const c=sctx,dpr=scv.width/VW,v=cam(),{K,V,S}=v,cur=hov>=0?hov:layer,tr=Tr(),open=isOpen();
@@ -1567,7 +1569,7 @@ const MOTIONS={
      ref:[['모션 쇼릴 8~10초(옆으로 누운 판 = 막대)','WaferStack_모션_쇼릴.html']]},
   9:{dur:880,say:'누른 판이 테두리부터 오므라들어 초록 점이 되고, 점이 곡선을 그리며 Top view 가운데로 옮겨 간 뒤 테두리가 되어 웨이퍼로 퍼집니다.',
      ref:[['모션 쇼릴 14~15초(한 점으로 모임, 처음 점)','WaferStack_모션_쇼릴.html']]},
-  10:{dur:1050,say:'6 + 9(소유자 12-06): 누른 판이 Layer Stack 칸과 Top view 칸 사이로 날아가며 줄어 구가 되고, 그 구가 Top view 가운데로 가며 커져 웨이퍼로 펴진 뒤 가운데부터 die, 결함 점이 나타납니다. 색은 웨이퍼 색만.',
+  10:{dur:700,say:'6 + 9(소유자 12-06): 실제로 쌓인 웨이퍼처럼 누른 판 위가 올라가 간격이 벌어지고, 판이 빠져나와 Top view 가운데로 날아가며 줄어 구가 된 뒤 멈추지 않고 다시 커져 웨이퍼로 펴집니다. 이어서 가운데부터 die, 결함 점. 웨이퍼 색만.',
      ref:[['모션 쇼릴 14~15초(한 점으로 모임) + 4~6초(웨이퍼, die, 결함)','WaferStack_모션_쇼릴.html']]},
 };
 let MOTION=10,mo=null;   // mo = 날아가는 중 {kind, l, prev, t0, dur, A, B, from[], k0}
@@ -1587,7 +1589,7 @@ function diskAt(c,d,l,o){const s=o.r/WR;if(s<=0||o.a<=0)return;c.save();c.global
   drawWafer(c,l,1/s,o.k);if(l===layer)drawSel(c,1/s,o.sel||0);c.restore();}
 function paintFly(now){
   const c=fctx;
-  if(!mo){if(!fcv.hidden){c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,fcv.width,fcv.height);fcv.hidden=true;}return false;}
+  if(!mo){mvGap=0;if(!fcv.hidden){c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,fcv.width,fcv.height);fcv.hidden=true;}return false;}
   const d=fcv.width/innerWidth,tr=tcv.getBoundingClientRect(),to={x:tr.left+tW/2,y:tr.top+tH/2,r:(Math.min(tW,tH)-56)/2};
   c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,fcv.width,fcv.height);
   const pose=(i,t,ease)=>{const e=ease(t),m=(a,b)=>a+(b-a)*e,f=mo.from[i];return{e,x:m(f.x,to.x),y:m(f.y,to.y),r:m(f.r,to.r),K:Math.cos(mo.A*(1-e)),B:mo.B*(1-e),k:m(mo.k0,1)};};
@@ -1616,7 +1618,7 @@ function paintFly(now){
 const mvO=t=>t>=1?1:1-2**(-10*t),mvI=t=>t<=0?0:2**(10*t-10),
   mvIO=t=>t<=0?0:t>=1?1:t<.5?2**(20*t-10)/2:(2-2**(10-20*t))/2,
   mvS=t=>t>=1?1:(1-(1+9*t)*Math.exp(-9*t))/(1-10*Math.exp(-9)),   // 임계 감쇠 스프링(넘치지 않고 멈춤)
-  mvC=t=>t<.5?4*t**3:1-(2-2*t)**3/2,mvP=(t,a,b)=>Math.min(1,Math.max(0,(t-a)/(b-a))),lerp=(a,b,e)=>a+(b-a)*e;
+  mvC=t=>t<.5?4*t**3:1-(2-2*t)**3/2,mvQ=t=>t<.5?2*t*t:1-2*(1-t)**2,mvP=(t,a,b)=>Math.min(1,Math.max(0,(t-a)/(b-a))),lerp=(a,b,e)=>a+(b-a)*e;
 console.assert(mvO(0)===0&&mvO(1)===1&&mvS(1)===1&&mvIO(.5)===.5&&mvS(.5)<1&&Math.abs(mvS(.999)-1)<.01,'움직임 곡선 자체 시험');
 // 빠를 때 흐림 = 바로 앞 순간 3개를 옅게 겹침(움직이는 쪽으로 번짐, 멈추면 한 자리에 겹쳐 안 보임)
 function smear(t,draw){for(let j=3;j>=1;j--){const u=t-j*5/mo.dur;if(u>0)draw(u,.18);}draw(t,1);}
@@ -1628,7 +1630,7 @@ function fly5(c,d,t,to){const f=mo.from[mo.l];
     diskAt(c,d,mo.l,{x:lerp(f.x,to.x,e),y:lerp(f.y-40*up,to.y,e),r:lerp(f.r*(1+.05*up),to.r,e),K:Math.cos(mo.A*(1-e)),
       B:lerp(mo.B,2*Math.PI,e),k:lerp(mo.k0,1,e),fx:1,a,sel:selIn(u,a)});});}
 // 6 테두리부터 = 쇼릴 4~6초(테두리 한 바퀴, die 가 가운데부터, 결함 점이 스프링으로)
-const B6={o:[.1,.5],f:[.3,.7],die:[.28,.2,.3],dot:[.5,.22,.25]},B10={die:[.56,.15,.15],dot:[.68,.15,.15]};   // [시작, 길이, 가장자리가 늦는 정도], o, f 없음 = 처음부터 다 있음
+const B6={o:[.1,.5],f:[.3,.7],die:[.28,.2,.3],dot:[.5,.22,.25]},B10={die:[.66,.14,.14],dot:[.76,.12,.12]};   // [시작, 길이, 가장자리가 늦는 정도], o, f 없음 = 처음부터 다 있음
 function drawBuild(c,l,px,t,P=B6){
   const D=Wf().layers[l].D,prev=Tr().prev[l],{w,h}=TB500.die,o=P.o?mvIO(mvP(t,...P.o)):1,fr=P.f?WR*mvO(mvP(t,...P.f)):WR;
   const disk=()=>{c.beginPath();c.arc(0,0,WR,-Math.PI/2+.03,3*Math.PI/2-.03);c.lineTo(0,-WR+5);c.closePath();};
@@ -1670,23 +1672,21 @@ function fly9(c,d,t,to){const f=mo.from[mo.l],D0=7,K0=Math.cos(mo.A);
   diskAt(c,d,mo.l,{x:p.x,y:p.y,r:p.r,K:p.K,B:p.B,k:p.k,fx:1,a:1,sel:selIn(t,1,.9)});
   if(p.lw>.05){c.setTransform(d,0,0,d,0,0);c.beginPath();c.ellipse(p.x,p.y,p.r,p.r*p.K,0,0,7);c.lineWidth=p.lw;c.strokeStyle=MVC;c.stroke();}
 }
-// 10 줄였다 그리기 = 6 + 9(소유자 12-06): 판이 Layer Stack 칸과 Top view 칸 사이로 날아가며 줄어 구(공 모양)가 되고,
-//   그 구가 Top view 가운데로 가며 커져 납작한 웨이퍼로 펴진 뒤 6 처럼 die, 결함. 웨이퍼 색만(흰색, 바탕, 테두리 회색)
-const topCard=document.querySelector('.top-card');   // stackCard = 위 스택 새 창 부분
-function fly10(c,d,t,to){const f=mo.from[mo.l],R0=18,sr=stackCard.getBoundingClientRect(),tr2=topCard.getBoundingClientRect();
-  const G={x:(sr.right+tr2.left)/2,y:(f.y+to.y)/2};   // 두 칸 사이
-  const a=mvC(mvP(t,0,.34)),g=1-(1-mvP(t,.44,.66))**3,ball=mvP(t,.14,.34)*(1-mvP(t,.46,.56));   // 0.1초 두 칸 사이에 머묾, ball = 구로 보이는 정도(그림자 무늬)
-  const q=1-a,mx=(f.x+G.x)/2,my=(f.y+G.y)/2-24;
-  const x=g>0?lerp(G.x,to.x,g):q*q*f.x+2*q*a*mx+a*a*G.x,y=g>0?lerp(G.y,to.y,g):q*q*f.y+2*q*a*my+a*a*G.y;
-  const r=g>0?lerp(R0,to.r,g):lerp(f.r,R0,mvC(mvP(t,0,.3))),K=g>0?1:lerp(Math.cos(mo.A),1,a),sc=r/WR,px=1/sc;
-  c.save();c.setTransform(d*sc,0,0,d*sc*K,d*x,d*y);c.rotate(g>0?0:mo.B*(1-a));c.scale(1,-1);
-  if(g>0){drawBuild(c,mo.l,px,t,B10);if(t>.92)drawSel(c,px,(t-.92)/.08);}
+// 10 줄였다 그리기 = 6 + 9(소유자 12-06): 실제로 쌓인 웨이퍼처럼 위 Layer 들이 올라가 간격이 벌어지고, 누른 판이 옆으로 빠져나와
+//   Top view 가운데로 날아가며 줄어 구가 되고, 멈추지 않고 그 자리에서 다시 커져 웨이퍼로 펴진 뒤 6 처럼 die, 결함. 웨이퍼 색만
+function fly10(c,d,t,to){const f=mo.from[mo.l],R0=18;
+  mvGap=40*mvC(mvP(t,0,.2))*(1-mvC(mvP(t,.55,.85)));   // 간격: 열림 0~0.14초, 닫힘 0.39~0.6초
+  const m=mvC(mvP(t,.1,.6)),sh=mvQ(mvP(t,.18,.6)),gr=mvQ(mvP(t,.6,.84));   // 옮겨 감, 줄어듦, 다시 커짐(가장 작을 때 = 가운데 도착, 사이에 멈춤 없음)
+  const q=1-m,cx=lerp(f.x,to.x,.45),x=q*q*f.x+2*q*m*cx+m*m*to.x,y=q*q*f.y+2*q*m*f.y+m*m*to.y;   // 처음엔 옆으로 빠져나옴
+  const r=gr>0?lerp(R0,to.r,gr):lerp(f.r,R0,sh),K=gr>0?1:lerp(Math.cos(mo.A),1,sh),sc=r/WR,px=1/sc,ball=Math.min(1,Math.max(0,(64-r)/(64-R0)));   // 작을수록 구
+  c.save();c.setTransform(d*sc,0,0,d*sc*K,d*x,d*y);c.rotate(gr>0?0:mo.B*(1-sh));c.scale(1,-1);
+  if(t>=.6){drawBuild(c,mo.l,px,t,B10);if(t>.92)drawSel(c,px,(t-.92)/.08);}
   else{c.beginPath();c.arc(0,0,WR,-Math.PI/2+.03,3*Math.PI/2-.03);c.lineTo(0,-WR+5);c.closePath();c.fillStyle=C.sunk;c.fill();c.lineWidth=1.5*px;c.strokeStyle=C.strong;c.stroke();
     const al=Math.min(1,Math.max(0,(r-R0)/(f.r-R0)))**1.5;if(al>0){c.globalAlpha=al;drawWafer(c,mo.l,px,mo.k0*r/f.r);c.globalAlpha=1;}}   // 작아질수록 die, 결함이 옅어짐
   c.restore();
   if(ball>0){c.setTransform(d,0,0,d,0,0);c.globalAlpha=ball;   // 구 = 왼쪽 위가 밝고 가장자리가 어두운 무늬(웨이퍼 색)
-    const gr=c.createRadialGradient(x-r*.35,y-r*K*.4,r*.08,x,y,r);gr.addColorStop(0,'#fff');gr.addColorStop(.5,C.sunk);gr.addColorStop(1,C.strong);
-    c.beginPath();c.ellipse(x,y,r,r*K,0,0,7);c.fillStyle=gr;c.fill();c.lineWidth=1;c.strokeStyle=C.strong;c.stroke();c.globalAlpha=1;}
+    const g=c.createRadialGradient(x-r*.35,y-r*K*.4,r*.08,x,y,r);g.addColorStop(0,'#fff');g.addColorStop(.5,C.sunk);g.addColorStop(1,C.strong);
+    c.beginPath();c.ellipse(x,y,r,r*K,0,0,7);c.fillStyle=g;c.fill();c.lineWidth=1;c.strokeStyle=C.strong;c.stroke();c.globalAlpha=1;}
 }
 const FLY={5:fly5,6:fly6,7:fly7,8:fly8,9:fly9,10:fly10};
 

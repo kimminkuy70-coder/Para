@@ -15,7 +15,7 @@ const root=resolve(new URL('..',import.meta.url).pathname),out=await mkdtemp(joi
 const URL_=pathToFileURL(join(root,'docs/design/WaferStack_전체과정_시안.html')).href;
 const browser=await chromium.launch();const ctx=await browser.newContext({viewport:{width:1440,height:900},acceptDownloads:true});
 const errs=[];const hook=g=>{g.on('pageerror',e=>errs.push(e.message));g.on('console',m=>{if(m.type()==='error')errs.push(m.text());});};ctx.on('page',hook);
-const MOTIONS_DUR={5:700,6:760,7:840,8:860,9:880,10:1050};   // 시안 MOTIONS 의 dur 과 같게
+const MOTIONS_DUR={5:700,6:760,7:840,8:860,9:880,10:700};   // 시안 MOTIONS 의 dur 과 같게
 const shot=async(g,n)=>{if(shots)await g.screenshot({path:join(shots,n+'.png')});};
 const p=await ctx.newPage();
 try{
