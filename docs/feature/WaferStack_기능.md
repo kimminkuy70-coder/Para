@@ -80,11 +80,22 @@ git merge --no-edit origin/version_v14
 
 **리뷰 결과 이름 꼴**
 
-| 장비 | 이름 | 뜻 |
+Camtek 사진 이름 = `{Job}_{S/M}_{Wafer}_{X}_{Y}_` 뒤에 **소수 둘(x, y)과 분류 글이 어느 차례로든** 오고, 재리뷰는 분류 뒤에 `_Engr` 이 붙는다.
+X, Y = 맵 번호(왼쪽 0, 아래 0), x, y = Die 칸 안 µm, 분류는 빈칸 있음(`Foreign Material`). 읽는 규칙 = 소수 둘이 좌표, 나머지가 분류(Layer 마다 따로 두지 않음).
+이 Lot 사진 이름 349개 전부(12-06 Drive 검색):
+
+| Layer 폴더 | Job, S/M | 차례 | 장 수 |
+|---|---|---|---|
+| 6. PIDS7 (PI2) | `R_TB500_LIVE_PI2`, `KXT-PIDS7` | 좌표 먼저 `…_{X}_{Y}_{x}_{y}_{분류}.jpg` | 87 |
+| 2. PIDS3 (PI4) | `R_TB500_LIVE_PI4`, `KXT-PIDS3` | 좌표 먼저 | 135 |
+| 4. PIDS5 (PI3) | `R_TB500_LIVE_PI3_0126`, `KXT-PIDS5` | 분류 먼저 `…_{X}_{Y}_{분류}_{x}_{y}.jpg` | 38 |
+| 8. FS UBM | `R_TB500 LIVE_FS`(빈칸), `KXT` | 분류 먼저 | 12 |
+| `_재리뷰` 세 폴더 | 위와 같은 Job | 분류 먼저 + `_Engr` `…_{X}_{Y}_{분류}_Engr_{x}_{y}.jpg` | 77(PI2 15, PI3 32, PI4 30) |
+
+재리뷰 자리 73곳 중 70곳은 1차 리뷰와 x, y 가 소수 끝자리까지 같다(같은 결함을 다시 봄). 같은 자리에 분류만 다른 사진이 2장인 곳 = 4곳(모두 PIDS5 재리뷰, Over Sized Bump 와 Undersized Bump, 파일 크기 같음 = 같은 사진).
+
+| 그 밖 | 이름 | 뜻 |
 |---|---|---|
-| Camtek PI2, PI4 | `{Job}_{S/M}_{Wafer}_{X}_{Y}_{x}_{y}_{분류}.jpg` | X, Y = 맵 번호(왼쪽 0, 아래 0), x, y = Die 칸 안 µm, 분류는 빈칸 있음(`Foreign Material`) |
-| Camtek PI3 | `{Job}_{S/M}_{Wafer}_{X}_{Y}_{분류}_{x}_{y}.jpg` | 분류가 좌표 앞(Job 에 `_0126` 같은 꼬리) |
-| Camtek 재리뷰 | `…_{X}_{Y}_{분류}_Engr_{x}_{y}.jpg` | 같은 자리 사진이 분류를 바꿔 여러 장일 수 있음(같은 x, y 에 Over Sized, Undersized) |
 | KLA 리뷰 | KLARF 이름 = `{Wafer}`(+ `.pass`), 사진 `{Wafer}_{XINDEX}_{YINDEX}_{분류번호}_{DEFECTID}.jpg` | KLARF 에 XREL, YREL(Die 안 µm), XINDEX, YINDEX(가운데 0, 음수 있음) |
 | 맵 `{Wafer}.txt` | `Wafer Map .txt 수정하기` 와 같은 꼴, 6 행 × 7 열, Die 30개 | 리뷰로 남긴 결함 Die 에 분류 번호(Camtek 031, KLA 023), 나머지 000 |
 
@@ -92,13 +103,28 @@ git merge --no-edit origin/version_v14
 
 - Camtek: 사진 이름 `X, Y, x, y` = Surface.flt 결함 `x`, `y` 에서 Col = floor(x / XDieIndex), Row = floor(y / YDieIndex), X = Col − cMin, Y = rMax − Row, 칸 안 = (x − Col × XDieIndex, y − Row × YDieIndex). 넷 다 오차 1e-10 µm.
   XDieIndex, YDieIndex, cMin, rMax = ProductInfo.ini(`[Geometric]`, `[ExportData]`) = rev6 `toMap` 과 같은 식. Recipe 2 결함도 ProductInfo 의 XDieIndex 로 맞음(RecipesInfo 의 Recipe 별 DiePitch 아님).
-  → **스캔 결과가 있으면 사진과 결함을 같은 숫자로 짝지음**(3절 빠진 것 1 풀림). 없으면 TB500 상수(위 넷)로 칸 안 좌표를 Wafer 좌표로 되돌림(빠진 것 2 풀림).
+  → **스캔 결과가 있으면 사진과 결함을 같은 숫자로 짝지음**(3절 빠진 것 1 풀림). 스캔 결과가 없어도 사진 이름만으로 Die 번호와 Die 안 µm 가 나오므로 공통 좌표(4절 2)로 바로 씀(빠진 것 2 풀림).
 - KLA: X = XINDEX × DiePitchX + XREL − SampleCenterX(Y 도 같음), 사진 이름의 끝 번호 = DEFECTID.
 - KLA ↔ Camtek Die 번호: 같은 Wafer 의 KLA 맵과 KLARF 를 대조하면 KLA (XINDEX, YINDEX) = Camtek 맵 번호 (X − 3, Y − 3). 두 맵 모두 노치 아래(KLA OrientationMarkLocation DOWN, Camtek Flat Pos 3).
+  3 = KLARF `SampleTestPlan`(Die 30개 번호)의 가장 작은 XINDEX, YINDEX(둘 다 −3)라 KLARF 에서 읽힌다(맵 번호 = 번호 − 가장 작은 번호).
+
+**TB500 상수를 미리 넣어 둘지 다시 검토(12-06 소유자 질문 '리뷰 사진으로 계산이 안 될 때를 생각한 것, 꼭 필요한가')** → 필요 없음.
+
+| 경우 | Die 번호, Die 안 위치를 얻는 곳 |
+|---|---|
+| Camtek 리뷰 사진만 | 사진 이름(Die 번호 + Die 안 µm) |
+| Camtek 스캔 결과 | Surface.flt + 그 폴더 ProductInfo.ini(XDieIndex, cMin, rMax) |
+| KLA 리뷰, 원본 | KLARF(XINDEX, XREL, DiePitch, SampleTestPlan 으로 번호 차이) |
+| 지도 그림(Die 격자, 크기) | 맵 `{Wafer}.txt`(행, 열), KLARF DiePitch, ProductInfo |
+
+사진도 KLARF 도 스캔 결과도 없는 Layer 는 결함이 없으니 놓을 것도 없다. 남는 모르는 값 = KLA 와 Camtek 의 Die 칸 원점 차이 하나인데, 상수로 미리 넣을 수 있는 값이 아니다(4절 할 일 7).
+상수를 넣으면 다른 제품(Die 크기, 맵 범위가 다른 것)에서 틀린 값으로 조용히 계산되는 위험만 생긴다.
 - Camtek 칸 안 y 는 위에서 아래로(Row 가 클수록 아래), KLA YREL 은 아래에서 위로. Die 칸 원점이 서로 얼마나 다른지는 이 자료로 확인 못 함(같은 결함을 두 장비가 본 예가 없음).
 - `Map 변환` = KLA 맵 머리 글만 Camtek 꼴로 바꾼 것(REFPY, XDIES, YDIES). RowData 는 같음.
 
-**다른 기능에서 본 것(v14 TB500 Review 조회)**: `desktop_tb500.classify_image` 가 이 자료의 Camtek 사진(`R_TB500_…`, 규칙은 `^TB500_`)과 Die 번호가 음수인 KLA 사진(`…_-3_-1_23_4`)을 '알 수 없음' 으로 본다. Layer 폴더에 다른 사진이 있으면 판정은 되지만, 이 Lot 같은 이름만 있으면 장비를 못 정함. 고칠지는 소유자 결정(Wafer Stack 밖, `version_v14` 코드).
+**다른 기능에서 본 것(v14 TB500 Review 조회)**: 조회는 사진을 열지 않고, Layer 폴더 안 사진 **파일 이름 꼴**로 그 Layer 를 리뷰한 장비(KLA, Camtek)를 정한 뒤 그 장비의 로컬 캐시에서 호기, 스캔 시각을 찾는다.
+그 규칙 `desktop_tb500.classify_image` 가 이 자료의 Camtek 사진(`R_TB500_…`, 규칙은 `^TB500_`)과 Die 번호가 음수인 KLA 사진(`…_-3_-1_23_4`)을 '알 수 없음' 으로 본다. 그러면 장비 칸 = '모름', 두 캐시를 다 찾는다(결과가 틀리지는 않음).
+Wafer Stack 은 이 함수를 쓰지 않는다(자기 이름 읽기: 소수 좌표 = Camtek, 정수 넷 = KLA). 고칠지는 소유자 결정(Wafer Stack 밖, `version_v14` 코드).
 
 ## 4. 이어서 하기
 
@@ -114,8 +140,8 @@ cd frontend && npm run build     # 화면을 고쳤으면 dist 도 커밋
 **읽을 것 차례**: 흐름도(테마 A~E, 지금 앱으로 되는 것) → 이 문서 3절, 2절 → 계획 3절(정한 화면 규칙), 4~5절(좌표 정확도, 장비 보정).
 
 **다음 할 일(차례, 12-06 Drive 자료 뒤 다시 정함)**:
-1. 이름 읽기: 3-1절 이름 꼴 다섯 가지(Camtek 셋, KLA 사진, 맵 .txt)를 읽는 화면 없는 함수 + 가짜 이름 시험(음수 Die, 빈칸 분류, `_Engr`, Job 꼬리). Wafer ID 는 폴더 이름으로 잡고 그 앞을 Job, S/M 으로 둠.
-2. 공통 좌표 = **Die 번호(Camtek 맵 번호) + Die 안 µm**(제안, 아래 정할 것 1). Camtek = 이름 숫자, KLA = XINDEX + 3, YINDEX + 3 과 XREL, YREL. 시안의 `klaToMm`, `camToMm` 은 화면 그림(mm)용으로만.
+1. 이름 읽기: 3-1절 이름 꼴(Camtek = 좌표, 분류 차례 둘 + `_Engr`, KLA 사진, 맵 .txt)을 읽는 화면 없는 함수 + 가짜 이름 시험(음수 Die, 빈칸 분류, `_Engr`, Job 꼬리, Job 안 빈칸). Wafer ID 는 폴더 이름으로 잡고 그 앞을 Job, S/M 으로 둠.
+2. 공통 좌표 = **Die 번호(Camtek 맵 번호) + Die 안 µm**(제안, 아래 정할 것 1). Camtek = 이름 숫자, KLA = XINDEX, YINDEX − SampleTestPlan 가장 작은 번호 와 XREL, YREL. 시안의 `klaToMm`, `camToMm` 은 화면 그림(mm)용으로만.
 3. 스캔 결과 짝: Camtek 스캔 폴더가 있으면 rev6 `buildScan` 결과에 사진을 같은 숫자로 붙임(가짜 Surface.flt 시험). KLA 는 KLARF DEFECTID.
 4. 폴더 분류: Conder Scan Lot 폴더 꼴(`{번호}. {Layer}`, `_재리뷰`, `★`) + Camtek 스캔 폴더 + KLA. `desktop_tb500.stage_of`, `klamap.kind` 를 씀. 가짜 폴더 시험.
 5. `track`(관통) 을 공통 좌표로 옮기고 시험. 같은 Die 안 거리 TOL.
@@ -126,10 +152,11 @@ cd frontend && npm run build     # 화면을 고쳤으면 dist 도 커밋
 
 **정할 것(소유자 답 기다림)**:
 1. 공통 좌표를 Wafer mm 대신 Die 번호 + Die 안 위치로 둘지(TB500 은 모든 Layer 가 같은 Die 격자). 좋으면 시안 계산도 바뀌니 디자인 세션에 전달.
-2. TB500 상수(XDieIndex, YDieIndex, cMin, rMax, KLA 번호 차이 3, Die 30개 배치)를 앱 코드에 넣어도 되는지(결함 자료가 아닌 Die 크기, 맵 범위).
-3. 재리뷰에서 같은 자리 사진이 분류를 바꿔 여러 장이면 모두 보일지, 하나만(어느 것) 보일지.
-4. 3절 빠진 것 3(빈 Layer 건너뛰기), 4(TOL 을 좌표 출처마다), 앱에 넣는 탭(종전 그대로).
-5. TB500 Review 조회의 사진 이름 규칙(3-1절 끝)을 고칠지.
+2. 재리뷰에서 같은 자리 사진이 분류를 바꿔 여러 장이면(이 Lot 4곳) 모두 보일지, 하나만(어느 것) 보일지. 재리뷰와 1차 리뷰가 같은 자리면 한 결함으로 묶을지.
+3. 3절 빠진 것 3(빈 Layer 건너뛰기), 4(TOL 을 좌표 출처마다), 앱에 넣는 탭(종전 그대로).
+4. TB500 Review 조회의 사진 이름 규칙(3-1절 끝)을 고칠지.
+
+(종전 정할 것 2 'TB500 상수를 코드에 넣을지' 는 12-06 다시 검토해 필요 없음으로 뺌, 3-1절.)
 
 ## 5. 기록
 
@@ -137,3 +164,4 @@ cd frontend && npm run build     # 화면을 고쳤으면 dist 도 커밋
 - 12-06: 두 세션 규칙(1절). 이 문서를 새로 만들고 계획 문서에 적었던 기능 쪽 글(종전 계획 6절 6, 7번, 8절, 9절)을 옮김, 계획 문서는 디자인 브랜치 것 그대로.
   `version_v14_next` 는 12-04 v14.4.7 로 `version_v14` 에 합쳐진 뒤 지워졌음을 확인, `version_v14`(`ca01a9b`)를 합침.
 - 12-06: Drive `wafer stack project` 자료 확인(3-1절). Camtek 리뷰 사진 이름 = 스캔 결함 좌표, KLA 와 Camtek Die 번호 차이 3, 할 일 차례 다시 정함.
+- 12-06: 사진 이름 349개 전부 확인(3-1절 표 고침: 좌표, 분류 차례는 Layer 마다 다르고 재리뷰는 모두 분류 먼저 + `_Engr`). TB500 상수 다시 검토 = 필요 없음(정할 것에서 뺌), KLA 번호 차이 3 = KLARF SampleTestPlan 에서 읽힘.
