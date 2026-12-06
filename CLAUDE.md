@@ -2,6 +2,8 @@
 
 ## v14 (브랜치 `version_v14` = `version_v13` 복사, 2026-11-15~) — Defect 분석 탭
 
+- **Wafer Stack 시안(TB500, 브랜치 `claude/pensive-goodall-ppwyqw` = `version_v14_next` + 시안, 앱 코드 없음)**: 이어서 하기 = `docs/feature/WaferStack_계획.md` 7절,
+  최신 시안 = `docs/design/WaferStack_전체과정_시안.html`(직접 고침), 시험 = `tools/test_waferstack_draft.mjs`. **기능 구현 세션 = 브랜치 `claude/focused-heisenberg-s8f00a`, 이어서 하기 = 같은 문서 9절**(흐름도 `docs/feature/WaferStack_흐름도.html`). 화면 글: 결함이 위 Layer 까지 같은 자리 = '관통', Camtek 줄임 = 'Cam'.
 - **작업 브랜치 = `version_v14_next`(소유자 2026-12-02)**: `version_v14`(14.4.6) 복사본. 다음 판 작업은 여기서 하고, 끝나면 소유자가 말할 때 `version_v14` 를 이 브랜치로 fast-forward 해서 릴리스(CI 는 `version_v14` push 때만 돈다).
 - **다음 판 진행(`version_v14_next`, 자세히 = `docs/feature/이어서_하기.md` '다음 판')**: KLA › Wafer Map **구분 [분류별 | Slot별 | 채널별 | 클러스터별](점 색, 범례, 문구 = 소유자 12-03) + 범례 줄 누르기 = 진하게(여러 개, 다시 누르면 뺌), wafer 줄 마우스 = 그 wafer 진하게**(소유자 12-02 시안 확정).
   **여러 Lot + 확인 필요 창(소유자 12-03 시안 확정, 12-03 push)**: 폴더 여러 개(`klm_add` `klm_remove` `klm_clear`, 고르기 창 `pick_folders`), Lot, Layer = `klamap.place`, 확인 필요(D A C E F G, 정한 것 = 로컬 `Cache/kla_wafermap_fixes.json`, `klm_fix`),

@@ -1,5 +1,10 @@
 # AI 공통 인수인계
 
+## Wafer Stack 시안 이어서 하기 (TB500, 브랜치 `claude/pensive-goodall-ppwyqw`, 12-06 정리)
+
+- 시안만 있고 앱 코드 없음. 최신 = `docs/design/WaferStack_전체과정_시안.html`, 이어서 하기(브랜치, 시험, 코드 지도, 일하는 방식, 남은 것) = `docs/feature/WaferStack_계획.md` 7절,
+  정한 것 = 3절, 소유자 답 기다리는 것 = 6절. **기능 구현 세션**(브랜치 `claude/focused-heisenberg-s8f00a`, 디자인 브랜치를 합쳐 따라감) = 같은 문서 9절, 흐름도 `docs/feature/WaferStack_흐름도.html`. 시험 = `node tools/test_waferstack_draft.mjs`(PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules).
+
 
 ## 새 session 시작 = 여기부터 (`version_v14_next`, 2026-12-03 KST)
 
