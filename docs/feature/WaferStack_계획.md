@@ -18,6 +18,7 @@ TB500 한 장의 Layer 8개(아래 RDL4 → 위 FS UBM, `desktop_tb500.STAGES` �
 | `WaferStack_폴더불러오기_시안.html` | 폴더 불러오기 첫 시안, 화면 구성 후보 A~E(소유자 12-04 = E 로 결정, 기록으로 남김) |
 | `WaferStack_폴더불러오기_시안_v2.html` | E 를 바탕으로 한 화면에 들어오게 줄인 후보 1~4(기록) |
 | `WaferStack_폴더불러오기_시안_v3.html` | v2 후보 4 바탕 + 소유자 12-04 피드백(끌어 놓기, 두 번 누르기 = 등록, 폴더 칸 격자). 기록(상태 글 '완료' 그대로) |
+| `WaferStack_모션_쇼릴.html` | 12-06 움직임 모음(15초, 120 BPM, 소유자가 시안에 가져다 쓸 움직임을 고름). 점 > 스캔 선 8줄(`hookLine`) > 커서가 글자를 드러냄(`type`, `caretAt`) > DOT 의 O 가 웨이퍼 테두리로(`oGlyph`, `shape`) > 다이 네모가 점으로(`dies`) > 기울여 8장 떠오름, 관통 선(`cam`, `lz`, `segDraw`) > 옆으로 누워 막대(`barP`) > 칩 고르기(`chipP`, `sel`, `curAt`) > 다시 스택, 크게 돌기, 한 장으로 합침 > 밑줄 제목(`title`) > 점. 모든 모양 = `seek(t)` 하나, 소리 = `makeWav`(OfflineAudioContext). MP4 와 렌더 스크립트(Playwright 60 fps, 3 subframe tmix)는 저장소에 넣지 않음 |
 | `WaferStack_전체과정_시안.html` | **최신(12-05)**. 폴더 불러오기 v3 + Wafer Stack v5 를 한 흐름으로(3-7절). 처음 = 폴더 없음 → 넣기 → 맞추기, 등록 → Wafer Stack 열기 → Stack. 상태 글 '완료' → '스캔 결과' |
 
 ## 3. 폴더 불러오기와 Layer 맞추기
@@ -145,6 +146,7 @@ TB500 한 장의 Layer 8개(아래 RDL4 → 위 FS UBM, `desktop_tb500.STAGES` �
 3. TB500 die 배치, Camtek 사진 글자 예시 파일(v5 '할 일' 6개).
 4. 장비 간 보정 방식(5절).
 5. 앱에 넣는 곳(탭).
+6. 모션 쇼릴(`WaferStack_모션_쇼릴.html`, 12-06)에서 시안에 가져올 움직임.
 
 ## 7. 다른 세션에서 이어서 하기 (12-06 정리)
 
