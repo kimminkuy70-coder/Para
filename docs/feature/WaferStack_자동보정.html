@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wafer Stack 자동 보정과 관통 판정 흐름</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 엔지니어끼리 정하는 설계 메모, 조용하고 정확하게
+   IDEA: 한 Layer 짝이 셋 중 어디로 가는지(보정함, 보정 못 함, 관통 없음), 정한 것과 제안을 한눈에, 상자를 누르면 근거와 제안
+   PICTURE: 가운데 줄 = 자동 보정, 오른쪽 = 나가는 곳, 왼쪽 = 덧붙는 제안
+   COLOUR and TYPE: 흐름도 v4 와 같은 토큰, 상태 초록(확인) 남색(정함) 주황(제안), 결과 묶음 = 청록(보정함) 보라(보정 불가) 회색(실제 관통 없음), Noto Sans KR
+   LAYOUT: 결론 → 안 되는 경우 두 묶음 → 흐름도 + 옆 설명 칸 → 정할 것 표 → 읽은 것 → 말 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10141c);--ink:light-dark(#141a26,#e6eaf2);--mut:light-dark(#5b6476,#9aa3b5);--line:light-dark(#d7dce5,#2b3240);--navy:light-dark(#1e3a6e,#8fb0ec);--scan:light-dark(#0f6e5a,#4fd1a8);--rev:light-dark(#7a3fb0,#c69af0);--ask:light-dark(#c2410c,#ff9b62);--ok:light-dark(#15803d,#5bd68a);--soft:light-dark(#f4f6fa,#171c27);--gpass:color-mix(in srgb,var(--scan) 15%,var(--bg));--gfix:color-mix(in srgb,var(--rev) 14%,var(--bg));--gnone:color-mix(in srgb,var(--mut) 18%,var(--bg))}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(4vw,16px);max-width:1440px;margin:0 auto}
+h1{font-size:clamp(24px,3.2vw,34px);line-height:1.25;margin:0 0 10px;text-wrap:balance;font-weight:800;word-break:keep-all}
+h2{font-size:22px;margin:44px 0 12px;word-break:keep-all}h3{font-size:18px;margin:0 0 8px;word-break:keep-all}h4{font-size:14px;margin:16px 0 4px;color:var(--mut)}
+p,li,td{word-break:keep-all}p{max-width:82ch}.mut{color:var(--mut);font-size:14px}
+code{font-size:13px;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.st{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;color:#fff;font-size:12px;font-weight:800;margin-right:6px;vertical-align:-3px;flex:none}
+.st.ok{background:var(--ok)}.st.set{background:var(--navy)}.st.ask{background:var(--ask)}
+.sw{display:inline-block;width:18px;height:14px;border-radius:4px;border:1.5px solid var(--c);background:var(--f);vertical-align:-2px;margin-right:6px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;margin:8px 0 0}
+.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:14px;margin:18px 0 0}
+.groups>div{border:1.5px solid var(--c);background:var(--f);border-radius:10px;padding:14px 18px}
+.groups h3{font-size:16px}.groups ul{margin:4px 0 0;padding-left:20px}.groups li{margin:3px 0}
+button.lk{all:unset;cursor:pointer;color:inherit;text-decoration:underline;text-decoration-color:var(--mut);text-underline-offset:3px}
+button.lk:hover{text-decoration-color:currentColor}button.lk:focus-visible{outline:2px solid var(--navy);outline-offset:2px;border-radius:3px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:24px;align-items:start;margin-top:14px}
+.scroll{overflow-x:auto}
+svg.flow{width:100%;min-width:760px;height:auto;display:block;color:var(--ink)}
+svg text{pointer-events:none}
+g.nd{cursor:pointer;outline:none}
+g.nd .shp{transition:stroke-width .12s}
+g.nd:hover .shp{stroke-width:3}
+g.nd:focus-visible .shp,g.nd.sel .shp{stroke-width:4}
+g.nd.sel .shp{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--navy) 45%,transparent))}
+aside#pn{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;border:1px solid var(--line);border-radius:10px;padding:16px 18px;background:var(--bg)}
+.pnh{display:flex;align-items:center;font-size:14px;margin-bottom:8px}
+.pbox{border-left:4px solid var(--c);background:var(--soft);border-radius:6px;padding:8px 12px;margin:10px 0}
+.pbox b{display:block;font-size:13px;color:var(--c)}.pbox p{margin:2px 0 0}
+.pbox.pset{--c:var(--navy)}.pbox.pask{--c:var(--ask)}
+aside ul{margin:4px 0;padding-left:20px;font-size:14.5px}aside li{margin:4px 0}
+.back{display:none;font-size:14px;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:600}
+td.n{white-space:nowrap}
+.ask{color:var(--ask);font-weight:600}
+@media(max-width:1100px){.wrap{grid-template-columns:1fr}aside#pn{position:static;max-height:none}.back{display:block}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;color:var(--mut)}}
+</style></head><body>
+<div class="band">
+<h1>Layer 짝마다 결과는 셋: 관통 결함 3개 이상이면 자동 보정 뒤 50 µm, 3개 미만이면 기본 값 + 150 µm 로 판정(보정 못 함), 같은 Die 에 300 µm 안 짝이 없으면 관통 없음</h1>
+<p>Wafer Stack 자동 보정과 관통 판정 흐름 (2026-12-07, 브랜치 <code>claude/focused-heisenberg-s8f00a</code>). 흐름도 v4(<code>WaferStack_흐름도.html</code>)의 6 맵 맞추기와 7 관통 판정 가운데 <b>Layer 짝 하나</b>를 자세히 그린 것.
+<b>상자를 누르면</b> 옆 칸에 하는 일, 근거 숫자(Drive <code>wafer stack project</code> Lot 과 12-06 엑셀, 사진은 저장소에 안 넣음), 정해지지 않은 것은 제안과 다른 안이 나온다.</p>
+<p><b>12-07 소유자가 정한 것</b>: ① 자동 보정 로직 승인 ② 관통 결함 3개 이상부터 자동 보정, 3개 미만(1 ~ 2개)은 판정만, 이때 기본 값 + 150 µm ③ 자동 보정이 안 되는 경우 = 실제 관통 없음, 보정 불가 두 묶음.
+정해지지 않은 것 = 아래 표 P1 ~ P8, 모두 제안이 있다.</p>
+<div class="legend"><span><span class="st ok">✓</span>자료로 확인함</span><span><span class="st set">=</span>정함</span><span><span class="st ask">?</span>제안, 정해지지 않음 (주황 테)</span>
+<span><span class="sw" style="--c:var(--scan);--f:var(--gpass)"></span>보정함</span><span><span class="sw" style="--c:var(--rev);--f:var(--gfix)"></span>보정 불가</span><span><span class="sw" style="--c:var(--mut);--f:var(--gnone)"></span>실제 관통 없음</span><span>점선 = 덧붙는 처리</span></div>
+
+<h2>자동 보정이 안 되는 경우 (소유자 12-07 두 묶음)</h2>
+<div class="groups">
+<div style="--c:var(--mut);--f:var(--gnone)"><h3>실제 관통 없음 → 결과 '관통 없음'</h3><ul>
+<li><button class="lk" data-go="T2">같은 Wafer, 같은 Die 에 위아래 Layer 결함이 함께 없음</button></li>
+<li><button class="lk" data-go="T3">같은 Die 짝은 있는데 기본 값 300 µm 안에 없음</button> (이 Lot 의 RDL3, RDL4 ↔ PIDS7) + <button class="lk" data-go="A3">Die 전체로 다시 찾아 알림 (P3)</button></li>
+<li><button class="lk" data-go="PR">보정 못 함으로 판정했는데 150 µm 안 결함이 0개</button></li>
+</ul></div>
+<div style="--c:var(--rev);--f:var(--gfix)"><h3>보정 불가 → 기본 값 + 150 µm 로 판정, '보정 못 함'</h3><ul>
+<li><button class="lk" data-go="D4">관통 결함 1 ~ 2개</button> (정함), <button class="lk" data-go="D4">결함 3개 이상인데 Wafer 1장뿐</button> (같게 읽음, 확인 필요)</li>
+<li><button class="lk" data-go="D5">모인 곳이 둘이고 호기로도 안 갈림 (P4)</button></li>
+<li>판정 자체를 못 함: <button class="lk" data-go="T1">두 맵의 Die 칸이 다름 (P5)</button>, <button class="lk" data-go="S1">위치를 못 읽은 결함, 그 결함만 (P6)</button></li>
+</ul></div>
+</div>
+
+<h2 id="flow">흐름: Layer 짝 하나</h2>
+<div class="wrap">
+<div class="scroll"><svg class="flow" id="svg" viewBox="0 0 1000 1300" role="group" aria-label="Layer 짝 하나의 자동 보정과 관통 판정 흐름. 상자는 누를 수 있는 단추"></svg></div>
+<aside id="pn" aria-live="polite"></aside>
+</div>
+
+<h2>정해지지 않은 것과 제안</h2>
+<table class="stack"><thead><tr><th>번호</th><th>정할 것</th><th>제안</th><th>다른 안</th></tr></thead><tbody id="ptab"></tbody></table>
+
+<h2>읽은 것 (확인 부탁)</h2>
+<ul>
+<li>소유자 글 '3개 이하는 판정은 가능(이때 150 µm)': 3개는 자동 보정이라 <b>1 ~ 2개</b>로 읽었다.</li>
+<li>결함이 3개 이상이어도 <b>Wafer 1장</b>에만 있으면 승인 로직대로 자동 보정을 못 한다. 이때도 1 ~ 2개와 같이 기본 값 + 150 µm 로 판정한다고 읽었다.</li>
+<li>'동일 defect 이 50 µm 이내에 있으면 관통으로 본다는 거지?' = 네, 그 뜻의 제안(P1). '모인 곳 찾기'의 25 µm 원, 50 µm 가운데 값은 보정 값을 구하는 데만 쓰는 다른 단계다.</li>
+</ul>
+
+<h2>말</h2>
+<ul>
+<li><b>관통</b>: 결함이 위 Layer 까지 같은 자리.</li>
+<li><b>기본 값</b>: 12-06 소유자 엑셀 16쌍으로 잰 KLA → Camtek 좌표 바꾸기, Camtek x = KLA XREL + 86.5, Camtek y = 44,815 − KLA YREL (µm).</li>
+<li><b>짝</b>: 같은 Wafer, 같은 Die 의 아래 Layer 결함 하나와 위 Layer 결함 하나. <b>차이</b> = 기본 값으로 바꾼 뒤 두 위치의 차이.</li>
+<li><b>모인 곳</b>: 같은 결함 짝의 차이는 한 점에 모이고 우연한 짝은 흩어진다. 그 한 점.</li>
+<li><b>결함 자리</b>: P2 제안의 세는 단위.</li>
+</ul>
+<p class="mut">함께 볼 것: <code>WaferStack_흐름도.html</code>(전체 1 ~ 9), <code>WaferStack_좌표보정.html</code>(엑셀 16쌍), <code>WaferStack_기능.md</code> 0절(시험 숫자 전부).</p>
+</div>
+
+<script>
+const COL={l:{x:10,w:180},m:{x:225,w:350},r:{x:640,w:350}};
+const CY=r=>50+r*100;
+const N=[
+{id:'S0',k:'proc',c:'m',r:0,t:'Layer 짝 하나',s:['이웃한 두 Layer, 이 Lot 의 모든 Wafer'],st:'set',
+ p:{when:'12-07 소유자 승인 (Layer 짝마다)',does:'이웃한 두 Layer(지금은 KLA ↔ Camtek)를 짝으로 하고, 이 Lot 의 모든 Wafer 결함을 한꺼번에 본다. 보정 값은 Wafer 마다가 아니라 Layer 짝마다 하나 구한다.',
+ why:['Wafer 한 장에는 같은 결함이 적다(RDL4 ↔ PIDS3 = 11장에 15개). 모든 Wafer 를 모아야 근거가 된다.']}},
+{id:'D1',k:'dec',c:'m',r:1,t:'두 맵의 Die 칸이 같나?',s:['맵 번호: 왼쪽 0, 아래 0, 노치 아래'],st:'ok',
+ p:{when:'12-06 자료로 확인 (흐름도 v4 1-a)',does:'두 장비 wafer map 을 맵 번호로 바꾸어 Die 칸(개수, 범위)이 같은지 본다. 같으면 Die 번호가 같은 것 = 같은 Die.',
+ why:['이 Lot 은 두 장비 모두 맵 번호로 바꾸면 Die 30개가 같은 자리.']}},
+{id:'T1',k:'end',c:'r',r:1,t:'판정 안 함',s:["'맵이 다름' (P5)"],st:'ask',g:'fix',
+ p:{pt:'두 맵의 Die 칸이 다를 때 (P5)',does:'두 맵의 Die 칸이 다르면 같은 Die 번호가 같은 Die 라는 근거가 없다.',
+ prop:"이 Layer 짝은 관통 판정을 하지 않고 '맵이 다름'으로 표시한다. 관통 사슬은 이 짝에서 끊긴다(흐름도 v4 2-a 건너뛰기 제안은 '그 Layer 자료가 아예 없을 때만'이라 여기에 쓰지 않음).",
+ alt:['Die 크기가 같고 범위만 다르면 겹치는 Die 만 판정 (맵을 어긋나게 맞출 위험)','사람이 맵을 고른 뒤 다시 판정'],
+ why:['이 Lot 자료에는 이런 경우가 없어 실제로 생기는지 모른다.']}},
+{id:'N1',k:'proc',c:'m',r:2,t:'결함 위치 읽기',s:['결함마다 Wafer, Die, Die 안 위치 µm'],st:'ok',
+ p:{when:'12-06 ~ 12-07 시험으로 확인',does:'KLA = .001 의 XREL, YREL. Camtek = 사진 이름의 Die 안 숫자 둘(스캔은 Surface.flt). 읽는 법 = WaferStack_맵그리기.html.',
+ why:['세 자료 모두 이렇게 읽은 위치로 같은 결함이 한 곳에 모였다.']}},
+{id:'S1',k:'side',c:'l',r:2,t:'못 읽은 결함',s:["'위치 없음' (P6)"],st:'ask',g:'fix',
+ p:{pt:'위치를 못 읽은 결함 (P6)',does:'사진 이름에 Die 안 숫자 둘이 없는 것처럼 위치를 못 읽는 결함이 있을 수 있다.',
+ prop:"그 결함만 판정에서 빼고 목록에 '위치 없음'으로 남긴다. 이 Layer 짝의 나머지 결함은 그대로 판정한다.",
+ alt:["같은 Die 에 위 Layer 결함이 있으면 거리 없이 관통 후보로 넣고 '위치 없음' (같은 Die 에 결함이 많으면 틀린 관통이 는다)"],
+ why:['결함 하나 때문에 Layer 짝 전체를 멈추지 않으려고.']}},
+{id:'N2',k:'proc',c:'m',r:3,t:'기본 값으로 바꾸기',s:['Camtek x = KLA XREL + 86.5','Camtek y = 44,815 − KLA YREL'],st:'set',
+ p:{when:'12-07 소유자 승인',does:"KLA 결함 위치를 Camtek 좌표로 옮긴다. 출발점일 뿐이고, 실제 보정 값은 아래 '모인 곳 찾기'가 정한다.",
+ why:['값의 출처 = 12-06 소유자 엑셀: 같은 Lot 을 KLA 4f k1, Camtek 4f 5 로 스캔해 사람이 사진으로 짝지은 16쌍. 이 값으로 바꾸면 16쌍 모두 35 µm 안.','다른 Layer 짝은 기본 값과 조금 다르다: RDL4 ↔ PIDS3 = (64, 44,843), RDL3 ↔ PIDS5 = (32, 44,795). 그래서 Layer 짝마다 자동 보정.']}},
+{id:'S2',k:'side',c:'l',r:3,t:'같은 장비 짝',s:['기본 값 = 0 (P7)'],st:'ask',
+ p:{pt:'같은 장비 Layer 짝 (P7)',does:'KLA ↔ KLA, Camtek ↔ Camtek 처럼 같은 장비끼리 이웃한 Layer 짝.',
+ prop:'이 흐름을 그대로 쓰고 기본 값만 0 (좌표를 그대로 견줌). 모인 곳 찾기, 3개 기준, 50 µm, 보정 못 함 150 µm 모두 같게.',
+ alt:['같은 장비끼리는 자동 보정 없이 0 으로 바로 50 µm 판정'],
+ why:['RDL4_NEW 를 KLA K1, K2 두 호기로 본 자료: 각각 Camtek 과 견준 보정 값이 5 µm 차이 = 두 KLA 호기 좌표는 5 µm 안에서 같다.'],
+ note:'한계: 같은 장비 다른 Layer 짝 자료가 없어 시험하지 못했다.'}},
+{id:'D2',k:'dec',c:'m',r:4,t:'같은 Wafer, 같은 Die 짝이 있나?',s:['아래 Layer 결함 ↔ 위 Layer 결함'],st:'set',
+ p:{when:'정함 (관통은 같은 Wafer, 같은 Die 에서만, 12-07 승인 로직도 같은 Die 짝만 봄)',does:'같은 Wafer, 같은 Die 에 아래 Layer 결함과 위 Layer 결함이 함께 있는 곳이 있는지 본다.'}},
+{id:'T2',k:'end',c:'r',r:4,t:'관통 없음',s:['같은 Die 에 위아래 결함 없음'],st:'set',g:'none',
+ p:{when:'실제 관통 없음 (소유자 12-07 묶음)',does:'관통은 같은 Wafer, 같은 Die 에서만 생기므로 짝이 없으면 관통이 없다.'}},
+{id:'D3',k:'dec',c:'m',r:5,t:'기본 값에서 300 µm 안 짝이 있나?',s:['같은 Die 짝의 위치 차이'],st:'set',
+ p:{when:'12-07 소유자 승인',does:'기본 값으로 바꾼 뒤 같은 Die 짝의 차이 중 300 µm 안만 남긴다. 300 µm 밖 짝은 다른 결함으로 본다.',
+ why:['같은 결함은 기본 값에서 가장 멀어야 70, 104, 34 µm (세 자료).','다른 결함은 가장 가까워야 735 µm.']}},
+{id:'T3',k:'end',c:'r',r:5,t:'관통 없음',s:['300 µm 안 짝 없음 = 150 µm 안도 없음'],st:'set',g:'none',
+ p:{when:'실제 관통 없음 (12-07 정한 150 µm 판정에서 나오는 결과)',does:'300 µm 안 짝이 없으면 보정 못 함 판정(150 µm)을 해도 0개라 결과가 같다.',
+ why:['이 Lot 의 RDL3 ↔ PIDS7, RDL4 ↔ PIDS7 이 이 경우.'],
+ note:"기본 값이 이 Layer 짝에 크게 틀렸으면 진짜 관통이 300 µm 밖으로 밀려 '관통 없음'이 될 수 있다. 그래서 P3 알림 제안."}},
+{id:'A3',k:'side',c:'r',r:6,t:'Die 전체로 다시 찾기',s:['모인 곳 있으면 알림만 (P3)'],st:'ask',
+ p:{pt:'300 µm 안 짝이 없을 때 알림 (P3)',does:'다른 KLA 레시피처럼 기본 값이 크게 틀린 Layer 짝이면 진짜 관통을 놓친다.',
+ prop:"300 µm 제한을 빼고 Die 전체에서 같은 방법으로 모인 곳(결함 자리 3개, Wafer 2장)을 한 번 더 찾는다. 있으면 판정은 '관통 없음' 그대로 두고 '기본 값과 n mm 다름, 확인 필요' 알림만 띄운다.",
+ alt:["알림 없이 '관통 없음'만","Die 전체에서 모인 곳이 있으면 그 값으로 자동 보정 (근거 약함, 시험 자료 없음)"],
+ why:['이 Lot 의 RDL3 ↔ PIDS7, RDL4 ↔ PIDS7: Die 전체로도 가장 많이 모인 곳 = 1자리 → 알림 없음.','Wafer 를 섞어 만든 우연한 짝(200번)도 가장 많이 모인 곳 = 2자리, Wafer 2장 → 기준을 넘지 않아 거짓 알림 없음.']}},
+{id:'N3',k:'proc',c:'m',r:6,t:'모인 곳 찾기',s:['25 µm 원에 가장 많이 모인 곳','→ 50 µm 안 가운데 값, 두 번'],st:'set',
+ p:{when:'12-07 소유자 승인',does:'300 µm 안 짝의 차이를 모두 찍는다. 같은 결함끼리는 차이가 한 점에 모이고, 우연한 짝은 흩어진다. 25 µm 원 안에 KLA 결함이 가장 많이 든 곳을 찾고, 그곳에서 50 µm 안 차이들의 가운데 값을 두 번 구한다.',
+ note:'여기 25 µm, 50 µm 는 보정 값을 구할 때만 쓴다. 관통 판정의 50 µm (P1) 와 다른 단계다.',
+ why:['RDL4 ↔ PIDS3: 결함 15개, Wafer 11장 → (64, 44,843).','RDL3 ↔ PIDS5: 결함 7개(결함 자리 4), Wafer 4장 → (32, 44,795).','엑셀 RDL3_K1 ↔ 같은 Layer Camtek: 6개, 5장 → (86, 44,815), 사람이 짝지은 16쌍 값과 같다.']}},
+{id:'S3',k:'side',c:'l',r:6,t:'결함 자리로 세기',s:['(P2)'],st:'ask',
+ p:{pt:"'관통 결함 3개'를 세는 법 (P2)",does:'큰 결함 하나는 사진이 여러 장이라 한 자리에서 결함 여러 개로 잡힌다. 모든 Die 같은 자리에 되풀이되는 결함도 있다. 결함 수로 세면 이런 것 하나로 3개가 채워질 수 있다.',
+ prop:'결함 수가 아니라 결함 자리 수로 센다. 같은 Wafer, 같은 Die 의 결함 = 한 자리. 다른 Wafer, Die 라도 Die 안 위치가 50 µm 안이면 한 자리(되풀이되는 결함).',
+ alt:['결함 수 그대로 3개 (큰 결함 하나로도 자동 보정될 수 있음)'],
+ why:['RDL3 ↔ PIDS5: 결함 7개 중 4개가 큰 잔여물 하나(Wafer 7086, Die (6, 2)) → 결함 자리 4. 이 자료는 4 ≥ 3 이라 결과 같음.','둘째로 많이 모인 곳 = 그 큰 잔여물 한 장의 결함 3개 → 결함 자리 1 → 막힌다. 결함 수로 세면 기준을 넘어 가짜 \'모인 곳 둘\'이 된다.']}},
+{id:'D4',k:'dec',c:'m',r:7,t:'관통 결함 3개 이상, Wafer 2장 이상?',s:['모인 곳에 든 결함'],st:'set',
+ p:{when:'12-07 소유자 정함',does:'모인 곳에 든 KLA 결함(= 관통 결함)이 3개 이상이고 Wafer 2장 이상에 걸쳐 있으면 자동 보정한다.',
+ dec:"관통 결함 3개 이상부터 자동 보정, 3개 미만은 판정만(기본 값 + 150 µm). Wafer 2장 이상 = 12-07 승인한 로직.",
+ why:['관통 결함을 k개만 남기고 400번 시험. 3개: RDL3 ↔ PIDS5, 엑셀 100%, RDL4 ↔ PIDS3 94% 자동 보정됨, 전체 값과 최대 20 µm 차이.','1개 = 우연과 가를 근거가 없다. 2개 = 기준을 2로 낮추면 88 ~ 100%, 최대 32 µm. 1 ~ 2개는 150 µm 판정으로 관통이 잡힌다.','Wafer 를 줄이면(무작위 500번): RDL4 ↔ PIDS3 = 3장 32%, 5장 71%, 8장 95%.'],
+ ask:"읽은 것 확인: 소유자 글 '3개 이하'는 3개가 자동 보정이라 1 ~ 2개로 읽음. 3개 이상이어도 Wafer 1장뿐이면 같은 150 µm 판정으로 읽음."}},
+{id:'D5',k:'dec',c:'m',r:8,t:'모인 곳이 하나로 정해지나?',s:['둘이면 호기마다 하나씩인지 (P4)'],st:'ask',
+ p:{pt:'모인 곳이 둘일 때 (P4)',does:'기준(결함 자리 3개, Wafer 2장)을 넘는 모인 곳이 둘이고 서로 50 µm 넘게 떨어진 경우. 한 Layer 를 두 호기로 스캔했고 호기마다 좌표가 다르면 생길 수 있다.',
+ prop:"결함을 KLA 호기(.001 InspectionStationID)나 Camtek 호기로 나눠 모인 곳이 하나씩으로 갈리는지 본다. 갈리면 호기마다 따로 자동 보정. 안 갈리면 자동 보정하지 않고 '보정 못 함'(기본 값 + 150 µm), 이유 '모인 곳 둘'.",
+ alt:["더 많이 모인 곳 하나만 쓰고 '모인 곳 둘' 표시",'늘 보정 못 함'],
+ why:['이 Lot 에는 이런 경우가 없다. RDL4_NEW 는 KLA K1 19장 + K2 3장인데 두 호기 보정 값 차이가 5 µm 라 한 곳에 모였다.','결함 자리로 세면(P2) 큰 잔여물 같은 가짜 둘째 모인 곳은 기준에 못 미쳐 생기지 않는다.']}},
+{id:'NF',k:'proc',c:'r',r:8,t:'보정 못 함',s:['기본 값 + 150 µm 안 = 관통','같은 Wafer, 같은 Die, 가장 가까운 것'],st:'set',g:'fix',
+ p:{when:'12-07 소유자 정함',does:'자동 보정 값 없이 기본 값으로 바꾼 위치에서, 같은 Wafer, 같은 Die 의 가장 가까운 위 Layer 결함이 150 µm 안이면 관통.',
+ dec:'3개 미만은 판정 가능, 이때 150 µm.',
+ why:['같은 결함은 기본 값에서 가장 멀어야 70, 104, 34 µm (세 자료) → 150 µm 안에 모두 든다.','다른 결함은 가장 가까워야 735 µm. Wafer 를 섞어 500번 해도 150 µm 안 = 0개.'],
+ note:"주의: 결함이 아주 많은 Layer 에서는 우연한 결함이 150 µm 안에 들 수 있다(시험한 Layer 중 300 µm 안 우연 짝 = RDL3 ↔ PIDS7 에서 평균 0.4개). 그래서 줄마다 '보정 못 함' 표시(P8)를 제안."}},
+{id:'PL',k:'end',c:'r',r:9.3,x:640,w:165,t:'관통',s:["줄마다 '보정 못 함'",'(P8)'],st:'ask',g:'fix',
+ p:{pt:"보정 못 함 줄 표시 (P8)",does:'150 µm 로 잡은 관통은 보정 뒤 50 µm 보다 느슨하다.',
+ prop:"관통 목록의 그 줄에 '보정 못 함'과 이유(관통 결함 1개, 2개, Wafer 1장, 모인 곳 둘)를 붙여 사람이 사진으로 볼 줄을 알게 한다. 관통 사슬에 이런 짝이 하나라도 있으면 사슬에도 표시. 화면 꼴 = 디자인 세션(흐름도 v4 2-g).",
+ alt:['표시 없이 관통으로만']}},
+{id:'PR',k:'end',c:'r',r:9.3,x:825,w:165,t:'관통 없음',s:['150 µm 안 0개'],st:'set',g:'none',
+ p:{when:'실제 관통 없음 (12-07 정한 150 µm 판정 결과)',does:"보정을 못 했어도 150 µm 안 결함이 없으면 결과는 '관통 없음'. 관통 줄이 없으니 줄 표시도 없다(Layer 짝 요약에 '보정 못 함'을 남길지는 P8 과 같이)."}},
+{id:'NA',k:'proc',c:'m',r:9,t:'자동 보정 값 (x, y)',s:['Layer 짝마다 새로 구함, 저장 안 함'],st:'set',g:'pass',
+ p:{when:'12-07 소유자 승인',does:'모인 곳의 가운데 값으로 이 Layer 짝의 KLA 위치를 다시 옮긴다. 판정할 때마다 새로 구하고 저장하지 않는다(WaferStack_좌표보정.html 의 저장 안은 쓰지 않음).',
+ why:['엑셀 자료: 자동 값 (86, 44,815) = 사람이 짝지은 16쌍 값.','보정에 안 쓴 짝을 맞추는 거리의 가운데: 자동 8.9, 14.0, 7.9 µm, 사람이 고른 3쌍 9.9, 14.2, 11.7 µm → 사람이 고를 필요가 없다.']}},
+{id:'NJ',k:'proc',c:'m',r:10,t:'관통 판정: 50 µm 안 (P1)',s:['보정한 위치에서 같은 Wafer, 같은 Die,','가장 가까운 위 Layer 결함'],st:'ask',g:'pass',
+ p:{pt:'보정 뒤 관통 기준 50 µm (P1)',does:'자동 보정 값을 넣은 위치에서, 같은 Wafer, 같은 Die 의 가장 가까운 위 Layer 결함이 50 µm 안이면 관통(결함이 위 Layer 까지 같은 자리).',
+ prop:"50 µm. 소유자 12-07 질문 '동일 defect 이 50 µm 이내에 있으면 관통으로 본다는 거지?' = 네, 그 뜻. '모인 곳 찾기'의 25 µm, 50 µm 는 보정 값을 구하는 데만 쓰는 별개 단계.",
+ alt:['35 µm (엑셀 16쌍 최대에 딱 맞춤, 큰 결함은 놓칠 수 있음)','100 µm (여유, 결함이 많은 Layer 에서 우연한 짝 위험이 조금 늚)'],
+ why:['RDL4 ↔ PIDS3: KLA 결함 306개 중 같은 Die 에 Camtek 결함이 있는 것 32개 → 15개는 1 ~ 43 µm, 17개는 9.3 mm 이상. 50 µm 와 9.3 mm 사이 0개 → 애매한 결함이 없다.','Wafer 를 섞어 6,426번 견줘 50 µm 안 = 0번.','엑셀 16쌍(사람 짝): 보정 뒤 모두 35 µm 안.'],
+ ask:'50 µm 로 정할지.'}},
+{id:'TA',k:'end',c:'m',r:11,t:'관통',s:['보정함'],g:'pass',
+ p:{when:'결과',does:'이 Layer 짝에서 관통으로 잡힌 결함 목록. 관통 사슬로 넘어간다.'}},
+{id:'BAR',k:'proc',c:'m',r:12,x:225,w:765,t:'관통 사슬로',s:['아래 Layer 부터 위로 잇기 (흐름도 v4 7, 정할 것 2-a ~ 2-g)'],st:'ask',
+ p:{pt:'관통 사슬 (흐름도 v4 7)',does:'Layer 짝마다 나온 관통을 아래 Layer 부터 위로 잇는다. 이 흐름도는 그 안의 Layer 짝 하나.',
+ prop:'세부는 흐름도 v4 제안 그대로 기다린다: 2-a 건너뛰기(그 Layer 자료가 아예 없을 때만), 2-c 넣는 결함, 2-d Recipe 1, 2, 2-e 1차와 재리뷰, 2-f 하나에 하나(가까운 쌍부터), 2-g 화면(디자인 세션).'}}
+];
+const E=[['S0','D1'],['D1','N1','같음'],['D1','T1','다름'],['N1','N2'],['N2','D2'],['D2','D3','있음'],['D2','T2','없음'],['D3','N3','있음'],['D3','T3','없음'],
+['N3','D4'],['D4','D5','예'],['D4','NF','아니오: 1 ~ 2개, Wafer 1장','hv'],['D5','NA','예'],['D5','NF','아니오'],['NA','NJ'],['NJ','TA','50 µm 안'],
+['NF','PL','1개 이상','vhv'],['NF','PR','0개','vhv'],['TA','BAR',null,'down'],['PL','BAR',null,'down']];
+const D=[['S1','N1'],['S2','N2'],['S3','N3'],['T3','A3']];
+const SYM={ok:'✓',set:'=',ask:'?'},STC={ok:'var(--ok)',set:'var(--navy)',ask:'var(--ask)'},STT={ok:'자료로 확인함',set:'정함',ask:'제안, 정해지지 않음'};
+const GF={pass:'var(--gpass)',fix:'var(--gfix)',none:'var(--gnone)'};
+const svg=document.getElementById('svg'),NS='http://www.w3.org/2000/svg',by={};
+const el=(t,a,p=svg)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
+for(const n of N){const c=COL[n.c];n.x??=c.x;n.w??=c.w;n.h=40+19*n.s.length+(n.k==='dec'?6:0);n.cy=CY(n.r);n.y=n.cy-n.h/2;by[n.id]=n}
+const P=(n,s)=>s==='t'?[n.x+n.w/2,n.y]:s==='b'?[n.x+n.w/2,n.y+n.h]:s==='l'?[n.x,n.cy]:[n.x+n.w,n.cy];
+el('defs',{}).innerHTML='<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>';
+const gl=el('g',{fill:'none',stroke:'currentColor','stroke-width':1.3}),gt=el('g',{'font-size':13.5,fill:'var(--mut)'});
+for(const [a,b,lab,mode] of E){const A=by[a],B=by[b];let pts;
+ if(mode==='hv'){const s=P(A,'r'),t=P(B,'t');pts=[s,[t[0],s[1]],t]}
+ else if(mode==='vhv'){const s=P(A,'b'),t=P(B,'t'),m=(s[1]+t[1])/2;pts=[s,[s[0],m],[t[0],m],t]}
+ else if(mode==='down'){const s=P(A,'b');pts=[s,[s[0],B.y]]}
+ else if(A.c===B.c||A.r!==B.r){pts=[P(A,'b'),P(B,'t')]}else pts=[P(A,'r'),P(B,'l')];
+ el('polyline',{points:pts.map(p=>p.join(',')).join(' '),'marker-end':'url(#ar)'},gl);
+ if(lab){const [p0,p1]=pts,hor=p0[1]===p1[1];
+  if(hor)el('text',{x:(p0[0]+p1[0])/2,y:p0[1]-7,'text-anchor':'middle'},gt).textContent=lab;
+  else if(mode==='vhv')el('text',{x:pts[2][0]+6,y:pts[3][1]-6},gt).textContent=lab;
+  else el('text',{x:p0[0]+8,y:p0[1]+15},gt).textContent=lab}}
+for(const [a,b] of D){const A=by[a],B=by[b];const pts=A.c===B.c?[P(A,'b'),P(B,'t')]:[P(A,'r'),P(B,'l')];el('polyline',{points:pts.map(p=>p.join(',')).join(' '),'stroke-dasharray':'4 4'},gl)}
+for(const n of N){const g=el('g',{class:'nd',tabindex:0,role:'button','data-id':n.id,'aria-label':(n.p.pt||n.t)+', '+(n.st?STT[n.st]:'결과')});
+ const fill=n.g?GF[n.g]:'var(--bg)',stroke=n.st?STC[n.st]:n.g==='pass'?'var(--scan)':'currentColor',sw=n.st==='ask'?2.2:1.4,dash=n.k==='side'?'5 4':'none';
+ if(n.k==='dec'){const {x,y,w,h}=n,i=18;el('polygon',{class:'shp',points:`${x+i},${y} ${x+w-i},${y} ${x+w},${y+h/2} ${x+w-i},${y+h} ${x+i},${y+h} ${x},${y+h/2}`,fill,stroke,'stroke-width':sw},g)}
+ else el('rect',{class:'shp',x:n.x,y:n.y,width:n.w,height:n.h,rx:n.k==='end'?18:8,fill,stroke,'stroke-width':sw,'stroke-dasharray':dash},g);
+ const cx=n.x+n.w/2,y0=n.y+25;el('text',{x:cx,y:y0,'text-anchor':'middle','font-size':16,'font-weight':600,fill:'currentColor'},g).textContent=n.t;
+ n.s.forEach((s,i)=>{el('text',{x:cx,y:y0+19*(i+1),'text-anchor':'middle','font-size':13.5,fill:'currentColor',opacity:.85},g).textContent=s});
+ if(n.st){el('circle',{cx:n.x+n.w-4,cy:n.y+2,r:10.5,fill:STC[n.st]},g);el('text',{x:n.x+n.w-4,y:n.y+6.5,'text-anchor':'middle','font-size':12,'font-weight':800,fill:'#fff'},g).textContent=SYM[n.st]}}
+const pn=document.getElementById('pn');
+const li=a=>a&&a.length?'<ul>'+a.map(s=>`<li>${s}</li>`).join('')+'</ul>':'';
+function intro(){pn.innerHTML=`<div class="pnh"><b>상자를 누르면 여기에 나온다</b></div><h3>Layer 짝 하나가 가는 곳</h3>
+<ul><li><b>보정함</b>: 관통 결함 3개 이상, Wafer 2장 이상 → 자동 보정 값 → 50 µm 안 = 관통 (P1).</li><li><b>보정 못 함</b>: 3개 미만 → 기본 값 + 150 µm 안 = 관통, 줄마다 '보정 못 함' (P8).</li><li><b>관통 없음</b>: 같은 Die 짝 없음, 300 µm 안 짝 없음, 150 µm 안 0개.</li></ul>
+<p class="mut">주황 테 상자 = 정해지지 않은 것(P1 ~ P8). Tab 으로 옮기고 Enter 로 열 수 있다.</p>`}
+function show(id,from){const n=by[id],p=n.p;document.querySelectorAll('g.nd.sel').forEach(g=>g.classList.remove('sel'));
+ const g=svg.querySelector(`g[data-id="${id}"]`);g.classList.add('sel');
+ const st=n.st||null,head=st?`<span class="st ${st}">${SYM[st]}</span><b>${STT[st]}</b>${p.when?`&nbsp;<span class="mut">(${p.when})</span>`:''}`:`<b>${p.when||''}</b>`;
+ pn.innerHTML=`<div class="pnh">${head}</div><h3>${p.pt||n.t}</h3><p>${p.does}</p>`+
+  (p.dec?`<div class="pbox pset"><b>정한 것 (12-07 소유자)</b><p>${p.dec}</p></div>`:'')+
+  (p.prop?`<div class="pbox pask"><b>제안</b><p>${p.prop}</p></div>`:'')+
+  (p.alt?`<h4>다른 안</h4>${li(p.alt)}`:'')+(p.why?`<h4>근거 (실제 자료 숫자)</h4>${li(p.why)}`:'')+
+  (p.note?`<p class="mut">${p.note}</p>`:'')+(p.ask?`<p class="ask">소유자께: ${p.ask}</p>`:'')+
+  `<a class="back" href="#flow">↑ 흐름도로</a>`;
+ const narrow=matchMedia('(max-width:1100px)').matches;
+ if(narrow&&from!=='svg')pn.scrollIntoView({behavior:'smooth',block:'start'});
+ else if(narrow)pn.scrollIntoView({behavior:'smooth',block:'nearest'});
+ else if(from==='link')g.scrollIntoView({behavior:'smooth',block:'center'})}
+svg.addEventListener('click',e=>{const g=e.target.closest('g.nd');if(g)show(g.dataset.id,'svg')});
+svg.addEventListener('keydown',e=>{const g=e.target.closest('g.nd');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();show(g.dataset.id,'svg')}});
+const PT=[['P1','NJ','보정 뒤 관통 기준','50 µm','35 µm, 100 µm'],['P2','S3',"'관통 결함 3개' 세는 법",'결함 자리로 셈 (같은 Wafer Die = 한 자리, Die 안 50 µm 안 = 한 자리)','결함 수 그대로'],
+['P3','A3','300 µm 안 짝이 없을 때',"관통 없음 + Die 전체로 다시 찾아 모인 곳이 있으면 '기본 값과 n mm 다름' 알림만",'알림 없음, 또는 그 값으로 보정'],
+['P4','D5','모인 곳 둘',"호기로 갈리면 호기마다 보정, 아니면 보정 못 함 + 이유 '모인 곳 둘'",'더 많은 곳 하나만, 또는 늘 보정 못 함'],
+['P5','T1','두 맵의 Die 칸이 다름',"판정 안 함, '맵이 다름'",'겹치는 Die 만 판정'],['P6','S1','위치를 못 읽은 결함',"그 결함만 빼고 '위치 없음'",'같은 Die 면 거리 없이 후보'],
+['P7','S2','같은 장비 Layer 짝','같은 흐름, 기본 값 0','보정 없이 0 으로 50 µm'],['P8','PL','보정 못 함 줄 표시',"줄마다 '보정 못 함' + 이유, 사슬에도",'표시 없음']];
+document.getElementById('ptab').innerHTML=PT.map(r=>`<tr><td class="n"><button class="lk" data-go="${r[1]}">${r[0]}</button></td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td></tr>`).join('');
+document.querySelectorAll('.stack td').forEach(c=>c.dataset.l=c.closest('table').rows[0].cells[c.cellIndex].textContent);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)show(b.dataset.go,'link')});
+intro();
+</script>
+</body></html>
