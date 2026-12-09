@@ -71,7 +71,7 @@ class FolderTest(unittest.TestCase):
                       f'J_S_{w}_0_1_300.0_400.0_Foreign Material.jpg', f'J_S_{w}_2_1_Particle.jpg', 'Thumbs.db']:
                 touch(L / w / n)
             r = ws.read_layer(str(L))
-            self.assertEqual(r['kind'], 'cam_rev')
+            self.assertEqual((r['kind'], r['pitch']), ('cam_rev', None))   # Die 크기 = 리뷰 사진에는 없음
             self.assertEqual(len(r['defects']), 3)                      # 같은 자리 두 분류 = 결함 하나
             one = next(d for d in r['defects'] if d['die'] == (1, 1))
             self.assertEqual((one['cls'], one['pos']), ('Over Sized Bump, Undersized Bump', (100.5, 200.5)))
@@ -98,6 +98,8 @@ class FolderTest(unittest.TestCase):
             self.assertEqual((a['tool'], a['cls'], a['photo']), ('K2', 'Re-passivation Defect', os.path.join(w, f'{w}_0_0_23_1.jpg')))
             self.assertEqual(r['defects'][1]['photo'], '')
             self.assertIn(w, r['maps'])
+            K = __import__('klarf_fixture')
+            self.assertEqual(r['pitch'], (K.PX, K.PY))                     # Die 크기 = DiePitch
 
     def test_read_camtek_scan(self):
         with tempfile.TemporaryDirectory() as t:
@@ -113,7 +115,7 @@ class FolderTest(unittest.TestCase):
                 return bytes(b)
             (Wd / 'Surface.flt').write_bytes(rec(2500.0, 9100.0, 1, 1) + rec(2500.4, 9100.0, 2, 2) + rec(2500.0, 9100.0, 3, 2))
             r = ws.read_layer(str(Wd.parent))
-            self.assertEqual(r['kind'], 'cam_scan')
+            self.assertEqual((r['kind'], r['pitch']), ('cam_scan', (1000.0, 2000.0)))   # Die 크기 = XDieIndex, YDieIndex
             self.assertEqual(len(r['defects']), 2)                       # Recipe 1, 2 두 줄 따로, 위치가 완전히 같을 때만 하나
             a = r['defects'][0]
             self.assertEqual((a['die'], a['rec'], a['cls']), ((0, 2), '1, 2', '7'))   # Col 2 − cMin 2, rMax 6 − Row 4
@@ -295,6 +297,8 @@ class AdapterTest(unittest.TestCase):
         self.assertFalse(o['remembered'])
         r = self.run_ipc('ws_load', {})
         self.assertEqual([L['kind'] for L in r['layers']], ['kla', 'cam_rev'])
+        self.assertEqual([L['pitchHow'] for L in r['layers']], ['장비 값', '다른 Layer'])   # Cam 리뷰 = KLA Die 크기를 빌림
+        self.assertEqual(r['layers'][1]['pitch'], r['layers'][0]['pitch'])
         p = r['pairs'][0]
         self.assertEqual((p['id'], p['st']), ('RDL4|PIDS3|K1|Cam', 'auto'))
         self.assertLess(math.dist(p['corr'], (-21.5, 26.25)), 1)

@@ -209,12 +209,15 @@ def _defect(w, die, pos, cls, photo, tool, key, raw, rec=None, engr=False):
 
 
 def read_layer(folder, cancel=None):
-    """Layer 폴더 하나 → {kind, eq, defects, maps, sig, files, bad}. kind = cam_scan | kla | cam_rev | empty."""
+    """Layer 폴더 하나 → {kind, eq, defects, maps, sig, files, bad, pitch}. kind = cam_scan | kla | cam_rev | empty.
+
+    pitch = Die 크기 (x, y) µm(Cam 스캔 = ProductInfo XDieIndex, YDieIndex, KLA = KLARF DiePitch), Cam 리뷰 = None.
+    """
     tree = _walk(folder, cancel)
     sig = signature(tree)
     nfiles = sum(len(v) for v in tree.values())
     low = {rel: {n.lower(): n for n, _, _ in fs} for rel, fs in tree.items()}
-    bad, defects, maps = [], [], {}
+    bad, defects, maps, pitch = [], [], {}, None
 
     def add_map(wafer, rel_dirs):
         for rel in rel_dirs:
@@ -230,11 +233,13 @@ def read_layer(folder, cancel=None):
         for rel in sorted(scan_dirs):
             wafer = os.path.basename(rel) or os.path.basename(os.path.normpath(folder))
             try:
-                defects += _cam_scan(folder, rel, low[rel], wafer)
+                got, pt = _cam_scan(folder, rel, low[rel], wafer)
+                defects += got
+                pitch = pitch or pt
             except (OSError, ValueError) as exc:
                 bad.append(dict(path=rel, why=str(exc)))
             add_map(wafer, [rel, os.path.dirname(rel)])
-        return dict(kind='cam_scan', eq='Cam', defects=defects, maps=maps, sig=sig, files=nfiles, bad=bad)
+        return dict(kind='cam_scan', eq='Cam', defects=defects, maps=maps, sig=sig, files=nfiles, bad=bad, pitch=pitch)
 
     klarfs = []
     for rel, fs in sorted(tree.items()):
@@ -262,11 +267,12 @@ def read_layer(folder, cancel=None):
                     continue
                 defects = [d for d in defects if d['w'] != wafer]
             seen[wafer] = got
+            pitch = pitch or got['pitch']
             defects += got['defects']
             add_map(wafer, [rel, os.path.dirname(rel)])
             if wafer not in maps and got['plan']:
                 maps[wafer] = got['plan']
-        return dict(kind='kla', eq='KLA', defects=defects, maps=maps, sig=sig, files=nfiles, bad=bad)
+        return dict(kind='kla', eq='KLA', defects=defects, maps=maps, sig=sig, files=nfiles, bad=bad, pitch=pitch)
 
     for rel, fs in sorted(tree.items()):
         wafer = os.path.basename(rel)
@@ -292,7 +298,7 @@ def read_layer(folder, cancel=None):
         if here:
             defects += list(here.values())
             add_map(wafer, [os.path.dirname(rel), rel])
-    return dict(kind='cam_rev' if defects else 'empty', eq='Cam', defects=defects, maps=maps, sig=sig, files=nfiles, bad=bad)
+    return dict(kind='cam_rev' if defects else 'empty', eq='Cam', defects=defects, maps=maps, sig=sig, files=nfiles, bad=bad, pitch=None)
 
 
 def _cam_scan(folder, rel, names, wafer):
@@ -314,7 +320,7 @@ def _cam_scan(folder, rel, names, wafer):
                     dict(X=col - cmin, Y=rmax - row, x=x - col * xd, y=y - row * yd, id=did), rec=str(recipe))
         same[(x, y)] = d
         out.append(d)
-    return out
+    return out, (xd, yd)
 
 
 def _kla(folder, rel, n, here):
@@ -343,7 +349,8 @@ def _kla(folder, rel, n, here):
         pos = kla_to_cam(xr, yr) if xr is not None and yr is not None else None
         out.append(_defect(wafer, (int(xi) - mx, int(yi) - my), pos, cls, photo, tool, f'{wafer}|{n}|{did}',
                            dict(XINDEX=int(xi), YINDEX=int(yi), XREL=xr, YREL=yr, DEFECTID=did)))
-    return dict(wafer=wafer, defects=out, plan={(p[0] - mx, p[1] - my) for p in plan}, mtime=os.path.getmtime(path))
+    return dict(wafer=wafer, defects=out, plan={(p[0] - mx, p[1] - my) for p in plan}, mtime=os.path.getmtime(path),
+                pitch=tuple(h['pitch']) if h['pitch'] and min(h['pitch']) > 0 else None)
 
 
 # ---------------------------------------------------------------------------

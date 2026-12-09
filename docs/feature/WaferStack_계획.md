@@ -167,7 +167,7 @@ TB500 한 장의 Layer 8개(아래 RDL4 → 위 FS UBM, `desktop_tb500.STAGES` �
 
 ## 7. 다른 세션에서 이어서 하기 (12-06 정리)
 
-**지금 상태(12-09)**: 앱 코드(기능만 도는 화면) = 기능 브랜치 `251a4b4`, 디자인은 아직 안 들어감. **다음 = 8절 합치기 계획**(소유자 답 기다림).
+**지금 상태(12-09)**: 기능 브랜치를 합침(`4788042`), 8절 차례 2, 3, 4, 6 의 틀이 들어감(8-7 진행). **다음 = 8-7 '다음'**.
 12-06 상태: 시안만 있고 앱 코드는 없다. 최신 = `docs/design/WaferStack_전체과정_시안.html`(커밋 `ef93dc0` 까지 소유자 12-05 수정 반영, 소유자 확인 기다림).
 `WaferStack_시안_v1~v5.html`, `WaferStack_폴더불러오기_시안*.html` = 기록(고치지 않음). 시안은 이 HTML 한 파일을 직접 고친다(예전 만들기 스크립트 없음).
 
@@ -307,3 +307,13 @@ python3 tests/test_no_middle_dot.py
 - 실제 자료로 화면 시험 안 함(가짜 Lot 만, Drive 자료는 저장소에 안 넣음). 결함 수천 개 Lot 에서 Top view, 3D Stack 속도 = 2 차 전에 큰 가짜 Lot 으로 잼.
 - 두 시안이 다른 때 만들어져 같은 부분 모양이 다름(Top view: 전체과정 = canvas, 자동보정 = SVG). 앱은 canvas 하나로.
 - 맨 위 탭이 Mini 에도 있어(1A) Mini 화면도 같이 바뀜.
+
+**8-7. 진행**
+- 12-09 차례 2, 3, 4, 6 틀: `frontend/src/waferstack.css`(토큰만, 관통 = `--orange-500`, 확인 필요 = `--amber-500` 빗금) + `WaferStack.tsx` 다시 짬.
+  머리 = 과정 [1 폴더 불러오기 › 2 Wafer Stack], Lot, Wafer 수, 확인 필요 n개, 관통 판정 범위 배지, [⚙ 판정 설정] [Status 저장] [← 폴더 고치기].
+  1 단계 = Lot 줄 + Layer 마다 한 줄(위 = 위 Layer, 폴더 고르기, [다른 폴더…], 1차/재스캔 표, 읽은 자료) + [Wafer Stack 열기 →](1 에서 고친 것이 없으면 다시 읽지 않음) + 읽는 중 줄 [■ 멈춤].
+  2 단계 = 확인 필요 카드 줄(작업자 글 + [사진 매칭 (n)] + [?] 이유 = 카드 안 한 줄) + 세 칸(왼쪽 탭 [Layer 리스트 | Layer 매칭 리스트], 가운데 Top view, 오른쪽 사진 리스트 + 거르기 칩) + 관통 사슬 + Layer 리스트 탭이면 그 Layer 결함 표.
+  판정 설정 = 모달 창(3줄 + 안에서 고정 값 글, [기본 값으로] [취소] [저장]) → 머리 아래 알림 줄 [다시 계산] [바꾸기 취소]. 사진 매칭 창 = 모달(`showModal`).
+  시험 `tools/test_waferstack_ui.mjs` 새 화면에 맞춤(+ `PARA_WS_SHOTS=폴더` = 단계마다 화면 사진).
+- 12-09 E1 Die 크기: 엔진 `read_layer` 의 `pitch`(Cam 스캔 = ProductInfo XDieIndex, YDieIndex, KLA = KLARF DiePitch, Cam 리뷰 = 없음) → 결과 `layers[].pitch`, `pitchHow`(장비 값 | 다른 Layer | 어림 = Die 안 좌표 가장 큰 값). Top view = Die 칸 비율 + Die 안 결함 점(SVG, 관통 = 주황, 확인 필요 = 호박 고리, 처음 = 회색), 아래 줄 'Die 크기 … µm (어림)'.
+- 다음: Top view 보정 초점 원, 관통 판정 범위 원, 같은 위치 점선 원, 휠 확대(결함 수천 개면 canvas). 결함 표 ☑ 열 + [📊 엑셀 저장] [🗂 사진 zip 저장](E3), 두 장비 좌표, 사진 새 창, Status `@media print` 확인. 그 뒤 2 차(Layer Stack 탭 = 3D, 움직임 10).

@@ -1,7 +1,8 @@
-// Wafer Stack 화면 시험(기능만, 디자인 없음) — 진짜 로컬 서버(webserver.py) + 빌드한 화면(frontend/dist) + 진짜 엔진, 가짜 Lot 폴더(Camtek 리뷰 사진 이름만).
-// 흐름: Lot 폴더 → Layer 마다 폴더(기본 규칙) → [읽기] → Layer 매칭 '확인 필요'(관통 결함 2개 = 자동 보정 기준 미달) → [?] 이유
-//   → 사진 매칭 창(안 고름 알림, 매칭 1개 경고, 2개 = 사진 매칭 보정) → 관통 사슬 → 판정 설정 [다시 계산] → [Status 저장](로컬 Wafer Stack\, 사진 = 관통만)
+// Wafer Stack 화면 시험(시안 겉모습, 계획 8절) — 진짜 로컬 서버(webserver.py) + 빌드한 화면(frontend/dist) + 진짜 엔진, 가짜 Lot 폴더(Camtek 리뷰 사진 이름만).
+// 흐름: Lot 폴더 → Layer 마다 폴더(기본 규칙) → [Wafer Stack 열기] → 확인 필요 카드(관통 결함 2개 = 자동 보정 기준 미달) → [?] 이유
+//   → 사진 매칭 창(안 고름 알림, 매칭 1개 경고, 2개 = 사진 매칭 보정) → Top view, 사진 리스트, 관통 사슬 → 판정 설정 창 [다시 계산] → Layer 리스트 → [Status 저장](로컬 Wafer Stack\, 사진 = 관통만)
 //   → Mini 에도 같은 탭. 원본 Lot 폴더는 끝까지 바이트 그대로.
+// 화면 사진: PARA_WS_SHOTS=폴더 = 단계마다 1440 px 스크린샷.
 // 실행: PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON=python3 node tools/test_waferstack_ui.mjs
 import {createRequire} from 'node:module';
 import {mkdtemp, rm, mkdir, readdir, readFile, stat, writeFile} from 'node:fs/promises';
@@ -39,6 +40,7 @@ const errors=[];page.on('pageerror',e=>errors.push(e.message));
 const lines=createInterface({input:engine.stdout});
 let appUrl;const urlReady=new Promise(res=>lines.on('line',line=>{const m=JSON.parse(line);if(m.url){appUrl=m.url;res();}}));
 let stderr='';engine.stderr.on('data',d=>stderr+=d);
+const shot=async n=>{if(process.env.PARA_WS_SHOTS)await page.screenshot({path:join(process.env.PARA_WS_SHOTS,n+'.png'),fullPage:true});};
 const row=async l=>(await l.innerText()).replace(/\s+/g,' ').trim();
 try{
   await Promise.race([urlReady,new Promise((_,rej)=>setTimeout(()=>rej(new Error('web server did not start: '+stderr)),30000))]);
@@ -60,22 +62,27 @@ try{
   assert.equal(await ws.getByLabel('RDL4 폴더').inputValue(),'');
   assert.match((await ws.getByLabel('RDL3 폴더').locator('option').allInnerTexts()).join('|'),/3\. RDL3_재리뷰 \[재리뷰\]/);
 
-  // ② 읽기 → Layer 매칭 = 확인 필요(관통 결함 2개), 작업자 글 + [?] 이유
-  await ws.getByRole('button',{name:'읽기',exact:true}).click();
-  const pr=ws.locator('table.ws-pairs tbody tr');
-  await pr.first().waitFor();
-  assert.match(await row(pr.first()),/^PIDS3 → RDL3 Cam → Cam 2 확인 필요 같은 결함 사진 2개 매칭 → 자동 보정 ?\[\?\] - 0 2 1 사진 매칭 \(2\)$/);
-  await pr.first().getByRole('button',{name:'[?]'}).click();
+  await shot('1_folders');
+  // ② [Wafer Stack 열기] → 확인 필요 카드(관통 결함 2개 = 자동 보정 기준 미달), 작업자 글 + [?] 이유
+  await ws.getByRole('button',{name:'Wafer Stack 열기 →',exact:true}).click();
+  const qk=ws.locator('.ws-strip .ws-qk');
+  await qk.first().waitFor();
+  assert.equal(await qk.count(),1);
+  assert.match(await row(qk.first()),/^PIDS3 ↔ RDL3 같은 결함 사진 2개 매칭 → 자동 보정 사진 매칭 \(2\) \? 안 하면 2개 = 확인 필요, 관통 수에서 뺌$/);
+  await qk.first().getByRole('button',{name:'이유'}).click();
   assert.match(await ws.locator('.ws-why').innerText(),/관통 결함 2개, Wafer 2장 → 자동 보정 기준\(3개, Wafer 2장\) 미달/);
   assert.match(await ws.locator('.ws-actions').innerText(),/확인 필요 2개/);
+  assert.match(await row(ws.locator('.ws-lp').first()),/^PIDS3 → RDL3 확인 필요 Cam → Cam, Wafer 2 관통 0, 확인 필요 2 \/ 3$/);
 
+  await shot('2_stack');
   // ③ 사진 매칭 창: 안 고름 → 알림, 1개 → 경고(2개 필요), 2개 → 사진 매칭 보정
-  await pr.first().getByRole('button',{name:'사진 매칭 (2)'}).click();
+  await qk.first().getByRole('button',{name:'사진 매칭 (2)'}).click();
   const dlg=page.getByRole('dialog',{name:'사진 매칭'});
   await dlg.locator('figure.ws-photo img').first().waitFor();        // 사진 = 엔진이 Layer 폴더에서 읽어 줌
-  assert.equal(await dlg.locator('.ws-card').count(),2);
-  const cards=dlg.locator('.ws-card');
+  const cards=dlg.locator('.ws-card2');
+  assert.equal(await cards.count(),2);
   await cards.nth(0).locator('label.ws-cand',{hasText:'추천'}).locator('input').check();
+  await shot('3_pick');
   await dlg.getByRole('button',{name:'확인',exact:true}).click();
   await dlg.getByText('고르지 않은 기준 사진 1개 = 매칭 없음 처리').waitFor();
   await dlg.getByRole('button',{name:'매칭 없음으로 확인'}).click();
@@ -84,24 +91,46 @@ try{
   await cards.nth(1).locator('label.ws-cand',{hasText:'추천'}).locator('input').check();
   await dlg.getByRole('button',{name:'확인',exact:true}).click();
   await dlg.waitFor({state:'detached'});
-  await ws.locator('table.ws-pairs tbody tr',{hasText:'사진 매칭 보정'}).waitFor();
-  assert.match(await row(pr.first()),/^PIDS3 → RDL3 Cam → Cam 2 사진 매칭 보정 \(10\.0, 5\.0\) 2 1$/);
+  await ws.locator('.ws-lp',{hasText:'사진 매칭 보정'}).waitFor();
+  assert.match(await row(ws.locator('.ws-lp').first()),/^PIDS3 → RDL3 사진 매칭 보정 Cam → Cam, Wafer 2, 보정 값 \(10\.0, 5\.0\) µm 관통 2 \/ 3$/);
   assert.equal(await ws.locator('.ws-actions .warn').count(),0,'확인 필요 없음');
+  assert.equal(await ws.locator('.ws-strip.done').innerText(),'확인 필요 없음: 모든 Layer 매칭 보정 끝');
 
-  // ④ 지도 + 결함 표, 관통 사슬 2개
-  assert.equal(await ws.locator('svg.ws-map rect').count(),2);          // W1 = Die (1,1), (3,3)
-  assert.match((await ws.locator('.ws-pair table tbody').innerText()).replace(/\s+/g,' '),/관통 PIDS3 #1 Die \(1, 1\) Particle/);
+  await shot('4_matched');
+  // ④ Top view(W1 = Die (1,1), (3,3)) + 사진 리스트, 관통 사슬 2개
+  assert.equal(await ws.locator('svg.ws-map rect').count(),2);
+  assert.equal(await ws.locator('svg.ws-map circle.ws-pt').count(),2);         // Die 안 결함 점(Die 크기 = Cam 리뷰뿐이라 어림)
+  assert.match(await ws.locator('.ws-foot').innerText(),/Die 크기 500 × 500 µm \(어림\)$/);
+  assert.match(await row(ws.locator('.ws-stl')),/^사진 매칭 보정 사람이 고른 사진 매칭 2개 보정 값 \(10\.0, 5\.0\) µm/);
+  assert.match(await row(ws.locator('.ws-plist')),/관통 Die \(1, 1\) Bump 아래 PIDS3 #1, 사진 매칭으로 고름/);
+  await ws.locator('.ws-plist').getByRole('button',{name:/^관통 1$/}).click();
+  assert.equal(await ws.locator('.ws-pl li').count(),1);
   assert.match(await ws.locator('.ws-chains h3').innerText(),/관통 사슬 2개/);
 
-  // ⑤ 판정 설정 [다시 계산](사람이 고른 사진 매칭은 그대로)
-  await ws.getByLabel(/관통 판정 범위/).fill('40');
+  // ⑤ 판정 설정 창 → 알림 줄 [다시 계산](사람이 고른 사진 매칭은 그대로)
+  await ws.getByRole('button',{name:'⚙ 판정 설정'}).click();
+  const cfgDlg=page.getByRole('dialog',{name:'판정 설정'});
+  await shot('5_cfg');
+  await cfgDlg.getByLabel(/관통 판정 범위/).fill('40');
+  await cfgDlg.getByRole('button',{name:'저장',exact:true}).click();
+  await ws.getByText('판정 설정 바뀜: 관통 판정 범위 50 → 40 µm',{exact:false}).waitFor();
+  await shot('6_cfgban');
   await ws.getByRole('button',{name:'다시 계산',exact:true}).click();
   await page.locator('.toast').filter({hasText:'다시 계산: 관통 2 → 2'}).waitFor();
+  assert.match(await ws.locator('.ws-actions .ws-badge').innerText(),/관통 판정 범위 40 µm/);
 
-  // ⑥ Layer 리스트 탭
+  // ⑥ Layer 리스트 탭(위 = 위 Layer) + 그 Layer 결함 표
   await ws.getByRole('tab',{name:'Layer 리스트'}).click();
-  assert.deepEqual((await ws.locator('table.ws-layers tbody tr').allInnerTexts()).map(x=>x.replace(/\s+/g,' ').trim()),
-    ['PIDS3 Cam 리뷰 2. PIDS3 Cam 2 2 0 0','RDL3 Cam 리뷰 3. RDL3 Cam 2 3 2 0']);
+  assert.deepEqual((await ws.locator('button.ws-ly').allInnerTexts()).map(x=>x.replace(/\s+/g,' ').trim()),
+    ['RDL3 Cam 리뷰 2 / 3','PIDS3 Cam 리뷰 - / 2']);
+  await shot('7_layers');
+  assert.match(await ws.locator('.ws-defects h4').innerText(),/RDL3 결함 3개/);
+
+  // ⑥-1 [← 폴더 고치기] → 고친 것 없이 [Wafer Stack 열기] = 다시 읽지 않음(사진 매칭 보정 그대로)
+  await ws.getByRole('button',{name:'← 폴더 고치기'}).click();
+  assert.match(await row(ws.locator('.ws-frow').filter({has:page.getByLabel('RDL3 폴더')})),/Cam 리뷰, Wafer 2, 결함 3/);
+  await ws.getByRole('button',{name:'Wafer Stack 열기 →',exact:true}).click();
+  await ws.locator('.ws-strip.done').waitFor();
 
   // ⑦ Status 저장 = 로컬 Wafer Stack\ HTML, 사진 = 관통 결함만(6E), 덮어쓰기 없음
   await ws.getByRole('button',{name:'Status 저장',exact:true}).click();

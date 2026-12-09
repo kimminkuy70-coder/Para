@@ -178,9 +178,20 @@ class DesktopWaferStack:
             if k == self.layers[0]['key']:
                 st = ['p' if d['pos'] is None else 'n' for d in self.layers[0]['defects']]
             res[k] = dict(st=''.join(st), lo=lo, dd=dd)
+        known = next((L['pitch'] for L in self.layers if L.get('pitch')), None)
+
+        def pitch(L):
+            """Die 크기 µm(Die 안 점 그리기): 이 Layer 장비 값 → 같은 Lot 다른 Layer → Die 안 좌표 가장 큰 값(어림)."""
+            if L.get('pitch'):
+                return [_r(v) for v in L['pitch']], '장비 값'
+            if known:
+                return [_r(v) for v in known], '다른 Layer'
+            ps = [d['pos'] for d in L['defects'] if d['pos'] is not None]
+            return ([_r(max(p[0] for p in ps)), _r(max(p[1] for p in ps))] if ps else None), '어림'
         layers = [dict(key=L['key'], folder=L['folder'], path=L['path'], kind=L['kind'], eq=L['eq'], files=L['files'], n=len(L['defects']),
                        bad=L['bad'][:50], nbad=len(L['bad']), tools=sorted({d['tool'] for d in L['defects']}),
-                       wafers=sorted({d['w'] for d in L['defects']}), maps={w: sorted(v) for w, v in L['maps'].items()})
+                       wafers=sorted({d['w'] for d in L['defects']}), maps={w: sorted(v) for w, v in L['maps'].items()},
+                       **dict(zip(('pitch', 'pitchHow'), pitch(L))))
                   for L in self.layers]
         base = {k: {w: [_r(v[0]), _r(v[1])] for w, v in b.items()} for k, b in self.out['base'].items()}
         return dict(lot=self.lot, name=os.path.basename(self.lot), layers=layers, skipped=getattr(self, 'skipped', []), pairs=pairs, res=res,
