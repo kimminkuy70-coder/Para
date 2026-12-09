@@ -116,7 +116,7 @@ table.cs td:first-child{font-weight:700;white-space:nowrap}
 <li>화면 좌표 = 두 장비 좌표 둘 다 (12-06). wafer map = 맵 .txt Die 칸, 결함 점 = Die 번호 + Die 안 µm</li>
 </ul>
 <div class="tsc"><table><thead><tr><th>번호</th><th>정할 것</th><th>추천</th><th>다른 안</th><th>이유</th></tr></thead><tbody>
-<tr class="dq" id="d2E" data-s="2" data-k="완전히 같은 위치 = 0쌍"><td class="n">2E</td><td>2C 를 그대로 하면 지금 자료에서 하나로 합쳐지는 쌍이 <b>없음</b>. 그대로 둘로 세나</td><td class="rec"><span class="rec">추천</span>1 µm 안 = 결함 하나(두 Recipe 표시)</td><td>그대로(완전히 같을 때만 = 사실상 늘 둘로 셈)</td><td>Wafer 1장(<code>00RV7067XYH1</code>, 결함 230개)에서 Recipe 1, 2 의 3 µm 안 쌍 11개 거리 = 0.1, 0.2, 0.4, 0.4, 0.5, 0.6, 0.8, 0.8, 0.9, 1.1, 2.7 µm. 완전히 같은 쌍 0개. 둘로 세면 같은 결함이 지도에 점 둘, 관통 목록에서 하나는 관통, 하나는 관통 아님으로 보임</td></tr>
+<tr class="dq" id="d2E" data-s="2" data-k="Recipe 1, 2 같은 결함 거리"><td class="n">2E</td><td><b>배경</b>: Camtek 장비는 Wafer 한 장을 <b>검사 조건 두 가지</b>로 두 번 봅니다(이 Lot PIDS7 = Recipe 1 'PI_Bubble' 거품 찾기, Recipe 2 'PI' 일반 결함). 결과 파일(<code>Surface.flt</code>)에는 두 번 본 결함이 한 목록에 섞이고, 두 조건 모두에 보인 결함은 <b>두 줄</b>로 적힙니다. 위치는 조금 다르게 잼(0.1 ~ 2.7 µm).<br><b>정할 것</b>: 몇 µm 안이면 한 결함으로 보나. Layer 폴더로 Camtek <b>장비 스캔 폴더</b>를 골랐을 때만 해당(리뷰 사진 폴더는 해당 없음)</td><td class="rec"><span class="rec">추천</span>같은 Die, 다른 Recipe, 3 µm 안 = 결함 하나(두 Recipe 표시)</td><td>완전히 같을 때만(12-09 넷째 답) = 지금 자료에서 합쳐지는 쌍 0 / 1 µm 안 = 11쌍 중 9쌍만 합침</td><td>Wafer 1장(결함 230개): 두 Recipe 쌍 11개 = 0.1 ~ 2.7 µm, 3 ~ 15 µm 쌍 없음. Wafer 11장: 3 µm 안 35쌍 모두 Recipe 1 과 2, 그다음 쌍 11 µm. 안 합치면 같은 결함이 지도에 점 둘, 관통 목록에 하나는 관통, 하나는 관통 아님</td></tr>
 </tbody></table></div>
 <p class="mut">자세히: <a href="WaferStack_흐름도.html">흐름도 v4</a> 3, 7절(2-c, 2-d, 2-e), <a href="WaferStack_맵그리기.html">맵 그리기</a>.</p>
 </section>
