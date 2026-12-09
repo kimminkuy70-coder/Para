@@ -234,5 +234,121 @@ class AnalyzeTest(unittest.TestCase):
             self.assertIsNone(re.search(bad, src), bad)
 
 
+class FakeConfig:
+    def __init__(self, root):
+        self.root = root
+
+    def local_state(self):
+        return {'root': self.root}
+
+
+def fake_lot(t):
+    """Lot 폴더: 1. RDL4 (KLA 리뷰, K1), 2. PIDS3 (Camtek 리뷰), 2. PIDS3_재리뷰, ★ SPLIT. 같은 결함 4개, Wafer 3장."""
+    lot = Path(t) / 'LOT (S-M)'
+    pk = __import__('klarf_fixture')
+    mx, my = -min(i for i, _ in pk.PLAN), -min(j for _, j in pk.PLAN)
+    spots = {'W1': [(0, 0, 5000.0, 30000.0), (1, 0, 9000.0, 12000.0)], 'W2': [(0, 1, 15000.0, 20000.0)], 'W3': [(-1, 0, 25000.0, 8000.0)]}
+    for w, sp in spots.items():
+        ds = [kdef(k + 1, i, j, xr, yr, 23, photo=True) for k, (i, j, xr, yr) in enumerate(sp)]
+        touch(lot / '1. RDL4' / w / w, klarf_text('LOT', w, 1, ds, station='K1'))
+        touch(lot / '1. RDL4' / w / f'{w}.pass')
+        for k, (i, j, xr, yr) in enumerate(sp):
+            touch(lot / '1. RDL4' / w / f'{w}_{i}_{j}_23_{k + 1}.jpg', 'kla photo')
+            x, y = ws.kla_to_cam(xr, yr)
+            touch(lot / '2. PIDS3' / w / f'R_TB500_LIVE_PI4_KXT-PIDS3_{w}_{i + mx}_{j + my}_{x - 21.5:.3f}_{y + 26.25:.3f}_Foreign Material.jpg', 'cam')
+    touch(lot / '2. PIDS3' / 'W3' / f'R_TB500_LIVE_PI4_KXT-PIDS3_W3_0_0_100.000_100.000_Particle.jpg')
+    (lot / '2. PIDS3_재리뷰').mkdir()
+    (lot / '★ SPLIT').mkdir()
+    return lot
+
+
+class AdapterTest(unittest.TestCase):
+    def setUp(self):
+        from param_manager.desktop_ipc import Session
+        from param_manager.desktop_waferstack import DesktopWaferStack
+        import io
+        self.t = tempfile.TemporaryDirectory()
+        self.addCleanup(self.t.cleanup)
+        self.local = Path(self.t.name) / 'local'
+        self.local.mkdir()
+        self.lot = fake_lot(self.t.name)
+        self.out = io.BytesIO()
+        self.s = Session(self.out)
+        self.addCleanup(self.s.close)
+        self.s.waferstack = DesktopWaferStack(FakeConfig(str(self.local)))
+        self.rid = 0
+
+    def run_ipc(self, method, params):
+        import json
+        self.rid += 1
+        self.s.handle(dict(version=1, id=self.rid, method=method, params=params))
+        for worker in list(self.s.workers):
+            worker.join(20)
+        ev = [json.loads(x) for x in self.out.getvalue().splitlines()]
+        last = [e for e in ev if e['id'] == self.rid][-1]
+        self.assertEqual(last['event'], 'completed', last)
+        return last['waferstack']
+
+    def test_flow(self):
+        o = self.run_ipc('ws_open', {'path': str(self.lot)})
+        self.assertEqual(o['choice'], {'RDL4': '1. RDL4', 'PIDS3': '2. PIDS3'})
+        self.assertFalse(o['remembered'])
+        r = self.run_ipc('ws_load', {})
+        self.assertEqual([L['kind'] for L in r['layers']], ['kla', 'cam_rev'])
+        p = r['pairs'][0]
+        self.assertEqual((p['id'], p['st']), ('RDL4|PIDS3|K1|Cam', 'auto'))
+        self.assertLess(math.dist(p['corr'], (-21.5, 26.25)), 1)
+        self.assertEqual(r['res']['PIDS3']['st'].count('t'), 4)
+        self.assertEqual(len(r['chains']), 4)
+        rows = self.run_ipc('ws_layer', {'key': 'RDL4'})
+        self.assertEqual((rows['total'], rows['raw']), (4, ['XINDEX', 'YINDEX', 'XREL', 'YREL', 'DEFECTID']))
+        ph = self.run_ipc('ws_photo', {'layer': 'RDL4', 'i': 0})
+        self.assertEqual(__import__('base64').b64decode(ph['data']), b'kla photo')
+        j = self.run_ipc('ws_judge', {'cfg': {'cand': 10}})                     # 기본 값 10 µm 안 매칭 없음 → Die 전체에서 찾아 자동 보정(4B)
+        self.assertTrue(j['pairs'][0]['far'])
+        self.assertEqual((j['res']['PIDS3']['st'].count('t'), j['cfg']['cand']), (4, 10.0))
+        # 사진 매칭: 보정 못 함 Layer 매칭을 만들려고 같은 결함 하나만 남김 → 고른 매칭 기억
+        self.run_ipc('ws_judge', {'cfg': {}})
+        pv = self.run_ipc('ws_plan', {'pair': 'RDL4|PIDS3|K1|Cam', 'picks': [[0, 0], [1, 1]]})
+        self.assertEqual(pv['mode'], 'one')
+        a = self.run_ipc('ws_apply', {'pair': 'RDL4|PIDS3|K1|Cam', 'picks': [[0, 0], [2, None]]})
+        self.assertEqual(a['pairs'][0]['picks'], [[0, 0], [2, None]])
+        # 다시 열면: 고른 폴더, 고른 매칭 그대로(2D, 6D). 자료가 바뀌면 changed
+        self.run_ipc('ws_choose', {'layer': 'PIDS3', 'folder': '2. PIDS3_재리뷰'})
+        self.run_ipc('ws_choose', {'layer': 'PIDS3', 'folder': '2. PIDS3'})
+        o2 = self.run_ipc('ws_open', {'path': str(self.lot)})
+        self.assertTrue(o2['remembered'])
+        touch(self.lot / '2. PIDS3' / 'W1' / 'R_TB500_LIVE_PI4_KXT-PIDS3_W1_2_2_1.000_1.000_New.jpg')
+        r2 = self.run_ipc('ws_load', {})
+        self.assertEqual(r2['changed'], ['PIDS3'])
+        self.assertEqual(r2['pairs'][0]['picks'], [[0, 1], [2, None]])            # 새 사진이 앞에 들어와도 같은 사진(key)을 따라감
+        # 저장: 로컬 결과 폴더, 덮어쓰기 없음, 조각 이어 쓰기
+        b64 = lambda t: __import__('base64').b64encode(t.encode()).decode()
+        s1 = self.run_ipc('ws_save', {'name': 'LOT_Status', 'data': b64('<!DOCTYPE html><p>a')})
+        self.run_ipc('ws_save', {'name': s1['stem'], 'data': b64('b</p>'), 'append': True})
+        s2 = self.run_ipc('ws_save', {'name': 'LOT_Status', 'data': b64('<!DOCTYPE html>')})
+        self.assertNotEqual(s1['path'], s2['path'])
+        self.assertEqual(Path(s1['path']).read_text(), '<!DOCTYPE html><p>ab</p>')
+        self.assertTrue(Path(s1['path']).is_relative_to(self.local))
+        self.assertTrue((self.local / 'Cache' / 'waferstack.json').is_file() or any(self.local.rglob('waferstack.json')))
+
+    def test_bad_requests(self):
+        import json
+        for method, params in [('ws_load', {}), ('ws_open', {'path': str(self.lot / 'nope')}), ('ws_choose', {'layer': 'X', 'folder': None}),
+                               ('ws_photo', {'layer': 'RDL4', 'i': 0}), ('ws_save', {'name': 'x', 'data': 'PGh0bWw+'}),
+                               ('ws_open', {'path': str(self.lot), 'extra': 1})]:
+            self.rid += 1
+            self.s.handle(dict(version=1, id=self.rid, method=method, params=params))
+            for worker in list(self.s.workers):
+                worker.join(20)
+            ev = [json.loads(x) for x in self.out.getvalue().splitlines()]
+            self.assertEqual([e for e in ev if e['id'] == self.rid][-1]['event'], 'error', method)
+
+    def test_adapter_writes_only_local(self):
+        src = (Path(__file__).resolve().parents[1] / 'param_manager' / 'desktop_waferstack.py').read_text(encoding='utf-8')
+        self.assertEqual(len(re.findall(r"open\([^)]*'(?:ab|xb|w|a)'", src)), 2)     # 저장 HTML 두 곳(첫 조각, 이어 쓰기)
+        self.assertIsNone(re.search(r'os\.(remove|unlink|rename|replace)|shutil\.', src))
+
+
 if __name__ == '__main__':
     unittest.main()
