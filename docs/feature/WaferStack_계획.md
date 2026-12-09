@@ -167,7 +167,7 @@ TB500 한 장의 Layer 8개(아래 RDL4 → 위 FS UBM, `desktop_tb500.STAGES` �
 
 ## 7. 다른 세션에서 이어서 하기 (12-06 정리)
 
-**지금 상태(12-09)**: 기능 브랜치를 합침(`4788042`), 8절 1 차(차례 2 ~ 7) 끝, 시험판 zip(8-7 진행). **다음 = 8-7 '다음'(2 차)**.
+**지금 상태(12-09)**: 기능 브랜치를 합침(`4788042`), 8절 1 차(`af339a6`), 2 차(3D Stack, 여는 움직임 10, Stack 새 창, 자세히 보기 새 창) 끝, 시험판 zip 2 개(8-7 진행). **다음 = 8-7 '다음'(남은 것)**.
 12-06 상태: 시안만 있고 앱 코드는 없다. 최신 = `docs/design/WaferStack_전체과정_시안.html`(커밋 `ef93dc0` 까지 소유자 12-05 수정 반영, 소유자 확인 기다림).
 `WaferStack_시안_v1~v5.html`, `WaferStack_폴더불러오기_시안*.html` = 기록(고치지 않음). 시안은 이 HTML 한 파일을 직접 고친다(예전 만들기 스크립트 없음).
 
@@ -279,7 +279,7 @@ git push -u origin claude/pensive-goodall-ppwyqw
 
 **8-4. 엔진에 더할 것**
 - E1 Die 크기(µm): Die 안 결함 점, Stack 판에 필요, 지금 결과에 없음. 출처 = Cam 스캔 ProductInfo XDieIndex, YDieIndex, KLA KLARF DiePitch, Cam 리뷰만 = 같은 Lot 다른 Layer 값 → 없으면 사진 숫자 가장 큰 값으로 어림 + 화면 '어림'.
-- E2(2 차) Stack 에 쓸 결함 위치 = 맨 아래 Layer 기준 한 좌표(12-09 정함 '맨 아래 기준 + 보정 값 더하기'): 엔진 `base` 는 있음. 결함마다 좌표를 엔진이 줄지 화면이 셀지 정함.
+- E2(2 차) Stack 에 쓸 결함 위치 = 맨 아래 Layer 기준 한 좌표(12-09 정함 '맨 아래 기준 + 보정 값 더하기'): 엔진 `base` 는 있음. → 12-09 화면이 셈(엔진 그대로, 8-7 2 차 줄).
 - E3 저장(Q4): `ws_save` 가 xlsx, zip 도 받게(지금 = HTML 만). 엑셀, zip 만들기 = 화면(rev6 `xlsxBlob`, `zipStore`, Cam Defect 분류와 같게), 사진 원본 = `ws_photo`.
 - 이미 있음: 보정 초점 `F`, `spot`, 사진 매칭 후보 거리 `cards[].cands`, 판정 거리 `res[Layer].dd`, `base`, 맵 `maps`.
 
@@ -326,4 +326,17 @@ python3 tests/test_no_middle_dot.py
   Status HTML 인쇄 = A4 PDF 로 봄: 사슬 사진 겹침(사진 줄 글 줄바꿈), 넓은 결함 표(인쇄 글 10 px, 사진 이름 칸 최소 폭, '환산' 다음 줄) 고침. 결함 표 머리 글은 줄바꿈 안 함.
   시험 = `tools/test_waferstack_ui.mjs` 에 사진 새 창, 💾, ☑ 엑셀 두 번(원본 끔, 켬, 사진 칸 2개씩), zip 더함, 가짜 사진 = `tests/colorgray_fixture.py` 의 진짜 작은 JPEG. `PARA_WS_SHOTS` 면 저장한 PNG 도 `8_topview_saved.png` 로.
 - 12-09 시험판 zip = Actions v14 워크플로를 이 브랜치에서 손으로 돌림(Windows, PSF 서명 확인, Defender 검사, 이름 '디자인시험판_월일', 릴리스 없음).
-- 다음: 2 차(Layer Stack 탭 = 3D, 여는 움직임 10, Stack 새 창 말풍선, 자세히 보기 새 창). 1 차에서 남긴 것 = 보정 초점 원(차이 공간 그림), 범례 줄 누르기 = 진하게, 결함 수천 개 Lot 에서 SVG Top view 속도(느리면 canvas), 실제 자료 확인.
+- 12-09 2 차(소유자 '2차도 일단 구현해서 시험판 .zip'):
+  E2 = 화면이 셈: Stack 자리 = 맨 아래 Layer 기준 = Die 번호 × Die 크기 + Die 안 좌표 − 보정 값(`base`), Die 안 y 는 Die 위에서 아래라 뒤집음. Die 크기 = 처음 아는 Layer 의 `pitch`, 없으면 1000 µm 에 Die 가운데. 판 가운데 = 모든 Die 를 감싼 사각형 가운데.
+  왼쪽 탭 [Layer Stack | Layer 리스트 | Layer 매칭 리스트], 처음 = 확인 필요가 있으면 Layer 매칭 리스트, 없으면 Layer Stack(Q3). 새 파일 `frontend/src/WaferStackStack.tsx` = 시안 `paintStack` 옮김
+  (판 그림, 스프링, 마우스 올리면 펼침, 끌기 = 돌리기, Shift 또는 오른쪽 끌기 = 옮기기, 휠 확대, 두 번 = 고정, 결함 누르기 = 고름, 판 누르기 = 그 Layer Top view, 키 ↑↓ Layer, ←→ Wafer, Esc, 판 옆 글 = 관통 / 결함, 맨 아래 = 결함 수).
+  여는 움직임 10(`Fly`): 누른 판이 Stack 에서 빠져 공처럼 줄었다가 Top view 자리에서 Die, 점이 차례로 퍼짐(350 ms, 시안 곡선 그대로), 움직이는 동안 Top view 숨김, '동작 줄이기' 설정이면 움직임 없이 바로.
+  Stack [⧉ 새 창](`PopWin` 이름 `ws_stack`, 원래 자리 = 'Layer Stack 이 새 창에 있습니다' + [⧉ 원래 창으로]) = 고른 결함 말풍선(사진, 좌표, Die, 분류, 판정, 관통 사슬).
+  🔍 자세히 보기 새 창(`ws_detail`, Top view 머리 단추): Layer 탭(원래 창도 같이 바뀜), Wafer ‹ ›, 지도 canvas(구분 [관통별 | 분류별 | 판정별], 범례 누르기 = 진하게, 휠 1 ~ 40 배, 끌기, 누르기 = 고름),
+  찾기 + 필터(값 범위 막대 Die 안 x, y, 보정 뒤 거리 + 칩 사진, 판정, 분류), 리스트(1500 줄까지, ☑ = 원래 창 결함 표와 같은 저장 목록), 정보 칸(사진, 값, [⧉ 사진 새 창]),
+  저장 줄(☑ 전체, 원본 이미지로 저장, 📊 엑셀, 🗂 zip, 💾 = 보이는 지도 PNG + 보이는 결함 CSV `{Lot}_{Layer}_{Wafer}_자세히`), 키 ↑↓ Enter Space Esc. 창이 1200 px 보다 좁으면 두 칸 + 아래 정보 칸.
+  시험 = `tools/test_waferstack_ui.mjs` ④-1(Stack 탭, 화면 밖 단추 'PIDS3 Top view' = 움직임 그림이 생겼다 사라짐, Stack 새 창 말풍선, 자세히 보기 탭 바꾸기, 구분, 찾기, ↓, ☑ 같이, 💾 파일 2 개), 새 창 사진은 CDP 로 찍음(`4c_stackpop`, `4d_detail`).
+  큰 가짜 Lot(5 Layer, Wafer 3, Layer 마다 결함 60 + 55% 관통)으로 화면 확인(Stack 열기 약 0.3 초).
+- 12-09 2 차 시험판 zip = 1 차와 같은 방법.
+- 다음: 남은 것 = 보정 초점 원(차이 공간 그림), Top view 범례 누르기 = 진하게, 맨 아래 Layer 를 누르면 그 위 짝의 Top view(1 차 Layer 리스트와 같음, 맨 아래만의 Top view 는 없음),
+  결함 수천 개 Lot 속도(Stack canvas, Top view SVG), 실제 자료 확인, 새 창은 Chromium 에서만 확인.

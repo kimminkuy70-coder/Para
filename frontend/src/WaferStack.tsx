@@ -1,11 +1,16 @@
 import {Fragment,useEffect,useMemo,useRef,useState} from 'react';
 import type {ReactNode} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
+import {createPortal} from 'react-dom';
 import * as R6 from 'virtual:rev6core';
 import type {XlPic} from 'virtual:rev6core';
 import {PopWin,PhotoView} from './KlaPhotoWin';
 import type {PwItem} from './KlaPhotoWin';
 import {origPic} from './CamtekDefectClass';
+import {Range} from './KlaWaferMap';
+import {MACH_PAL} from './batchData';
+import {LayerStack,Fly,useStack,DISK,SR,SHORT,tok} from './WaferStackStack';
+import type {Stack,FlyInfo} from './WaferStackStack';
 import {desktop,errorText,pickFolder} from './desktop';
 import {notify} from './ui';
 import {openPath} from './OpenPath';
@@ -63,10 +68,10 @@ function getPhoto(layer:string,i:number):Promise<string>{
   return p;
 }
 /** 사진 한 장. thumb = 리스트 작은 칸(보일 때만 받음), 아니면 사진 매칭 창 칸 */
-function Photo({layer,i,name,thumb}:{layer:string;i:number;name:string;thumb?:boolean}){
+function Photo({layer,i,name,thumb,now}:{layer:string;i:number;name:string;thumb?:boolean;now?:boolean}){
   const [src,setSrc]=useState(photos.get(keyOf(layer,i)));
   const [err,setErr]=useState('');
-  const [seen,setSeen]=useState(!thumb);
+  const [seen,setSeen]=useState(!thumb||!!now);   // now = 새 창 안(IntersectionObserver 가 원래 창 화면만 봄)
   const box=useRef<HTMLElement>(null);
   useEffect(()=>{if(seen||!box.current)return;
     const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){setSeen(true);io.disconnect();}},{rootMargin:'200px'});
@@ -145,11 +150,17 @@ async function svgPng(svg:SVGSVGElement,title:string,leg:[string,string][]){
   src.forEach((e,i)=>{const d=dst[i] as SVGElement;if(d.tagName==='title'){d.remove();return;}const t=getComputedStyle(e);
     d.setAttribute('style',`fill:${t.fill};stroke:${t.stroke};stroke-width:${t.strokeWidth};stroke-dasharray:${t.strokeDasharray};vector-effect:${t.getPropertyValue('vector-effect')};font:${t.font}`);});
   hot.forEach(e=>e.classList.add('hot'));
-  const S=1100,TOP=72,PAD=24,M=S-2*PAD,cv=document.createElement('canvas'),g=cv.getContext('2d')!,cs=getComputedStyle(svg);
-  c.setAttribute('width',String(M));c.setAttribute('height',String(M));cv.width=S;cv.height=TOP+M+PAD;
-  g.fillStyle=cs.getPropertyValue('--bg-surface')||'white';g.fillRect(0,0,cv.width,cv.height);
+  c.setAttribute('width',String(PNG_M));c.setAttribute('height',String(PNG_M));
   const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(c));await img.decode();
-  g.drawImage(img,PAD,TOP,M,M);
+  return framePng(getComputedStyle(svg),title,leg,(g,x,y,m)=>g.drawImage(img,x,y,m,m));
+}
+const PNG_M=1100-48;
+/** 지도 그림 → PNG 1100 px + 위 띠(제목, 범례) */
+async function framePng(cs:CSSStyleDeclaration,title:string,leg:[string,string][],draw:(g:CanvasRenderingContext2D,x:number,y:number,m:number)=>void){
+  const S=1100,TOP=72,PAD=24,M=S-2*PAD,cv=document.createElement('canvas'),g=cv.getContext('2d')!;
+  cv.width=S;cv.height=TOP+M+PAD;
+  g.fillStyle=cs.getPropertyValue('--bg-surface')||'white';g.fillRect(0,0,cv.width,cv.height);
+  draw(g,PAD,TOP,M);g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.textAlign='left';g.textBaseline='alphabetic';
   g.fillStyle=cs.getPropertyValue('--text-1');g.font='bold 22px sans-serif';g.fillText(title,20,32);
   let x=20;g.font='15px sans-serif';
   for(const [col,txt] of leg){g.fillStyle=col;g.beginPath();g.arc(x+7,55,7,0,7);g.fill();g.fillStyle=cs.getPropertyValue('--text-2');g.fillText(txt,x+20,60);x+=g.measureText(txt).width+48;}
@@ -176,7 +187,11 @@ export function WaferStack(){
   const [readFor,setReadFor]=useState('');                 // 읽은 때의 폴더 고름(1 에서 고친 것이 없으면 다시 읽지 않음)
   const [cfg,setCfg]=useState<Record<keyof Cfg,string>>({cand:'',judge:'',chk:''});
   const [cfgOpen,setCfgOpen]=useState(false);
-  const [tab,setTab]=useState<'layers'|'pairs'>('pairs');
+  const [tab,setTab]=useState<'stack'|'layers'|'pairs'>('pairs');
+  const [fly,setFly]=useState<FlyInfo|null>(null);           // 움직임 10(누른 판 → Top view)
+  const [stkPop,setStkPop]=useState(false);                   // Layer Stack ⧉ 새 창
+  const [dvOpen,setDvOpen]=useState(false);                   // 자세히 보기 새 창
+  const [dvFocus,setDvFocus]=useState(0);
   const [selLayer,setSelLayer]=useState('');
   const [selPair,setSelPair]=useState('');
   const [wafer,setWafer]=useState('');
@@ -227,7 +242,7 @@ export function WaferStack(){
     if(res&&readFor===choiceSig){setStep(2);return;}       // 1 에서 고친 것이 없으면 바로 2(다시 읽지 않음)
     photos.clear();setSaved(undefined);setChk(new Set());setPw(null);setHot('');
     const r=await call<Result>('ws_load',{},'load');if(!r)return;
-    show(r);setReadFor(choiceSig);setStep(2);await fetchRows(r);
+    show(r);setReadFor(choiceSig);setStep(2);setTab(r.pairs.some(p=>p.need)?'pairs':'stack');await fetchRows(r);   // Q3: 확인 필요가 있으면 처음 = Layer 매칭 리스트
     if(r.changed.length)notify(`자료 바뀜: ${r.changed.join(', ')}. 고른 사진 매칭은 그대로 두고 다시 판정했습니다`,'info');
   }
   async function stop(){await call('ws_stop',{});setProgress('멈추는 중… (지금 읽는 폴더가 끝나면 멈춥니다)');}
@@ -307,7 +322,31 @@ export function WaferStack(){
   function selectLayer(k:string){
     setSelLayer(k);
     const p=res?.pairs.find(x=>x.up===k)||res?.pairs.find(x=>x.lo===k);
-    if(p&&p.id!==selPair){setSelPair(p.id);setWafer('');setDie(null);}
+    if(p&&p.id!==selPair){setSelPair(p.id);setWafer(p.wafers.includes(curW)?curW:'');setDie(null);}   // 같은 Wafer 그대로(Stack 에서 Layer 만 바꿈)
+  }
+  const pairOf=(k:string)=>res?.pairs.find(x=>x.up===k)||res?.pairs.find(x=>x.lo===k);
+  /** 움직임 10 이 내려앉을 Top view(svg data-key = 위 Layer|Wafer) */
+  function flyTo(k:string){const p=pairOf(k);return p?p.up+'|'+(p.wafers.includes(curW)?curW:p.wafers[0]):'';}
+  function stackDefect(L:string,j:number){
+    if(j<0){setHot('');return;}
+    setHot(keyOf(L,j));if(L!==pair?.up&&L!==pair?.lo)selectLayer(L);
+  }
+  function stepWafer(d:number){if(!pair)return;const w=pair.wafers[pair.wafers.indexOf(curW)+d];if(w){setWafer(w);setDie(null);}}
+  const chainTxt=(L:string,j:number)=>{const ci=S?.chainOf.get(keyOf(L,j));if(ci===undefined||!S)return '이 Layer 에만 있음';const c=S.chains[ci];return `관통 ${S.keys[c.from]} → ${S.keys[c.to]}, ${c.to-c.from+1}개 Layer`;};
+  const tipFor=(L:string,j:number)=>{const u=rows[L]?.rows[j];if(!u||!res)return '';const bottom=res.layers[0]?.key===L;
+    return `${L} #${j+1}, Die (${u[1]}, ${u[2]}) ${u[5]||''}\n${S?.chainOf.has(keyOf(L,j))?chainTxt(L,j):bottom?'기준 Layer, 이 Layer 에만 있음':ST[res.res[L]?.st[j]||'n']}`;};
+  /** 새 창 말풍선(시안 coHtml) */
+  const coFor=(L:string,j:number,close:()=>void)=>{const u=rows[L]?.rows[j],Ly=res?.layers.find(x=>x.key===L);if(!u||!Ly||!res)return null;const c=coords(res,L,u);
+    return <><div className="ws-co-h"><b>Defect #{j+1}</b><span className="ws-badge">{L}</span><span className="ws-badge">{SHORT[Ly.kind]||Ly.kind}</span><span className="ws-sp"/>
+      <button type="button" className="ws-co-x" aria-label="말풍선 닫기, 선택 해제" onClick={close}>✕</button></div>
+      <div className="ws-co-m">{u[6]&&<Photo layer={L} i={j} name={u[6]} thumb now/>}<dl>
+        <dt>좌표</dt><dd>{xy(c.kla?[c.kx,c.ky]:[c.cx,c.cy])} µm</dd><dt>Die</dt><dd>({u[1]}, {u[2]})</dd><dt>분류</dt><dd>{u[5]||'-'}</dd>
+        <dt>판정</dt><dd>{res.layers[0]?.key===L?'기준 Layer':ST[res.res[L]?.st[j]||'n']}</dd><dt>관통</dt><dd>{chainTxt(L,j).replace(/^관통 /,'')}</dd></dl></div>
+      <p className="ws-co-f">{u[6]||'사진 없음'}</p></>;};
+  async function saveDetail(png:Blob,list:[string,number][]){
+    if(!res)return;
+    await run('view',async()=>{const a=await wsSend(`${res.name}_${selLayer}_${curW}_자세히`,'png',png);await wsSend(a.stem,'csv',csvBlob(res,rows,list));
+      setSaved(a);notify(`자세히 보기 저장: ${a.stem}.png, ${a.stem}.csv`,'ok');});
   }
   function selectPair(id:string){const p=res?.pairs.find(x=>x.id===id);setSelPair(id);setSelLayer(p?.up||'');setWafer('');setDie(null);}
 
@@ -316,6 +355,7 @@ export function WaferStack(){
   const visAll=pair&&res&&rows[pair.up]?rows[pair.up].rows.flatMap((u,j)=>u[0]===curW&&(!die||(u[1]===die[0]&&u[2]===die[1]))?[j]:[]):[];
   const vis=flt&&pair&&res?visAll.filter(j=>res.res[pair.up].st[j]===flt):visAll;
   const tableL=tab==='layers'?selLayer:pair?.up||selLayer;
+  const S=useStack(res,rows,curW);
   return <section className="ws">
     <div className="ws-card ws-head">
       <nav className="ws-steps" aria-label="과정">
@@ -370,15 +410,20 @@ export function WaferStack(){
         </div>)}
       </div>:<p className="ws-strip done">확인 필요 없음: 모든 Layer 매칭 보정 끝</p>}
 
-      <div className="ws-main">
+      <div className={'ws-main'+(tab==='stack'&&!stkPop?' stk':'')}>
         <div className="ws-card ws-left">
           <div className="ws-tabs" role="tablist">
+            <button type="button" role="tab" aria-selected={tab==='stack'} onClick={()=>setTab('stack')}>Layer Stack</button>
             <button type="button" role="tab" aria-selected={tab==='layers'} onClick={()=>setTab('layers')}>Layer 리스트</button>
             <button type="button" role="tab" aria-selected={tab==='pairs'} onClick={()=>setTab('pairs')}>Layer 매칭 리스트</button>
           </div>
-          {tab==='layers'?<LayerList r={res} sel={selLayer} onSel={selectLayer}/>:<PairList r={res} sel={selPair} onSel={selectPair}/>}
+          {tab==='stack'?(stkPop?<div className="ws-stkph"><p className="ws-empty">Layer Stack 이 새 창에 있습니다.</p>
+              <button type="button" className="ws-tb" onClick={()=>setStkPop(false)}>⧉ 원래 창으로</button></div>
+            :S&&<LayerStack S={S} wafer={curW} sel={selLayer} hot={hot} tip={tipFor} flyTo={flyTo} onPop={()=>setStkPop(true)}
+              onLayer={(k,f)=>{selectLayer(k);if(f)setFly(f);}} onDefect={stackDefect} onWafer={stepWafer}/>)
+            :tab==='layers'?<LayerList r={res} sel={selLayer} onSel={selectLayer}/>:<PairList r={res} sel={selPair} onSel={selectPair}/>}
         </div>
-        {pair&&rows[pair.up]?<PairView r={res} rows={rows} p={pair} wafer={curW} hot={hot} busy={!!busy}
+        {pair&&rows[pair.up]?<PairView r={res} rows={rows} p={pair} wafer={curW} hot={hot} busy={!!busy} flying={!!fly} onDetail={()=>{setDvOpen(true);setDvFocus(x=>x+1);}}
           setWafer={w=>{setWafer(w);setDie(null);}} die={die} setDie={setDie} onPick={()=>setPickFor(pair)}
           onSave={(svg,leg)=>void saveView(svg,leg,`${pair.up}_${curW}_TopView`,vis.map(j=>[pair.up,j]))}/>
           :<div className="ws-card ws-center"><p className="ws-empty">{res.pairs.length?'결함 목록 받는 중…':'Layer 매칭 없음'}</p></div>}
@@ -398,6 +443,15 @@ export function WaferStack(){
       {win=><PhotoView n={pw.list.length} k={pw.k} item={pw.list[pw.k]&&rows[pw.list[pw.k][0]]?pwItem(...pw.list[pw.k]):null} win={win} nChk={chk.size}
         go={k=>{setPw({...pw,k});setHot(keyOf(...pw.list[k]));}} onClose={()=>setPw(null)} onCheck={()=>flip(keyOf(...pw.list[pw.k]))}/>}</PopWin>}
 
+    {step===2&&res&&S&&stkPop&&<PopWin name="ws_stack" title={`Layer Stack, ${res.name}`} size={[900,1000]} bodyCls="ws-popdoc" rootCls="ws ws-stkpop" onClose={()=>setStkPop(false)}>
+      {win=><LayerStack S={S} wafer={curW} sel={selLayer} hot={hot} tip={tipFor} win={win} co={coFor} popped onPop={()=>setStkPop(false)}
+        onLayer={k=>selectLayer(k)} onDefect={stackDefect} onWafer={stepWafer}/>}</PopWin>}
+    {step===2&&res&&S&&dvOpen&&pair&&rows[selLayer]&&<PopWin name="ws_detail" title={`자세히 보기, ${res.name}`} size={[1440,940]} bodyCls="ws-popdoc" rootCls="ws ws-dvpop" float="ws-dvfloat"
+      focus={dvFocus} onClose={()=>setDvOpen(false)}>
+      {win=><DetailWin r={res} rows={rows} S={S} L={selLayer} wafer={curW} wafers={pair.wafers} hot={hot} chk={chk} busy={busy} orig={orig} win={win} setOrig={setOrig}
+        onLayer={selectLayer} onWafer={w=>{setWafer(w);setDie(null);}} onHot={setHot} onFlip={flip} onMany={setMany} onSaveSel={k=>void saveSel(k)}
+        onOpen={openPhoto} onSave={(png,list)=>void saveDetail(png,list)} onClose={()=>setDvOpen(false)}/>}</PopWin>}
+    {fly&&createPortal(<Fly f={fly} target={()=>document.querySelector<SVGSVGElement>('.ws svg.ws-map')} onDone={()=>setFly(null)}/>,document.body)}
     {cfgOpen&&res&&<CfgDialog r={res} cfg={cfg} setCfg={setCfg} onClose={()=>setCfgOpen(false)}/>}
     {pickFor&&res&&rows[pickFor.lo]&&<PickDialog p={pickFor} rows={rows} msg={res.msg} onClose={()=>setPickFor(undefined)}
       onDone={r=>{show(r);setPickFor(undefined);}}/>}
@@ -459,8 +513,8 @@ function PairList({r,sel,onSel,doc}:{r:Result;sel?:string;onSel?:(id:string)=>vo
 }
 
 /** 가운데 Top view: 고른 Layer 매칭의 위 Layer, Wafer 하나. 휠 = 확대, 끌기 = 옮기기, 같은 위치 결함 = 점선 원(누르면 그 Die) */
-function PairView({r,rows,p,wafer,setWafer,die,setDie,hot,busy,onPick,onSave}:{r:Result;rows:Rows;p:Pair;wafer:string;setWafer:(w:string)=>void;die:[number,number]|null;
-  setDie:(d:[number,number]|null)=>void;hot:string;busy:boolean;onPick:()=>void;onSave:(svg:SVGSVGElement,leg:[string,string][])=>void}){
+function PairView({r,rows,p,wafer,setWafer,die,setDie,hot,busy,flying,onPick,onSave,onDetail}:{r:Result;rows:Rows;p:Pair;wafer:string;setWafer:(w:string)=>void;die:[number,number]|null;
+  setDie:(d:[number,number]|null)=>void;hot:string;busy:boolean;flying?:boolean;onPick:()=>void;onSave:(svg:SVGSVGElement,leg:[string,string][])=>void;onDetail:()=>void}){
   const R=r.res[p.up],U=rows[p.up].rows,D=rows[p.lo]?.rows||[];
   const items=useMemo(()=>U.map((u,j)=>({u,j})).filter(({u})=>u[0]===wafer),[U,wafer]);
   const lo=r.layers.find(L=>L.key===p.lo),up=r.layers.find(L=>L.key===p.up);
@@ -512,7 +566,8 @@ function PairView({r,rows,p,wafer,setWafer,die,setDie,hot,busy,onPick,onSave}:{r
         <select aria-label="Wafer" value={wafer} onChange={e=>setWafer(e.target.value)}>{p.wafers.map(w=><option key={w}>{w}</option>)}</select>
         <span className="ws-hn">{wi+1} / {p.wafers.length}</span>
         <button type="button" className="ws-tb" aria-label="다음 Wafer" disabled={wi>=p.wafers.length-1} onClick={()=>setWafer(p.wafers[wi+1])}>›</button>
-        <button type="button" className="ws-tb" disabled={busy||!has} title="보이는 Top view PNG + 사진 리스트에 보이는 결함 CSV" onClick={save}>💾 저장</button></span></div>
+        <button type="button" className="ws-tb" disabled={busy||!has} title="보이는 Top view PNG + 사진 리스트에 보이는 결함 CSV" onClick={save}>💾 저장</button>
+        <button type="button" className="ws-tb" title="새 창: 구분, 범례, 필터, 리스트, 사진 정보" onClick={onDetail}>🔍 자세히 보기</button></span></div>
     <p className={'ws-stl '+p.status}><b>{p.text}</b>
       {p.status==='auto'&&p.F&&<span>보정 초점: 관통 결함 {p.F.defs}개, Wafer {p.F.wafers}장{p.far&&', Die 전체에서 찾음'}</span>}
       {p.status==='conf'&&<span>사람이 고른 사진 매칭 {p.picks.filter(x=>x[1]!==null).length}개</span>}
@@ -523,7 +578,7 @@ function PairView({r,rows,p,wafer,setWafer,die,setDie,hot,busy,onPick,onSave}:{r
       <span className="ws-hn"> 맨 아래 Layer 기준 보정 값 {xy(base)} µm</span></p>
     <div className="ws-leg" ref={leg}><span><i className="ws-mk t"/>관통 (아래 Layer 부터)</span><span><i className="ws-mk c"/>확인 필요</span><span><i className="ws-mk n"/>이 Layer 에서 처음</span>
       <span><i className="ws-mk g"/>같은 위치 결함 (누르면 그 Die)</span><span><i className="ws-mk lo"/>아래 Layer 결함만</span></div>
-    {has&&<div className="ws-mapbox"><svg ref={svg} className={'ws-map'+(vb?' zoom':'')} role="img" aria-label="Wafer Map" viewBox={v.join(' ')}
+    {has&&<div className={'ws-mapbox'+(flying?' ws-hide':'')}><svg ref={svg} className={'ws-map'+(vb?' zoom':'')} role="img" aria-label="Wafer Map" viewBox={v.join(' ')} data-key={p.up+'|'+wafer}
       onPointerDown={e=>{if(vb&&e.button===0)drag.current={x:e.clientX,y:e.clientY,v,moved:false};}}
       onPointerMove={e=>{const d=drag.current;if(!d||!(e.buttons&1))return;const dx=e.clientX-d.x,dy=e.clientY-d.y;
         if(!d.moved){if(Math.hypot(dx,dy)<4)return;d.moved=true;e.currentTarget.setPointerCapture(e.pointerId);}
@@ -548,6 +603,177 @@ function PairView({r,rows,p,wafer,setWafer,die,setDie,hot,busy,onPick,onSave}:{r
       {vb?<>. <button type="button" className="linklike" onClick={()=>setVb(null)}>⤢ 전체 보기</button></>:'. 휠 = 확대, 끌기 = 옮기기'}
       {cnt(ws,'p')>0&&<>. 위치 없음 {cnt(ws,'p')}개 = 지도에 없음(사진 리스트에만)</>}
       {pt?<>. Die 크기 {num(pt[0],0)} × {num(pt[1],0)} µm{up?.pitchHow!=='장비 값'&&` (${up?.pitchHow})`}</>:'. Die 크기 모름 = Die 칸만 색칠'}</p>
+  </div>;
+}
+
+/* ------------------------------------------------------------------ 자세히 보기 새 창(시안 openDv: KLA, Cam Wafer Map 탭과 같은 부품 = 구분 + 범례, 필터, 리스트, 사진 정보) */
+const PEN=['#7a8798','#d0652a','#b8402a','#93263b','#6d1f4f','#4b1d5e','#2e1a5a','#1b1442'];   // 관통 Layer 수(시안 PEN): 1 = 이 Layer 만(회색), 2 부터 진해짐
+type Axe='pen'|'cls'|'st';
+type Rg=[number|null,number|null];
+type DvF={x:Rg;y:Rg;d:Rg;ph:Set<string>;st:Set<string>;cls:Set<string>};   // Set = 끈 칩
+const DVF0=():DvF=>({x:[null,null],y:[null,null],d:[null,null],ph:new Set(),st:new Set(),cls:new Set()});
+const inRg=(v:number|null|undefined,[a,b]:Rg)=>(a===null&&b===null)||(v!==null&&v!==undefined&&(a===null||v>=a)&&(b===null||v<=b));
+const spanOf=(vs:(number|null|undefined)[]):[number,number]|null=>{let a=Infinity,b=-Infinity;for(const v of vs)if(v!==null&&v!==undefined){if(v<a)a=v;if(v>b)b=v;}return b>a?[a,b]:null;};
+const STC:Record<string,string>={b:'var(--grey-500)',t:'var(--ws-t)',c:'var(--ws-c)',n:'var(--grey-500)',p:'var(--ws-p)',a:'var(--slate-800)'};
+const DV_MAX=1500;
+
+function DetailWin({r,rows,S,L,wafer,wafers,hot,chk,busy,orig,win,setOrig,onLayer,onWafer,onHot,onFlip,onMany,onSaveSel,onOpen,onSave,onClose}:{r:Result;rows:Rows;S:Stack;L:string;
+  wafer:string;wafers:string[];hot:string;chk:Set<string>;busy:string;orig:boolean;win:Window|null;setOrig:(v:boolean)=>void;onLayer:(k:string)=>void;onWafer:(w:string)=>void;
+  onHot:(k:string)=>void;onFlip:(k:string)=>void;onMany:(keys:string[],on:boolean)=>void;onSaveSel:(k:'xlsx'|'zip')=>void;onOpen:(list:[string,number][],k:number)=>void;
+  onSave:(png:Blob,list:[string,number][])=>void;onClose:()=>void}){
+  const [axe,setAxe]=useState<Axe>('pen');
+  const [hi,setHi]=useState<Set<string>>(()=>new Set());
+  const [q,setQ]=useState('');
+  const [f,setF]=useState<DvF>(DVF0);
+  const [fOpen,setFOpen]=useState(false);
+  const [view,setView]=useState({k:1,px:0,py:0});
+  const [hov,setHov]=useState(-1);
+  const [box,setBox]=useState<[number,number]>([0,0]);
+  const cv=useRef<HTMLCanvasElement>(null),wrap=useRef<HTMLDivElement>(null),tw=useRef<HTMLDivElement>(null);
+  const l=S.keys.indexOf(L),pl=S.plates[l],U=rows[L]?.rows||[],R=r.res[L],bottom=l===0,Ly=r.layers[l];
+  useEffect(()=>{setHi(new Set());setHov(-1);},[L,wafer,axe]);
+  useEffect(()=>{setView({k:1,px:0,py:0});setF(DVF0());},[L]);
+  const all=U.flatMap((u,j)=>u[0]===wafer?[j]:[]);
+  const stOf=(j:number)=>bottom?'b':R?.st[j]||'n';
+  const tlen=(j:number)=>{const ci=S.chainOf.get(keyOf(L,j));return ci===undefined?1:S.chains[ci].to-S.chains[ci].from+1;};
+  const chainTxt=(j:number)=>{const ci=S.chainOf.get(keyOf(L,j));if(ci===undefined)return '이 Layer 에만 있음';const c=S.chains[ci];return `${S.keys[c.from]} → ${S.keys[c.to]}, ${c.to-c.from+1}개 Layer`;};
+  const classes=[...new Set(all.map(j=>U[j][5]||'-'))].sort();
+  const keyAx=(j:number)=>axe==='pen'?'n'+Math.min(PEN.length,tlen(j)):axe==='cls'?'c'+(U[j][5]||'-'):'s'+stOf(j);
+  const colAx=(k:string)=>k[0]==='n'?PEN[+k.slice(1)-1]:k[0]==='c'?MACH_PAL[Math.max(0,classes.indexOf(k.slice(1)))%MACH_PAL.length]:STC[k.slice(1)]||STC.n;
+  const nameAx=(k:string)=>k[0]==='n'?(k==='n1'?'이 Layer 만':`${k.slice(1)}개 Layer 관통`):k[0]==='c'?k.slice(1):k==='sb'?'기준 Layer':ST[k.slice(1)];
+  const words=q.toLowerCase().split(/\s+/).filter(Boolean);
+  const text=(j:number)=>{const u=U[j];return `#${j+1} die ${u[1]}, ${u[2]} ${u[5]} ${u[6]} ${bottom?'기준 layer':ST[stOf(j)]} ${u[9]} ${chainTxt(j)} ${rawText(rows,L,u)}`.toLowerCase();};
+  const list=all.filter(j=>{const u=U[j];
+    if(!inRg(u[3],f.x)||!inRg(u[4],f.y)||(!bottom&&!inRg(R?.dd[j],f.d)))return false;
+    if(f.ph.has(u[6]?'o':'x')||f.st.has(stOf(j))||f.cls.has(u[5]||'-'))return false;
+    return !words.length||words.every(w=>text(j).includes(w));});
+  const cnt=new Map<string,number>();for(const j of list){const k=keyAx(j);cnt.set(k,(cnt.get(k)||0)+1);}
+  const ord=(k:string)=>k[0]==='n'?+k.slice(1):k[0]==='s'?'sbtcnpa'.indexOf(k)+0:classes.indexOf(k.slice(1));
+  const leg=[...cnt.keys()].sort((a,b)=>ord(a)-ord(b));
+  const nF=[f.x,f.y,f.d].filter(g=>g[0]!==null||g[1]!==null).length+[f.ph,f.st,f.cls].filter(s=>s.size).length;
+  const selJ=hot&&hot.slice(0,hot.lastIndexOf('#'))===L?+hot.slice(hot.lastIndexOf('#')+1):-1;
+  const keys=list.map(j=>keyOf(L,j)),nOn=keys.filter(k=>chk.has(k)).length;
+  const W0=win||window;
+
+  // 지도 그리기(화면, 💾 PNG 같음). 점 = 앱 Wafer Map 탭 규칙: 사진 있음 = 3.6 px 채움 + 흰 테두리, 없음 = 3 px(분류별은 채움, 다른 구분은 고리), 범례를 누르면 나머지 흐리게
+  function paint(g:CanvasRenderingContext2D,W:number,H:number,dpr:number,o:[number,number],v:{k:number;px:number;py:number},save:boolean){
+    const el=cv.current!,T=(n:string,fb:string)=>tok(el,n,fb),res=(s:string)=>s.startsWith('var(')?T(s.slice(4,-1),'#888'):s;
+    const sc=(Math.min(W,H)-40)/(2*SR)*v.k,cx=W/2+v.px,cy=H/2+v.py;
+    g.setTransform(dpr,0,0,dpr,dpr*o[0],dpr*o[1]);if(!save)g.clearRect(0,0,W,H);
+    g.save();g.setTransform(dpr*sc,0,0,dpr*sc,dpr*(o[0]+cx),dpr*(o[1]+cy));
+    const strong=T('--line-strong','#c5ced6');
+    g.fillStyle=T('--bg-sunken','#f1f4f6');g.fill(DISK);g.lineWidth=1.5/sc;g.strokeStyle=strong;g.stroke(DISK);
+    if(pl?.has){g.beginPath();for(const d of pl.dies)g.rect(...d);g.fillStyle='#fff';g.fill();g.lineWidth=1/sc;g.stroke();}
+    for(const j of list){const pt=pl?.at.get(j);if(!pt)continue;const k=keyAx(j),col=res(colAx(k)),ph=!!U[j][6],a=hi.size&&!hi.has(k)?.15:1;
+      g.globalAlpha=a;g.beginPath();g.arc(pt.u,pt.w,(ph?3.6:3)/sc,0,7);
+      if(!ph&&axe!=='cls'){g.lineWidth=1.6/sc;g.strokeStyle=col;g.stroke();}
+      else{g.fillStyle=col;if(ph){g.fill();g.lineWidth=1/sc;g.strokeStyle='#fff';g.stroke();}else{g.globalAlpha=a*.8;g.fill();}}}
+    g.globalAlpha=1;
+    const ring=(j:number,rr:number,w:number,col:string)=>{const pt=pl?.at.get(j);if(!pt)return;g.beginPath();g.arc(pt.u,pt.w,rr/sc,0,7);g.lineWidth=w/sc;g.strokeStyle=col;g.stroke();};
+    if(!save){if(hov>=0)ring(hov,7,1.5,T('--text-2','#5b6672'));if(selJ>=0)ring(selJ,9,2,T('--brand','#1b345f'));}
+    g.restore();
+    g.fillStyle=T('--text-2','#5b6672');g.font='400 12px Pretendard, "Malgun Gothic", sans-serif';g.textAlign='left';g.textBaseline='middle';g.fillText('Notch',cx+10,cy+SR*sc-4);
+    if(!all.length){g.textAlign='center';g.font='700 14px Pretendard, "Malgun Gothic", sans-serif';g.fillText(`${L} 자료 없음`,cx,cy);}
+  }
+  useEffect(()=>{const w=wrap.current;if(!w)return;const RO=(W0 as typeof window).ResizeObserver,ro=new RO(()=>setBox([w.clientWidth,w.clientHeight]));ro.observe(w);return()=>ro.disconnect();},[W0]);
+  useEffect(()=>{const c=cv.current;if(!c||box[0]<50||box[1]<50)return;const d=W0.devicePixelRatio||1;
+    if(c.width!==Math.round(box[0]*d)||c.height!==Math.round(box[1]*d)){c.width=Math.round(box[0]*d);c.height=Math.round(box[1]*d);}
+    paint(c.getContext('2d')!,box[0],box[1],d,[0,0],view,false);});
+  const at=(e:{clientX:number;clientY:number})=>{const c=cv.current!,b=c.getBoundingClientRect(),sc=(Math.min(b.width,b.height)-40)/(2*SR)*view.k,
+    x=(e.clientX-b.left-b.width/2-view.px)/sc,y=(e.clientY-b.top-b.height/2-view.py)/sc;let best=-1,bd=(9/sc)**2;
+    for(const j of list){const pt=pl?.at.get(j);if(!pt)continue;const d=(pt.u-x)**2+(pt.w-y)**2;if(d<bd){bd=d;best=j;}}return best;};
+  const drag=useRef<{x:number;y:number;px:number;py:number;moved:boolean}|null>(null),vr=useRef(view);vr.current=view;
+  useEffect(()=>{const c=cv.current;if(!c)return;
+    const wheel=(e:WheelEvent)=>{e.preventDefault();const b=c.getBoundingClientRect(),v=vr.current,k1=Math.min(40,Math.max(1,v.k*Math.pow(1.2,-e.deltaY/100))),mx=e.clientX-b.left-b.width/2,my=e.clientY-b.top-b.height/2;
+      setView(k1===1?{k:1,px:0,py:0}:{k:k1,px:mx-(mx-v.px)*k1/v.k,py:my-(my-v.py)*k1/v.k});};
+    c.addEventListener('wheel',wheel,{passive:false});return()=>c.removeEventListener('wheel',wheel);},[]);
+  // 키(새 창 안): ↑↓ = 리스트 차례로 결함, Enter = 사진 새 창, Space = ☑, Esc = 닫기
+  const kr=useRef<(e:KeyboardEvent)=>void>(()=>{});
+  kr.current=e=>{const t=e.target as HTMLElement;if(t&&(t.tagName==='INPUT'||t.tagName==='SELECT'))return;
+    const at0=list.indexOf(selJ);
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(!list.length)return;const n=at0<0?(e.key==='ArrowDown'?0:list.length-1):Math.min(list.length-1,Math.max(0,at0+(e.key==='ArrowDown'?1:-1)));onHot(keyOf(L,list[n]));}
+    else if(e.key==='Enter'&&at0>=0)onOpen(list.map(j=>[L,j]),at0);
+    else if(e.key===' '&&selJ>=0)onFlip(keyOf(L,selJ));
+    else if(e.key==='Escape')onClose();else return;
+    e.preventDefault();};
+  useEffect(()=>{if(!win)return;const h=(e:KeyboardEvent)=>kr.current(e);win.document.addEventListener('keydown',h);return()=>win.document.removeEventListener('keydown',h);},[win]);
+  useEffect(()=>{tw.current?.querySelector('tr.on')?.scrollIntoView({block:'nearest'});},[hot]);
+  async function save(){const c=cv.current;if(!c)return;const cs=W0.getComputedStyle(c),m=Math.min(box[0],box[1])||1;
+    const png=await framePng(cs,`${r.name}, ${L}, ${wafer} 자세히 보기`,leg.map(k=>{const s=colAx(k);return[s.startsWith('var(')?tok(c,s.slice(4,-1),'#888'):s,nameAx(k)] as [string,string];}),
+      (g,x,y,M)=>paint(g,M,M,1,[x,y],{k:view.k,px:view.px*M/m,py:view.py*M/m},true));
+    onSave(png,list.map(j=>[L,j]));}
+  const u=selJ>=0?U[selJ]:null,cc=u?coords(r,L,u):null;
+  const chip=(g:'ph'|'st'|'cls',val:string,label:string,n:number,col?:string)=><button type="button" key={g+val} className="ws-dvchip" aria-pressed={!f[g].has(val)}
+    onClick={()=>setF(o=>{const s=new Set(o[g]);if(s.has(val))s.delete(val);else s.add(val);return {...o,[g]:s};})}>{col&&<i style={{background:col}}/>}{label} <em>{n}</em></button>;
+  const count=(fn:(j:number)=>string)=>{const m=new Map<string,number>();for(const j of all){const k=fn(j);m.set(k,(m.get(k)||0)+1);}return m;};
+  const cPh=count(j=>U[j][6]?'o':'x'),cSt=count(stOf),cCl=count(j=>U[j][5]||'-');
+  return <div className="ws-dv">
+    <div className="ws-dvh">
+      <h3>{L} 자세히 보기</h3><span className="ws-hn">Lot {r.name}, {wafer}, {SHORT[Ly?.kind||'']||Ly?.kind}</span>
+      <div className="ws-tabs ws-dvly" role="tablist" aria-label="Layer">{S.keys.map((k,i)=><button type="button" role="tab" key={k} aria-selected={k===L} onClick={()=>onLayer(k)}>
+        {k}<small>{S.plates[i].has?SHORT[r.layers[i].kind]||r.layers[i].kind:'없음'}</small></button>)}</div>
+      <span className="ws-wnav"><button type="button" className="ws-tb" aria-label="이전 Wafer" disabled={wafers.indexOf(wafer)<=0} onClick={()=>onWafer(wafers[wafers.indexOf(wafer)-1])}>‹</button>
+        <select aria-label="Wafer" value={wafer} onChange={e=>onWafer(e.target.value)}>{wafers.map(w=><option key={w}>{w}</option>)}</select>
+        <button type="button" className="ws-tb" aria-label="다음 Wafer" disabled={wafers.indexOf(wafer)>=wafers.length-1} onClick={()=>onWafer(wafers[wafers.indexOf(wafer)+1])}>›</button></span>
+      <span className="ws-sp"/><button type="button" className="ws-tb" onClick={onClose}>✕ 닫기</button>
+    </div>
+    <div className="ws-dvg">
+      <div className="ws-card ws-dvmap">
+        <div className="ws-dvax" role="radiogroup" aria-label="구분">{([['pen','관통별'],['cls','분류별'],['st','판정별']] as [Axe,string][]).map(([k,t])=>
+          <button type="button" role="radio" key={k} aria-checked={axe===k} onClick={()=>setAxe(k)}>{t}</button>)}</div>
+        <div ref={wrap} className="ws-dvcv"><canvas ref={cv} role="img" aria-label={`${L} ${wafer} Wafer Map`}
+          onPointerDown={e=>{drag.current={x:e.clientX,y:e.clientY,px:view.px,py:view.py,moved:false};e.currentTarget.setPointerCapture(e.pointerId);}}
+          onPointerMove={e=>{const d=drag.current;if(d){const dx=e.clientX-d.x,dy=e.clientY-d.y;if(Math.hypot(dx,dy)>4)d.moved=true;if(d.moved&&view.k>1){setView({...view,px:d.px+dx,py:d.py+dy});return;}}
+            const j=at(e);if(j!==hov)setHov(j);}}
+          onPointerUp={e=>{const d=drag.current;drag.current=null;if(d&&!d.moved){const j=at(e);onHot(j>=0?keyOf(L,j):'');}}}
+          onPointerLeave={()=>setHov(-1)}/></div>
+        <div className="ws-dvleg"><p className="ws-cap">{axe==='pen'?'관통한 Layer 수':axe==='cls'?'분류':'판정'}, 누르면 진하게</p>
+          {leg.map(k=><button type="button" key={k} aria-pressed={hi.has(k)} onClick={()=>setHi(o=>{const s=new Set(o);if(s.has(k))s.delete(k);else s.add(k);return s;})}>
+            <i style={{background:colAx(k)}}/><span>{nameAx(k)}</span><em>{cnt.get(k)}</em></button>)}
+          {!leg.length&&<p className="ws-empty">맞는 결함 없음</p>}</div>
+        <p className="ws-hn ws-dvfoot">{hov>=0?`#${hov+1}, Die (${U[hov][1]}, ${U[hov][2]}) ${U[hov][5]}, ${bottom?'기준 Layer':ST[stOf(hov)]}`:'휠 = 확대, 끌기 = 옮기기, 점 누르기 = 고르기'}
+          <span className="ws-sp"/>확대 {view.k.toFixed(1)}× {view.k>1&&<button type="button" className="linklike" onClick={()=>setView({k:1,px:0,py:0})}>⤢ 전체 보기</button>}</p>
+      </div>
+      <div className="ws-card ws-dvlist">
+        <div className="ws-dvq"><input type="search" aria-label="결함 찾기" placeholder="찾기: 번호, die, 분류, 사진 이름 (여러 단어 = 모두)" value={q} onChange={e=>setQ(e.target.value)}/>
+          <button type="button" className="ws-tb" aria-expanded={fOpen} onClick={()=>setFOpen(!fOpen)}>필터{nF>0&&<b className="ws-dvn"> {nF}</b>}</button>
+          {nF>0&&<button type="button" className="ws-tb" onClick={()=>setF(DVF0())}>필터 지우기</button>}</div>
+        {fOpen&&<div className="ws-dvflt">
+          <Range label="Die 안 x" unit="µm" span={spanOf(all.map(j=>U[j][3]))} v0={f.x[0]} v1={f.x[1]} onChange={(a,b)=>setF(o=>({...o,x:[a,b]}))}/>
+          <Range label="Die 안 y" unit="µm" span={spanOf(all.map(j=>U[j][4]))} v0={f.y[0]} v1={f.y[1]} onChange={(a,b)=>setF(o=>({...o,y:[a,b]}))}/>
+          {!bottom&&<Range label="보정 뒤 거리" unit="µm" span={spanOf(all.map(j=>R?.dd[j]))} v0={f.d[0]} v1={f.d[1]} onChange={(a,b)=>setF(o=>({...o,d:[a,b]}))}/>}
+          <div className="ws-dvrow"><b>사진</b>{[['o','O'],['x','X']].filter(([v])=>cPh.get(v)).map(([v,t])=>chip('ph',v,t,cPh.get(v)!))}</div>
+          {!bottom&&<div className="ws-dvrow"><b>판정</b>{[...'tcnpa'].filter(s=>cSt.get(s)).map(s=>chip('st',s,ST[s],cSt.get(s)!,STC[s]))}</div>}
+          <div className="ws-dvrow"><b>분류</b>{classes.map((c,i)=>chip('cls',c,c,cCl.get(c)!,MACH_PAL[i%MACH_PAL.length]))}</div>
+        </div>}
+        <div className="ws-tvh"><span className="ws-hn">Defect <b>{list.length.toLocaleString()}</b>{list.length<all.length&&<> / {all.length.toLocaleString()}</>}, 사진 {list.filter(j=>U[j][6]).length.toLocaleString()}</span>
+          <span className="ws-ckbar"><button type="button" className="ws-tb" disabled={!list.length} onClick={()=>onMany(keys,true)}>보이는 것 모두 ☑</button>
+            <button type="button" className="ws-tb" disabled={!nOn} onClick={()=>onMany(keys,false)}>☑ 해제</button></span></div>
+        <div ref={tw} className="table-scroll ws-dvtw"><table className="ws-table"><thead><tr><th title="☑ = 저장 목록 (Space)">☑</th><th>#</th><th>Die</th><th>x, y (µm)</th><th>분류</th>
+          {!bottom&&<th>판정</th>}<th>관통</th><th>사진</th></tr></thead>
+          <tbody>{list.slice(0,DV_MAX).map((j,k)=>{const u=U[j],key=keyOf(L,j);
+            return <tr key={j} className={'ws-click'+(j===selJ?' on':'')} onClick={()=>onHot(key)} onDoubleClick={()=>onOpen(list.map(x=>[L,x]),k)}>
+              <td onClick={e=>e.stopPropagation()}><input type="checkbox" aria-label={`${L} #${j+1} 저장`} checked={chk.has(key)} onChange={()=>onFlip(key)}/></td>
+              <td><i className="ws-dvdot" style={{background:colAx(keyAx(j))}}/>{j+1}</td><td>({u[1]}, {u[2]})</td><td>{xy([u[3],u[4]])}</td><td>{u[5]}</td>
+              {!bottom&&<td><span className={'ws-chip st-'+stOf(j)}>{ST[stOf(j)]}</span></td>}<td>{tlen(j)>1?chainTxt(j):'-'}</td><td>{u[6]?'O':'X'}</td></tr>;})}
+            {!list.length&&<tr><td colSpan={8} className="ws-empty">{all.length?'맞는 결함이 없습니다':'이 Wafer 의 이 Layer 는 자료가 없습니다'}</td></tr>}</tbody></table></div>
+        {list.length>DV_MAX&&<p className="ws-hn">앞 {DV_MAX.toLocaleString()}줄만 보임(찾기, 필터로 줄이세요). ☑ 단추와 저장은 거른 것 전부</p>}
+        <div className="ws-save ws-dvsave"><b>☑ 전체 {chk.size}개</b>
+          <label className="ws-opt"><input type="checkbox" checked={orig} onChange={e=>setOrig(e.target.checked)}/> 원본 이미지로 저장</label>
+          <button type="button" className="ws-tb" disabled={!!busy||!chk.size} onClick={()=>onSaveSel('xlsx')}>{busy==='xlsx'?'저장 중…':'📊 엑셀 저장'}</button>
+          <button type="button" className="ws-tb" disabled={!!busy||!chk.size} onClick={()=>onSaveSel('zip')}>{busy==='zip'?'저장 중…':'🗂 사진 zip 저장'}</button>
+          <button type="button" className="ws-tb" disabled={!!busy||!all.length} title="보이는 지도 PNG + 보이는 결함 CSV" onClick={()=>void save()}>{busy==='view'?'저장 중…':'💾 저장'}</button></div>
+      </div>
+      <div className="ws-card ws-dvinfo">{u&&cc?<>
+        <h4>Defect #{selJ+1} <span className="ws-hn">{wafer}, {L}</span></h4>
+        <Photo key={L+selJ} layer={L} i={selJ} name={u[6]} now/>
+        <dl className="ws-dvdl"><dt>Lot</dt><dd>{r.name}</dd><dt>Layer</dt><dd>{L}, {SHORT[Ly.kind]||Ly.kind}</dd><dt>Die</dt><dd>({u[1]}, {u[2]})</dd>
+          <dt>Cam x, y</dt><dd>{xy([cc.cx,cc.cy])} µm{cc.kla&&<em> 환산</em>}</dd><dt>KLA x, y</dt><dd>{xy([cc.kx,cc.ky])} µm{!cc.kla&&<em> 환산</em>}</dd>
+          <dt>분류</dt><dd>{u[5]||'-'}</dd>{!bottom&&<><dt>판정</dt><dd>{ST[stOf(selJ)]}{R?.dd[selJ]!==null&&R?.dd[selJ]!==undefined&&`, 보정 뒤 ${num(R.dd[selJ])} µm`}</dd></>}
+          <dt>관통</dt><dd>{chainTxt(selJ)}</dd><dt>호기</dt><dd>{u[9]||'-'}</dd><dt>원래 값</dt><dd className="ws-raw">{rawText(rows,L,u)}</dd></dl>
+        {u[6]&&<button type="button" className="ws-tb" onClick={()=>{const k=list.indexOf(selJ);if(k>=0)onOpen(list.map(x=>[L,x]),k);else onOpen([[L,selJ]],0);}}>⧉ 사진 새 창</button>}
+      </>:<><h4>사진, 사진 정보</h4><p className="ws-empty">{all.length?'지도의 점이나 리스트 줄을 누르세요. ↑↓ = 차례로, Enter = 사진 새 창':'이 Wafer 의 이 Layer 는 자료가 없습니다'}</p></>}</div>
+    </div>
   </div>;
 }
 

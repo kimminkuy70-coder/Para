@@ -75,6 +75,7 @@ try{
   assert.match(await ws.locator('.ws-actions').innerText(),/확인 필요 2개/);
   assert.match(await row(ws.locator('.ws-lp').first()),/^PIDS3 → RDL3 확인 필요 Cam → Cam, Wafer 2 관통 0, 확인 필요 2 \/ 3$/);
 
+  assert.equal(await ws.getByRole('tab',{name:'Layer 매칭 리스트'}).getAttribute('aria-selected'),'true','확인 필요가 있으면 처음 = Layer 매칭 리스트(Q3)');
   await shot('2_stack');
   // ③ 사진 매칭 창: 안 고름 → 알림, 1개 → 경고(2개 필요), 2개 → 사진 매칭 보정
   await qk.first().getByRole('button',{name:'사진 매칭 (2)'}).click();
@@ -115,6 +116,63 @@ try{
   await ws.getByRole('button',{name:'💾 저장'}).click();
   await page.locator('.toast').filter({hasText:'Top view 저장:'}).waitFor();
   assert.match(await ws.locator('.ws-chains h3').innerText(),/관통 사슬 2개/);
+
+  // ④-1 (2 차) Layer Stack 탭 = 3D → Layer 누르기 = 움직임 10(누른 판이 Top view 로 날아감) → ⧉ 새 창(고른 결함 말풍선) → 🔍 자세히 보기 새 창
+  const popShot=async(pg,n)=>{                                            // 새 창 = CDP 로 찍음(Playwright 는 about:blank 창의 글꼴을 끝없이 기다림)
+    if(!process.env.PARA_WS_SHOTS)return;
+    await pg.waitForTimeout(1200);                                       // 판이 내려앉은 뒤
+    const c=await pg.context().newCDPSession(pg);
+    await writeFile(join(process.env.PARA_WS_SHOTS,n+'.png'),Buffer.from((await c.send('Page.captureScreenshot',{format:'png'})).data,'base64'));
+  };
+  await ws.getByRole('tab',{name:'Layer Stack'}).click();
+  const stage=ws.locator('.ws-stage');
+  await stage.locator('canvas[aria-label="Layer Stack, W1, RDL3"]').waitFor();
+  assert.equal(await ws.locator('.ws-main.stk').count(),1,'Stack 탭 = 왼쪽 칸 넓게');
+  assert.equal(await ws.getByRole('button',{name:'RDL3 Top view'}).isDisabled(),true,'지금 Layer');
+  await ws.getByRole('button',{name:'PIDS3 Top view'}).dispatchEvent('click');   // 판 누르기와 같은 일(화면 밖 단추 = 키보드, 화면 읽기)
+  await page.locator('canvas.ws-fly').waitFor({state:'attached'});
+  assert.equal(await ws.locator('.ws-mapbox.ws-hide').count(),1,'움직이는 동안 Top view 숨김');
+  await page.locator('canvas.ws-fly').waitFor({state:'detached'});
+  assert.equal(await ws.locator('.ws-mapbox.ws-hide').count(),0);
+  await stage.locator('canvas[aria-label="Layer Stack, W1, PIDS3"]').waitFor();
+  await shot('4b_stack');
+  const [sw]=await Promise.all([page.waitForEvent('popup'),ws.getByRole('button',{name:'⧉ 새 창'}).click()]);
+  sw.on('pageerror',e=>errors.push('stack: '+e.message));
+  await sw.locator('.ws-stage canvas').waitFor();
+  await ws.getByText('Layer Stack 이 새 창에 있습니다.').waitFor();
+  const [pw2]=await Promise.all([page.waitForEvent('popup'),ws.locator('.ws-pl li').first().click()]);   // 결함 고르기(사진 새 창도 열림)
+  await pw2.close();
+  await sw.locator('.ws-co-b').waitFor();
+  assert.match(await row(sw.locator('.ws-co-b')),/^Defect #1 RDL3 Cam 리뷰 ✕ .*Die \(1, 1\) 분류 Bump 판정 관통 관통 PIDS3 → RDL3, 2개 Layer/);
+  await popShot(sw,'4c_stackpop');
+  await Promise.all([sw.waitForEvent('close'),sw.getByRole('button',{name:'⧉ 원래 창으로'}).click()]);
+  await stage.locator('canvas').waitFor();
+  const [dv]=await Promise.all([page.waitForEvent('popup'),ws.getByRole('button',{name:'🔍 자세히 보기'}).click()]);
+  dv.on('pageerror',e=>errors.push('detail: '+e.message));
+  const dvr=dv.locator('.ws-dv');
+  assert.equal(await dvr.locator('h3').innerText(),'PIDS3 자세히 보기');
+  await dvr.getByRole('tab',{name:/^RDL3/}).click();                       // 원래 창도 같이 바뀜
+  await dvr.locator('h3',{hasText:'RDL3 자세히 보기'}).waitFor();
+  await stage.locator('canvas[aria-label="Layer Stack, W1, RDL3"]').waitFor();
+  assert.equal(await dvr.locator('tbody tr').count(),2,'W1 의 RDL3 결함 2개');
+  assert.deepEqual((await dvr.locator('.ws-dvleg button').allInnerTexts()).map(x=>x.replace(/\s+/g,' ').trim()),['이 Layer 만 1','2개 Layer 관통 1']);
+  await dvr.getByRole('radio',{name:'분류별'}).click();
+  assert.deepEqual((await dvr.locator('.ws-dvleg button').allInnerTexts()).map(x=>x.replace(/\s+/g,' ').trim()),['Bump 1','New 1']);
+  await dvr.getByLabel('결함 찾기').fill('new');
+  assert.equal(await dvr.locator('tbody tr').count(),1);
+  await dvr.getByLabel('결함 찾기').fill('');
+  await dvr.locator('tbody tr').first().click();
+  await dvr.locator('.ws-dvinfo h4',{hasText:'Defect #1'}).waitFor();
+  await dvr.locator('.ws-dvinfo figure.ws-photo img').waitFor();
+  await dv.keyboard.press('ArrowDown');
+  await dvr.locator('.ws-dvinfo h4',{hasText:'Defect #2'}).waitFor();
+  await dvr.getByLabel('RDL3 #1 저장').check();
+  await ws.locator('.ws-save b',{hasText:'☑ 전체 1개'}).waitFor();         // ☑ = 원래 창 결함 표와 같은 저장 목록
+  await dvr.getByLabel('RDL3 #1 저장').uncheck();
+  await popShot(dv,'4d_detail');
+  await dvr.getByRole('button',{name:'💾 저장'}).click();
+  await page.locator('.toast').filter({hasText:'자세히 보기 저장:'}).waitFor();
+  await Promise.all([dv.waitForEvent('close'),dvr.getByRole('button',{name:'✕ 닫기'}).click()]);
 
   // ⑤ 판정 설정 창 → 알림 줄 [다시 계산](사람이 고른 사진 매칭은 그대로)
   await ws.getByRole('button',{name:'⚙ 판정 설정'}).click();
@@ -165,6 +223,9 @@ try{
   const all=(await readdir(out)).sort(),files=all.filter(f=>f.endsWith('.html'));
   assert.deepEqual(all.filter(f=>/_TopView\.(png|csv)$/.test(f)),['1. TB500.INT1 (KXT)_RDL3_W1_TopView.csv','1. TB500.INT1 (KXT)_RDL3_W1_TopView.png']);
   assert.ok((await readFile(join(out,'1. TB500.INT1 (KXT)_RDL3_W1_TopView.png'))).subarray(1,4).toString()==='PNG');
+  assert.deepEqual(all.filter(f=>/_자세히\.(png|csv)$/.test(f)),['1. TB500.INT1 (KXT)_RDL3_W1_자세히.csv','1. TB500.INT1 (KXT)_RDL3_W1_자세히.png']);
+  const dvCsv=(await readFile(join(out,'1. TB500.INT1 (KXT)_RDL3_W1_자세히.csv'),'utf8')).split('\r\n');
+  assert.deepEqual([dvCsv[0].slice(0,14),dvCsv.length,dvCsv[1].slice(0,10)],['\uFEFF#,Layer,Wafer',3,'1,RDL3,W1,'],'보이는 결함 2개');
   assert.match(await readFile(join(out,'1. TB500.INT1 (KXT)_RDL3_W1_TopView.csv'),'utf8'),/^\uFEFF#,Layer,Wafer/);
   if(process.env.PARA_WS_SHOTS)await copyFile(join(out,'1. TB500.INT1 (KXT)_RDL3_W1_TopView.png'),join(process.env.PARA_WS_SHOTS,'8_topview_saved.png'));
   const xls=all.filter(f=>/_WaferStack_목록_.*\.xlsx$/.test(f)),zips=all.filter(f=>/_WaferStack_사진_.*\.zip$/.test(f));
