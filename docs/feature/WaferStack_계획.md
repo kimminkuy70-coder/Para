@@ -164,7 +164,7 @@ TB500 한 장의 Layer 8개(아래 RDL4 → 위 FS UBM, `desktop_tb500.STAGES` �
 5. 앱에 넣는 곳(탭).
 6. 모션 쇼릴(`WaferStack_모션_쇼릴.html`, 12-06)에서 시안에 가져올 움직임.
 7. 디자인을 앱에 합치기: 8절 Q1 ~ Q6(12-09).
-8. 시험용 기능(Layer 호기 연결 + 실험 기록): 9절 Q1 ~ Q6(12-09).
+8. 시험용 기능(보정 초점 확인 실험): 9절 Q1 ~ Q3(12-09).
 
 ## 7. 다른 세션에서 이어서 하기 (12-06 정리)
 
@@ -342,39 +342,39 @@ python3 tests/test_no_middle_dot.py
 - 다음: 남은 것 = 보정 초점 원(차이 공간 그림), Top view 범례 누르기 = 진하게, 맨 아래 Layer 를 누르면 그 위 짝의 Top view(1 차 Layer 리스트와 같음, 맨 아래만의 Top view 는 없음),
   결함 수천 개 Lot 속도(Stack canvas, Top view SVG), 실제 자료 확인, 새 창은 Chromium 에서만 확인.
 
-## 9. 시험용 기능: Layer 호기 연결 + 실험 기록 (12-09 소유자, 계획, 배포 때 뺌)
+## 9. 시험용 기능: 보정 초점 확인 실험 (12-09 소유자, 계획 2 판, 배포 때 뺌)
 
-소유자: "여러 Lot 으로 실험. Layer 마다 어떤 호기에서 스캔했는지 기존 자재 찾기로 찾아 연결, 호기별 또는 Wafer 별로 다른 특성이 없는지 기록 저장(자동 보정 초점 기록 포함). 나중에 배포할 때는 제거."
+소유자(12-09 다시): "Lot 폴더 하나를 올리면 그 안에 KLA 리뷰와 Camtek 리뷰 폴더가 있다. 그것으로 초점이 잘 맞는지 확인한다.
+그러려면 Camtek 폴더가 어느 호기에서 스캔한 것인지 기존 기능으로 자동 매칭하고, 사용자가 고쳐서 잘 맞는지까지 기록해 **Claude 가 읽을 수 있게** 저장한다."
 
-**9-1. 지금 있는 것**
-- 엔진 판정은 Layer 매칭을 Wafer 마다 장비 짝으로 나눠 보정 초점을 하나씩 셈(12-09 '같은 호기 = 보정 초점 하나'). 그런데 장비 이름이 KLA = KLARF 의 호기(InspectionStationID), Cam = 늘 'Cam'(리뷰 사진 이름에 호기 없음) → **Camtek 은 호기를 모름**.
-- TB500 Review 조회(`desktop_tb500.py`)가 Lot 마다 Layer(Wafer Stack 과 같은 `STAGES` 이름)별 스캔 후보를 줌: Camtek = Batch Report 캐시(S/M Lot 코드 + Job 의 Layer 표기, 호기, 시각, Job, Wafer 마다 Pass 여부 `detail().cells`), KLA = KLA 색인(Lot@공정번호, 호기, 슬롯 폴더).
-  캐시만 읽음(장비 접근 없음), 캐시 받기 = `tb500_cache_update`(OneDrive 에서 최신 캐시).
+**9-1. 목적과 막힌 곳**
+- 목적 = 자동 보정 초점이 맞는지 사람이 확인한 자료를 Lot 여럿에서 모아, 나중에 Claude 가 읽고 규칙(호기 짝마다 초점이 다른지, Wafer 마다 다른지, 자동 보정 기준이 맞는지)을 고침.
+- 막힌 곳 = 판정은 장비 이름 짝마다 보정 초점 하나(12-09 '같은 호기 = 보정 초점 하나')인데, Camtek 리뷰 사진 이름에는 호기가 없어 Camtek 은 모두 'Cam' 하나. KLA 는 KLARF 에 호기가 있음.
 
-**9-2. 만들 것**
-- 새 파일만: 엔진 `param_manager/desktop_waferstack_lab.py`(요청 `wsx_*`), 화면 `frontend/src/WaferStackLab.tsx`, 시험 `tests/test_waferstack_lab.py`. 기존 파일에는 부르는 줄만.
-- A 호기 연결 `wsx_find`: 열린 Lot 폴더 이름 → Lot 이름(앞 번호, 뒤 '(S/M)' 뗌, 사람이 고칠 수 있음) + S/M → Lot 코드 → TB500 의 `_camtek_index`, `_kla_index`, `STAGES` 규칙 그대로 Layer 마다 후보(호기, 시각, Job).
-  Wafer 마다: Camtek = Batch Report 칸의 Wafer ID(없으면 슬롯)를 Wafer Stack 의 Wafer 와 맞추고 Pass 한 가장 나중 스캔의 호기, KLA = KLARF 호기(이미 있음) + 색인 대조.
-  화면 = Layer x 호기 표(기본 = 자동, 후보 목록에서 바꿈), 한 Layer 의 Wafer 가 호기 여럿에 나뉘면 Wafer 별 칸. 연결은 이 PC 에 Lot 마다 기억.
-- B 실험 기록(자동 숫자, 판정은 바꾸지 않음): Layer 매칭마다
-  ① 지금 판정 = 상태, 보정 값, 보정 초점(가운데 x, y, 모인 결함 자리, Wafer 수, 결함 수, 자동 보정 기준을 넘었는지),
-  ② 호기 짝별 보정 초점 = 연결한 호기로 Wafer 를 나눠 같은 계산(`focus`),
-  ③ Wafer 별 보정 초점 = 그 Wafer 매칭만, Lot 초점과 떨어진 거리, 관통, 확인 필요, 관통 아님 수.
-  + 사람 메모(Lot, Layer, 호기 칸).
-- 저장(로컬 `Wafer Stack 실험\`, OneDrive 아님): Lot 마다 JSON 한 개(같은 Lot 을 다시 저장 = 시각 붙은 새 판, 덮어쓰기 없음) + 모은 엑셀 `실험기록_누적.xlsx`
-  (시트 = Lot 요약, Layer 호기, 보정 초점 호기 짝, 보정 초점 Wafer, 메모). 엑셀은 저장할 때마다 JSON 전부로 다시 만듦 → 여러 Lot 을 엑셀에서 호기별로 거르고 비교.
+**9-2. 흐름(Wafer Stack 2 단계에서 [🧪 초점 확인] → 새 창)**
+1. 호기 자동 매칭: TB500 Review 조회 규칙(`desktop_tb500.py` `_camtek_index`, `_kla_index`, `STAGES`) 그대로. Lot 폴더 이름 → Lot 이름, S/M → Lot 코드 → Layer 마다 Batch Report 후보.
+   Wafer 마다 = Batch Report 칸의 Wafer ID(없으면 슬롯)로 맞추고, 리뷰 폴더 시각보다 앞선 가장 나중 Pass 스캔의 호기. KLA = KLARF 호기(색인으로 대조). 캐시만 읽음(장비 접근 없음).
+2. 사람이 고침: Layer x Wafer 호기 표, 후보 목록에서 바꾸기(자동 값과 고친 값을 둘 다 기록).
+3. 호기 짝마다 보정 초점: 연결한 호기로 Wafer 를 나눠 엔진 `focus` 를 다시 셈(실험 창 안에서만, 원래 판정은 그대로).
+   그림 = 차이 공간(위 − 아래 결함 차이 점, 300 µm 안) + 보정 초점 원 25 µm, 50 µm + Wafer 별 색(1 차에서 남긴 '보정 초점 원').
+4. 사람이 확인: 그 짝에서 같은 결함 사진 매칭을 몇 개 고름(지금 사진 매칭 창을 자동 보정 짝에도 엶) → 사람 보정 값과 자동 초점의 거리 + [맞음 | 틀림 | 모름] + 메모.
+5. [기록 저장]: Lot 마다 JSON 한 파일(시각 붙은 새 판, 덮어쓰기 없음).
 
-**9-3. 배포 때 빼기**
-- 보이는 조건 = 시험판(`desktop_config.build_label()` 있음)일 때만. 정식 판 zip 에서는 단추가 없고 엔진도 `wsx_*` 를 거부 → 빼는 것을 잊어도 안 보임.
-- 빼는 법 = 위 세 파일 지우기 + `desktop_ipc.py` 의 `wsx_` 줄 + `WaferStack.tsx` 의 단추 한 줄 + 화면 시험 한 절(만들 때 이 줄에 정확한 위치를 적음).
+**9-3. 기록 = Claude 가 읽는 JSON**(로컬 `Wafer Stack 실험\`, OneDrive 아님, 사진은 넣지 않고 이름만)
+- 머리: 판(schema), 저장 시각, 프로그램 판, 판정 설정(`cfg`, 고정 값 25, 50 µm, 3 자리, 2 Wafer).
+- Lot: 폴더 이름, Lot 이름, S/M, Lot 코드.
+- Layer 마다: 폴더, 종류(KLA 리뷰, Cam 리뷰, Cam 스캔), Die 크기, Wafer 목록, 호기 = 자동(후보 전부: 호기, 시각, Job, Batch Report 파일, Wafer 칸) + 사람이 고친 것 + 고친 기록.
+- 결함: Layer 마다 [Wafer, Die X, Y, Die 안 x, y, 분류, 사진 이름] → Claude 가 무엇이든 다시 셈.
+- Layer 매칭 x 호기 짝마다: Wafer, 차이 점 전부 [아래 번호, 위 번호, Wafer, Die, dx, dy], 자동 초점(가운데, 모인 자리, Wafer 수, 결함 수, 기준 넘음), 원래 판정(상태, 보정 값), Wafer 별 초점과 Lot 초점 거리,
+  사람 확인(고른 사진 매칭, 사람 보정 값, 자동 초점과 거리, 맞음/틀림/모름, 메모).
+- 읽는 법 = 저장소 `docs/ai_guide/WaferStack_실험기록_지침.txt`(열 뜻, 계산식) + 같은 글을 저장 폴더에도 한 번 씀. [📦 기록 모으기] = 저장 폴더 JSON 전부 zip(Claude 에게 줄 때).
 
-**9-4. 시험**: `tests/test_waferstack_lab.py`(가짜 캐시 + 가짜 Lot: 호기 찾기, Wafer 맞춤, 호기 짝 초점, Wafer 초점, JSON, 엑셀, 정식 판 거부) + `tools/test_waferstack_ui.mjs` 한 절.
+**9-4. 파일과 빼기**: 새 파일만 = 엔진 `param_manager/desktop_waferstack_lab.py`(요청 `wsx_*`, 계산은 `waferstack.focus`, `pairs_of` 그대로 씀), 화면 `frontend/src/WaferStackLab.tsx`, 시험 `tests/test_waferstack_lab.py`.
+기존 파일 = `desktop_ipc.py` 의 `wsx_` 줄, `WaferStack.tsx` 의 단추 한 줄, 사진 매칭 창을 자동 보정 짝에도 여는 길. 시험판(`build_label()` 있음)일 때만 보이고 정식 판은 엔진도 거부.
+배포 때 = 세 파일 + 그 줄 지우기(만들 때 위치를 이 줄에 적음).
 
 **9-5. 정할 것(소유자)**
-- Q1 보이는 조건: 시험판만(추천) / 개발자 기능을 켤 때만 / 둘 다.
-- Q2 호기 찾기: TB500 Review 조회와 같은 캐시만(추천, 장비 접근 없음, 빠름) / 캐시에 없으면 장비 폴더도 봄(Batch Report 찾기, KLA 자재 찾기처럼, 느림).
-- Q3 판정: 기록 숫자만(추천) / 연결한 Camtek 호기로 판정도 나눔(12-09 '호기 짝마다 보정 초점'을 실제로 적용, 확인 필요가 늘 수 있음).
-- Q4 저장 꼴: JSON + 누적 엑셀(추천) / + Lot 마다 HTML.
-- Q5 자리: 2 단계 머리 [🧪 실험] 단추 → 새 창(추천, 자세히 보기와 같은 방식) / 왼쪽 탭 하나 더.
-- Q6 Wafer 별로 더 볼 것: 보정 초점 차이 + 관통 수만(추천) / + 결함 수, 분류 비율, 맵 다름.
-- 실제 자료로 확인할 것: Lot 폴더 이름 → Lot 이름 규칙, Camtek Batch Report 의 Wafer ID 와 리뷰 폴더 Wafer 이름이 같은지.
+- Q1 '사용자가 고쳐서 잘 맞는지' = 호기 연결 고침 + 초점이 맞는지 사람 확인(사진 매칭 몇 개 + 맞음/틀림) 둘 다(추천) / 호기 연결만.
+- Q2 호기 짝마다 초점 = 실험 창 안에서만 셈(추천) / 원래 판정에도 적용.
+- Q3 기록 = JSON + 읽는 법만, 엑셀 없음(추천) / 엑셀도.
+- 실제 자료로 볼 것: Lot 폴더 이름 → Lot 이름 규칙, Batch Report Wafer ID 와 리뷰 폴더 Wafer 이름이 같은지, 리뷰 폴더 시각.
