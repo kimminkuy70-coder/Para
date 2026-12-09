@@ -35,7 +35,7 @@ async function find(dir,name){for(const e of await readdir(dir,{withFileTypes:tr
 
 const browser=await chromium.launch({headless:true});
 const engine=spawn(python,[join(root,'tests/desktop_browser_fixture.py'),'web',fixture],{cwd:root,stdio:['pipe','pipe','pipe']});
-const page=await browser.newPage({viewport:{width:1440,height:1000}});
+const page=await browser.newPage({viewport:{width:1440,height:1000},deviceScaleFactor:process.env.PARA_WS_SHOTS?2:1});
 const errors=[];page.on('pageerror',e=>errors.push(e.message));
 const lines=createInterface({input:engine.stdout});
 let appUrl;const urlReady=new Promise(res=>lines.on('line',line=>{const m=JSON.parse(line);if(m.url){appUrl=m.url;res();}}));
