@@ -6,7 +6,7 @@
    IDEA: 사람이 할 일 = '확인 필요' 카드 하나. 자동 보정이 안 되는 Layer 매칭은 사진 매칭(기준 사진마다 같은 결함 사진 고르기)으로 보정
    PICTURE: 시안 v5 틀의 눌러 볼 수 있는 화면 + 판정 설정 창, 보류 제안마다 그림, 엔지니어 흐름도
    COLOUR and TYPE: 문서 = 흐름도 v4 토큰(light-dark), 화면 = 시안 v5 토큰 그대로(밝은 화면), Pretendard
-   LAYOUT: 질문 5가지 답 → 정한 것, 보류 → 말 → 보정 초점 범위 → 2개 필수 → 언제 쓰나 → 숫자 근거 → 흐름 → 화면 → 제안 → 흐름도 → 읽은 것, 말 */
+   LAYOUT: 12-09 지시 9가지 → 정한 것 → 말 → 여러 Layer → 보정 초점 → 매칭 2개 검토 → 2개 필수 → 언제 쓰나 → 숫자 근거 → 흐름 → 화면 → 제안 → 흐름도 → 읽은 것, 말 */
 @font-face{font-family:Pretendard;src:url(../../frontend/public/fonts/PretendardVariable.woff2) format("woff2-variations"),url(../../frontend/public/fonts/PretendardVariable.woff2) format("woff2");font-weight:45 920;font-display:swap}
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#10141c);--ink:light-dark(#141a26,#e6eaf2);--mut:light-dark(#5b6476,#9aa3b5);--line:light-dark(#d7dce5,#2b3240);--navy:light-dark(#1e3a6e,#8fb0ec);--scan:light-dark(#0f6e5a,#4fd1a8);--rev:light-dark(#7a3fb0,#c69af0);--ask:light-dark(#c2410c,#ff9b62);--ok:light-dark(#15803d,#5bd68a);--soft:light-dark(#f4f6fa,#171c27);--gpass:color-mix(in srgb,var(--scan) 15%,var(--bg));--gfix:color-mix(in srgb,var(--rev) 14%,var(--bg));--gnone:color-mix(in srgb,var(--mut) 18%,var(--bg))}
 *{box-sizing:border-box;min-width:0}
@@ -256,6 +256,9 @@ aside ul{margin:4px 0;padding-left:20px;font-size:14.5px}aside li{margin:4px 0}
 .app .cfr input.chg{border-color:var(--amber-600);box-shadow:0 0 0 2px var(--amber-50)}
 .app .cfr label{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700}
 .app .err{color:#b42318;font-size:12.5px}
+.app .cfx{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}.app .cfx[hidden]{display:none}
+.app .cfx .btn{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:142px;padding:8px;white-space:normal;text-align:left}
+.app .cfx img{width:124px;height:100px;border-radius:6px;display:block}.app .cfx .s{font-size:12px;font-weight:500;color:var(--text-2)}
 .app .qbtn{display:inline-grid;place-items:center;width:22px;height:22px;padding:0;border-radius:50%;border:1.5px solid var(--line-strong);background:#fff;font-size:12px;font-weight:800;color:var(--text-2)}
 .app .qbtn:hover{border-color:var(--grey-500)}.app .qbtn[aria-expanded=true]{background:var(--brand);border-color:var(--brand);color:#fff}
 .app .hlp{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:14px;align-items:center;margin-top:6px;padding:10px 12px;border-radius:var(--r-m);background:var(--bg-sunken)}
@@ -265,53 +268,49 @@ aside ul{margin:4px 0;padding-left:20px;font-size:14.5px}aside li{margin:4px 0}
 @media(max-width:860px){.app .hlp{grid-template-columns:1fr}.app .hlp svg{max-width:340px}.app .main{grid-template-columns:minmax(0,1fr)}.app .rows{max-height:420px}.app .qk{width:270px}.app .pkb{grid-template-columns:1fr}.app .pk .ref{max-width:220px}}
 </style></head><body>
 <div class="band">
-<h1>Wafer Stack 자동 보정과 관통 판정: 12-08 소유자 의견으로 다시 쓴 제안서</h1>
-<p>작업자 화면과 제안 (2026-12-08 네 번째 판, 브랜치 <code>claude/focused-heisenberg-s8f00a</code>). 아래 <a href="#app">프로그램 화면</a>은 시안 v5(디자인 세션)의 틀과 색으로 만든 것이고, 자료와 사진은 모두 가짜입니다. 숫자 근거는 모두 실제 자료(Lot 3개)에서 잰 값입니다.</p>
+<h1>Wafer Stack 자동 보정과 관통 판정: 12-09 지시 반영</h1>
+<p>작업자 화면과 제안 (2026-12-09 다섯 번째 판, 브랜치 <code>claude/focused-heisenberg-s8f00a</code>). 아래 <a href="#app">프로그램 화면</a>은 시안 v5(디자인 세션)의 틀과 색으로 만든 것이고, 자료와 사진은 모두 가짜입니다. 숫자 근거는 모두 실제 자료(Lot 3개)에서 잰 값입니다.</p>
 
-<div class="box set" style="margin-top:16px"><h3>12-08 둘째 질문 2가지 답 한눈에</h3>
+<div class="box set" style="margin-top:16px"><h3>12-09 지시 9가지: 이렇게 바꿨습니다</h3>
 <ol class="ans5">
-<li><b>Layer 마다 보정해도 세 Layer 가 맞는다는 보장 = 없습니다.</b> 보정 값은 '두 Layer 사이' 값이라 세 Layer 를 맞추려면 보정 값을 더해야 하고, 더할수록 작은 오차가 쌓이며, 가운데 Layer 매칭이 자동 보정 안 되면 위아래가 아예 안 이어집니다(이 Lot 의 PIDS3 ↔ RDL3 가 실제 예). 아이디어 4가지: 기준 Layer 하나 + 보정 값 더하기, 사슬 처음 결함과 비교, 건너뛴 매칭으로 맞춰 보기, 끊긴 곳 = 사진 매칭으로 잇기. <button class="lk" data-to="multi">그림과 실제 숫자</button></li>
-<li><b>매칭 2개면 보정되나 = 대부분 됩니다.</b> 보정 못 함, 보정 초점 불분명, 기본 값과 많이 다름, Layer 사이 끊김 = 사람이 매칭 2개(같은 결함이 1개뿐이면 1개)를 고르면 그것으로 보정. 안 되는 것 3가지(맵이 다름, 위치 없음, 한 Wafer 안에서 두 곳)는 매칭이 모자라서가 아니라 매칭으로 풀 문제가 아니라서이고, 세 자료에서 모두 0번. <button class="lk" data-to="rev2">경우마다 표</button><br>
-화면은 말씀대로 바꿨습니다: 작업자에게는 <b>'같은 결함 사진 2개 매칭 → 자동 보정'</b> 한 줄과 [사진 매칭]만, 자동 보정 안 된 이유(경우 이름)는 <b>[?]</b> 를 눌러야 보입니다. <button class="lk" data-to="app">화면에서 보기</button></li>
-</ol></div>
-
-<div class="box set" style="margin-top:12px"><h3>12-08 첫째 질문 5가지 답 한눈에</h3>
-<ol class="ans5">
-<li><b>사진 매칭 = 2개 필수</b>: 화면에 넣었습니다. 1개만 고르고 [확인]을 누르면 경고 창 '매칭 1개 (2개 필요)', [1개로 진행]으로 그대로 진행할 수 있습니다. <button class="lk" data-to="one">왜 2개인지 (실제 자료 시험)</button></li>
-<li><b>보정 초점 범위 = 이해하신 그대로입니다.</b> 가장 많이 모인 점을 중심으로 그 범위 안 점들의 가운데 값만큼 옮깁니다. 숫자를 바꿔도 결과가 거의 같아 크게 의미 있는 설정은 아닙니다(세 자료 50 → 100 µm: 0, 12.5, 0 µm). <button class="lk" data-to="focus">4단계 그림</button>. 판정 설정 창에 '관통 판정 범위', '보정 초점 범위' 이름으로 넣고, 설정 줄마다 <b>[?]</b> 그림 설명을 붙였습니다(화면의 ⚙ 판정 설정).</li>
-<li><b>주변 8개 Die = 뺐습니다.</b> Die 안 어디까지 후보로 띄울지는 제안: 같은 Die 의 위 Layer 결함 중 기본 값 자리에서 <b>매칭 후보 범위(300 µm) 안, 가까운 순</b>. 세 자료에서 진짜 매칭은 28번 모두 가까운 순 첫째였습니다. <button class="lk" data-to="q-cand">그림과 숫자</button></li>
-<li><b>사진 매칭을 쓰는 곳 = 네, 말씀하신 경우가 맞습니다.</b> 기본 값으로 보면 관통 같은 매칭이 있는데 자동 보정 기준(관통 결함 3개, Wafer 2장)에 못 미칠 때 사람이 사진으로 정합니다. 그 밖에 정해 둔 경우 2가지(보정 초점 불분명, 기본 값과 많이 다름)와 더 넣을 후보 2가지(판정 경계, 위치 없음)를 그림과 표로 정리했습니다. <button class="lk" data-to="when">언제 쓰나</button></li>
-<li><b>P4 = 다시 제안</b>: 사람에게 A, B 를 보여 주지 않습니다. 다른 경우와 똑같이 같은 결함 사진만 고르고, <b>고른 매칭이 어디에 모였는지를 프로그램이 봅니다</b>(한 곳 = 그곳으로 보정, 두 곳 = 둘 다 진짜로 보고 Wafer 마다 보정, 한 Wafer 안에서도 두 곳 = 고른 것만 관통 + 알림). <button class="lk" data-to="q-p4">그림</button></li>
-</ol></div>
+<li><b>여러 Layer = 맨 아래 Layer 기준으로 쌓기(①)만</b>. 사슬 처음과 비교(②), 건너뛴 매칭(③)은 뺌. <button class="lk" data-to="multi">그림</button></li>
+<li><b>한 Wafer 안에서 두 곳</b> = 확인 창 '한 Wafer 안에서 두 곳': [매칭 1개 더 고르기](고른 매칭이 많은 곳으로 보정) 또는 두 매칭 중 하나 선택(다른 쪽 = 매칭 없음). 고른 매칭이 2 : 1 이면 창 없이 많은 곳으로. <button class="lk" data-to="app">화면에서 보기</button></li>
+<li>'매칭 후보 범위' → <b>사진 매칭 후보 범위</b> (300 µm)</li>
+<li><b>보정 초점 원 필요한가</b> = 계산(가장 많이 모인 곳 찾기)에는 필요, 설정은 필요 없음. 실제 자료에서 원을 10, 25, 50, 100 µm 로 바꿔도 관통 수 같음 → 설정 창에서 뺌(제안), 안에서 25 µm. <button class="lk" data-to="focus">숫자</button></li>
+<li><b>보정 초점 범위</b> 설정 삭제 (안에서 50 µm 고정)</li>
+<li><b>자동 보정 기준</b> 설정 삭제 (안에서 관통 결함 3개, Wafer 2장 고정)</li>
+<li><b>보정 초점 불분명 거리 왜 필요한가</b> = 필요 없어 뺌(제안): 두 번째 보정 초점은 첫 보정 초점 범위 밖 매칭으로만 찾아서 나오면 늘 50 µm 넘게 떨어져 있음. <b>보정 초점이 2개 나올 수 있나</b> = 세 자료 0번, 우연 시험 200번 0번. 생길 수 있는 경우 = 한 Layer 를 보정 값이 다른 호기 둘로 나눠 스캔. <button class="lk" data-to="twofocus">자세히</button></li>
+<li>'확인 필요 범위' → <b>수동 보정시 사진 매칭 후보 범위</b> (150 µm). 이름대로 사진 매칭 창의 후보 사진도 이 안만 띄움(종전 제안 300 µm, 세 자료는 결과 같음). <button class="lk" data-to="q-cand">근거</button></li>
+<li><b>확인 필요도 관통 수에 넣기</b> 설정 삭제 (확인 필요 = 늘 관통 수에서 뺌)</li>
+</ol>
+<p class="pr">그래서 판정 설정 창 = 3줄: <b>사진 매칭 후보 범위</b> 300 µm, <b>관통 판정 범위</b> 50 µm, <b>수동 보정시 사진 매칭 후보 범위</b> 150 µm.<br>
+전체 과정(폴더 고르기부터 Status 저장까지)에서 정할 것만 모은 쪽 = <a href="WaferStack_정할것.html"><b>WaferStack_정할것.html</b></a> (6단계 top down, 먼저 보시길 권합니다).</p></div>
 
 <div class="two">
 <div class="box set"><h3>소유자가 정한 것</h3>
-<h4>12-07 첫 번째 (승인, 답)</h4><ul>
-<li><b>말</b>: 모인 곳 = <b>보정 초점</b>, 모인 곳 둘 = <b>보정 초점 불분명</b></li>
+<h4>12-07</h4><ul>
+<li><b>말</b>: 모인 곳 = <b>보정 초점</b>, 모인 곳 둘 = <b>보정 초점 불분명</b>, 짝 → <b>매칭</b>, <b>확인 필요</b>(관통 수에서 뺌), 화면 글 = 명사형</li>
 <li><b>P2</b> 관통 결함 3개 = 같은 위치는 1개로 셈. <b>P3</b> 기본 값 300 µm 안 매칭 없음 = 관통 없음, Die 전체로 다시 찾아 보정 초점이 있으면 알림</li>
 <li><b>P5</b> 두 맵의 Die 칸이 다름 = 판정 안 함. <b>P6</b> 위치 못 읽은 결함 = 그 결함만 빼고 '위치 없음'. <b>P7</b> 같은 장비 Layer 매칭 = 기본 값 0</li>
+<li>탭 [Layer 리스트 | Layer 매칭 리스트], 판정 설정 창 + [다시 계산], 사진 매칭 = 여러 사진 중 고르기, 고르지 않음 = 매칭 없음 + 알림</li>
 </ul>
-<h4>12-07 두 번째</h4><ul>
-<li>짝 → <b>매칭</b>, 왼쪽 칸 탭 [Layer 리스트 | Layer 매칭 리스트], <b>확인 필요</b>(기본 = 관통 수에서 뺌), 화면 글 = 명사형</li>
-<li>'결함 자리' 말과 숫자 없앰, <b>판정 설정 창</b> + [다시 계산], 사진 매칭 = 여러 사진 중 고르기, 고르지 않음 = 매칭 없음 + 알림</li>
+<h4>12-08</h4><ul>
+<li><b>사진 매칭 = 2개 필수</b>, 1개뿐이면 경고 뒤 진행 가능. <b>주변 8개 Die 사진 뺌</b>. 설정 이름 <b>관통 판정 범위</b>, 설정마다 [?] 그림</li>
+<li>작업자 화면 글 = <b>'같은 결함 사진 2개 매칭 → 자동 보정'</b> 하나, 자동 보정 안 된 이유 = [?] 를 눌러야 보임</li>
 </ul>
-<h4>12-08 (이 판)</h4><ul>
-<li><b>사진 매칭 = 2개 필수</b>, 1개뿐이면 경고 뒤 진행 가능</li>
-<li>판정 설정 창 이름 = <b>관통 판정 범위</b>, <b>보정 초점 범위</b>, 설정마다 <b>[?] 그림 설명</b></li>
-<li><b>주변 8개 Die 사진 뺌</b></li>
-</ul>
-<h4>12-08 둘째</h4><ul>
-<li>작업자 화면 글 = <b>'같은 결함 사진 2개 매칭 → 자동 보정'</b> 하나. 자동 보정 안 된 이유 = <b>[?]</b> 를 눌러야 보임</li>
+<h4>12-09</h4><ul>
+<li>여러 Layer = <b>맨 아래 Layer 기준 + 보정 값 더하기</b>만</li>
+<li>한 Wafer 안에서 두 곳 = <b>매칭 1개 더 고르기 또는 둘 중 하나 선택</b></li>
+<li>설정 이름 <b>사진 매칭 후보 범위</b>(300), <b>수동 보정시 사진 매칭 후보 범위</b>(150). 설정 삭제 = 보정 초점 범위, 자동 보정 기준, 확인 필요도 관통 수에 넣기</li>
 </ul></div>
-<div class="box ask"><h3>보류, 제안 (그림으로 설명)</h3><ol>
+<div class="box ask"><h3>이 쪽의 보류, 제안</h3><ol>
 <li><button class="lk" data-to="q-p1">P1 관통 판정 범위 기본 50 µm</button></li>
-<li><button class="lk" data-to="q-cand">사진 매칭 후보: Die 안 어디까지</button> (새 제안)</li>
-<li><button class="lk" data-to="when">사진 매칭을 쓰는 곳: 더 넣을 후보 2가지</button> (판정 경계, 위치 없음), P3 알림 뒤 사진 매칭</li>
-<li><button class="lk" data-to="q-p4">P4 보정 초점 불분명: 고른 매칭으로 가르기</button> (다시 제안)</li>
-<li><button class="lk" data-to="multi">여러 Layer 를 한 자리로 맞추기: 아이디어 4가지</button> (새 제안)</li>
-<li><button class="lk" data-to="rev2">매칭 2개로 안 되는 3가지 처리</button>, 한 Wafer 안 두 곳 = 회전까지 맞추기 (새 제안)</li>
+<li><button class="lk" data-to="focus">보정 초점 원 = 설정에서 뺌</button>, <button class="lk" data-to="twofocus">보정 초점 불분명 거리 = 뺌</button> (12-09 질문 답)</li>
+<li><button class="lk" data-to="twofocus">보정 초점이 둘일 때: 사진 매칭으로 (P4)</button></li>
+<li><button class="lk" data-to="multi">보정 값 없는 Layer 매칭 = 0 더함</button></li>
+<li><button class="lk" data-to="when">사진 매칭을 더 쓸 곳 2가지</button> (판정 경계, 위치 없음)</li>
 </ol>
-<p class="mut" style="margin:8px 0 0">근거: <button class="lk" data-to="num">50, 150, 300 µm 는 어디서 나왔나</button></p></div>
+<p class="mut" style="margin:8px 0 0">전체 과정의 정할 것 = <a href="WaferStack_정할것.html">WaferStack_정할것.html</a>. 근거: <button class="lk" data-to="num">50, 150, 300 µm 는 어디서 나왔나</button></p></div>
 </div>
 
 <h2 id="term">말: 보정 초점</h2>
@@ -324,58 +323,61 @@ aside ul{margin:4px 0;padding-left:20px;font-size:14.5px}aside li{margin:4px 0}
 </div>
 </div>
 
-<h2 id="multi">질문 답: 여러 Layer 를 한 자리로 맞추기 (아이디어, 모두 제안)</h2>
-<div class="ans"><p><b>말씀대로 보장되지 않습니다.</b> 보정 값은 '두 Layer 사이' 값입니다. 아래 A ↔ 가운데 B 보정 값 = B 를 A 에 맞추는 값, B ↔ 위 C 보정 값 = C 를 B 에 맞추는 값. C 를 A 에 맞추려면 둘을 <b>더해야</b> 하고, 더한 값이 맞아야 세 Layer 가 한 자리에 옵니다.</p>
-<p>어긋남이 평행 이동뿐이고 보정 값이 정확하면 더한 값 = A ↔ C 를 바로 잰 값이라 세 Layer 가 맞습니다(그림 가). 안 맞는 경우는 셋입니다. ① 보정 값마다 작은 오차가 있어 더할수록 쌓임 ② 관통 사슬을 이웃끼리만 50 µm 로 이으면 조금씩 밀려 처음과 끝이 50 µm 넘게 벌어질 수 있음(그림 나) ③ 가운데 Layer 매칭이 자동 보정 안 되면 위아래가 아예 안 이어짐(그림 다, 이 Lot 의 실제 모습). 회전처럼 평행 이동이 아닌 어긋남이면 보정 값 하나로는 두 Layer 도 다 못 맞춥니다(아래 검토 표의 '한 Wafer 안에서 두 곳').</p></div>
-<figure class="fig"><div class="sc"><svg class="w9" viewBox="0 0 960 362" role="img" aria-label="세 그림. 가 더하면 맞는 경우: 같은 결함의 A, B, C 위치를 보정 값 두 개로 이으면 더한 값이 A 에서 C 까지. 나 사슬 밀림: B 는 A 에서 41 마이크로미터, C 는 B 에서 45 마이크로미터라 이웃끼리는 관통이지만 C 는 A 에서 86 마이크로미터. 다 끊김: 실제 자료 RDL4, PIDS3, RDL3, PIDS5 에서 PIDS3 와 RDL3 사이가 보정 못 함이라 위 두 Layer 가 기준에 안 이어짐"><g id="figmultiA"></g></svg></div>
-<figcaption>(가), (나) = 설명용 그림. (다) = 실제 자료(Lot 1개, 사진과 위치가 있는 Layer 5개). <b>초록 선</b> = 자동 보정, <b>주황 점선</b> = 보정 못 함.</figcaption></figure>
-<h4>실제 자료 (Lot 1개, Layer 5개: RDL4, PIDS3, RDL3, PIDS5, PIDS7)</h4>
-<div class="tscroll"><table class="stack"><thead><tr><th>Layer 매칭</th><th>같은 Die, 기본 값 300 µm 안 매칭</th><th>보정 값 (기본 값 기준)</th><th>보정 값 흔들림 (Wafer 를 바꿔 뽑아 500번 다시 구함)</th><th>판정</th></tr></thead><tbody>
+<h2 id="multi">정함 (12-09): 여러 Layer = 맨 아래 Layer 기준으로 쌓기</h2>
+<div class="ans"><p><b>하는 것</b>: 맨 아래 Layer = 기준(보정 값 0). 위 Layer 마다 '기준까지 보정 값' 하나 = 아래부터 Layer 매칭 보정 값을 차례로 더한 값. Top view, Layer Stack 3D, 관통 사슬을 모두 이 한 좌표에서 그립니다. <b>관통 판정은 지금처럼 이웃한 두 Layer 끼리</b>라 바뀌지 않습니다.</p>
+<p><b>끊긴 곳</b>: 가운데 Layer 매칭이 자동 보정 안 되면 그 위 Layer 는 기준에 안 이어집니다. 그 Layer 매칭은 다른 경우와 같은 확인 필요 카드가 되고, 사진 매칭 2개로 이으면 위 Layer 도 기준 좌표로 옵니다. 이 Lot 의 PIDS3 ↔ RDL3 가 실제 예입니다.</p></div>
+<figure class="fig"><div class="sc"><svg class="w9" viewBox="0 0 960 362" role="img" aria-label="세 그림. 1 맨 아래 RDL4 를 기준 0 으로 두고 위 Layer 마다 아래 보정 값을 더한 값 하나. 2 실제 자료에서 가운데 PIDS3 와 RDL3 사이가 보정 못 함이라 끊김, 사진 매칭 2개로 이으면 위 Layer 도 기준 좌표. 3 제안: 관통 없음처럼 보정 값이 없는 Layer 매칭은 0 을 더함"><g id="figmultiA"></g></svg></div>
+<figcaption>(1), (3) = 설명용 그림. (2) = 실제 자료(Lot 1개). <b>초록 선</b> = 자동 보정, <b>보라 선 ✓</b> = 사진 매칭으로 보정, <b>회색 점선</b> = 보정 값 없음.</figcaption></figure>
+<p class="pr"><b>제안 (정할 것)</b>: 보정 값이 없는 Layer 매칭(관통 없음, 맵이 다름) = <b>0 을 더함</b>(기본 값 그대로). 관통이 없으니 관통 사슬은 어차피 그 자리에서 끊기고, 그림 위치만 기본 값 기준입니다. 확인 필요인데 사진 매칭을 안 한 Layer 매칭도 그때까지 0.</p>
+<h4>실제 자료 (Lot 1개, Layer 5개)</h4>
+<div class="tscroll"><table class="stack"><thead><tr><th>Layer 매칭</th><th>같은 Die, 기본 값 300 µm 안 매칭</th><th>보정 값 (기본 값 기준)</th><th>보정 값 흔들림 (Wafer 를 바꿔 뽑아 500번)</th><th>판정</th></tr></thead><tbody>
 <tr><td>RDL4 ↔ PIDS3</td><td>43개 (보정 초점 안 43, Wafer 11장)</td><td>(−21, +27) µm</td><td>대개 3 µm, 나쁘면 9 µm</td><td>자동 보정</td></tr>
 <tr><td><b>PIDS3 ↔ RDL3</b></td><td>3개 (같은 결함 1개, Wafer 1장)</td><td>(+6, −4) µm</td><td>잴 수 없음</td><td><b>보정 못 함 → 여기서 끊김</b></td></tr>
 <tr><td>RDL3 ↔ PIDS5</td><td>87개 (보정 초점 안 41, Wafer 4장)</td><td>(−60, −20) µm</td><td>대개 1 µm, 나쁘면 24 µm</td><td>자동 보정</td></tr>
-<tr><td>PIDS7 과 다른 모든 Layer</td><td>0개</td><td>없음</td><td>없음</td><td>관통 없음</td></tr>
-<tr><td>건너뜀: RDL4 ↔ RDL3</td><td>1개</td><td>(−5, +25) µm</td><td>잴 수 없음</td><td>참고</td></tr>
+<tr><td>PIDS7 과 다른 모든 Layer</td><td>0개</td><td>없음</td><td>없음</td><td>관통 없음 (0 더함, 제안)</td></tr>
 </tbody></table></div>
 <ul>
-<li><b>Layer 매칭마다 보정 값이 다름</b>: RDL4 ↔ PIDS3 와 RDL3 ↔ PIDS5 가 61 µm 다름 = Layer 마다 자기 어긋남이 있음. 보정 값 하나로 모든 Layer 를 맞출 수 없고, Layer 매칭마다 구해서 더해야 함.</li>
-<li><b>오차가 쌓임</b>: 보정 값 하나의 흔들림 = 대개 1 ~ 3 µm, 나쁘면 9 ~ 24 µm(Wafer 4장뿐인 RDL3 ↔ PIDS5). Layer 8개 = 7번 더하므로 위로 갈수록 커짐.</li>
-<li><b>끊김이 실제로 있음</b>: PIDS3 ↔ RDL3 = 같은 결함 1개라 자동 보정 못 함 → RDL4, PIDS3 와 RDL3, PIDS5 가 안 이어짐. 사람이 사진 매칭으로 이어야 하는 실제 예.</li>
-<li><b>세 Layer 를 지나는 결함 = 0개</b>라 세 Layer 가 맞는지 이 Lot 으로는 못 봄. 참고로 RDL4 ↔ RDL3 를 바로 잰 값과 PIDS3 를 거쳐 더한 값 (−16, +23) µm 의 차이 = 11 µm(각 매칭 1개라 우연일 수 있음).</li>
+<li><b>Layer 매칭마다 보정 값이 다름</b>(두 자동 보정이 61 µm 다름) = 보정 값 하나로 모든 Layer 를 맞출 수 없어 더해야 함.</li>
+<li><b>더할수록 흔들림이 쌓임</b>: 보정 값 하나 = 대개 1 ~ 3 µm, 나쁘면 9 ~ 24 µm. 관통 판정은 이웃끼리라 영향 없고, 위 Layer 의 그림 위치만 조금 밀릴 수 있음.</li>
+<li>세 Layer 를 지나는 결함 = 이 Lot 0개라, 위 Layer 까지 한 자리에 오는지는 그런 Lot 에서 다시 볼 것.</li>
 </ul>
-<h4>아이디어 4가지 (제안)</h4>
-<figure class="fig"><div class="sc"><svg class="w9" viewBox="0 0 960 372" role="img" aria-label="네 그림. 1 맨 아래 RDL4 를 기준 0 으로 두고 위 Layer 마다 아래 보정 값을 더한 값 하나. 2 사슬에 위 결함을 이을 때 사슬 처음 결함에서도 50 마이크로미터 안인지 봄, 벗어나면 확인 필요. 3 건너뛴 매칭 A 와 C 를 바로 잰 값과 더한 값을 비교, 25 마이크로미터 넘게 다르면 알림. 4 끊긴 Layer 매칭을 사진 매칭 2개로 이음"><g id="figmultiB"></g></svg></div>
-<figcaption>설명용 그림. <b>초록 선</b> = 자동 보정, <b>보라 선 ✓</b> = 사진 매칭으로 보정, <b>남색 점선 원</b> = 관통 판정 범위 50 µm, <b>주황 빈 원</b> = 확인 필요.</figcaption></figure>
-<div class="tscroll"><table class="stack"><thead><tr><th>아이디어</th><th>하는 것</th><th>막는 것</th><th>이 Lot 으로</th></tr></thead><tbody>
-<tr><td><b>① 기준 Layer 하나 + 보정 값 더하기</b></td><td>맨 아래 Layer = 기준(0). Layer 마다 '기준까지 보정 값' 하나 = 아래 Layer 매칭 보정 값을 위로 가며 더한 값. Top view, Layer Stack 3D, 관통 사슬 모두 이 한 좌표에서 그림</td><td>Layer 마다 좌표가 따로 노는 것. 이웃 판정 결과는 지금과 같고, ② ③ 을 할 수 있게 됨</td><td>할 수 있음</td></tr>
-<tr><td><b>② 사슬 처음 결함과 비교</b></td><td>관통 사슬에 위 결함을 이을 때 바로 아래 결함(지금)뿐 아니라 <b>사슬 처음 결함</b>과도 관통 판정 범위 안인지 봄. 벗어나면 그 결함 = 확인 필요</td><td>사슬 밀림(그림 나). 큰 결함은 사진 자리가 결함 가운데가 아닐 수 있어 범위를 조금 넓게 둘지 정할 것</td><td>세 Layer 사슬 0개라 시험 못 함</td></tr>
-<tr><td><b>③ 건너뛴 매칭으로 맞춰 보기</b></td><td>A, C 에 같은 결함(가운데 B 를 건너뜀)이 있으면 A ↔ C 를 바로 재서 더한 값과 비교. 보정 초점 원(25 µm) 넘게 다르면 알림 '보정 값이 서로 안 맞음'. 건너뛴 매칭이 많으면 모든 Layer 보정 값을 한꺼번에 맞춤(바로 잰 값들과 어긋남이 가장 작게)</td><td>오차 쌓임, 잘못된 보정 값 하나가 위 Layer 를 모두 밀어 버리는 것</td><td>건너뛴 매칭 1개뿐(차이 11 µm), 판단 못 함</td></tr>
-<tr><td><b>④ 끊긴 곳 잇기</b></td><td>자동 보정 안 된 Layer 매칭 = 위 Layer 가 기준에 안 이어짐 → 사진 매칭 2개로 이음(아래 검토의 화면과 같음). 건너뛴 매칭이 자동 보정 기준(관통 결함 3개, Wafer 2장)을 넘으면 그것으로도 이음</td><td>끊김(그림 다)</td><td>PIDS3 ↔ RDL3 = 사진 매칭 필요</td></tr>
-</tbody></table></div>
-<p class="pr"><b>추천</b>: ① + ② + ④ 먼저(지금 자료로 만들 수 있음). ③ 은 세 Layer 를 지나는 결함이 있는 Lot 에서 숫자를 본 뒤. 모두 제안이고, 정해 주시면 흐름도와 기능 문서에 넣겠습니다.</p>
 
 <h2 id="rev2">검토: 자동 보정이 안 되는 경우, 사람이 매칭 2개만 하면 보정되나</h2>
-<div class="ans"><p><b>대부분 됩니다.</b> 자동 보정이 안 되는 이유는 대부분 '프로그램이 숫자만으로 같은 결함을 못 가름'인데, 사람이 사진으로 고른 매칭은 같은 결함이 확실해서 2개면 그 가운데 값이 곧 보정 값입니다. 안 되는 것은 3가지이고, 셋 다 매칭이 모자라서가 아니라 <b>매칭으로 풀 문제가 아니라서</b>입니다. 세 자료에서 셋 모두 0번.</p>
-<p>그래서 작업자 화면은 말씀대로 바꿨습니다. 확인 필요 카드, Top view, 사진 매칭 창 모두 <b>'같은 결함 사진 2개 매칭 → 자동 보정'</b> 한 줄과 [사진 매칭]. 경우 이름과 이유는 <b>[?]</b> 를 눌러야 보입니다. 매칭 2개로도 보정 값이 안 나오는 한 경우(한 Wafer 안에서 두 곳)만 결과에 '보정 값 없음, 고른 매칭만 관통'이 나오고, 이유는 역시 [?]. <button class="lk" data-to="app">화면에서 보기</button></p></div>
+<div class="ans"><p><b>대부분 됩니다.</b> 자동 보정이 안 되는 이유는 대부분 '프로그램이 숫자만으로 같은 결함을 못 가름'인데, 사람이 사진으로 고른 매칭은 같은 결함이 확실해서 2개면 그 가운데 값이 곧 보정 값입니다. 고른 매칭이 한 Wafer 안에서 두 곳으로 갈리면 매칭 1개를 더 고르거나 둘 중 하나를 고르면 됩니다(12-09). 안 되는 것은 2가지(맵이 다름, 위치 없음)이고, 둘 다 매칭이 모자라서가 아니라 <b>매칭으로 풀 문제가 아니라서</b>입니다. 세 자료에서 모두 0번.</p>
+<p>작업자 화면은 늘 <b>'같은 결함 사진 2개 매칭 → 자동 보정'</b> 한 줄과 [사진 매칭]. 경우 이름과 이유는 <b>[?]</b> 를 눌러야 보입니다. <button class="lk" data-to="app">화면에서 보기</button></p></div>
 <div class="tscroll"><table class="stack"><thead><tr><th>자동 보정 안 되는 경우</th><th>매칭 2개면 보정?</th><th>사람이 매칭한 뒤</th><th>세 자료에서</th></tr></thead><tbody>
-<tr><td><b>보정 못 함</b><br>관통 결함 1 ~ 2개, 또는 Wafer 1장</td><td class="ok">예</td><td>고른 매칭의 가운데 값으로 보정, 나머지는 50 µm 판정. 같은 결함이 1개뿐 = 경고 뒤 1개로 보정(12-08). 0개 = 관통 없음(보정할 것 없음)</td><td>세 자료 0번. 같은 Lot 의 PIDS3 ↔ RDL3 = 1번</td></tr>
+<tr><td><b>보정 못 함</b><br>관통 결함 1 ~ 2개, 또는 Wafer 1장</td><td class="ok">예</td><td>고른 매칭의 가운데 값으로 보정, 나머지는 50 µm 판정. 같은 결함이 1개뿐 = 경고 뒤 1개로 보정(12-08). 0개 = 관통 없음</td><td>세 자료 0번. 같은 Lot 의 PIDS3 ↔ RDL3 = 1번</td></tr>
 <tr><td><b>보정 초점 불분명</b><br>모인 곳 둘</td><td class="ok">예</td><td>고른 매칭이 한 곳 = 그곳으로 보정. 두 곳이고 Wafer 로 갈림 = Wafer 마다 보정</td><td>0번</td></tr>
-<tr><td><b>기본 값과 많이 다름</b><br>P3 알림</td><td class="ok">예</td><td>후보 = Die 전체에서 찾은 보정 초점 자리에서 300 µm 안. 고른 매칭으로 보정</td><td>0번</td></tr>
-<tr><td><b>Layer 사이 끊김</b><br>위 아이디어 ④</td><td class="ok">예</td><td>끊긴 Layer 매칭은 위 셋 중 하나라 같은 화면. 이으면 위 Layer 가 기준 좌표로</td><td>이 Lot 1번 (PIDS3 ↔ RDL3)</td></tr>
-<tr><td><b>한 Wafer 안에서 두 곳</b><br>고른 매칭이 한 Wafer 안에서 50 µm 넘게 떨어진 두 곳</td><td class="no">아니요</td><td>Wafer 안 위치마다 어긋남이 다름(회전 의심) = 보정 값 하나로 못 맞춤. 고른 매칭만 관통, 나머지 확인 필요. <b>제안</b>: 그 Wafer 에서 서로 먼 Die 의 매칭 2개 이상이면 평행 이동 + 회전(Wafer 가운데를 축으로 돈 각도)을 같이 구해 보정</td><td>0번 (회전 본 적 없음, 시험 못 함)</td></tr>
-<tr><td><b>맵이 다름</b> (P5)</td><td class="no">아니요</td><td>Die 칸이 달라 같은 Die 사진을 못 띄움 = 사진 매칭 자체를 못 함. 맵 맞추기(흐름도 v4 정할 것)로 풀 문제</td><td>0번</td></tr>
+<tr><td><b>기본 값과 많이 다름</b><br>P3 알림</td><td class="ok">예</td><td>후보 = Die 전체에서 찾은 보정 초점 자리에서 150 µm 안. 고른 매칭으로 보정</td><td>0번</td></tr>
+<tr><td><b>Layer 사이 끊김</b><br>위 여러 Layer</td><td class="ok">예</td><td>끊긴 Layer 매칭은 위 셋 중 하나라 같은 화면. 이으면 위 Layer 가 기준 좌표로</td><td>이 Lot 1번 (PIDS3 ↔ RDL3)</td></tr>
+<tr><td><b>한 Wafer 안에서 두 곳</b><br>고른 매칭이 한 Wafer 안에서 50 µm 넘게 떨어진 두 곳</td><td class="ok">예 (12-09)</td><td>2 : 1 처럼 한쪽이 많음 = 많은 곳으로 보정, 적은 쪽 = 매칭 없음. 같은 수 = 확인 창: [매칭 1개 더 고르기] 또는 두 매칭 중 하나 선택(다른 쪽 = 매칭 없음)</td><td>0번</td></tr>
+<tr><td><b>맵이 다름</b> (P5)</td><td class="no">아니요</td><td>Die 칸이 달라 같은 Die 사진을 못 띄움 = 사진 매칭 자체를 못 함. 맵 맞추기로 풀 문제</td><td>0번</td></tr>
 <tr><td><b>위치 없음</b> (P6)</td><td class="no">아니요</td><td>위치가 없어 보정 값에 못 씀. 사진 매칭은 그 결함의 관통만 정함(제안 ⑤)</td><td>0개</td></tr>
-<tr><td>같은 Die 에 위 Layer 결함 없음</td><td>해당 없음</td><td>고를 사진이 없음 = 관통 없음 그대로(보정할 것 없음)</td><td>-</td></tr>
+<tr><td>같은 Die 에 위 Layer 결함 없음</td><td>해당 없음</td><td>고를 사진이 없음 = 관통 없음 그대로</td><td>-</td></tr>
 </tbody></table></div>
-<p class="mut">'예' = 매칭 2개면 프로그램이 보정 값을 구해 나머지 결함을 자동으로 판정함. 같은 결함이 1개뿐이면 1개로(경고 뒤). 작업자는 경우를 몰라도 되고, [?] 에서만 보임.</p>
+<p class="mut">'예' = 매칭 2개면 프로그램이 보정 값을 구해 나머지 결함을 자동으로 판정함. 작업자는 경우를 몰라도 되고, [?] 에서만 보임.</p>
 
-<h2 id="focus">질문 답: 보정 초점 범위 = 이해하신 그대로</h2>
-<div class="ans"><p><b>네, 맞습니다.</b> 자동 보정은 아래 4단계입니다. ② 에서 가장 많이 모인 점을 찾고, ③ 그 점을 중심으로 <b>보정 초점 범위(50 µm) 안</b>에 든 점들의 가운데 값을 구하고, ④ 그 가운데 값을 중심으로 한 번 더 구합니다. 마지막 중심의 좌표만큼 KLA 위치를 옮깁니다(= 보정 값).</p>
+<h2 id="focus">질문 답 (12-09): 보정 초점 원은 필요한가, 보정 초점 범위 설정 삭제</h2>
+<div class="ans"><p><b>보정 초점 원 = 계산에는 필요, 설정은 필요 없습니다.</b> 아래 ② 에서 '가장 많이 모인 곳'을 찾으려면 무엇이 모였다고 볼지 정하는 원이 있어야 합니다. 다만 숫자는 결과를 거의 안 바꿉니다. 실제 자료에서 원을 바꿔 본 결과:</p>
+<div class="tscroll"><table class="cmp"><thead><tr><th>보정 초점 원</th><th>10 µm</th><th>25 µm (지금)</th><th>50 µm</th><th>100 µm</th></tr></thead><tbody>
+<tr><th>RDL4 ↔ PIDS3 보정 값, 관통 매칭</th><td>(−21, +27), 43</td><td>(−21, +27), 43</td><td>(−21, +27), 43</td><td>(−21, +27), 43</td></tr>
+<tr><th>RDL3 ↔ PIDS5 보정 값, 관통 매칭</th><td>(−56, −21), 24</td><td>(−60, −20), 24</td><td>(−56, −21), 24</td><td>(−56, −21), 24</td></tr>
+</tbody></table></div>
+<p>보정 값 차이 많아야 4 µm, 관통 수 같음. 그래서 <b>설정 창에서 뺌(제안)</b>, 안에서 25 µm(12-07 승인 값). <b>보정 초점 범위</b>는 말씀대로 설정에서 지웠고(12-09) 안에서 50 µm 입니다.</p>
+<p>자동 보정은 아래 4단계입니다. ② 에서 가장 많이 모인 점을 찾고, ③ 그 점을 중심으로 <b>보정 초점 범위(50 µm) 안</b>에 든 점들의 가운데 값을 구하고, ④ 그 가운데 값을 중심으로 한 번 더 구합니다. 마지막 중심의 좌표만큼 KLA 위치를 옮깁니다(= 보정 값).</p>
 <p>가운데 값 = 원 안 점들의 x 만 작은 것부터 줄 세운 가운데, y 도 따로 같은 방법. 평균과 달리 멀리 떨어진 점 하나에 끌려가지 않습니다.
-그래서 말씀대로 <b>크게 의미 있는 설정은 아닙니다</b>: 원 안 점은 대부분 같은 결함이라 범위를 넓혀도 가운데 값이 거의 그대로입니다. 세 자료에서 50 → 100 µm 로 넓혀도 보정 값이 0, 12.5, 0 µm 움직였고, 관통 수는 그대로였습니다.</p></div>
+원 안 점은 대부분 같은 결함이라 범위를 넓혀도 가운데 값이 거의 그대로입니다(세 자료 50 → 100 µm: 0, 12.5, 0 µm, 관통 수 그대로).</p></div>
 <figure class="fig"><div class="sc"><svg class="w9" viewBox="0 0 960 352" role="img" aria-label="네 그림. 1 매칭마다 위치 차이를 점으로 찍음. 2 보정 초점 원 25 마이크로미터를 점마다 대 보고 가장 많이 든 곳이 출발점. 3 출발점에서 보정 초점 범위 50 마이크로미터 안 점들의 가운데 값이 새 중심. 4 한 번 더 구한 중심의 좌표가 보정 값"><g id="figfocus"></g></svg></div>
 <figcaption>설명용 그림(점은 가짜, 원과 가운데 값은 이 점들로 실제 계산). 가로, 세로 = 기본 값으로 옮긴 뒤 위 Layer 결함과 아래 Layer 결함의 위치 차이(µm). <b>+</b> = 기본 값 자리(차이 0), <b>◇</b> = 그 단계에서 구한 중심.</figcaption></figure>
-<p class="mut">판정 설정 창(화면의 ⚙ 판정 설정)의 줄 차례 = 이 계산 차례. 줄마다 [?] 를 누르면 이런 그림과 설명이 나옵니다. '관통 판정 범위'(보정 뒤 관통인지 보는 거리)는 이 보정 초점 범위와 다른 숫자라, 하나를 바꿔도 다른 것은 그대로입니다.</p>
+<p class="mut">이 4단계의 숫자(25, 50 µm, 관통 결함 3개, Wafer 2장)는 12-09 부터 판정 설정 창에 없고 안에서 고정입니다. 설정 창 = 사진 매칭 후보 범위, 관통 판정 범위, 수동 보정시 사진 매칭 후보 범위 3줄.</p>
+
+
+<h2 id="twofocus">질문 답 (12-09): 보정 초점 불분명 거리는 왜 필요한가, 보정 초점이 2개 나올 수 있나</h2>
+<div class="ans"><p><b>거리 설정은 필요 없습니다(뺌, 제안).</b> 두 번째 보정 초점은 첫 보정 초점 범위(50 µm) <b>밖</b> 매칭으로만 찾습니다. 그래서 두 번째가 기준(관통 결함 3개, Wafer 2장)을 넘으면 이미 첫째와 50 µm 넘게 떨어져 있어, 따로 거리를 견줄 필요가 없습니다. 화면에서 이 설정을 뺐고 결과는 같습니다.</p>
+<p><b>보정 초점이 2개 나올 수 있나</b>: 세 자료 0번, Wafer 를 섞어 우연한 매칭만 만든 시험 200번도 0번입니다. 생길 수 있는 경우는 둘입니다.</p>
+<ul><li><b>한 Layer 를 보정 값이 다른 호기 둘로 나눠 스캔</b>: 호기마다 같은 결함이 다른 곳에 모임. 이 Lot 의 RDL4_NEW 가 KLA K1 19장 + K2 3장인데, 두 호기 보정 값 차이가 5 µm 라 한 곳에 모였습니다.</li>
+<li><b>같은 모양 결함이 Die 마다 일정한 간격으로 되풀이되는 Layer</b>: 우연한 매칭이 한 곳에 모일 수 있음. 본 적 없음.</li></ul>
+<p class="pr"><b>제안 (정할 것)</b>: 둘이 나오면 다른 경우처럼 <b>확인 필요 → 사진 매칭 2개</b>(작업자 화면 같음, 이유는 [?]). 고른 매칭이 모인 곳으로 보정하고, Wafer 로 갈리면 Wafer 마다 보정(P4). 다른 안 = 늘 더 많이 모인 곳 하나로 자동 보정(사람 일 없음, 적은 쪽 Wafer 의 관통을 놓침).</p></div>
 
 <h2 id="one">정함 (12-08): 사람이 고르는 매칭 = 2개 필수, 1개뿐이면 경고 뒤 진행</h2>
 <div class="ans"><p>사진 매칭 창에서 [확인]을 누를 때 고른 매칭 수를 봅니다. <b>2개 이상</b> = 바로 진행. <b>1개</b> = 경고 창 '매칭 1개 (2개 필요)' → [돌아가기] 또는 [1개로 진행]. 같은 결함이 정말 1개뿐인 Layer 매칭은 진행해야 하므로 막지 않습니다. <b>0개</b> = '고른 매칭 없음' 창 → 진행하면 관통 없음.</p>
@@ -392,7 +394,7 @@ aside ul{margin:4px 0;padding-left:20px;font-size:14.5px}aside li{margin:4px 0}
 <figure class="fig"><div class="sc"><svg class="w9" viewBox="0 0 1100 340" role="img" aria-label="다섯 그림. 1 보정 못 함: 모인 결함이 2개뿐. 2 보정 초점 불분명: 모인 곳이 둘. 3 기본 값과 많이 다름: 300 마이크로미터 밖 먼 곳에 모임. 4 판정 경계: 보정 뒤 50과 150 마이크로미터 사이 결함. 5 위치 없음: Die 안 위치를 못 읽은 결함"><g id="figwhen"></g></svg></div>
 <figcaption>설명용 그림(점은 가짜). ① ~ ④ 의 가로, 세로 = 위치 차이(µm). <b>초록 점</b> = 같은 결함 매칭, <b>회색 점</b> = 우연한 매칭, <b>주황 빈 원</b> = 확인 필요.</figcaption></figure>
 <div class="tscroll"><table class="stack"><thead><tr><th>경우</th><th>프로그램이 못 정하는 이유</th><th>사람이 하는 것</th><th>세 자료에서</th><th>상태</th></tr></thead><tbody>
-<tr><td><b>① 보정 못 함</b><br>관통 결함 1 ~ 2개, 또는 Wafer 1장</td><td>모인 수가 적어 우연인지 같은 결함인지 모름</td><td>기본 값 150 µm 안 후보 = 확인 필요 → 사진 매칭 2개 → 고른 매칭으로 보정, 나머지는 50 µm 판정</td><td>0번 (Layer 매칭 3개 모두 자동 보정)</td><td>12-07 정함. <b>말씀하신 경우</b></td></tr>
+<tr><td><b>① 보정 못 함</b><br>관통 결함 1 ~ 2개, 또는 Wafer 1장</td><td>모인 수가 적어 우연인지 같은 결함인지 모름</td><td>기본 값 150 µm(수동 보정시 사진 매칭 후보 범위) 안 = 확인 필요 → 사진 매칭 2개 → 고른 매칭으로 보정, 나머지는 50 µm 판정</td><td>0번 (Layer 매칭 3개 모두 자동 보정)</td><td>12-07 정함. <b>말씀하신 경우</b></td></tr>
 <tr><td><b>② 보정 초점 불분명</b><br>모인 곳이 둘</td><td>어느 곳이 진짜인지, 둘 다 진짜인지 모름</td><td>같은 결함 사진 고르기 → 고른 매칭이 모인 곳으로 가름 (아래 P4)</td><td>0번</td><td>이름 정함, 방법 = 제안 P4</td></tr>
 <tr><td><b>③ 기본 값과 많이 다름</b><br>P3 알림</td><td>기본 값 300 µm 안에 매칭 없음. Die 전체에서 찾은 먼 곳이 진짜인지 모름</td><td>그곳 매칭의 사진 고르기 → 고르면 보정, 모두 매칭 없음 = 관통 없음 그대로</td><td>0번 (Wafer 섞은 시험 200번도 0번)</td><td>알림 = 정함, 사진 매칭 = 제안</td></tr>
 <tr><td><b>④ 판정 경계</b> (새 후보)<br>보정 뒤 50 ~ 150 µm</td><td>보정은 됐는데 가장 가까운 아래 결함이 관통 판정 범위 바로 밖. 큰 결함은 사진 자리가 결함 가운데가 아닐 수 있음</td><td>그 결함만 확인 필요 → 사진 매칭</td><td>0개 (보정 뒤 같은 결함 43 µm 안, 다음 결함 4.1 mm)</td><td>제안</td></tr>
@@ -407,7 +409,7 @@ aside ul{margin:4px 0;padding-left:20px;font-size:14.5px}aside li{margin:4px 0}
 
 <h2 id="num">질문 답: 50, 150, 300 µm 는 어디서 나왔나</h2>
 <div class="ans"><p>세 숫자는 세 자료(RDL4 ↔ PIDS3, RDL3 ↔ PIDS5, 소유자 엑셀 RDL3_K1)에서 <b>같은 결함과 다른 결함 사이의 큰 빈 곳</b> 안에 고른 값입니다. 같은 결함은 보정 뒤 43 µm 안(기본 값만이면 77 µm 안), 다른 결함은 4.1 mm 넘게 떨어져 있어, 선을 빈 곳 어디에 그어도 결과가 같습니다. 그래서 50 → 100 µm 로 바꿔도 관통 수가 그대로였습니다.</p>
-<p>다만 Lot 3개뿐이라 다른 제품, 결함이 아주 많은 Layer 에서도 빈 곳이 이만큼 넓은지는 모릅니다. <b>숫자는 판정 설정 창에서 바꿉니다</b>(아래 화면의 ⚙ 판정 설정, 줄마다 [?] 그림 설명). 새 Lot 에서 이 그림처럼 거리를 찍어 보면 빈 곳이 어디인지 바로 보입니다.</p></div>
+<p>다만 Lot 3개뿐이라 다른 제품, 결함이 아주 많은 Layer 에서도 빈 곳이 이만큼 넓은지는 모릅니다. <b>세 숫자는 판정 설정 창에서 바꿉니다</b>(아래 화면의 ⚙ 판정 설정: 관통 판정 범위 50, 수동 보정시 사진 매칭 후보 범위 150, 사진 매칭 후보 범위 300 µm, 줄마다 [?] 그림 설명). 새 Lot 에서 이 그림처럼 거리를 찍어 보면 빈 곳이 어디인지 바로 보입니다.</p></div>
 <figure class="fig"><div class="sc"><svg class="w9" viewBox="0 0 960 372" role="img" aria-label="세 자료의 거리 그림. 보정 뒤 거리는 1에서 43 마이크로미터에 모이고 다음 결함은 4 밀리미터 넘게 떨어짐. 50 마이크로미터 선이 빈 곳 안. 기본 값만의 거리는 2에서 77 마이크로미터에 모이고 150, 300 마이크로미터 선이 빈 곳 안"><g id="fignum"></g></svg></div>
 <figcaption>실제 자료. 점 하나 = 위 Layer 결함 하나에서 같은 Wafer, 같은 Die 의 가장 가까운 아래 Layer 결함까지 거리(가로 = 로그 눈금). 같은 Die 에 아래 결함이 없는 위 Layer 결함(43, 8, 73개)은 거리가 없어 그림에 없음. 주황 띠 = 같은 결함과 다른 결함 사이 빈 곳.</figcaption></figure>
 
@@ -416,13 +418,13 @@ aside ul{margin:4px 0;padding-left:20px;font-size:14.5px}aside li{margin:4px 0}
 <li><b>폴더 불러오기</b><p>지금 시안 그대로. [Wafer Stack 열기].</p></li>
 <li><b>프로그램 자동 판정</b><p>Layer 매칭마다 보정 초점 찾기, 자동 보정, 관통 표시. 대부분 여기서 끝.</p></li>
 <li class="me"><b>'확인 필요'가 있을 때만</b><p>머리 줄 아래 주황 띠의 카드. 카드마다 이유 한 줄과 [사진 매칭].</p></li>
-<li class="me"><b>사진 매칭</b><p>기준 사진(아래 Layer)마다 같은 결함인 위 Layer 사진 하나 선택. 후보 = 같은 Die, 기본 값 자리에서 300 µm 안, 가까운 순. 매칭 2개 필수.</p></li>
-<li><b>[확인]</b><p>2개 이상 = 진행. 1개 = 경고 뒤 [1개로 진행] 가능. 고르지 않은 기준 사진 = 매칭 없음(알림). 안 하면 확인 필요 그대로, 관통 수에서 뺌.</p></li>
+<li class="me"><b>사진 매칭</b><p>기준 사진(아래 Layer)마다 같은 결함인 위 Layer 사진 하나 선택. 후보 = 같은 Die, 기본 값 자리에서 150 µm(수동 보정시 사진 매칭 후보 범위) 안, 가까운 순. 매칭 2개 필수.</p></li>
+<li><b>[확인]</b><p>2개 이상 = 진행. 1개 = 경고 뒤 [1개로 진행] 가능. 한 Wafer 안에서 두 곳 = 매칭 1개 더 고르기 또는 둘 중 하나(12-09). 고르지 않은 기준 사진 = 매칭 없음(알림). 안 하면 확인 필요 그대로, 관통 수에서 뺌.</p></li>
 </ol>
-<p class="mut">작업자에게 보이는 숫자: 머리 줄 '관통 판정 범위 50 µm' 하나. 나머지 숫자는 ⚙ 판정 설정 창 안(줄마다 [?] 그림 설명). 바꾸면 주황 띠 [다시 계산].</p>
+<p class="mut">작업자에게 보이는 숫자: 머리 줄 '관통 판정 범위 50 µm' 하나. 나머지 두 숫자(사진 매칭 후보 범위 300, 수동 보정시 사진 매칭 후보 범위 150 µm)는 ⚙ 판정 설정 창 안(줄마다 [?] 그림 설명). 바꾸면 주황 띠 [다시 계산].</p>
 
 <h2 id="app">프로그램 화면 (눌러 볼 수 있음)</h2>
-<p class="mut">해 보기: ① 주황 띠 카드 = '같은 결함 사진 2개 매칭 → 자동 보정' 한 줄, [?] = 자동 보정 안 된 이유 ② [사진 매칭] → 기준 사진마다 같은 모양의 위 Layer 사진 고르기 → 1개만 고르고 [확인] = 경고 창 ③ RDL3 ↔ PIDS5 카드(이유 = 보정 초점 불분명)에서 모양이 다른 사진까지 고르면 Wafer 마다 보정, 한 Wafer 에서 두 곳을 고르면 고른 것만 관통 ④ ⚙ 판정 설정의 [?] = 설정마다 그림 설명, 숫자 바꾸고 저장 → [다시 계산] ⑤ 지도의 점선 원 누르기 = 그 안 결함 수.
+<p class="mut">해 보기: ① 주황 띠 카드 = '같은 결함 사진 2개 매칭 → 자동 보정' 한 줄, [?] = 자동 보정 안 된 이유 ② [사진 매칭] → 기준 사진마다 같은 모양의 위 Layer 사진 고르기 → 1개만 고르고 [확인] = 경고 창 ③ RDL3 ↔ PIDS5 카드(이유 = 보정 초점 불분명)에서 모양이 다른 사진까지 고르면 Wafer 마다 보정, 한 Wafer 에서 두 곳을 1개씩 고르면 확인 창 '한 Wafer 안에서 두 곳' = [매칭 1개 더 고르기] 또는 둘 중 하나 ④ ⚙ 판정 설정 = 3줄, [?] = 그림 설명, 숫자 바꾸고 저장 → [다시 계산] ⑤ 지도의 점선 원 누르기 = 그 안 결함 수.
 자료와 사진은 가짜이고, 보정 초점 찾기와 판정은 승인한 로직(과 이 판의 제안)을 이 가짜 자료에 실제로 돌린 결과입니다. Layer Stack 3D 칸은 시안 v5 그대로라 이 그림에서는 뺐습니다.</p>
 
 <div class="app" id="appRoot">
@@ -465,7 +467,7 @@ aside ul{margin:4px 0;padding-left:20px;font-size:14.5px}aside li{margin:4px 0}
   <footer><div class="sum" id="dlgSum" aria-live="polite"></div><button type="button" class="btn" data-close>취소</button><button type="button" class="btn pri" id="dlgOk">확인</button></footer>
  </div></div>
  <div class="ov cf" id="cfOv" hidden><div class="dlg xs" role="alertdialog" aria-modal="true" aria-labelledby="cfH" aria-describedby="cfP">
-  <header><div><h3 id="cfH"></h3><p class="how" id="cfP"></p></div></header>
+  <header><div><h3 id="cfH"></h3><p class="how" id="cfP"></p><div class="cfx" id="cfX" hidden></div></div></header>
   <footer><span class="sp"></span><button type="button" class="btn" id="cfBack">돌아가기</button><button type="button" class="btn pri" id="cfGo">매칭 없음으로 확인</button></footer>
  </div></div>
  <div class="ov" id="cfgOv" hidden><div class="dlg sm" role="dialog" aria-modal="true" aria-labelledby="cfgH">
@@ -480,28 +482,28 @@ aside ul{margin:4px 0;padding-left:20px;font-size:14.5px}aside li{margin:4px 0}
 <p class="mut">화면에는 정한 것과 이 판의 제안(표시함)을 넣었습니다. 아래는 정하실 때 볼 그림과 제안입니다.</p>
 <div class="props">
 
-<div class="prop" id="q-cand"><h3>사진 매칭 후보: Die 안 어디까지 띄우나 <span class="hold">새 제안</span> <small>12-08 '주변 8개 Die 는 빼고, Die 안 어디까지 띄울지 정해'</small></h3>
+<div class="prop" id="q-cand"><h3>사진 매칭 후보: Die 안 어디까지 띄우나 <span class="hold">읽은 것, 확인 부탁</span> <small>12-08 'Die 안 어디까지 띄울지 정해', 12-09 이름 '수동 보정시 사진 매칭 후보 범위'</small></h3>
 <figure class="fig"><div class="sc"><svg class="w6" viewBox="0 0 760 320" role="img" aria-label="왼쪽: 같은 Die 안 기준 결함 둘레 확대. 기본 값 자리에서 300 마이크로미터 원 안의 위 Layer 결함 3개가 가까운 순 1, 2, 3 으로 후보, 원 밖 결함은 안 띄움. 오른쪽: 사진 매칭 창의 한 줄, 기준 사진 옆에 후보 1, 2, 3 과 매칭 없음"><g id="figcand"></g></svg></div>
 <figcaption>설명용 그림(점은 가짜). Die 는 약 37 × 45 mm 라 300 µm 원은 Die 의 아주 작은 부분입니다.</figcaption></figure>
-<p class="pr"><b>제안</b>: 후보 = 같은 Wafer, 같은 Die 의 위 Layer 결함 중 <b>기본 값 자리에서 매칭 후보 범위(300 µm) 안</b>, 가까운 순, 개수 제한 없음. 300 µm 밖 = 안 띄움(지도 판정에서도 다른 결함으로 보는 거리라 같은 규칙). P3 알림 뒤만 기본 값 자리 대신 Die 전체에서 찾은 보정 초점 자리.</p>
+<p class="pr"><b>12-09 이름대로 읽음</b>: 후보 = 같은 Wafer, 같은 Die 의 위 Layer 결함 중 <b>기본 값 자리에서 수동 보정시 사진 매칭 후보 범위(150 µm) 안</b>, 가까운 순, 개수 제한 없음. 종전 제안은 300 µm(사진 매칭 후보 범위)였는데, 이름이 '수동 보정시 사진 매칭 후보'라 150 µm 로 바꿨습니다. 세 자료는 진짜 매칭이 75 µm 안이라 결과가 같습니다. P3 알림 뒤, 보정 초점 불분명일 때는 기본 값 자리 대신 보정 초점 자리.</p>
 <div class="tscroll"><table class="cmp"><thead><tr><th>세 자료 (기준 사진 28개)</th><th>RDL4 ↔ PIDS3</th><th>RDL3 ↔ PIDS5</th><th>엑셀 RDL3_K1</th></tr></thead><tbody>
 <tr><th>진짜 매칭이 가까운 순 몇째</th><td>15개 모두 첫째</td><td>7개 모두 첫째</td><td>6개 모두 첫째</td></tr>
 <tr><th>진짜 매칭의 거리 (기본 값 자리에서)</th><td>64 µm 안</td><td>75 µm 안</td><td>34 µm 안</td></tr>
-<tr><th>300 µm 안 후보 수, 기준 사진마다</th><td>보통 1개, 많아야 6개</td><td>13개 (큰 잔여물 Die)</td><td>1개</td></tr>
+<tr><th>300 µm 안 후보 수, 기준 사진마다 (150 µm 안도 같음)</th><td>보통 1개, 많아야 6개</td><td>13개 (큰 잔여물 Die)</td><td>1개</td></tr>
 </tbody></table></div>
 <ul><li>13개 = 큰 잔여물 하나에 찍힌 위 Layer 사진 13장(110 µm 안). 모두 같은 결함이라 어느 것을 골라도 맞음.</li>
 <li>다른 안 1: Die 전체를 모두 띄움. 세 자료는 Die 마다 위 결함이 많아야 8, 13, 4개라 지금은 괜찮지만, 결함이 아주 많은 Layer 는 수백 장이 될 수 있고, 300 µm 밖은 어차피 판정에서 다른 결함.</li>
-<li>다른 안 2: 확인 필요 범위(150 µm) 안만. 세 자료는 결과 같음. 기본 값이 조금 더 틀린 Lot 은 진짜를 놓칠 수 있음.</li></ul>
+<li>다른 안 2: 사진 매칭 후보 범위(300 µm) 안 (종전 제안). 세 자료는 결과 같음. 기본 값이 조금 더 틀린 Lot 에서 진짜를 덜 놓치지만 띄우는 사진이 늚.</li></ul>
 </div>
 
 <div class="prop" id="q-p4"><h3>P4 보정 초점 불분명: 고른 매칭으로 가르기 <span class="hold">다시 제안</span> <small>12-08 'A, B 둘 다 고르면? 전제가 잘못됨'</small></h3>
 <p>말씀이 맞습니다. 사람은 A, B 를 모르고 같은 결함으로 보이는 사진을 고를 뿐이라, A, B 로 나눠 보여 주는 것은 의미가 없고 둘 다 고를 수도 있습니다. 그래서 <b>A, B 를 보여 주지 않고, 사람이 고른 결과로 프로그램이 가르는</b> 방법으로 바꿉니다.</p>
-<figure class="fig"><div class="sc"><svg class="w9" viewBox="0 0 960 372" role="img" aria-label="네 그림. 1 프로그램이 먼저 호기로 나눠 봄, 갈리면 호기마다 자동 보정. 2 안 갈리면 사진 매칭, 고른 매칭이 한 곳에만 있으면 그곳으로 보정. 3 고른 매칭이 두 곳에 있고 Wafer 로 갈리면 Wafer 마다 보정. 4 한 Wafer 안에서도 두 곳이면 한 값으로 못 맞춤, 고른 매칭만 관통, 나머지 확인 필요"><g id="figp4"></g></svg></div>
+<figure class="fig"><div class="sc"><svg class="w9" viewBox="0 0 960 372" role="img" aria-label="네 그림. 1 프로그램이 먼저 호기로 나눠 봄, 갈리면 호기마다 자동 보정. 2 안 갈리면 사진 매칭, 고른 매칭이 한 곳에만 있으면 그곳으로 보정. 3 고른 매칭이 두 곳에 있고 Wafer 로 갈리면 Wafer 마다 보정. 4 한 Wafer 안에서도 두 곳이면 매칭 1개를 더 고르거나 둘 중 하나를 고름"><g id="figp4"></g></svg></div>
 <figcaption>설명용 그림(점은 가짜). 이 Lot 에는 보정 초점 불분명이 없습니다. RDL4_NEW 는 KLA K1 19장 + K2 3장인데 두 호기 보정 값 차이가 5 µm 라 한 곳에 모였습니다.</figcaption></figure>
 <p class="pr"><b>제안</b>: ① 사진 보기 전에 프로그램이 결함을 호기(KLA .001 InspectionStationID, Camtek 호기)로 나눠 봄 → 호기마다 보정 초점 하나 = 호기마다 자동 보정, 사람 일 없음. ② 안 갈리면 확인 필요 → [사진 매칭](다른 경우와 같은 창, A, B 표시 없음, 2개 필수). ③ [확인] 뒤 고른 매칭의 차이를 봄:</p>
 <ul><li><b>한 곳에만 모임</b> → 그곳의 가운데 값으로 보정. 다른 곳 매칭 = 우연, 관통 아님.</li>
 <li><b>두 곳, Wafer 로 갈림</b>(한 Wafer 의 고른 매칭은 모두 한 곳) → 둘 다 진짜. Wafer 마다 그 Wafer 쪽 값으로 보정. 고른 매칭이 없는 Wafer = 확인 필요 그대로.</li>
-<li><b>한 Wafer 안에서도 두 곳</b> → Wafer 안 위치마다 어긋남이 다름(회전 의심) = 한 값으로 못 맞춤. 고른 매칭만 관통, 나머지 확인 필요, 알림 '한 Wafer 안에서 두 곳: 보정 못 함'.</li></ul>
+<li><b>한 Wafer 안에서도 두 곳</b> (12-09 정함) → 한쪽이 많으면 많은 곳으로 보정, 적은 쪽 = 매칭 없음. 같은 수면 확인 창 '한 Wafer 안에서 두 곳': [매칭 1개 더 고르기] 또는 두 매칭 중 하나 선택.</li></ul>
 <ul><li>소유자 다른 안(12-07): 사람이 차이 그림에서 보정 초점 원을 직접 고름. 빠르지만 작업자에게 낯선 엔지니어 그림이고, 어느 쪽이 진짜인지는 결국 사진을 봐야 앎.</li></ul>
 <p class="go">화면에서 보기: <button class="lk" data-demo="2">보정 초점 불분명</button> → [사진 매칭]</p>
 </div>
@@ -526,12 +528,12 @@ aside ul{margin:4px 0;padding-left:20px;font-size:14.5px}aside li{margin:4px 0}
 
 <h2>읽은 것 (확인 부탁)</h2>
 <ul>
-<li>'2개 필수 지정': 고른 매칭(매칭 없음 제외) 2개 이상이어야 바로 진행. 1개 = 경고 창 [돌아가기] [1개로 진행]. 0개 = '고른 매칭 없음' 창 [돌아가기] [관통 없음으로 확인]. 기준 사진이 1개뿐인 Layer 매칭도 같은 경고(그때는 [1개로 진행]).</li>
-<li>'관통 판정 범위, 보정 초점 범위도 설정에 넣되': 두 줄 모두 이미 있던 줄의 이름을 이 말로 바꿈(종전 '관통 판정 거리', '보정 초점 포함 범위'). [?] 는 모든 설정 줄에 붙임. 설정 줄 차례 = 계산 차례로 바꿈.</li>
-<li>'주변 8개 Die 빼': 사진 매칭 창의 '주변 8개 Die 사진 보기'와 이웃 Die 매칭 처리를 모두 없앰.</li>
-<li>'A, B 구분 없이 고를 텐데': 사진 매칭 창의 '보정 초점 A, B' 묶음 머리를 없애고 다른 경우와 같은 한 목록으로.</li>
-<li>'중간점': 이 문서는 종전처럼 '가운데 값'으로 씀(x, y 를 따로 줄 세운 가운데).</li>
-<li>명사형: 화면 글(단추, 꼬리표, 상태 줄, 카드, 알림, 설정 창)을 명사형으로 끝맺음. 이 문서의 설명 문단은 읽기 쉽게 문장으로 둠.</li>
+<li>'수동 보정시 사진 매칭 후보 범위로 수정': 이름만이 아니라 뜻도 이름대로 = 확인 필요 범위(150 µm) + 사진 매칭 창의 후보 사진도 이 안(종전 제안 300 µm). 세 자료는 결과 같음.</li>
+<li>'사진 매칭 후보 범위로 수정': 300 µm 의 하는 일은 그대로(자동 보정이 볼 매칭, 안에 없으면 관통 없음 P3). 이름만 바꿈.</li>
+<li>'보정 초점 범위 설정 삭제', '자동 보정 기준 설정 삭제': 계산에서 지운 게 아니라 설정 창에서 뺌 = 안에서 50 µm, 관통 결함 3개, Wafer 2장 고정.</li>
+<li>'한 Wafer 안에서 2곳 … 사용자 선택': 고른 매칭이 2 : 1 처럼 한쪽이 많으면 창 없이 많은 곳으로(추가 매칭 1개를 고른 것과 같은 결과), 같은 수일 때만 확인 창. 선택하지 않은 매칭 = 매칭 없음.</li>
+<li>'1번 아이디어만 적용': 판정은 이웃 두 Layer 끼리 그대로, 좌표만 맨 아래 Layer 기준으로 더해 그림. 끊긴 곳 = 사진 매칭(종전 아이디어 ④ 는 ① 을 하면 저절로 필요해서 남김).</li>
+<li>화면 글 = 명사형, 중간점 없음.</li>
 </ul>
 
 <h2>말</h2>
@@ -540,7 +542,8 @@ aside ul{margin:4px 0;padding-left:20px;font-size:14.5px}aside li{margin:4px 0}
 <li><b>기본 값</b>: 12-06 소유자 엑셀 16쌍으로 잰 KLA → Camtek 좌표 바꾸기, Camtek x = KLA XREL + 86.5, Camtek y = 44,815 − KLA YREL (µm). 같은 장비 매칭은 0(P7).</li>
 <li><b>매칭</b>: 같은 Wafer, 같은 Die 의 아래 Layer 결함 하나와 위 Layer 결함 하나. <b>Layer 매칭</b> = 이웃한 두 Layer. <b>차이</b> = 기본 값으로 바꾼 뒤 두 위치의 차이.</li>
 <li><b>보정 초점</b>: 같은 결함 매칭의 차이가 모이는 한 곳(12-07 소유자 이름). <b>보정 값</b> = 보정 초점의 좌표, KLA 위치를 그만큼 옮김. <b>보정 초점 불분명</b> = 기준을 넘는 보정 초점이 둘.</li>
-<li><b>보정 초점 범위</b>: 출발점(가장 많이 모인 점)에서 가운데 값을 낼 점을 모으는 거리, 기본 50 µm(12-08 이름). <b>관통 판정 범위</b>: 보정 뒤 이 거리 안 = 관통, 기본 50 µm(12-08 이름, 기본 값 보류).</li>
+<li><b>사진 매칭 후보 범위</b>(300 µm, 12-09 이름): 자동 보정이 볼 같은 Die 매칭의 거리, 기본 값 자리에서. <b>수동 보정시 사진 매칭 후보 범위</b>(150 µm, 12-09 이름): 자동 보정 안 된 Layer 매칭의 확인 필요, 사진 매칭 창 후보.</li>
+<li><b>보정 초점 범위</b>: 출발점(가장 많이 모인 점)에서 가운데 값을 낼 점을 모으는 거리, 50 µm 고정(12-09 설정 삭제). <b>관통 판정 범위</b>: 보정 뒤 이 거리 안 = 관통, 기본 50 µm(12-08 이름, 기본 값 보류).</li>
 <li><b>같은 위치 결함</b>: 관통 결함을 셀 때 1개로 세는 결함들. 같은 Wafer, 같은 Die, 또는 Die 안 위치 50 µm 안(12-07 P2). 화면에는 이름 없이 지도 점선 원으로만, 누르면 개수.</li>
 <li><b>확인 필요</b>: 사람 확인 전 관통 후보. 관통 수에서 뺌(12-07). <b>사진 매칭</b>: 기준 사진(아래 Layer)마다 같은 결함인 위 Layer 사진을 고르는 창, 2개 필수(12-08). <b>기준 사진</b> = 그 창에서 왼쪽 큰 사진.</li>
 </ul>
@@ -737,7 +740,7 @@ const dia=(g,x,y,col)=>mk(g,'path',{d:`M${x} ${y-7}L${x+7} ${y}L${x} ${y+7}L${x-
   foot:['둘 다 진짜','Wafer 마다 그 쪽 값으로 보정']});
  dpanel(g,{...base,x0:X0(3),title:'④ 한 Wafer 안에서 두 곳',pts:[...pp(C3,'ch'),...pp(A,'k1'),...pp(B,'k1')],picks:[A[0],B[1]],circ:c25([.35,.35]),
   labels:[{x:10,y:20,s:'모두 Wafer 1 (●)',col:'currentColor',b:1}],
-  foot:['한 값으로 못 맞춤 (회전 의심)','고른 것만 관통, 알림']});}
+  foot:['매칭 1개 더 고르기','또는 둘 중 하나 (12-09)']});}
 
 // ---------- Die 안 사진 매칭 후보 (12-08 제안)
 {const g=document.getElementById('figcand'),cx=180,cy=168,K=1/3;// 1 px = 3 µm
@@ -773,8 +776,8 @@ const dia=(g,x,y,col)=>mk(g,'path',{d:`M${x} ${y-7}L${x+7} ${y}L${x} ${y+7}L${x-
  const dot=(g,p,k)=>k==='cc'?mk(g,'circle',{cx:p[0],cy:p[1],r:5.5,fill:'var(--bg)',stroke:'var(--ask)','stroke-width':2.4}):mk(g,'circle',{cx:p[0],cy:p[1],r:5.5,fill:k||'currentColor'});
  // 사다리: 아래 → 위 Layer 상자, 사이 선 = Layer 매칭 (ok 자동 보정, bad 보정 못 함, pick 사진 매칭)
  const ladder=(g,x0,y0,o)=>{const n=o.names.length,bh=30,gap=o.gap||44,bw=o.bw||80,Y=k=>y0+(n-1-k)*(bh+gap),cx=x0+bw/2;
-  o.links.forEach((l,k)=>{const col=l.st==='ok'?'var(--scan)':l.st==='pick'?'var(--rev)':'var(--ask)',ya=Y(k),yb=Y(k+1)+bh,ym=(ya+yb)/2;
-   mk(g,'line',{x1:cx,y1:ya,x2:cx,y2:yb,stroke:col,'stroke-width':3.2,'stroke-dasharray':l.st==='bad'?'5 4':'none'});
+  o.links.forEach((l,k)=>{const col=l.st==='ok'?'var(--scan)':l.st==='pick'?'var(--rev)':l.st==='none'?'var(--mut)':'var(--ask)',ya=Y(k),yb=Y(k+1)+bh,ym=(ya+yb)/2;
+   mk(g,'line',{x1:cx,y1:ya,x2:cx,y2:yb,stroke:col,'stroke-width':3.2,'stroke-dasharray':l.st==='bad'?'5 4':l.st==='none'?'2 4':'none'});
    if(l.st==='bad')tx(g,cx,ym+5,'✕',{'text-anchor':'middle','font-weight':800,fill:'var(--ask)','font-size':15});
    if(l.st==='pick')tx(g,cx,ym+5,'✓',{'text-anchor':'middle','font-weight':800,fill:'var(--rev)','font-size':15});
    (l.t||[]).forEach((t,j)=>tx(g,x0+bw+10,ym+4+j*16-(l.t.length-1)*8,t,{'font-size':12,fill:j?'var(--mut)':col,'font-weight':j?400:700}))});
@@ -782,65 +785,23 @@ const dia=(g,x,y,col)=>mk(g,'path',{d:`M${x} ${y-7}L${x+7} ${y}L${x} ${y+7}L${x-
    tx(g,cx,Y(k)+20,nm,{'text-anchor':'middle','font-weight':700,'font-size':13});
    if(sd)tx(g,x0+bw+10,Y(k)+20,sd[0],{'font-size':12,fill:sd[1]||'var(--mut)','font-weight':700})})};
  {const g=document.getElementById('figmultiA');mk(g,'defs',{}).innerHTML=MARK;const W=300,X0=k=>k*330,H=262;
-  // (가) 더하면 맞는 경우
-  let x=X0(0);pan(g,x,W,H,'(가) 보정 값을 더하면 맞는 경우');
-  const A=[x+52,250],B=[x+140,140],C=[x+246,176];
-  arr(g,A,B,'var(--scan)','mG');arr(g,B,C,'var(--scan)','mG');arr(g,A,C,'var(--navy)','mN','6 4');
-  dot(g,A);dot(g,B);dot(g,C);
-  tx(g,A[0]-6,A[1]+22,'A (아래)',{'font-weight':700});tx(g,B[0]-14,B[1]-12,'B (가운데)',{'font-weight':700});tx(g,C[0]-30,C[1]-14,'C (위)',{'font-weight':700});
-  tx(g,x+14,158,'A ↔ B',{fill:'var(--scan)','font-weight':700});tx(g,x+14,174,'보정 값',{fill:'var(--scan)'});
-  tx(g,x+192,128,'B ↔ C',{fill:'var(--scan)','font-weight':700});tx(g,x+192,144,'보정 값',{fill:'var(--scan)'});
-  tx(g,x+150,232,'더한 값 = A ↔ C',{fill:'var(--navy)','font-weight':700});
-  tx(g,x+14,64,'점 = 같은 결함, Layer 마다 자기 좌표',{'font-size':12,fill:'var(--mut)'});
-  tx(g,x,H+64,'평행 이동뿐이고 보정 값이 정확하면',{'font-weight':700,'font-size':13});tx(g,x,H+82,'세 Layer 한 자리',{'font-size':13,fill:'var(--mut)'});
-  // (나) 사슬 밀림 (1 µm = 1.1 px)
-  x=X0(1);pan(g,x,W,H,'(나) 이웃끼리만 보면 사슬이 밀림');const S=1.1,a=[x+92,190],b=[a[0]+40*S,a[1]-10*S],c=[b[0]+45*S,b[1]+5*S];
-  mk(g,'circle',{cx:a[0],cy:a[1],r:50*S,fill:'none',stroke:'var(--navy)','stroke-dasharray':'5 4','stroke-width':1.8});
-  mk(g,'circle',{cx:b[0],cy:b[1],r:50*S,fill:'none',stroke:'var(--navy)','stroke-dasharray':'2 4','stroke-width':1.2,'stroke-opacity':.6});
-  mk(g,'line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:'var(--scan)','stroke-width':2.2});mk(g,'line',{x1:b[0],y1:b[1],x2:c[0],y2:c[1],stroke:'var(--scan)','stroke-width':2.2});
-  dot(g,a);dot(g,b);dot(g,c,'cc');
-  tx(g,a[0]-30,a[1]+22,'A',{'font-weight':700});tx(g,b[0]-4,b[1]-14,'B',{'font-weight':700});tx(g,c[0]+9,c[1]+4,'C',{'font-weight':700});
-  tx(g,x+14,64,'보정한 뒤, 남색 점선 = 50 µm',{'font-size':12,fill:'var(--mut)'});
-  tx(g,x+14,268,'A → B 41 µm ✓, B → C 45 µm ✓',{fill:'var(--scan)','font-weight':700});
-  tx(g,x+14,288,'A → C 86 µm = 50 µm 밖',{fill:'var(--ask)','font-weight':700});
-  tx(g,x,H+64,'처음과 끝이 관통 판정 범위 밖',{'font-weight':700,'font-size':13});tx(g,x,H+82,'(큰 결함, 보정 값 오차)',{'font-size':13,fill:'var(--mut)'});
-  // (다) 실제 자료: 끊김
-  x=X0(2);pan(g,x,W,H,'(다) 실제 자료: 가운데가 끊김');
-  ladder(g,x+12,58,{names:['RDL4','PIDS3','RDL3','PIDS5'],bw:76,gap:40,
-   links:[{st:'ok',t:['자동 보정','매칭 43, Wafer 11장']},{st:'bad',t:['보정 못 함','같은 결함 1개, Wafer 1장']},{st:'ok',t:['자동 보정','매칭 41, Wafer 4장']}],
-   side:[['기준','var(--navy)'],['기준에 이어짐','var(--navy)'],['안 이어짐','var(--ask)'],['안 이어짐','var(--ask)']]});
-  tx(g,x,H+64,'RDL3, PIDS5 가 RDL4, PIDS3 와',{'font-weight':700,'font-size':13});tx(g,x,H+82,'따로 놂 = 사람이 이어야 함',{'font-size':13,fill:'var(--mut)'})}
- {const g=document.getElementById('figmultiB');mk(g,'defs',{}).innerHTML=MARK;const W=222,X0=k=>k*246,H=270;
-  // ① 기준 + 더하기
-  let x=X0(0);pan(g,x,W,H,'① 기준 Layer + 더하기');
-  ladder(g,x+10,58,{names:['RDL4','PIDS3','RDL3','PIDS5'],bw:66,gap:42,links:[{st:'ok',t:['보정 값 ㉠']},{st:'ok',t:['보정 값 ㉡']},{st:'ok',t:['보정 값 ㉢']}],
+  // (1) 기준 + 더하기 (12-09 정함)
+  let x=X0(0);pan(g,x,W,H,'(1) 맨 아래 기준 + 더하기 (정함)');
+  ladder(g,x+12,58,{names:['RDL4','PIDS3','RDL3','PIDS5'],bw:76,gap:40,links:[{st:'ok',t:['보정 값 ㉠']},{st:'ok',t:['보정 값 ㉡']},{st:'ok',t:['보정 값 ㉢']}],
    side:[['기준 = 0','var(--navy)'],['= ㉠','var(--navy)'],['= ㉠ + ㉡','var(--navy)'],['= ㉠ + ㉡ + ㉢','var(--navy)']]});
-  tx(g,x,H+64,'Layer 마다 기준까지 값 하나',{'font-weight':700,'font-size':13});tx(g,x,H+82,'= 모든 Layer 한 좌표',{'font-size':13,fill:'var(--mut)'});
-  // ② 사슬 처음과 비교
-  x=X0(1);pan(g,x,W,H,'② 사슬 처음 결함과 비교');{const S=1.05,a=[x+74,196],b=[a[0]+40*S,a[1]-10*S],c=[b[0]+45*S,b[1]+5*S];
-   mk(g,'circle',{cx:a[0],cy:a[1],r:50*S,fill:'color-mix(in srgb,var(--navy) 7%,transparent)',stroke:'var(--navy)','stroke-dasharray':'5 4','stroke-width':1.8});
-   mk(g,'line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:'var(--scan)','stroke-width':2.2});mk(g,'line',{x1:b[0],y1:b[1],x2:c[0],y2:c[1],stroke:'var(--ask)','stroke-width':2,'stroke-dasharray':'4 3'});
-   dot(g,a);dot(g,b);dot(g,c,'cc');tx(g,a[0]-12,a[1]+24,'처음',{'font-weight':700,'text-anchor':'middle'});tx(g,b[0],b[1]-14,'B',{'font-weight':700});tx(g,c[0]-4,c[1]+24,'C',{'font-weight':700});
-   tx(g,x+12,64,'남색 = 처음 결함에서 50 µm',{'font-size':12,fill:'var(--mut)'});
-   tx(g,x+12,282,'C = 처음에서 50 µm 밖',{fill:'var(--ask)','font-weight':700});tx(g,x+12,300,'→ 확인 필요',{fill:'var(--ask)'})}
-  tx(g,x,H+64,'위로 이을 때 처음 결함과도',{'font-weight':700,'font-size':13});tx(g,x,H+82,'관통 판정 범위 안인지 봄',{'font-size':13,fill:'var(--mut)'});
-  // ③ 건너뛴 매칭으로 맞춰 보기
-  x=X0(2);pan(g,x,W,H,'③ 건너뛴 매칭과 비교');{const A=[x+40,250],Sm=[x+186,120],D=[x+160,94];
-   arr(g,A,[x+120,170],'var(--scan)','mG');arr(g,[x+120,170],Sm,'var(--scan)','mG');arr(g,A,D,'var(--rev)','mR');
-   dot(g,A);dot(g,[x+120,170],'var(--mut)');
-   mk(g,'circle',{cx:(Sm[0]+D[0])/2,cy:(Sm[1]+D[1])/2,r:24,fill:'none',stroke:'var(--ask)','stroke-width':1.8,'stroke-dasharray':'3 3'});
-   tx(g,A[0]-4,A[1]+22,'A',{'font-weight':700});tx(g,x+128,180,'B',{'font-weight':700,fill:'var(--mut)'});
-   tx(g,x+150,214,'㉠ + ㉡',{fill:'var(--scan)','font-weight':700});tx(g,x+150,230,'= 더한 값',{fill:'var(--scan)','font-size':12});
-   tx(g,x+12,120,'A ↔ C',{fill:'var(--rev)','font-weight':700});tx(g,x+12,136,'바로 잰 값',{fill:'var(--rev)','font-size':12});
-   tx(g,x+142,74,'차이',{fill:'var(--ask)','font-weight':700});
-   tx(g,x+12,64,'A, C 에 같은 결함 (B 없음)',{'font-size':12,fill:'var(--mut)'})}
-  tx(g,x,H+64,'차이 25 µm 넘음 = 알림',{'font-weight':700,'font-size':13});tx(g,x,H+82,'많으면 한꺼번에 맞춤',{'font-size':13,fill:'var(--mut)'});
-  // ④ 끊긴 곳 = 사진 매칭
-  x=X0(3);pan(g,x,W,H,'④ 끊긴 곳 = 사진 매칭');
-  ladder(g,x+10,58,{names:['RDL4','PIDS3','RDL3','PIDS5'],bw:66,gap:42,links:[{st:'ok',t:['자동 보정']},{st:'pick',t:['사진 매칭 2개']},{st:'ok',t:['자동 보정']}],
-   side:[['기준','var(--navy)'],['이어짐','var(--scan)'],['이어짐','var(--scan)'],['이어짐','var(--scan)']]});
-  tx(g,x,H+64,'매칭 2개면 끊긴 곳이 이어져',{'font-weight':700,'font-size':13});tx(g,x,H+82,'위 Layer 도 기준 좌표로',{'font-size':13,fill:'var(--mut)'})}}
-
+  tx(g,x,H+64,'Layer 마다 기준까지 값 하나',{'font-weight':700,'font-size':13});tx(g,x,H+82,'= 모든 Layer 한 좌표, 판정은 이웃끼리',{'font-size':13,fill:'var(--mut)'});
+  // (2) 실제 자료: 끊김 → 사진 매칭으로 이음
+  x=X0(1);pan(g,x,W,H,'(2) 실제 자료: 끊긴 곳 = 사진 매칭');
+  ladder(g,x+12,58,{names:['RDL4','PIDS3','RDL3','PIDS5'],bw:76,gap:40,
+   links:[{st:'ok',t:['자동 보정','매칭 43, Wafer 11장']},{st:'pick',t:['보정 못 함 →','사진 매칭 2개']},{st:'ok',t:['자동 보정','매칭 41, Wafer 4장']}],
+   side:[['기준','var(--navy)'],['이어짐','var(--scan)'],['사진 매칭 뒤 이어짐','var(--rev)'],['사진 매칭 뒤 이어짐','var(--rev)']]});
+  tx(g,x,H+64,'매칭 2개 전 = RDL3, PIDS5 따로 놂',{'font-weight':700,'font-size':13});tx(g,x,H+82,'매칭 2개 뒤 = 기준 좌표로',{'font-size':13,fill:'var(--mut)'});
+  // (3) 보정 값 없음 = 0 더함 (제안)
+  x=X0(2);pan(g,x,W,H,'(3) 보정 값 없으면 0 더함 (제안)');
+  ladder(g,x+12,58,{names:['RDL3','PIDS5','RDL2','PIDS7'],bw:76,gap:40,
+   links:[{st:'ok',t:['보정 값 ㉢']},{st:'none',t:['관통 없음','→ 0 더함']},{st:'ok',t:['보정 값 ㉤']}],
+   side:[['= ㉠ + ㉡','var(--navy)'],['= ㉠ + ㉡ + ㉢','var(--navy)'],['= ㉠ + ㉡ + ㉢ + 0','var(--ask)'],['= … + 0 + ㉤','var(--ask)']]});
+  tx(g,x,H+64,'관통 없음, 맵이 다름 = 기본 값 그대로',{'font-weight':700,'font-size':13});tx(g,x,H+82,'관통 사슬은 어차피 여기서 끊김',{'font-size':13,fill:'var(--mut)'})}}
 // ===================================================================== 프로그램 화면 (가짜 자료)
 const mul=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const rnd=mul(20261207);
@@ -879,77 +840,49 @@ for(const [l,w,k] of [[1,0,1],[3,0,2],[3,2,1]]){let m=0;for(const d of DEF[l][w]
 const KEY=d=>d.w+':'+d.die;
 
 // ---------- 판정 설정 (⚙ 창에서 바꿈)
-const CFG0={judge:50,cand:300,chk:150,circ:25,incl:50,minDef:3,minWaf:2,split:50,chkIn:false};
+const CFG0={cand:300,judge:50,chk:150};
+// 설정에서 뺀 숫자 (12-09 소유자: 보정 초점 범위, 자동 보정 기준 삭제. 보정 초점 원 = 제안으로 뺌) = 안에서 고정
+const FIX={circ:25,incl:50,minDef:3,minWaf:2};
 let CFG={...CFG0},PEND=null;
 const CFL=[
- {k:'cand',nm:'매칭 후보 범위',u:'µm',mean:'기본 값으로 옮긴 뒤 같은 Die 매칭 중 이 거리 안만 계산에 씀. 사진 매칭 창 후보 사진도 이 안 (제안)',why:'세 자료: 같은 결함 최대 104 µm, 다른 결함 최소 735 µm (12-07 승인)',
+ {k:'cand',nm:'사진 매칭 후보 범위',u:'µm',mean:'자동 보정: 기본 값으로 옮긴 뒤 같은 Die 매칭 중 이 거리 안만 보정 초점 찾기에 씀. 안에 매칭 없음 = 관통 없음',why:'세 자료: 같은 결함 최대 104 µm, 다른 결함 최소 735 µm (12-07 승인, 이름 12-09)',
   h:'바깥 매칭 = 다른 결함으로 보고 버림. 크게 = 기본 값이 많이 틀려도 찾음, 우연한 매칭도 늚. 작게 = 기본 값이 조금만 틀려도 놓침.'},
- {k:'circ',nm:'보정 초점 원',u:'µm',mean:'차이가 가장 많이 모인 곳을 찾는 원',why:'12-07 승인 값',
-  h:'점마다 이 원을 대 보고 원 안 결함(같은 위치 = 1개)이 가장 많은 곳 = 출발점. 크게 = 흩어진 우연 점까지 듦, 작게 = 같은 결함인데도 나뉨.'},
- {k:'incl',nm:'보정 초점 범위',u:'µm',mean:'출발점에서 이 거리 안 차이들의 가운데 값 = 보정 값 (두 번)',why:'50 → 100 µm: 보정 값 0, 12.5, 0 µm 움직임 (세 자료)',
-  h:'가운데 값 = x 따로, y 따로 줄 세운 가운데. 평균과 달리 먼 점 하나에 안 끌림. 원 안은 대부분 같은 결함이라 넓혀도 결과 거의 같음.'},
- {k:'minDef',nm:'자동 보정 기준: 관통 결함 수',u:'개 이상',int:1,mean:'보정 초점 안 결함이 이 수 이상 = 자동 보정 (같은 위치 결함 = 1개)',why:'3개만 남긴 시험 400번: 94 ~ 100% 자동 보정. Wafer 섞은 우연 매칭 = 많아야 2개 (12-07 정함)',
-  h:'모자라면 확인 필요 → 사진 매칭. 적게 = 우연히 모인 것까지 보정 초점으로 볼 수 있음.'},
- {k:'minWaf',nm:'자동 보정 기준: Wafer 수',u:'장 이상',int:1,mean:'보정 초점 안 결함이 걸친 Wafer 수',why:'12-07 정함',
-  h:'Wafer 한 장에서만 모인 것 = 그 Wafer 만의 일일 수 있어 자동 보정 안 함, 확인 필요.'},
- {k:'split',nm:'보정 초점 불분명 거리',u:'µm',mean:'기준을 넘는 보정 초점 둘이 이 거리 넘게 떨어짐 = 보정 초점 불분명',why:'Lot 3개에 이런 경우 없음 (12-07 승인 값)',
-  h:'이 안 = 같은 보정 초점으로 봄. 보정 초점 불분명 = 확인 필요 → 사진 매칭, 고른 매칭으로 가름 (P4 제안).'},
  {k:'judge',nm:'관통 판정 범위',u:'µm',mean:'보정한 자리에서 같은 Wafer, 같은 Die 의 가장 가까운 아래 Layer 결함이 이 안 = 관통',why:'세 자료: 같은 결함 1 ~ 43 µm, 다음 결함 4.1 mm 이상 (기본 50 = P1 보류)',
-  h:'보정 초점 범위와 다른 숫자 (하나를 바꿔도 다른 것 그대로). 넓게 = 큰 결함도 잡음, 우연히 가까운 결함까지 들 수 있음.'},
- {k:'chk',nm:'확인 필요 범위',u:'µm',mean:'자동 보정 못 한 Layer 매칭: 기본 값에서 이 안 = 확인 필요',why:'세 자료: 기본 값만으로 관통 15/15, 7/7, 6/6 이 150 µm 안 (12-07 정함)',
-  h:'확인 필요 = 사람이 사진 매칭으로 정하기 전 후보, 관통 수에서 뺌. 사진 매칭으로 고르면 고른 매칭으로 보정.'}];
+  h:'넓게 = 큰 결함도 잡음, 우연히 가까운 결함까지 들 수 있음. 좁게 = 사진 자리가 결함 가운데가 아닌 큰 결함을 놓칠 수 있음.'},
+ {k:'chk',nm:'수동 보정시 사진 매칭 후보 범위',u:'µm',mean:'자동 보정 안 된 Layer 매칭: 기본 값 자리에서 이 안 = 확인 필요, 사진 매칭 창의 후보 사진',why:'세 자료: 기본 값만으로 관통 15/15, 7/7, 6/6 이 150 µm 안 (12-07 정함, 이름 12-09)',
+  h:'확인 필요 = 사람이 사진 매칭으로 정하기 전 후보, 관통 수에서 뺌. 사진 매칭 창은 이 안 사진만 가까운 순으로 띄움.'}];
 // 설정 [?] 그림 (설명용 점, 300 × 215)
 const HB={x0:8,y0:30,w:284,h:140},hp=(a,k)=>a.map(p=>[...p,k]);
-const half=(s,x0,o)=>dpanel(s,{...HB,x0,w:136,...o});
 const HD={
  cand:s=>dpanel(s,{...HB,S:.17,ctr:[60,0],org:[0,0],title:'기본 값으로 옮긴 뒤 차이',pts:[...hp([[160,150],[-150,90],[120,-200]],'ch'),...hp([[-50,-20],[-44,-26],[-58,-14]],'tr'),...hp([[480,190],[-420,-260],[560,-120]],'gx')],
   circ:[{c:[0,0],r:300,col:'var(--mut)',dash:'5 4',w:1.8,fill:'color-mix(in srgb,var(--mut) 8%,transparent)'}],
-  labels:[{x:8,y:18,s:'원 안 = 매칭 후보',col:'var(--scan)',b:1},{x:276,y:132,s:'밖 = 버림',col:'var(--mut)',a:'end'}],foot:['원 = 300 µm (기본)','빈 원 = 다른 결함으로 봄']}),
- circ:s=>dpanel(s,{...HB,S:.8,ctr:[-4,4],org:ORG,title:'차이 (보정 초점 기준)',pts:PF.map(p=>[...p,ds(p,FS.st)<=25?'tr':'ch']),
-  circ:[{c:FS.lo,r:25,col:'var(--mut)',w:1.4,dash:'3 3'},{c:FS.st,r:25,col:'var(--scan)',w:2.2,fill:'color-mix(in srgb,var(--scan) 16%,transparent)'}],
-  foot:[`초록 원 ${FS.n}개 = 가장 많음 → 출발점`,`회색 점선 원 = ${FS.nlo}개`]}),
- incl:s=>{const p=dpanel(s,{...HB,S:.8,ctr:[-4,4],org:ORG,title:'차이 (보정 초점 기준)',pts:PF.map(q=>[...q,ds(q,FS.st)<=50?'tr':'ch']),arrowTo:FS.c2,
-  circ:[{c:FS.st,r:50,col:'var(--scan)',dash:'5 4',w:1.8}],foot:['원 안 점의 x 가운데, y 가운데 = ◇','두 번 → 기본 값에서 ◇ = 보정 값']});dia(s,p.X(FS.c2[0]),p.Y(FS.c2[1]),'var(--ask)')},
- minDef:s=>{half(s,8,{S:1.3,ctr:[0,0],title:'3개 = 자동 보정',pts:hp([[3,-4],[-6,5],[8,7]],'tr'),circ:[{c:[0,0],r:25,col:'var(--scan)',w:2,fill:'color-mix(in srgb,var(--scan) 16%,transparent)'}],foot:['기준 3개 이상','= 보정 초점']});
-  half(s,156,{S:1.3,ctr:[0,0],title:'2개 = 확인 필요',pts:hp([[3,-4],[-6,5]],'tr'),circ:[{c:[0,0],r:25,col:'var(--ask)',w:2,dash:'5 4'}],foot:['모자람','→ 사진 매칭']})},
- minWaf:s=>{half(s,8,{S:1.3,ctr:[0,0],title:'Wafer 1장',pts:hp([[3,-4],[-6,5],[8,7]],'k1'),circ:[{c:[0,0],r:25,col:'var(--ask)',w:2,dash:'5 4'}],foot:['● 3개 모두 한 Wafer','= 확인 필요']});
-  half(s,156,{S:1.3,ctr:[0,0],title:'Wafer 2장',pts:[...hp([[3,-4],[-6,5]],'k1'),...hp([[8,7]],'k2')],circ:[{c:[0,0],r:25,col:'var(--scan)',w:2,fill:'color-mix(in srgb,var(--scan) 16%,transparent)'}],foot:['● ■ = 다른 Wafer','= 자동 보정']})},
- split:s=>{const A=[[-42,8],[-36,14],[-47,4],[-40,16]],B=[[58,-28],[64,-34],[55,-36],[66,-24]],cA=[-41,10],cB=[61,-31];
-  const p=dpanel(s,{...HB,S:1.05,ctr:[10,-10],title:'모인 곳 둘',pts:[...hp(A,'tr'),...hp(B,'tr'),...hp([[0,50],[-80,-50]],'ch')],circ:[{c:cA,r:25,col:'var(--scan)',w:2},{c:cB,r:25,col:'var(--scan)',w:2}],
-   foot:[`두 곳 사이 ${Math.round(ds(cA,cB))} µm > 50 µm`,'= 보정 초점 불분명']});
-  mk(s,'line',{x1:p.X(cA[0]),y1:p.Y(cA[1]),x2:p.X(cB[0]),y2:p.Y(cB[1]),stroke:'var(--ask)','stroke-width':2,'stroke-dasharray':'4 3'})},
+  labels:[{x:8,y:18,s:'원 안 = 보정 초점 찾기에 씀',col:'var(--scan)',b:1},{x:276,y:132,s:'밖 = 버림',col:'var(--mut)',a:'end'}],foot:['원 = 300 µm (기본)','빈 원 = 다른 결함으로 봄']}),
  judge:s=>dpanel(s,{...HB,S:.9,ctr:[-55,-12],title:'Die 안, 보정한 자리',pts:[...hp([[0,0]],'lo'),...hp([[16,-12]],'tr'),...hp([[-105,-40]],'ch')],
   circ:[{c:[0,0],r:50,col:'var(--navy)',dash:'5 4',w:2}],
   labels:[{x:8,y:18,s:'● 아래 Layer 결함',col:'currentColor',b:1},{x:8,y:36,s:'원 안 위 Layer 결함 = 관통',col:'var(--scan)',b:1},{x:276,y:132,s:'밖 = 이 Layer 에서 처음',col:'var(--mut)',a:'end'}],
   foot:['원 = 50 µm (기본)','초록 = 관통, 회색 = 처음 생김']}),
  chk:s=>dpanel(s,{...HB,S:.34,ctr:[0,0],org:[0,0],title:'자동 보정 못 한 Layer 매칭',pts:[...hp([[40,-60],[-80,30],[20,90]],'cc'),...hp([[230,-60],[-230,100]],'ch')],
   circ:[{c:[0,0],r:150,col:'var(--ask)',dash:'6 4',w:2,fill:'color-mix(in srgb,var(--ask) 7%,transparent)'}],
-  labels:[{x:8,y:18,s:'원 안 = 확인 필요',col:'var(--ask)',b:1}],foot:['원 = 150 µm (기본)','관통 수에서 뺌, 사진 매칭으로 정함']}),
- chkIn:s=>{const tx=(x,y,t,a={})=>mk(s,'text',{x,y,'font-size':12.5,fill:'currentColor',...a},t);
-  tx(8,20,'관통 6개 + 확인 필요 2개일 때',{'font-weight':700,'font-size':14});
-  for(const [k,[nm,n]] of [['끔 (기본)',6],['켬',8]].entries()){const y=48+k*62;tx(8,y,nm,{'font-weight':700});
-   for(let j=0;j<8;j++)mk(s,'rect',{x:90+j*22,y:y-16,width:18,height:20,rx:3,fill:j<6?'#d0652a':'var(--bg)',stroke:j<6?'none':'var(--ask)','stroke-width':2,'stroke-dasharray':j<6?'none':'3 2'});
-   tx(90,y+24,`관통 수 = ${n}`,{fill:k?'var(--ask)':'currentColor','font-weight':700})}
-  tx(8,200,'■ 관통, ▢ 확인 필요',{fill:'var(--mut)','font-size':12})}};
+  labels:[{x:8,y:18,s:'원 안 = 확인 필요, 후보 사진',col:'var(--ask)',b:1}],foot:['원 = 150 µm (기본)','관통 수에서 뺌, 사진 매칭으로 정함']}),};
 
-// ---------- 승인한 로직 (12-07): 같은 Die 매칭, 매칭 후보 범위, 보정 초점 원, 보정 초점 범위 안 가운데 값 두 번, 관통 결함 수(같은 위치 = 1개), Wafer 수
+// ---------- 승인한 로직 (12-07): 같은 Die 매칭, 사진 매칭 후보 범위, 보정 초점 원, 보정 초점 범위 안 가운데 값 두 번, 관통 결함 수(같은 위치 = 1개), Wafer 수
 function pairsOf(i){const R=[];for(let w=0;w<WAF.length;w++)for(const u of DEF[i+1][w]){if(u.noPos)continue;for(const d of DEF[i][w]){if(d.noPos||d.die!==u.die)continue;R.push({w,die:u.die,lo:d,up:u,d:[u.pos[0]-d.pos[0],u.pos[1]-d.pos[1]]})}}return R}
-function focus(R,ex){let best=null,bn=0;const ok=b=>!ex||dist(b.d,ex)>CFG.incl;
- for(const a of R){if(!ok(a))continue;const s=new Set();for(const b of R)if(ok(b)&&dist(a.d,b.d)<=CFG.circ)s.add(KEY(b.lo));if(s.size>bn){bn=s.size;best=a.d}}
+function focus(R,ex){let best=null,bn=0;const ok=b=>!ex||dist(b.d,ex)>FIX.incl;
+ for(const a of R){if(!ok(a))continue;const s=new Set();for(const b of R)if(ok(b)&&dist(a.d,b.d)<=FIX.circ)s.add(KEY(b.lo));if(s.size>bn){bn=s.size;best=a.d}}
  if(!best)return null;let c=best;
- for(let k=0;k<2;k++){const m=R.filter(b=>ok(b)&&dist(b.d,c)<=CFG.incl);if(!m.length)break;c=[med(m.map(b=>b.d[0])),med(m.map(b=>b.d[1]))]}
- const m=R.filter(b=>ok(b)&&dist(b.d,c)<=CFG.incl);return{c,m,spots:new Set(m.map(b=>KEY(b.lo))).size,wafers:new Set(m.map(b=>b.w)).size,defs:new Set(m.map(b=>b.up)).size}}
-const enough=F=>F&&F.spots>=CFG.minDef&&F.wafers>=CFG.minWaf;
+ for(let k=0;k<2;k++){const m=R.filter(b=>ok(b)&&dist(b.d,c)<=FIX.incl);if(!m.length)break;c=[med(m.map(b=>b.d[0])),med(m.map(b=>b.d[1]))]}
+ const m=R.filter(b=>ok(b)&&dist(b.d,c)<=FIX.incl);return{c,m,spots:new Set(m.map(b=>KEY(b.lo))).size,wafers:new Set(m.map(b=>b.w)).size,defs:new Set(m.map(b=>b.up)).size}}
+const enough=F=>F&&F.spots>=FIX.minDef&&F.wafers>=FIX.minWaf;
 function classify(i){if(i===5)return{st:'map'};
  const all=pairsOf(i);if(!all.length)return{st:'none',why:'같은 Die 에 위아래 결함 없음',all};
  const R=all.filter(x=>hyp(...x.d)<=CFG.cand);
  if(!R.length){const F=focus(all);return enough(F)?{st:'far',F,all,R,Q:F.m}:{st:'none',why:`기본 값 ${CFG.cand} µm 안 매칭 없음`,all}}
  const F=focus(R);
  if(!enough(F)){const Q=R.filter(x=>hyp(...x.d)<=CFG.chk);return Q.length?{st:'few',F,R,all,Q}:{st:'none',why:`관통 결함 부족, 기본 값 ${CFG.chk} µm 안 매칭 없음`,all}}
- const F2=focus(R,F.c);if(enough(F2)&&dist(F.c,F2.c)>CFG.split)return{st:'unclear',F,F2,R,all,Q:R.filter(x=>dist(x.d,F.c)<=CFG.incl||dist(x.d,F2.c)<=CFG.incl)};
+ const F2=focus(R,F.c);if(enough(F2))return{st:'unclear',F,F2,R,all,Q:R.filter(x=>dist(x.d,F.c)<=FIX.incl||dist(x.d,F2.c)<=FIX.incl)};
  return{st:'auto',F,R,all}}
 // 판정: pick = 사람이 고른 매칭 (기준 결함 → 위 결함 | 'none'), corr = 보정 값 [x, y] 또는 Wafer 마다 (Map), mode = pickPlan 결과.
-// 고른 매칭 = 늘 관통, 기준 결함의 다른 매칭 = 판정 안 함. 보정 값 없는 Wafer = 확인 필요 후보 (mixed = 기본 값 확인 필요 범위 안 전부)
+// 고른 매칭 = 늘 관통, 기준 결함의 다른 매칭 = 판정 안 함. 보정 값 없는 Wafer = 확인 필요 후보
 const PS=OFF.map((_,i)=>({cls:classify(i),pick:new Map(),applied:false,corr:null,mode:null}));
 function judge(i,corr,pick,mode){const C=PS[i].cls,res=new Map();
  for(const ws of DEF[i+1])for(const u of ws)res.set(u,{st:u.noPos?'p':C.st==='map'?'a':'n'});
@@ -959,7 +892,7 @@ function judge(i,corr,pick,mode){const C=PS[i].cls,res=new Map();
  const by=new Map();
  for(const x of C.all){const c=cw(x.w);if(!c||done.has(x.lo)||res.get(x.up).y)continue;const dd=dist(x.d,c);if(dd<=CFG.judge){const o=by.get(x.up);if(!o||dd<o.dd)by.set(x.up,{x,dd})}}
  for(const [u,o] of by)res.set(u,{st:'t',lo:o.x.lo,dd:o.dd});
- const Q=mode==='mixed'?(C.R||[]).filter(x=>hyp(...x.d)<=CFG.chk):C.st!=='far'?C.Q:null;
+ const Q=C.st!=='far'?C.Q:null;
  if(Q)for(const x of Q){if(cw(x.w)||done.has(x.lo))continue;const o=res.get(x.up);if(o.st==='t')continue;const h=hyp(...x.d);if(o.st==='n'||(o.st==='c'&&h<o.dd))res.set(x.up,{st:'c',lo:x.lo,dd:h})}
  return res}
 const curCorr=i=>{const P=PS[i];return P.applied?P.corr:P.cls.st==='auto'?P.cls.F.c:null};
@@ -976,16 +909,16 @@ const pname=i=>`${LAY[i].n} ↔ ${LAY[i+1].n}`;
 const slot=w=>'Slot '+String(w+1).padStart(2,'0');
 function status(i){if(i<0)return{k:'none',t:'맨 아래'};const P=PS[i],st=P.cls.st;
  if(st==='map')return{k:'map',t:'맵이 다름'};
- if(P.applied)return P.mode==='mixed'?{k:'chk',t:'보정 값 없음'}:[...P.pick.values()].some(u=>u!=='none')?{k:'conf',t:'사진 매칭 보정'}:{k:'none',t:'관통 없음'};
+ if(P.applied)return[...P.pick.values()].some(u=>u!=='none')?{k:'conf',t:'사진 매칭 보정'}:{k:'none',t:'관통 없음'};
  if(st==='auto')return{k:'auto',t:'자동 보정'};
  if(st==='few'||st==='unclear')return{k:'chk',t:'확인 필요'};
  return{k:'none',t:'관통 없음'}}
 const needs=()=>OFF.map((_,i)=>i).filter(i=>!PS[i].applied&&['few','unclear','far'].includes(PS[i].cls.st));
 function counts(i,w){let N=0,t=0,c=0,p=0;
  for(let k=0;k<WAF.length;k++){if(w!=null&&k!==w)continue;for(const u of DEF[i+1][k]){N++;const r=J[i].get(u);if(r.st==='t')t++;else if(r.st==='c')c++;else if(r.st==='p')p++}}
- return{N,t,c,p,T:CFG.chkIn?t+c:t}}
+ return{N,t,c,p,T:t}}
 function reason(i){const C=PS[i].cls;
- if(C.st==='few')return`관통 결함 ${C.F.spots}개, Wafer ${C.F.wafers}장 → 자동 보정 기준(${CFG.minDef}개, Wafer ${CFG.minWaf}장) 미달`;
+ if(C.st==='few')return`관통 결함 ${C.F.spots}개, Wafer ${C.F.wafers}장 → 자동 보정 기준(${FIX.minDef}개, Wafer ${FIX.minWaf}장) 미달`;
  if(C.st==='unclear')return'보정 초점 2곳, 호기로 안 갈림';
  if(C.st==='far')return`기본 값 ${CFG.cand} µm 안 매칭 없음 → 관통 없음. Die 전체에 보정 초점 있음, 기본 값과 ${dtx(hyp(...C.F.c))} 차이`;
  return''}
@@ -994,7 +927,6 @@ const qTitle=i=>({few:'보정 못 함',unclear:'보정 초점 불분명',far:'�
 const MSG='같은 결함 사진 2개 매칭 → 자동 보정';
 const whyQ=(id,h)=>`<button type="button" class="qbtn" data-why aria-expanded="false" aria-controls="${id}" aria-label="자동 보정 안 된 이유 보기">?</button><span class="whyp" id="${id}" hidden>${h}</span>`;
 const whyTxt=i=>`<b>자동 보정 안 된 이유 = ${qTitle(i)}</b>: ${reason(i)}`;
-const mixTxt=()=>`<b>보정 값 없음 이유 = 한 Wafer 안에서 두 곳</b>: 고른 매칭이 한 Wafer 안에서 서로 ${CFG.split} µm 넘게 떨어진 두 곳 = 한 값으로 못 맞춤 (회전 의심). 기본 값 ${CFG.chk} µm 안 = 확인 필요`;
 
 function renderHead(){const n=needs().length,b=$('needBtn');b.textContent=n?`확인 필요 ${n}개`:'확인 필요 없음';b.className='need'+(n?'':' ok');$('judgeBadge').textContent=`관통 판정 범위 ${CFG.judge} µm`}
 function renderStrip(){const n=needs(),el=$('strip');
@@ -1009,14 +941,13 @@ function renderLeft(){$('tabLay').setAttribute('aria-selected',S.tab==='lay');$(
    `</ul><div class="lpleg"><span><i class="sq t"></i>아래 Layer 에서 관통</span><span><i class="sq c"></i>확인 필요 (관통 수에서 뺌)</span><span><i class="sq r"></i>이 Layer 에서 처음</span><span>맨 위 = 위 Layer. 누르면 그 Layer 의 Top view</span></div>`;return}
  $('lpBody').innerHTML=`<p class="cap">LAYER 매칭 (아래 ↔ 위), LOT 전체</p><div class="lps">`+OFF.map((_,k)=>{const i=OFF.length-1-k,s=status(i),c=counts(i),same=LAY[i].eq===LAY[i+1].eq,eq=`${LAY[i].eq} ↔ ${LAY[i+1].eq}`+(same?', 기본 값 0':'');
   return`<button type="button" class="lp" data-i="${i}" aria-pressed="${i===S.i}"><span class="nm">${pname(i)}</span><span class="chip ${s.k}">${s.t}</span><span class="eq">${eq}</span>
-  <span class="nums">${s.k==='map'?`<span>판정 안 함, 결함 ${c.N}</span>`:`${hbar(c,c.N)}<span>관통 <b>${c.T}</b> / ${c.N}${c.c?(CFG.chkIn?` (확인 필요 ${c.c} 포함)`:`, 확인 필요 ${c.c}`):''}</span>`}</span></button>`}).join('')+
+  <span class="nums">${s.k==='map'?`<span>판정 안 함, 결함 ${c.N}</span>`:`${hbar(c,c.N)}<span>관통 <b>${c.T}</b> / ${c.N}${c.c?`, 확인 필요 ${c.c}`:''}</span>`}</span></button>`}).join('')+
   `</div><div class="lpleg"><span><span class="chip auto">자동 보정</span> 보정 초점으로 프로그램이 보정</span><span><span class="chip conf">사진 매칭 보정</span> 사람이 고른 매칭으로 보정</span><span><span class="chip chk">확인 필요</span> 사람 확인 전, 관통 수에서 뺌</span><span><span class="chip none">관통 없음</span> <span class="chip map">맵이 다름</span> 판정 안 함</span></div>`}
 function renderState(){const i=S.i;if(i<0){$('tvState').innerHTML='<div class="stl none"><b>맨 아래 Layer</b><span>아래 Layer 없음, 모든 결함 = 이 Layer 에서 처음</span></div>';return}
  const P=PS[i],C=P.cls,s=status(i);let h='';
  const cv=v=>`(${fmt(v[0])}, ${fmt(v[1])}) µm`;
  if(s.k==='auto')h=`<div class="stl auto"><b>자동 보정</b><span>보정 초점: 관통 결함 ${C.F.spots}개, Wafer ${C.F.wafers}장</span><span class="v">보정 값 ${cv(C.F.c)}, 기본 값 기준</span></div>`;
  else if(s.k==='conf'){const y=[...P.pick.values()].filter(u=>u!=='none').length,wm=P.mode==='wafer';h=`<div class="stl auto"><b>사진 매칭 보정</b><span>사람이 고른 매칭 ${y}개로 보정${wm?', 고른 매칭이 두 곳 = Wafer 마다':''}</span>${wm?`<span class="v">${[...P.corr].map(([w,c])=>`${slot(w)} ${cv(c)}`).join(', ')}, 고른 매칭 없는 Wafer = 확인 필요</span>`:P.corr?`<span class="v">보정 값 ${cv(P.corr)}, 기본 값 기준</span>`:''}<button type="button" class="btn" data-pick="${i}">다시 확인</button></div>`}
- else if(P.applied&&P.mode==='mixed')h=`<div class="stl chk"><b>보정 값 없음</b><span>고른 매칭만 관통, 나머지 확인 필요</span><button type="button" class="btn amb" data-pick="${i}">다시 확인</button>${whyQ('why-t',mixTxt())}</div>`;
  else if(s.k==='chk')h=`<div class="stl chk"><b>확인 필요</b><span>${MSG}</span><button type="button" class="btn amb" data-pick="${i}">사진 매칭</button>${whyQ('why-t',whyTxt(i))}</div>`;
  else if(s.k==='map')h='<div class="stl map"><b>맵이 다름</b><span>두 맵의 Die 칸이 달라 관통 판정 안 함. 관통 사슬 = 여기서 끊김</span></div>';
  else if(C.st==='far'&&!P.applied)h=`<div class="stl chk"><b>관통 없음, 알림</b><span>${MSG}</span><button type="button" class="btn amb" data-pick="${i}">사진 매칭</button>${whyQ('why-t',whyTxt(i))}</div>`;
@@ -1026,7 +957,7 @@ function renderTop(){const i=S.i,w=S.w,up=LAY[i+1],c=counts(i,w);
  $('tvTitle').textContent=`${up.n} Top view`;$('tvPair').textContent=i<0?up.src:`${pname(i)}, ${up.src}`;
  $('wId').textContent=WAF[w];$('wSlot').textContent=`${slot(w)} / 08`;
  renderState();
- $('tvCnt').innerHTML=`이 Wafer: 결함 <b>${c.N}</b>, 관통 결함 <b>${c.t}</b>개${c.c?`, 확인 필요 <b>${c.c}</b>개 (${CFG.chkIn?'관통 수에 넣음':'관통 수에서 뺌'})`:''}${c.p?`, 위치 없음 <b>${c.p}</b>개`:''}`;
+ $('tvCnt').innerHTML=`이 Wafer: 결함 <b>${c.N}</b>, 관통 결함 <b>${c.t}</b>개${c.c?`, 확인 필요 <b>${c.c}</b>개 (관통 수에서 뺌)`:''}${c.p?`, 위치 없음 <b>${c.p}</b>개`:''}`;
  $('legA').hidden=!(i>=0&&PS[i].cls.st==='map');
  drawMap();renderSel();renderList()}
 // ---------- 지도
@@ -1123,18 +1054,19 @@ function renderAll(){renderHead();renderStrip();renderLeft();renderTop()}
 // ---------- 사진 매칭 창: 기준 사진(아래 Layer)마다 같은 결함인 위 Layer 사진 고르기, 매칭 2개 필수 (12-08)
 const D={i:-1,cards:[],pick:new Map(),opener:null};
 const dOf=(lo,u)=>[u.pos[0]-lo.pos[0],u.pos[1]-lo.pos[1]];
-// 후보 (12-08 제안): 같은 Die 의 위 Layer 결함 중 예상 자리에서 매칭 후보 범위 안, 가까운 순. 예상 자리 = 기본 값, P3 알림 뒤만 Die 전체에서 찾은 보정 초점
-const expAt=i=>PS[i].cls.st==='far'?PS[i].cls.F.c:[0,0];
-function candsOf(i,lo){const ex=expAt(i);return DEF[i+1][lo.w].filter(u=>!u.noPos&&u.die===lo.die).map(u=>({u,dd:dist(dOf(lo,u),ex)})).filter(o=>o.dd<=CFG.cand).sort((a,b)=>a.dd-b.dd)}
-function cardsOf(i){const C=PS[i].cls,Q=C.Q||[],ex=expAt(i);
- const tgt=x=>C.st==='unclear'?Math.min(dist(x.d,C.F.c),dist(x.d,C.F2.c)):dist(x.d,ex);
+// 후보 (12-09 이름대로): 같은 Die 의 위 Layer 결함 중 예상 자리에서 수동 보정시 사진 매칭 후보 범위 안, 가까운 순.
+// 예상 자리 = 기본 값. 보정 초점 불분명 = 두 보정 초점, P3 알림 뒤 = Die 전체에서 찾은 보정 초점
+const spotsOf=i=>{const C=PS[i].cls;return C.st==='far'?[C.F.c]:C.st==='unclear'?[C.F.c,C.F2.c]:[[0,0]]};
+const near=(i,d)=>Math.min(...spotsOf(i).map(s=>dist(d,s)));
+function candsOf(i,lo){return DEF[i+1][lo.w].filter(u=>!u.noPos&&u.die===lo.die).map(u=>({u,dd:near(i,dOf(lo,u))})).filter(o=>o.dd<=CFG.chk).sort((a,b)=>a.dd-b.dd)}
+function cardsOf(i){const Q=PS[i].cls.Q||[],tgt=x=>near(i,x.d);
  const by=new Map();for(const x of Q){const o=by.get(x.lo);if(!o||tgt(x)<tgt(o))by.set(x.lo,x)}
  return[...by.values()].map(x=>({lo:x.lo,rec:x.up})).sort((a,b)=>a.lo.w-b.lo.w||a.lo.die-b.lo.die||a.lo.n-b.lo.n)}
-function cardHTML(cd,k){const i=D.i,lo=cd.lo,L=LAY[i],U=LAY[i+1],cs=candsOf(i,lo),at=PS[i].cls.st==='far'?'보정 초점':'기본 값';
+function cardHTML(cd,k){const i=D.i,lo=cd.lo,L=LAY[i],U=LAY[i+1],cs=candsOf(i,lo),at=PS[i].cls.st==='few'?'기본 값':'보정 초점';
  const tile=(o,r)=>`<button type="button" class="tile" data-u="${o.u.n}" aria-pressed="false"><img alt="위 ${U.n} #${o.u.n} 사진" src="${o.u.photo?photo(o.u,124,100):diePic(lo,o.u,124,100)}"><span class="tn">${r}. #${o.u.n}${o.u===cd.rec?' <em class="rec">추천</em>':''}<span class="ck">✓</span></span><span class="s">${at} 자리와 ${dtx(o.dd)}</span></button>`;
  return`<div class="pk" data-k="${k}"><div class="pkh"><b>${slot(lo.w)}</b><span>${dieTxt(lo.die)}</span></div>
  <div class="pkb"><figure class="ref"><img alt="기준: 아래 ${L.n} #${lo.n} 사진" src="${lo.photo?photo(lo):diePic(null,lo)}"><figcaption><b>기준 사진</b>: 아래 ${L.n} (${L.eq}) #${lo.n}</figcaption></figure>
- <div><p class="chl">같은 Die 의 위 ${U.n} (${U.eq}) 사진 ${cs.length}장, ${at} 자리에서 ${CFG.cand} µm 안, 가까운 순: 같은 결함 하나 선택</p><div class="chs">${cs.map((o,r)=>tile(o,r+1)).join('')}<button type="button" class="tile none" data-u="none" aria-pressed="false">매칭 없음</button></div></div></div>
+ <div><p class="chl">같은 Die 의 위 ${U.n} (${U.eq}) 사진 ${cs.length}장, ${at} 자리에서 ${CFG.chk} µm 안, 가까운 순: 같은 결함 하나 선택</p><div class="chs">${cs.map((o,r)=>tile(o,r+1)).join('')}<button type="button" class="tile none" data-u="none" aria-pressed="false">매칭 없음</button></div></div></div>
  <p class="pv"></p></div>`}
 function openPick(i,opener){D.i=i;D.opener=opener||document.activeElement;D.cards=cardsOf(i);D.pick=new Map([...PS[i].pick].filter(([lo])=>D.cards.some(c=>c.lo===lo)));const C=PS[i].cls,lo=LAY[i],up=LAY[i+1];
  $('dlgH').textContent=`${pname(i)}: 사진 매칭`;
@@ -1143,41 +1075,60 @@ function openPick(i,opener){D.i=i;D.opener=opener||document.activeElement;D.card
  $('ov').hidden=false;document.body.style.overflow='hidden';refreshPick();
  const f=$('dlgB').querySelector('.tile');if(f)f.focus()}
 function fullPick(){const m=new Map(D.pick);for(const c of D.cards)if(!m.has(c.lo))m.set(c.lo,'none');return m}
-// 고른 매칭으로 보정 (P4 다시 제안, 12-08): 보정 초점 불분명이면 고른 매칭마다 가까운 보정 초점 쪽으로 나눔.
-// 한 곳 = 그 가운데 값, 두 곳이고 Wafer 로 갈림 = Wafer 마다 그 쪽 값 (Map), 한 Wafer 안에서 두 곳 = 보정 값 없음 (고른 것만 관통)
-function pickPlan(pk,C){const v=[];for(const [lo,u] of pk)if(u!=='none')v.push({w:lo.w,d:dOf(lo,u)});
+// 고른 매칭으로 보정: 고른 매칭의 차이를 보정 초점 범위(50 µm)로 묶음. 묶음 하나 = 그 가운데 값 (P4 다시 제안, 12-08).
+// 묶음 둘 이상이고 Wafer 로 갈림 = Wafer 마다 그 묶음 값. 한 Wafer 안에서 두 곳 (12-09 소유자) = 고른 매칭이 많은 곳,
+// 적은 쪽 = 매칭 없음 (drop). 같은 수 = tie: 사람이 매칭 1개 더 고르기, 또는 둘 중 하나 고르기
+function pickPlan(pk){const v=[];for(const [lo,u] of pk)if(u!=='none')v.push({w:lo.w,lo,u,d:dOf(lo,u)});
  if(!v.length)return{mode:'none',corr:null};
- const mc=g=>[med(g.map(x=>x.d[0])),med(g.map(x=>x.d[1]))];
- const G=C.st==='unclear'?[true,false].map(a=>v.filter(x=>(dist(x.d,C.F.c)<=dist(x.d,C.F2.c))===a)).filter(g=>g.length):[v];
+ const mc=g=>[med(g.map(x=>x.d[0])),med(g.map(x=>x.d[1]))],G=[];
+ for(const x of v){const g=G.find(g=>dist(x.d,mc(g))<=FIX.incl);g?g.push(x):G.push([x])}
  if(G.length===1)return{mode:'one',corr:mc(G[0])};
- const [s,t]=G.map(g=>new Set(g.map(x=>x.w)));
- if([...s].some(w=>t.has(w)))return{mode:'mixed',corr:null};
- const m=new Map();for(const g of G){const c=mc(g);for(const x of g)m.set(x.w,c)}return{mode:'wafer',corr:m}}
+ const m=new Map(),drop=[];
+ for(const w of new Set(v.map(x=>x.w))){const gs=G.map(g=>g.filter(x=>x.w===w)).filter(g=>g.length).sort((a,b)=>b.length-a.length);
+  if(gs.length>1&&gs[0].length===gs[1].length)return{mode:'tie',corr:null,w,tie:gs.filter(g=>g.length===gs[0].length).map(g=>g[0])};
+  m.set(w,mc(G.find(g=>g.includes(gs[0][0]))));for(const g of gs.slice(1))drop.push(...g)}
+ const cs=new Set(m.values());return cs.size===1?{mode:'one',corr:[...cs][0],drop}:{mode:'wafer',corr:m,drop}}
 const yesN=()=>[...D.pick.values()].filter(u=>u!=='none').length;
 function refreshPick(){const i=D.i,un=D.cards.filter(c=>!D.pick.has(c.lo)).length;
  $('dlgB').querySelectorAll('.pk').forEach(el=>{const cd=D.cards[+el.dataset.k],u=D.pick.get(cd.lo),pv=el.querySelector('.pv');
   el.querySelectorAll('.tile').forEach(t=>t.setAttribute('aria-pressed',u!=null&&(t.dataset.u==='none'?u==='none':u!=='none'&&+t.dataset.u===u.n)));
   el.classList.toggle('done',!!u&&u!=='none');el.classList.toggle('no',u==='none');
   pv.innerHTML=u==null?'<span class="w">선택 안 함 = 매칭 없음 처리</span>':u==='none'?'매칭 없음':`<b>선택: 위 #${u.n}</b>`});
- const pk=fullPick(),pl=pickPlan(pk,PS[i].cls),R=judge(i,pl.corr,pk,pl.mode),y=yesN();let t=0;for(const v of R.values())if(v.st==='t')t++;
+ const pk=fullPick(),pl=pickPlan(pk);for(const x of pl.drop||[])pk.set(x.lo,'none');const R=judge(i,pl.corr,pk,pl.mode),y=yesN();let t=0;for(const v of R.values())if(v.st==='t')t++;
  $('dlgSum').innerHTML=`<b${y<2?' class="w"':''}>매칭 ${y}개 고름 (2개 필수)</b>, 기준 사진 ${D.cards.length}개 중 ${D.cards.length-un}개 정함`+
-  (pl.mode==='one'?` → 보정 값 (${fmt(pl.corr[0])}, ${fmt(pl.corr[1])}) µm`:pl.mode==='wafer'?' → Wafer 마다 보정':pl.mode==='mixed'?' → <span class="w">보정 값 없음, 고른 매칭만 관통</span>':'')+
+  (pl.mode==='one'?` → 보정 값 (${fmt(pl.corr[0])}, ${fmt(pl.corr[1])}) µm`:pl.mode==='wafer'?' → Wafer 마다 보정':pl.mode==='tie'?` → <span class="w">${slot(pl.w)} 에서 고른 매칭이 두 곳, [확인] 때 정함</span>`:'')+
+  (pl.drop&&pl.drop.length?`, <span class="w">한 Wafer 안 적은 쪽 ${pl.drop.length}개 = 매칭 없음</span>`:'')+
   ` → <b>${t?`확인하면 관통 결함 ${t}개`:'확인하면 관통 없음'}</b> (Lot 전체)`+(un?`<br><span class="w">고르지 않은 기준 사진 ${un}개 = 매칭 없음 처리</span>`:'')}
 function closePick(){if($('ov').hidden)return;$('ov').hidden=true;document.body.style.overflow='';if(D.opener&&D.opener.isConnected)D.opener.focus()}
 $('dlgB').addEventListener('click',e=>{const b=e.target.closest('.tile');if(!b)return;const cd=D.cards[+b.closest('.pk').dataset.k],v=b.dataset.u==='none'?'none':DEF[D.i+1][cd.lo.w].find(u=>u.n===+b.dataset.u),cur=D.pick.get(cd.lo);
  cur===v?D.pick.delete(cd.lo):D.pick.set(cd.lo,v);refreshPick()});
-function applyPick(){const i=D.i,P=PS[i];P.pick=fullPick();const pl=pickPlan(P.pick,P.cls);P.corr=pl.corr;P.mode=pl.mode;P.applied=true;rejudge(i);closeCf(false);closePick();S.tab='pair';goPair(i);
+function applyPick(){const i=D.i,P=PS[i];P.pick=fullPick();const pl=pickPlan(P.pick);for(const x of pl.drop||[])P.pick.set(x.lo,'none');P.corr=pl.corr;P.mode=pl.mode;P.applied=true;rejudge(i);closeCf(false);closePick();S.tab='pair';goPair(i);
  if(!D.opener||!D.opener.isConnected){const t=document.querySelector(`.lp[data-i="${i}"]`);if(t)t.focus()}
- if(pl.mode==='mixed')toast(`${pname(i)}: 보정 값 없음. 고른 매칭만 관통, 나머지 확인 필요 (이유 = Top view 의 [?])`)}
+ if(pl.drop&&pl.drop.length)toast(`${pname(i)}: 한 Wafer 안에서 두 곳 → 고른 매칭이 많은 곳으로 보정, 적은 쪽 ${pl.drop.length}개 = 매칭 없음`)}
 function closeCf(back){$('cfOv').hidden=true;if(back)$('dlgOk').focus()}
 // [확인]: 2개 이상 + 모두 정함 = 바로. 1개 = 경고 (진행 가능), 0개 = 관통 없음 확인, 고르지 않은 기준 사진 = 매칭 없음 알림
-$('dlgOk').addEventListener('click',()=>{const un=D.cards.filter(c=>!D.pick.has(c.lo)).length,y=yesN();if(y>=2&&!un){applyPick();return}
+function cfShow(h,p,back,go){$('cfH').textContent=h;$('cfP').textContent=p;$('cfX').innerHTML='';$('cfX').hidden=true;
+ $('cfBack').textContent=back;$('cfBack').disabled=false;$('cfGo').hidden=!go;if(go)$('cfGo').textContent=go;$('cfOv').hidden=false}
+// 한 Wafer 안에서 두 곳, 같은 수 (12-09 소유자): [매칭 1개 더 고르기] = 그 Wafer 의 안 고른 기준 사진으로, 또는 둘 중 하나 = 다른 쪽은 매칭 없음
+function showTie(pl,ul){const free=D.cards.filter(c=>c.lo.w===pl.w&&(D.pick.get(c.lo)||'none')==='none');
+ cfShow('한 Wafer 안에서 두 곳',`${slot(pl.w)} 에서 고른 매칭이 서로 50 µm 넘게 떨어진 두 곳 = 한 보정 값으로 못 맞춤. 매칭 1개 더 고르기 (많은 쪽으로 보정), 또는 같은 결함이 맞는 매칭 하나 선택 (다른 쪽 = 매칭 없음).${ul}`,
+  free.length?'매칭 1개 더 고르기':'더 고를 기준 사진 없음',null);
+ $('cfBack').disabled=!free.length;D.more=free[0]||null;
+ const U=LAY[D.i+1];$('cfX').innerHTML=pl.tie.map((x,k)=>`<button type="button" class="btn" data-tie="${k}"><img alt="" src="${x.u.photo?photo(x.u,124,100):diePic(x.lo,x.u,124,100)}"><span>이 매칭 선택</span><span class="s">${dieTxt(x.lo.die)}, 위 ${U.n} #${x.u.n}</span></button>`).join('');
+ $('cfX').hidden=false;D.tie=pl.tie;(free.length?$('cfBack'):$('cfX').querySelector('button')).focus()}
+$('cfX').addEventListener('click',e=>{const b=e.target.closest('[data-tie]');if(!b)return;const keep=D.tie[+b.dataset.tie];
+ for(const x of D.tie)if(x!==keep)D.pick.set(x.lo,'none');applyPick()});
+$('dlgOk').addEventListener('click',()=>{const un=D.cards.filter(c=>!D.pick.has(c.lo)).length,y=yesN(),pl=pickPlan(fullPick());
  const ul=un?` 고르지 않은 기준 사진 ${un}개 = 매칭 없음 처리.`:'';
- if(y===0){$('cfH').textContent='고른 매칭 없음';$('cfP').textContent=`모든 기준 사진 = 매칭 없음 → 이 Layer 매칭 = 관통 없음.${ul} [돌아가기] = 다시 고르기.`;$('cfGo').textContent='관통 없음으로 확인'}
- else if(y===1){$('cfH').textContent='⚠ 매칭 1개 (2개 필요)';$('cfP').textContent=(D.cards.length===1?'기준 사진 1개뿐 → 매칭 최대 1개. ':'')+`매칭 1개로만 보정 = 그 결함 위치의 흔들림이 보정 값에 그대로. 세 자료 시험: 1개 = 관통 평균 92 ~ 96% (가장 나쁠 때 67%), 2개 = 98 ~ 99%. 같은 결함이 1개뿐일 때만 진행.${ul}`;$('cfGo').textContent='1개로 진행'}
- else{$('cfH').textContent=`고르지 않은 기준 사진 ${un}개`;$('cfP').textContent='고르지 않은 기준 사진 = 매칭 없음(관통 아님) 처리. [돌아가기] = 다시 고르기.';$('cfGo').textContent='매칭 없음으로 확인'}
- $('cfOv').hidden=false;$('cfBack').focus()});
-$('cfBack').addEventListener('click',()=>closeCf(true));
+ if(pl.mode==='tie'){showTie(pl,ul);return}
+ if(y>=2&&!un){applyPick();return}
+ D.more=null;
+ if(y===0)cfShow('고른 매칭 없음',`모든 기준 사진 = 매칭 없음 → 이 Layer 매칭 = 관통 없음.${ul} [돌아가기] = 다시 고르기.`,'돌아가기','관통 없음으로 확인');
+ else if(y===1)cfShow('⚠ 매칭 1개 (2개 필요)',(D.cards.length===1?'기준 사진 1개뿐 → 매칭 최대 1개. ':'')+`매칭 1개로만 보정 = 그 결함 위치의 흔들림이 보정 값에 그대로. 세 자료 시험: 1개 = 관통 평균 92 ~ 96% (가장 나쁠 때 67%), 2개 = 98 ~ 99%. 같은 결함이 1개뿐일 때만 진행.${ul}`,'돌아가기','1개로 진행');
+ else cfShow(`고르지 않은 기준 사진 ${un}개`,'고르지 않은 기준 사진 = 매칭 없음(관통 아님) 처리. [돌아가기] = 다시 고르기.','돌아가기','매칭 없음으로 확인');
+ $('cfBack').focus()});
+$('cfBack').addEventListener('click',()=>{const c=D.more;D.more=null;closeCf(!c);if(!c)return;
+ const el=$('dlgB').querySelector(`.pk[data-k="${D.cards.indexOf(c)}"]`);el.scrollIntoView({block:'center'});el.querySelector('.tile').focus()});
 $('cfGo').addEventListener('click',applyPick);
 $('ov').addEventListener('click',e=>{if(e.target===$('ov')||e.target.closest('[data-close]'))closePick()});
 $('appRoot').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(b)openPick(+b.dataset.pick,b)});
@@ -1189,28 +1140,25 @@ const C2={opener:null};
 function openCfg(){C2.opener=document.activeElement;const v=PEND||CFG;$('cfgErr').textContent='';
  const q=(k,nm)=>`<button type="button" class="qbtn" aria-expanded="false" aria-controls="hp-${k}" aria-label="${nm} 설명 보기">?</button>`;
  const hb=(k,nm,h)=>`<div class="hlp" id="hp-${k}" hidden><svg viewBox="0 0 300 215" role="img" aria-label="${nm} 설명 그림"></svg><p>${h}</p></div>`;
- $('cfgB').innerHTML=CFL.map(f=>`<div class="cfr"><span class="nm"><span id="cl-${f.k}">${f.nm}</span>${q(f.k,f.nm)}</span><span class="mean">${f.mean}</span><span class="in"><input type="number" id="cf-${f.k}" aria-labelledby="cl-${f.k}" min="1" step="${f.int?1:'any'}" value="${v[f.k]}" data-k="${f.k}"><span>${f.u}</span><span class="hn">기본 ${CFG0[f.k]}</span></span><span class="why">근거: ${f.why}</span>${hb(f.k,f.nm,f.h)}</div>`).join('')+
-  `<div class="cfr"><span class="nm"><label><input type="checkbox" id="cf-chkIn"${v.chkIn?' checked':''}> 확인 필요도 관통 수에 넣기</label>${q('chkIn','확인 필요도 관통 수에 넣기')}</span><span class="mean">기본 = 끔: 확인 필요 = 관통 수에서 뺌 (12-07 소유자)</span>${hb('chkIn','확인 필요도 관통 수에 넣기','켜면 Layer 매칭 리스트, Layer 리스트의 관통 수 = 관통 + 확인 필요. 지도와 사진 리스트의 표시는 그대로.')}</div>`;
+ $('cfgB').innerHTML=CFL.map(f=>`<div class="cfr"><span class="nm"><span id="cl-${f.k}">${f.nm}</span>${q(f.k,f.nm)}</span><span class="mean">${f.mean}</span><span class="in"><input type="number" id="cf-${f.k}" aria-labelledby="cl-${f.k}" min="1" step="${f.int?1:'any'}" value="${v[f.k]}" data-k="${f.k}"><span>${f.u}</span><span class="hn">기본 ${CFG0[f.k]}</span></span><span class="why">근거: ${f.why}</span>${hb(f.k,f.nm,f.h)}</div>`).join('');
  markChg();$('cfgOv').hidden=false;document.body.style.overflow='hidden';$('cf-'+CFL[0].k).focus()}
 $('cfgB').addEventListener('click',e=>{const b=e.target.closest('.qbtn');if(!b)return;const k=b.getAttribute('aria-controls').slice(3),p=$('hp-'+k),open=p.hidden;
  p.hidden=!open;b.setAttribute('aria-expanded',String(open));if(open&&!p.dataset.drawn){p.dataset.drawn='1';HD[k](p.querySelector('svg'))}});
 function markChg(){for(const f of CFL){const el=$('cf-'+f.k);el.classList.toggle('chg',+el.value!==CFG[f.k])}}
 function closeCfg(){$('cfgOv').hidden=true;document.body.style.overflow='';if(C2.opener&&C2.opener.isConnected)C2.opener.focus()}
 $('cfgB').addEventListener('input',markChg);
-$('cfgDef').addEventListener('click',()=>{for(const f of CFL)$('cf-'+f.k).value=CFG0[f.k];$('cf-chkIn').checked=CFG0.chkIn;markChg()});
+$('cfgDef').addEventListener('click',()=>{for(const f of CFL)$('cf-'+f.k).value=CFG0[f.k];markChg()});
 $('cfgOv').addEventListener('click',e=>{if(e.target===$('cfgOv')||e.target.closest('[data-cclose]'))closeCfg()});
 $('cfgBtn').addEventListener('click',openCfg);
-const cfgDiff=(a,b)=>CFL.filter(f=>a[f.k]!==b[f.k]).map(f=>`${f.nm} ${a[f.k]} → ${b[f.k]} ${f.u}`).concat(a.chkIn!==b.chkIn?[`확인 필요 ${b.chkIn?'관통 수에 넣음':'관통 수에서 뺌'}`]:[]);
+const cfgDiff=(a,b)=>CFL.filter(f=>a[f.k]!==b[f.k]).map(f=>`${f.nm} ${a[f.k]} → ${b[f.k]} ${f.u}`);
 $('cfgSave').addEventListener('click',()=>{const n={...CFG};
  for(const f of CFL){const v=Number($('cf-'+f.k).value);if(!Number.isFinite(v)||v<=0||(f.int&&!Number.isInteger(v))){$('cfgErr').textContent=`${f.nm}: ${f.int?'1 이상 정수':'0 보다 큰 숫자'} 필요`;$('cf-'+f.k).focus();return}n[f.k]=v}
- n.chkIn=$('cf-chkIn').checked;
- if(n.circ>n.incl){$('cfgErr').textContent='보정 초점 원 ≤ 보정 초점 범위 필요';$('cf-circ').focus();return}
  const d=cfgDiff(CFG,n);PEND=d.length?n:null;closeCfg();renderBan()});
 function renderBan(){const b=$('cfgBan');if(!PEND){b.hidden=true;return}
  b.innerHTML=`<b>판정 설정 바뀜</b><span>${cfgDiff(CFG,PEND).join(', ')}</span><span>지금 화면 = 이전 설정 결과</span><span class="sp"></span><button type="button" class="btn amb" id="recalc">다시 계산</button><button type="button" class="btn" id="undoCfg">바꾸기 취소</button>`;b.hidden=false}
 function totals(){let t=0,c=0;for(let i=0;i<OFF.length;i++){const k=counts(i);t+=k.T;c+=k.c}return{t,c,q:needs().length}}
 function toast(s){const t=$('toast');t.textContent=s;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>{t.hidden=true},8000)}
-function recalc(){const a=totals();CFG=PEND;PEND=null;PS.forEach((P,i)=>{P.cls=classify(i);if(P.applied){const pl=pickPlan(P.pick,P.cls);P.corr=pl.corr;P.mode=pl.mode}});OFF.forEach((_,i)=>rejudge(i));const b=totals();renderBan();renderAll();
+function recalc(){const a=totals();CFG=PEND;PEND=null;PS.forEach((P,i)=>{P.cls=classify(i);if(P.applied){const pl=pickPlan(P.pick);P.corr=pl.corr;P.mode=pl.mode}});OFF.forEach((_,i)=>rejudge(i));const b=totals();renderBan();renderAll();
  toast(`다시 계산 완료: 관통 결함 ${a.t} → ${b.t}개, 확인 필요 ${a.c} → ${b.c}개, 확인 필요 Layer 매칭 ${a.q} → ${b.q}개. 사람이 고른 사진 매칭 = 그대로`);$('cfgBtn').focus()}
 $('cfgBan').addEventListener('click',e=>{if(e.target.id==='recalc')recalc();else if(e.target.id==='undoCfg'){PEND=null;renderBan();$('cfgBtn').focus()}});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;
@@ -1225,13 +1173,14 @@ renderAll();
 console.assert(PS.map(p=>p.cls.st).join()==='auto,auto,unclear,few,far,map,auto','Layer 매칭 경우',PS.map(p=>p.cls.st).join());
 console.assert(counts(3).t===0&&counts(3).c===2&&counts(3).T===0,'보정 못 함: 확인 필요 2개, 관통 0',counts(3));
 console.assert(DEF[1][0].filter(u=>u.shot).every(u=>groupOf(u)),'같은 위치 결함 (사진 여러 장)');
-// P4 다시 제안: 고른 매칭 가르기 (보정 초점 불분명 = Layer 매칭 2)
-{const C=PS[2].cls,A=C.R.filter(x=>dist(x.d,C.F.c)<=CFG.incl),B=C.R.filter(x=>dist(x.d,C.F2.c)<=CFG.incl);
- const two=[...new Map(A.map(x=>[x.lo,x])).values()].slice(0,2),P1=pickPlan(new Map(two.map(x=>[x.lo,x.up])),C);
- const xa=A.find(a=>B.some(b=>b.w!==a.w&&b.lo!==a.lo)),xb=B.find(b=>b.w!==xa.w&&b.lo!==xa.lo),P2=pickPlan(new Map([[xa.lo,xa.up],[xb.lo,xb.up]]),C);
- const ya=A.find(a=>B.some(b=>b.w===a.w&&b.lo!==a.lo)),yb=ya&&B.find(b=>b.w===ya.w&&b.lo!==ya.lo),P3=ya?pickPlan(new Map([[ya.lo,ya.up],[yb.lo,yb.up]]),C):{mode:'skip'};
- console.assert(P1.mode==='one'&&P2.mode==='wafer'&&P3.mode==='mixed','P4 고른 매칭 가르기',P1.mode,P2.mode,P3.mode);
- const R3=judge(2,null,new Map([[ya.lo,ya.up],[yb.lo,yb.up]]),'mixed');console.assert(R3.get(ya.up).st==='t'&&R3.get(yb.up).st==='t','mixed: 고른 매칭 = 관통');}
+// 고른 매칭 가르기 (보정 초점 불분명 = Layer 매칭 2): 한 곳 = one, Wafer 로 갈림 = wafer, 한 Wafer 두 곳 1 : 1 = tie, 2 : 1 = 많은 쪽 + 적은 쪽 매칭 없음
+{const C=PS[2].cls,A=C.R.filter(x=>dist(x.d,C.F.c)<=FIX.incl),B=C.R.filter(x=>dist(x.d,C.F2.c)<=FIX.incl),M=a=>new Map(a.map(x=>[x.lo,x.up]));
+ const two=[...new Map(A.map(x=>[x.lo,x])).values()].slice(0,2),P1=pickPlan(M(two));
+ const xa=A.find(a=>B.some(b=>b.w!==a.w&&b.lo!==a.lo)),xb=B.find(b=>b.w!==xa.w&&b.lo!==xa.lo),P2=pickPlan(M([xa,xb]));
+ const ya=A.find(a=>B.some(b=>b.w===a.w&&b.lo!==a.lo)),yb=B.find(b=>b.w===ya.w&&b.lo!==ya.lo),P3=pickPlan(M([ya,yb]));
+ const yc=A.find(a=>a.w===ya.w&&a.lo!==ya.lo&&a.lo!==yb.lo),P4=yc?pickPlan(M([ya,yb,yc])):{mode:'skip'};
+ console.assert(P1.mode==='one'&&P2.mode==='wafer'&&P3.mode==='tie'&&P3.tie.length===2,'고른 매칭 가르기',P1.mode,P2.mode,P3.mode);
+ console.assert(P4.mode==='skip'||(P4.mode==='one'&&P4.drop.length===1&&P4.drop[0].lo===yb.lo),'2 : 1 = 많은 쪽',P4.mode);}
 console.assert([2,3,4].every(i=>cardsOf(i).every(cd=>candsOf(i,cd.lo).some(o=>o.u===cd.rec))),'후보에 추천 사진 있음');
 window.__ws={PS,J,counts,status,cfg:()=>CFG,pickPlan,cardsOf,candsOf};
 }
@@ -1272,7 +1221,7 @@ const N=[
  p:{when:'정함 (관통은 같은 Wafer, 같은 Die 에서만)',does:'같은 Wafer, 같은 Die 에 아래 Layer 결함과 위 Layer 결함이 함께 있는 곳이 있는지 본다.'}},
 {id:'T2',k:'end',c:'r',r:4,t:'관통 없음',s:['같은 Die 에 위아래 결함 없음'],st:'set',g:'none',
  p:{when:'실제 관통 없음 (소유자 12-07 묶음)',does:'관통은 같은 Wafer, 같은 Die 에서만 생기므로 매칭이 없으면 관통이 없다.'}},
-{id:'D3',k:'dec',c:'m',r:5,t:'기본 값에서 300 µm 안 매칭 있나?',s:['같은 Die 매칭의 위치 차이, 숫자 = 설정'],st:'set',
+{id:'D3',k:'dec',c:'m',r:5,t:'기본 값에서 300 µm 안 매칭 있나?',s:['사진 매칭 후보 범위, 숫자 = 설정'],st:'set',
  p:{when:'12-07 소유자 승인, 숫자 = 판정 설정 창 (12-07 두 번째)',does:'기본 값으로 바꾼 뒤 같은 Die 매칭의 차이 중 300 µm 안만 남긴다. 300 µm 밖 매칭은 다른 결함으로 본다.',
  why:['같은 결함은 기본 값에서 가장 멀어야 70, 104, 34 µm (세 자료).','다른 결함은 가장 가까워야 735 µm. 위 숫자 근거 그림.']}},
 {id:'T3',k:'end',c:'r',r:5,t:'관통 없음',s:['300 µm 안 매칭 없음'],st:'set',g:'none',
@@ -1280,43 +1229,43 @@ const N=[
 {id:'A3',k:'side',c:'r',r:6,t:'Die 전체로 다시 찾기',s:['보정 초점이 있으면 알림 (P3)'],st:'set',
  p:{pt:'300 µm 안 매칭이 없을 때 알림 (P3)',when:'12-07 소유자 정함',does:'다른 KLA 레시피처럼 기본 값이 크게 틀린 Layer 매칭이면 진짜 관통을 놓친다.',
  dec:"300 µm 제한을 빼고 Die 전체에서 같은 방법으로 보정 초점(관통 결함 3개, Wafer 2장)을 한 번 더 찾는다. 있으면 판정은 '관통 없음' 그대로 두고 '기본 값과 n mm 다름' 알림.",
- prop:"알림 뒤 = 확인 필요 카드의 [사진 매칭] (제안). 기준 사진 = Die 전체에서 찾은 보정 초점의 매칭, 후보 사진 = 그 보정 초점 자리에서 300 µm 안. 고르면 그 매칭으로 보정(사진 매칭 보정), 모두 매칭 없음 = 관통 없음 그대로, 알림 닫힘.",
+ prop:"알림 뒤 = 확인 필요 카드의 [사진 매칭] (제안). 기준 사진 = Die 전체에서 찾은 보정 초점의 매칭, 후보 사진 = 그 보정 초점 자리에서 150 µm(수동 보정시 사진 매칭 후보 범위) 안. 고르면 그 매칭으로 보정(사진 매칭 보정), 모두 매칭 없음 = 관통 없음 그대로, 알림 닫힘.",
  why:['이 Lot 의 RDL3 ↔ PIDS7, RDL4 ↔ PIDS7: Die 전체로도 가장 많이 모인 곳 = 1곳 → 알림 없음.','Wafer 를 섞어 만든 우연한 매칭(200번)도 가장 많이 모인 곳 = 2곳, Wafer 2장 → 기준을 넘지 않아 거짓 알림 없음.']}},
 {id:'N3',k:'proc',c:'m',r:6,t:'보정 초점 찾기',s:['25 µm 원에 가장 많이 모인 곳','→ 보정 초점 범위 안 가운데 값, 두 번'],st:'set',
  p:{when:'12-07 소유자 승인 (이름 = 보정 초점, 12-07)',does:'300 µm 안 매칭의 차이를 모두 찍는다. 같은 결함끼리는 차이가 한 점에 모이고, 우연한 매칭은 흩어진다. 25 µm 원 안에 같은 위치를 1개로 센 결함이 가장 많이 든 곳을 찾고, 그곳에서 50 µm 안 차이들의 가운데 값을 두 번 구한다. 그 점이 보정 초점, 그 좌표가 보정 값.',
- note:'여기 50 µm = 보정 초점 범위(12-08 이름): 출발점에서 가운데 값을 낼 차이를 모으는 거리. 관통 판정 범위(P1)와 다른 숫자라 하나를 바꿔도 다른 것은 그대로. 100 µm 로 넓히면 보정 값이 0, 12.5, 0 µm 움직였다(세 자료) = 크게 의미 있는 설정은 아님(소유자 12-08). 두 숫자 모두 판정 설정 창, 줄마다 [?] 그림 설명.',
+ note:'25 µm = 보정 초점 원, 50 µm = 보정 초점 범위. 둘 다 12-09 부터 설정에 없고 안에서 고정(보정 초점 범위 = 소유자 삭제, 보정 초점 원 = 제안). 원을 10 ~ 100 µm 로 바꿔도 관통 수 같음, 보정 값 차이 많아야 4 µm.',
  why:['RDL4 ↔ PIDS3: 결함 15개, Wafer 11장 → (64, 44,843).','RDL3 ↔ PIDS5: 결함 7개(같은 위치 4곳), Wafer 4장 → (32, 44,795).','엑셀 RDL3_K1 ↔ 같은 Layer Camtek: 6개, 5장 → (86, 44,815), 사람이 매칭한 16쌍 값과 같다.']}},
 {id:'S3',k:'side',c:'l',r:6,t:'같은 위치는 1개로',s:['(P2)'],st:'set',
  p:{pt:"'관통 결함 3개'를 세는 법 (P2)",when:'12-07 소유자 정함 (두 번)',does:'큰 결함 하나는 사진이 여러 장이라 한 위치에서 결함 여러 개로 잡힌다. 결함 수로 세면 이런 것 하나로 3개가 채워질 수 있다.',
  dec:"같은 위치 결함은 1개로 센다: 같은 Wafer, 같은 Die = 1개, 다른 Wafer, Die 라도 Die 안 위치가 50 µm 안이면 1개(되풀이되는 결함). 화면 (두 번째): 이 단위에 이름(종전 '결함 자리')과 숫자 꼬리표 없음. 결함 수, 줄 = 그대로. 지도 점선 원을 누르면 '같은 위치 결함 n개'.",
  why:['RDL3 ↔ PIDS5: 결함 7개 중 4개가 큰 잔여물 하나(Wafer 7086, Die (6, 2)) → 같은 위치 4곳.']}},
-{id:'D4',k:'dec',c:'m',r:7,t:'관통 결함 3개 이상, Wafer 2장 이상?',s:['같은 위치 = 1개로 셈, 숫자 = 설정'],st:'set',
+{id:'D4',k:'dec',c:'m',r:7,t:'관통 결함 3개 이상, Wafer 2장 이상?',s:['같은 위치 = 1개로 셈, 안에서 고정 (12-09)'],st:'set',
  p:{when:'12-07 소유자 정함',does:'보정 초점에 든 관통 결함(같은 위치 = 1개)이 3개 이상이고 Wafer 2장 이상에 걸쳐 있으면 자동 보정한다.',
  why:['관통 결함을 k개만 남기고 400번 시험. 3개: RDL3 ↔ PIDS5, 엑셀 100%, RDL4 ↔ PIDS3 94% 자동 보정됨, 전체 값과 최대 20 µm 차이.','Wafer 를 줄이면(무작위 500번): RDL4 ↔ PIDS3 = 3장 32%, 5장 71%, 8장 95%.']}},
 {id:'D5',k:'dec',c:'m',r:8,t:'보정 초점이 하나로 정해지나?',s:['둘이면 호기로 갈리는지 (P4)'],st:'ask',
- p:{pt:'보정 초점 불분명 (P4)',when:'이름 12-07 소유자 정함, 방법 = 12-08 다시 제안',does:'기준(관통 결함 3개, Wafer 2장)을 넘는 보정 초점이 둘이고 서로 50 µm 넘게 떨어진 경우. 한 Layer 를 두 호기로 스캔했고 호기마다 좌표가 다르면 생길 수 있다.',
+ p:{pt:'보정 초점 불분명 (P4)',when:'이름 12-07 소유자 정함, 방법 = 12-08 다시 제안',does:'기준(관통 결함 3개, Wafer 2장)을 넘는 보정 초점이 둘인 경우. 두 번째는 첫 보정 초점 범위 밖에서만 찾으므로 늘 50 µm 넘게 떨어져 있다(거리 설정 따로 없음, 12-09 제안). 한 Layer 를 두 호기로 스캔했고 호기마다 좌표가 다르면 생길 수 있다.',
  prop:"① 먼저 결함을 호기(KLA .001 InspectionStationID, Camtek 호기)로 나눠 보정 초점이 하나씩으로 갈리는지 본다. 갈리면 호기마다 자동 보정. ② 안 갈리면 '보정 초점 불분명' → 사진 매칭(다른 경우와 같은 창, A, B 표시 없음). ③ 고른 매칭마다 가까운 보정 초점 쪽으로 나눔: 한 곳 = 그곳으로 보정, 두 곳이고 Wafer 로 갈림 = Wafer 마다, 한 Wafer 안에서 두 곳 = 보정 값 없음(고른 것만 관통, 알림). 위 P4 그림.",
  alt:['사람이 차이 그림에서 보정 초점 원을 고름 (작업자에게 낯선 그림)','더 많이 모인 곳 하나만 쓰고 표시'],
  why:['12-08 소유자: 사람은 A, B 를 모르고 같은 결함만 고르므로 A, B 로 나눠 보여 주는 것은 전제가 틀림 → 고른 결과로 프로그램이 가름.','이 Lot 에는 이런 경우가 없다. RDL4_NEW 는 KLA K1 19장 + K2 3장인데 두 호기 보정 값 차이가 5 µm 라 한 곳에 모였다.']}},
 {id:'PH',k:'proc',c:'r',r:8,t:'사진 매칭 (사람)',s:['기준 사진마다 같은 결함 사진 선택','2개 필수, 1개 = 경고 뒤 진행'],st:'ask',g:'fix',
  p:{pt:'사진 매칭',when:'화면 = 12-07, 12-08 소유자 정함, 후보 범위와 일부 쓰는 곳 = 제안',does:'자동 보정 근거가 모자라는 Layer 매칭을 사람이 사진으로 풀어 준다. 쓰는 곳 = 보정 못 함(관통 결함 1 ~ 2개, Wafer 1장), 보정 초점 불분명, P3 알림 뒤. 더 넣을 후보(제안) = 판정 경계(보정 뒤 50 ~ 150 µm), 위치 없음.',
  dec:'여러 사진 중 고르기, 고르지 않은 기준 사진 = 매칭 없음 + 알림 (12-07). 매칭 2개 필수, 1개뿐이면 경고 창 뒤 [1개로 진행] 가능, 주변 8개 Die 사진 없음 (12-08).',
- prop:'후보 사진 = 같은 Die 의 위 Layer 결함 중 기본 값 자리(P3 알림 뒤 = Die 전체에서 찾은 보정 초점 자리)에서 매칭 후보 범위 300 µm 안, 가까운 순, 개수 제한 없음.',
- alt:['후보 = Die 전체','후보 = 확인 필요 범위 150 µm 안'],
+ prop:'후보 사진 = 같은 Die 의 위 Layer 결함 중 기본 값 자리(P3 알림 뒤, 보정 초점 불분명 = 보정 초점 자리)에서 수동 보정시 사진 매칭 후보 범위 150 µm 안, 가까운 순, 개수 제한 없음 (12-09 이름대로 읽음).',
+ alt:['후보 = Die 전체','후보 = 사진 매칭 후보 범위 300 µm 안 (종전 제안)'],
  why:['진짜 관통 매칭 1개만 골랐다고 치고 보정해 50 µm 판정, 500번 (세 자료): 관통 평균 96, 92, 94% (가장 나빠도 67, 71, 83%). 2개 98, 98, 99% (가장 나빠도 93, 86, 83%). 엉뚱한 것 0.','후보: 진짜 매칭 = 28번 모두 가까운 순 첫째, 기본 값 자리에서 75 µm 안. 300 µm 안 후보 = 보통 1개, 큰 잔여물 Die 13개.']}},
 {id:'NB',k:'proc',c:'r',r:9.3,x:640,w:165,t:'사진 매칭 보정 값',s:['고른 매칭 차이의','가운데 값'],st:'ask',g:'fix',
  p:{pt:'사진 매칭 보정 값',when:'제안',does:'사람이 고른 매칭의 차이 가운데 값. 자동 보정 값처럼 저장하지 않고 이 판정에만 쓴다(고른 것은 로컬에 남겨 다시 열 때 그대로).',
- note:'보정 초점 불분명일 때만 고른 매칭을 두 보정 초점 쪽으로 나눔: 두 곳이고 Wafer 로 갈림 = Wafer 마다 그 쪽 값, 한 Wafer 안에서 두 곳 = 보정 값 없음 (P4 다시 제안).'}},
+ note:'고른 매칭의 차이를 보정 초점 범위(50 µm)로 묶음: 한 곳 = 그 가운데 값, 두 곳이고 Wafer 로 갈림 = Wafer 마다 그 쪽 값(P4 제안), 한 Wafer 안에서 두 곳 = 많은 곳, 같은 수면 매칭 1개 더 고르기 또는 둘 중 하나(12-09 정함).'}},
 {id:'PQ',k:'end',c:'r',r:9.3,x:825,w:165,t:'확인 필요',s:['사진 매칭 전','관통 수에서 뺌'],st:'set',g:'fix',
  p:{pt:"'확인 필요' 상태",when:'12-07 소유자 정함 (두 번째)',does:'사람이 아직 사진 매칭을 하지 않은 Layer 매칭의 관통 후보. 보정 못 함 = 기본 값 150 µm 안 후보(12-07 첫 번째), 보정 초점 불분명 = 두 보정 초점의 매칭.',
- dec:"말 = '확인 필요'. 관통 수에서 기본으로 뺌. 지도 = 빈 원, 사진 리스트 = 주황 줄, Layer 매칭 리스트 = 꼬리표, Layer 리스트 = 빗금 막대.",
- prop:"판정 설정 창에 '확인 필요도 관통 수에 넣기' 칸(기본 끔). 관통 사슬에 확인 필요 고리가 있으면 사슬도 점선."}},
+ dec:"말 = '확인 필요'. 관통 수에서 늘 뺌('관통 수에 넣기' 설정 삭제, 12-09). 지도 = 빈 원, 사진 리스트 = 주황 줄, Layer 매칭 리스트 = 꼬리표, Layer 리스트 = 빗금 막대. 범위 = 수동 보정시 사진 매칭 후보 범위 150 µm (이름 12-09).",
+ prop:"관통 사슬에 확인 필요 고리가 있으면 사슬도 점선."}},
 {id:'NA',k:'proc',c:'m',r:9,t:'자동 보정 값 (x, y)',s:['보정 초점의 좌표, 저장 안 함'],st:'set',g:'pass',
  p:{when:'12-07 소유자 승인',does:'보정 초점의 좌표로 이 Layer 매칭의 KLA 위치를 다시 옮긴다. 판정할 때마다 새로 구하고 저장하지 않는다.',
  why:['엑셀 자료: 자동 값 (86, 44,815) = 사람이 매칭한 16쌍 값.','보정에 안 쓴 매칭을 맞추는 거리의 가운데: 자동 8.9, 14.0, 7.9 µm, 사람이 고른 3쌍 9.9, 14.2, 11.7 µm.']}},
 {id:'NJ',k:'proc',c:'m',r:10,t:'관통 판정 범위 50 µm 안 (P1)',s:['보정한 위치에서 같은 Wafer, 같은 Die,','가장 가까운 위 Layer 결함'],st:'ask',g:'pass',
  p:{pt:'관통 판정 범위 기본 50 µm (P1)',when:'이름 12-08 정함, 기본 값 보류, 숫자 = 판정 설정 창',does:'보정 값(자동 또는 사진 매칭)을 넣은 위치에서, 같은 Wafer, 같은 Die 의 가장 가까운 위 Layer 결함이 50 µm 안이면 관통.',
- prop:"기본 50 µm. 보정 초점 범위와 다른 숫자라 하나를 바꿔도 다른 하나는 그대로. 머리 줄에 보이는 숫자 = 이것 하나('관통 판정 범위 50 µm'). 보정 뒤 가장 가까운 아래 결함이 50 ~ 150 µm = 확인 필요(판정 경계, 새 제안). 위 P1 그림.",
+ prop:"기본 50 µm. 머리 줄에 보이는 숫자 = 이것 하나('관통 판정 범위 50 µm'). 보정 뒤 가장 가까운 아래 결함이 50 ~ 150 µm = 확인 필요(판정 경계, 새 제안). 위 P1 그림.",
  alt:['35 µm (엑셀 16쌍 최대에 딱 맞춤, 큰 결함은 놓칠 수 있음)','100 µm (이 Lot 은 결과 같음, 결함이 아주 많은 Layer 는 우연 매칭 위험이 조금 늚)'],
  why:['판정 50 → 100 µm: 관통 15, 7, 6 그대로. Wafer 를 섞어 300번 = 50, 100, 150 µm 모두 0개.','세 자료: 보정 뒤 같은 결함 1 ~ 43 µm, 다음 결함 4.1 mm 이상 → 애매한 결함이 없다.']}},
 {id:'TA',k:'end',c:'m',r:11,t:'관통',s:['자동 보정 또는 사진 매칭 보정'],g:'pass',
@@ -1380,7 +1329,7 @@ function show(id,from){const n=by[id],p=n.p;document.querySelectorAll('g.nd.sel'
 svg.addEventListener('click',e=>{const g=e.target.closest('g.nd');if(g)show(g.dataset.id,'svg')});
 svg.addEventListener('keydown',e=>{const g=e.target.closest('g.nd');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();show(g.dataset.id,'svg')}});
 const B=s=>`<span class="st ${s}">${SYM[s]}</span>`;
-const PT=[['P1','NJ','관통 판정 범위 (보정 뒤)',B('ask')+'이름 정함 (12-08). 기본 50 µm 는 보류. 보정 초점 범위와 별개','35 µm, 100 µm'],
+const PT=[['P1','NJ','관통 판정 범위 (보정 뒤)',B('ask')+'이름 정함 (12-08). 기본 50 µm 는 보류','35 µm, 100 µm'],
 ['P2','S3',"'관통 결함 3개' 세는 법",B('set')+"같은 위치 = 1개 (12-07). 화면 = '결함 자리' 말과 숫자 없음, 지도 점선 원을 누르면 개수 (두 번째)",'결함 수 그대로'],
 ['P3','A3','300 µm 안 매칭이 없을 때',B('set')+'관통 없음 + Die 전체로 다시 찾아 알림 (12-07). 알림 뒤 사진 매칭 = 제안','알림만'],
 ['P4','D5','보정 초점 불분명',B('ask')+'이름 정함 (12-07). 방법 = 다시 제안 (12-08): 호기로 갈리면 자동, 아니면 사진 매칭, 고른 매칭으로 가름','사람이 보정 초점을 고름'],

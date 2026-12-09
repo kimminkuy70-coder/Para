@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wafer Stack: 정할 것 (6단계 top down)</title>
+<style>
+/* VOICE: 소유자가 한 번에 읽고 번호로 답하는 쪽. 짧게, 결론 먼저
+   IDEA: 소유자 12-09 큰 맥락 6단계를 위에서 아래로, 단계마다 '정함'과 '정할 것'만
+   PICTURE: 맨 위 흐름 6칸(3 은 자동, 수동 두 갈래) + 칸마다 정할 것 번호, 아래 단계마다 표 하나
+   COLOUR and TYPE: 초록 = 정함, 주황 = 정할 것, 보라 = 사람(사진 매칭), Pretendard
+   LAYOUT: 머리 → 흐름 → 1 ~ 6 단계 → 흐름 밖 → 함께 볼 것 */
+@font-face{font-family:Pretendard;src:url(../../frontend/public/fonts/PretendardVariable.woff2) format("woff2-variations"),url(../../frontend/public/fonts/PretendardVariable.woff2) format("woff2");font-weight:45 920;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10141c);--ink:light-dark(#141a26,#e6eaf2);--mut:light-dark(#5b6476,#9aa3b5);--line:light-dark(#d7dce5,#2b3240);--soft:light-dark(#f4f6fa,#171c27);
+ --navy:light-dark(#1e3a6e,#8fb0ec);--ok:light-dark(#15803d,#5bd68a);--okbg:light-dark(#ecf8f0,#13261b);--ask:light-dark(#c2410c,#ff9b62);--askbg:light-dark(#fff4ec,#2a1b12);--rev:light-dark(#7a3fb0,#c69af0);--revbg:light-dark(#f6effc,#221a2c)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Pretendard,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px);max-width:1180px;margin:0 auto}
+h1{font-size:clamp(26px,3.4vw,34px);line-height:1.25;margin:0 0 10px;font-weight:800;word-break:keep-all;text-wrap:balance}
+h2{font-size:22px;margin:56px 0 10px;word-break:keep-all;scroll-margin-top:16px}
+h3{font-size:16px;margin:18px 0 6px}
+p,li,td,th{word-break:keep-all}p{max-width:82ch;margin:8px 0}.mut{color:var(--mut);font-size:14px}
+a{color:var(--navy)}code{font-size:13px;background:var(--soft);padding:1px 5px;border-radius:4px}
+.lead{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin:14px 0 0;padding:14px 18px;border-radius:10px;background:var(--soft)}
+.lead b{font-size:18px}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap;text-decoration:none;border:1.5px solid transparent;line-height:1.5}
+.chip.ok{background:var(--okbg);color:var(--ok)}
+.chip.ask{background:var(--askbg);color:var(--ask);border-color:var(--ask)}
+.chip.rev{background:var(--revbg);color:var(--rev)}
+a.chip.ask:hover{background:var(--ask);color:var(--bg)}
+/* 흐름 */
+.flow{list-style:none;margin:26px 0 0;padding:0;display:grid;gap:30px;max-width:980px}
+.flow>li{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,330px);gap:14px 22px;padding:16px 20px;border:2px solid var(--line);border-radius:12px;background:var(--bg)}
+.flow>li:not(:last-child)::after{content:"";position:absolute;left:44px;bottom:-30px;width:2px;height:30px;background:var(--mut)}
+.flow>li:not(:last-child)::before{content:"";position:absolute;left:39px;bottom:-31px;border:6px solid transparent;border-top:8px solid var(--mut);border-bottom:0;z-index:1}
+.flow>li.has{border-color:var(--ask)}
+.flow .hd{display:flex;gap:12px;align-items:flex-start}
+.flow .no{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--navy);color:var(--bg);font-weight:800}
+.flow .hd a{font-size:18px;font-weight:800;color:var(--ink);text-decoration:none}.flow .hd a:hover{text-decoration:underline}
+.flow .hd p{margin:2px 0 0;font-size:14px;color:var(--mut)}
+.flow .dec{display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}
+.flow .dec .t{width:100%;font-size:12.5px;color:var(--mut);font-weight:700}
+.fork{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-left:44px}
+.fork>div{border-radius:10px;padding:10px 14px;font-size:14px}
+.fork .q{grid-column:1/-1;justify-self:start;padding:6px 14px;border:2px solid var(--navy);border-radius:8px;font-weight:700;background:var(--soft)}
+.fork .a{background:var(--okbg);border:1.5px solid var(--ok)}.fork .m{background:var(--revbg);border:1.5px solid var(--rev)}
+.fork b{display:block}
+.cases{grid-column:1/-1;margin-left:44px;display:flex;flex-wrap:wrap;gap:6px}
+@media(max-width:760px){.flow>li{grid-template-columns:1fr}.fork{grid-template-columns:1fr;margin-left:0}.cases{margin-left:0}}
+/* 단계 */
+.step{border-top:3px solid var(--navy);padding-top:6px}
+.step h2{display:flex;gap:12px;align-items:center;margin-top:60px}
+.step h2 .no{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--navy);color:var(--bg);font-size:17px}
+.does{font-size:15.5px}
+.done{margin:10px 0 0;padding:10px 16px 10px 34px;border-radius:10px;background:var(--okbg);font-size:14.5px}
+.done li{margin:2px 0}.done::before{content:"정함";display:block;margin-left:-18px;font-weight:800;color:var(--ok)}
+.tsc{overflow-x:auto;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:700;white-space:nowrap}
+td.n{white-space:nowrap;font-weight:800;color:var(--ask)}
+tr.dq td{scroll-margin-top:20px}
+tr.dq:target td{background:var(--askbg)}
+td.rec{font-weight:600}
+td .rec{display:inline-block;font-size:12px;font-weight:800;color:var(--bg);background:var(--ask);border-radius:4px;padding:0 6px;margin-right:4px}
+table.cs td:first-child{font-weight:700;white-space:nowrap}
+.go{font-size:13px;white-space:nowrap}
+.mini{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 0;font-size:14px}
+.mini span{padding:4px 10px;border-radius:8px;background:var(--soft);border:1px solid var(--line)}
+.mini i{font-style:normal;color:var(--mut)}
+.mini .d{border:2px solid var(--navy)}
+.new{display:inline-block;font-size:12px;font-weight:800;color:var(--ask);border:1.5px solid var(--ask);border-radius:4px;padding:0 6px;margin-left:6px;vertical-align:2px}
+</style></head><body>
+<div class="band">
+<h1>Wafer Stack: 정할 것 (6단계 top down)</h1>
+<p>소유자 12-09 큰 맥락 6단계를 위에서 아래로 놓고, 단계마다 <b>정한 것</b>과 <b>정할 것</b>만 적었습니다. 정할 것은 모두 추천이 있습니다(브랜치 <code>claude/focused-heisenberg-s8f00a</code>, 2026-12-09).</p>
+<div class="lead"><span><b id="nAsk"></b> 정할 것</span><span class="chip ask">주황 번호 = 정할 것</span><span class="chip ok">초록 = 정함</span><span class="chip rev">보라 = 사람이 하는 일</span>
+<span class="mut">답하는 법: '모두 추천대로', 또는 번호마다 '4A 다른 안'. 처음 구현에 먼저 필요한 것 = 1A, 2A ~ 2D.</span></div>
+
+<ol class="flow" aria-label="큰 흐름 6단계">
+<li><div class="hd"><span class="no">1</span><div><a href="#s1">폴더 고르기</a><p>Conder Scan 의 Lot 폴더(리뷰 사진, KLA 결과) + 필요하면 장비 스캔 폴더. 앱은 읽기만</p></div></div>
+ <div class="dec" data-s="1"></div></li>
+<li><div class="hd"><span class="no">2</span><div><a href="#s2">Layer 마다 폴더 정하기</a><p>앱이 '{번호}. {Layer}' 폴더로 먼저 채우고 사람이 고침 → Layer 마다 결함 목록 + wafer map</p></div></div>
+ <div class="dec" data-s="2"></div></li>
+<li><div class="hd"><span class="no">3</span><div><a href="#s3">케이스 분류 → 자동 보정 또는 수동 보정</a><p>이웃한 두 Layer(Layer 매칭)마다. 맨 아래 Layer 기준으로 보정 값을 더해 한 좌표로</p></div></div>
+ <div class="dec" data-s="3"></div>
+ <div class="fork"><div class="q">같은 결함이 3개 이상, Wafer 2장 이상 한 곳에 모였나?</div>
+  <div class="a"><b>예 → 자동 보정</b>프로그램이 보정, 사람 일 없음</div>
+  <div class="m"><b>아니오 → 수동 보정</b>확인 필요 카드 → 사진 매칭 2개(사람)</div></div></li>
+<li><div class="hd"><span class="no">4</span><div><a href="#s4">문제 케이스 정리, 진행 정하기</a><p>자동, 수동 보정이 막히는 경우마다 어떻게 할지</p></div></div>
+ <div class="dec" data-s="4"></div>
+ <div class="cases"><span class="chip ok">매칭 1개뿐</span><span class="chip ok">한 Wafer 안에서 두 곳</span><span class="chip ok">사진 안 고름</span><span class="chip ok">맵이 다름</span><span class="chip ok">위치 없음</span><a class="chip ask" href="#d4A">보정 초점 둘</a><a class="chip ask" href="#d4B">기본 값과 많이 다름</a><a class="chip ask" href="#d4D">판정 경계</a></div></li>
+<li><div class="hd"><span class="no">5</span><div><a href="#s5">관통 결함 확인</a><p>보정한 자리에서 관통 판정 → 아래 Layer 부터 위로 이어 관통 사슬 → 화면</p></div></div>
+ <div class="dec" data-s="5"></div></li>
+<li><div class="hd"><span class="no">6</span><div><a href="#s6">Status 저장</a><span class="new">새로</span><p>보정을 마친 Lot 의 Layer 매칭 상태, 보정 값, 사람이 고른 매칭, 관통 결함을 파일로</p></div></div>
+ <div class="dec" data-s="6"></div></li>
+</ol>
+
+<!-- ===================================================== 1 -->
+<section class="step" id="s1"><h2><span class="no">1</span>폴더 고르기</h2>
+<p class="does">Lot 하나를 열 때 폴더를 고릅니다. Conder Scan 의 Lot 폴더(Camtek 리뷰 사진, KLA 리뷰 결과) + 있으면 장비 스캔 폴더(KLA <code>.001</code>, Camtek Scanresult). 원본은 읽기만 합니다.</p>
+<ul class="done">
+<li>읽기 전용, 폴더 여러 개, 네 가지(KLA 스캔, KLA 리뷰, Camtek 스캔, Camtek 리뷰)를 섞어 넣어도 됨</li>
+<li>종류 = 파일 이름으로 가름: <code>.001</code>, KLARF + <code>.pass</code>, <code>Surface.flt</code>, 소수 둘 사진 이름</li>
+<li>Layer 폴더의 장비 = 1 KLARF 짝 → 2 사진 이름 숫자 꼴 → 5 캐시 대조 차례 (12-06)</li>
+</ul>
+<div class="tsc"><table><thead><tr><th>번호</th><th>정할 것</th><th>추천</th><th>다른 안</th><th>이유</th></tr></thead><tbody>
+<tr class="dq" id="d1A" data-s="1" data-k="탭 자리, Mini"><td class="n">1A</td><td>Wafer Stack 을 앱의 어느 탭에 두고, Mini 에도 넣나</td><td class="rec"><span class="rec">추천</span>맨 위 탭 'Wafer Stack'(TB500 Review 조회 옆), Mini 포함</td><td>TB500 Review 조회 안의 하위 탭 / Mini 제외</td><td>같은 Conder Scan 폴더를 보는 사람이 씀. TB500 Review 조회도 Mini 에 있음</td></tr>
+</tbody></table></div>
+</section>
+
+<!-- ===================================================== 2 -->
+<section class="step" id="s2"><h2><span class="no">2</span>Layer 마다 폴더 정하기</h2>
+<p class="does">Lot 폴더 안 '{번호}. {Layer}' 폴더가 Layer 입니다(1 = 맨 아래 RDL4 ~ 8 = FS UBM). 앱이 먼저 채우고, 틀린 것은 사람이 폴더 고르기 탭에서 고칩니다. 그 결과 Layer 마다 <b>결함 목록</b>과 <b>wafer map 한 장</b>(맵 <code>{Wafer}.txt</code> Die 칸 + 결함 점)이 생깁니다.</p>
+<ul class="done">
+<li>기본 규칙 + 폴더 고르기 탭에서 사람이 고침 (12-06). ★, Skip 폴더 = 자동으로 안 넣음. Wafer = 폴더 이름 = 맵 이름</li>
+<li>Camtek 리뷰 사진 이름 읽기(Wafer 뒤 정수 둘 = Die, 숫자 둘 = Die 안 µm, 남은 글 = 분류). 같은 자리 여러 분류 = 결함 하나 + 분류 쉼표 + 사진 한 장 (12-06)</li>
+<li>화면 좌표 = 두 장비 좌표 둘 다 (12-06). wafer map = 맵 .txt Die 칸, 결함 점 = Die 번호 + Die 안 µm</li>
+</ul>
+<div class="tsc"><table><thead><tr><th>번호</th><th>정할 것</th><th>추천</th><th>다른 안</th><th>이유</th></tr></thead><tbody>
+<tr class="dq" id="d2A" data-s="2" data-k="스캔, 리뷰 중 넣는 결함"><td class="n">2A</td><td>한 Layer 에 스캔과 리뷰가 다 있을 때 어느 결함을 넣나</td><td class="rec"><span class="rec">추천</span>스캔이 있으면 스캔 결함 전부(리뷰 사진은 같은 결함에 붙임), 없으면 리뷰 결함만 + Layer 이름 옆 '리뷰만'</td><td>늘 리뷰 결함만</td><td>리뷰는 스캔의 일부(11장: 스캔 2,416개 중 사진 48장). 리뷰만 보면 관통을 놓침</td></tr>
+<tr class="dq" id="d2B" data-s="2" data-k="1차, 재리뷰"><td class="n">2B</td><td>같은 Layer 의 1차 리뷰와 재리뷰</td><td class="rec"><span class="rec">추천</span>같은 자리 = 결함 하나, 분류 = 재리뷰 먼저 + 1차 분류도 보임. 재리뷰에만 있는 자리 = 결함 더함</td><td>재리뷰만 씀</td><td>재리뷰 자리 73곳 중 70곳이 1차와 같은 자리</td></tr>
+<tr class="dq" id="d2C" data-s="2" data-k="Camtek Recipe 1, 2"><td class="n">2C</td><td>Camtek 스캔이 같은 결함을 Recipe 1, 2 로 따로 잡은 것</td><td class="rec"><span class="rec">추천</span>같은 Die, 다른 Recipe, 3 µm 안 = 결함 하나(두 Recipe 표시)</td><td>따로 셈</td><td>3 µm 안 쌍 35개가 모두 Recipe 1 과 2, 그다음 쌍은 11 µm</td></tr>
+<tr class="dq" id="d2D" data-s="2" data-k="스캔 폴더 기억"><td class="n">2D</td><td>사람이 연결한 Camtek 스캔 폴더를 기억하나</td><td class="rec"><span class="rec">추천</span>이 PC 에 Lot, Layer 마다 기억(같은 Lot 을 다시 열면 안 물음)</td><td>열 때마다 연결</td><td>장비 Scanresult 폴더 찾기가 번거로움</td></tr>
+</tbody></table></div>
+<p class="mut">자세히: <a href="WaferStack_흐름도.html">흐름도 v4</a> 3, 7절(2-c, 2-d, 2-e), <a href="WaferStack_맵그리기.html">맵 그리기</a>.</p>
+</section>
+
+<!-- ===================================================== 3 -->
+<section class="step" id="s3"><h2><span class="no">3</span>케이스 분류 → 자동 보정 또는 수동 보정</h2>
+<p class="does">이웃한 두 Layer(<b>Layer 매칭</b>)마다, 같은 Wafer, 같은 Die 의 아래 결함과 위 결함을 기본 값으로 겹쳐 같은 결함끼리 모인 곳(<b>보정 초점</b>)을 찾고, 아래 표대로 갈립니다. 맨 아래 Layer = 기준(0), 위 Layer 는 보정 값을 차례로 더해 모든 Layer 를 한 좌표에 놓습니다.</p>
+<div class="mini"><span>기본 값으로 겹침</span><i>→</i><span class="d">300 µm 안 매칭?</span><i>→</i><span class="d">3개 이상, Wafer 2장 이상 모임?</span><i>→</i><span>자동 보정 또는 확인 필요</span><i>→</i><span>맨 아래 기준으로 더함</span></div>
+<div class="tsc"><table class="cs"><thead><tr><th>케이스</th><th>처리</th><th>상태</th></tr></thead><tbody>
+<tr><td>자동 보정</td><td>같은 결함 3개 이상, Wafer 2장 이상 한 곳에 모임 → 프로그램이 보정, 사람 일 없음</td><td><span class="chip ok">정함 12-07</span></td></tr>
+<tr><td>보정 못 함</td><td>모인 것이 1 ~ 2개, 또는 Wafer 1장 → 확인 필요 → 수동 보정(사진 매칭 2개)</td><td><span class="chip ok">정함 12-07, 12-08</span></td></tr>
+<tr><td>보정 초점 둘</td><td>모인 곳이 두 곳</td><td><a class="chip ask" href="#d4A">4A</a></td></tr>
+<tr><td>기본 값과 많이 다름</td><td>300 µm 안 매칭 없음 → 관통 없음, Die 전체에 보정 초점이 있으면 알림</td><td><span class="chip ok">알림 정함</span> <a class="chip ask" href="#d4B">4B</a></td></tr>
+<tr><td>관통 없음</td><td>같은 Die 에 위아래 결함 없음, 또는 300 µm 안 매칭 없음</td><td><span class="chip ok">정함</span></td></tr>
+<tr><td>맵이 다름</td><td>두 맵의 Die 칸이 다름 → 판정 안 함</td><td><span class="chip ok">정함 P5</span></td></tr>
+</tbody></table></div>
+<ul class="done">
+<li>기본 값 = 엑셀 16쌍: Camtek x = KLA XREL + 86.5, Camtek y = 44,815 − KLA YREL (µm). 같은 장비끼리 = 0 (P7). Die 번호 = 맵 번호(확인함)</li>
+<li>자동 보정 방법(보정 초점 찾기)과 기준 3개, Wafer 2장, 같은 위치 결함 = 1개로 셈 (12-07)</li>
+<li>여러 Layer = <b>맨 아래 Layer 기준 + 보정 값 더하기</b>. 관통 판정은 이웃 두 Layer 끼리 (12-09)</li>
+<li>판정 설정 창 = 사진 매칭 후보 범위 300, 관통 판정 범위 50, 수동 보정시 사진 매칭 후보 범위 150 µm. 보정 초점 범위, 자동 보정 기준, 확인 필요도 관통 수에 넣기 = 설정 삭제 (12-09)</li>
+<li>작업자 글 = '같은 결함 사진 2개 매칭 → 자동 보정' 하나, 자동 보정 안 된 이유 = [?] (12-08)</li>
+</ul>
+<div class="tsc"><table><thead><tr><th>번호</th><th>정할 것</th><th>추천</th><th>다른 안</th><th>이유</th></tr></thead><tbody>
+<tr class="dq" id="d3A" data-s="3" data-k="보정 값 없으면 0 더함"><td class="n">3A</td><td>보정 값이 없는 Layer 매칭(관통 없음, 맵이 다름, 사진 매칭 전)을 쌓을 때</td><td class="rec"><span class="rec">추천</span>0 을 더함(기본 값 그대로)</td><td>그 위 Layer 는 '기준에 안 이어짐' 표시, 겹친 그림에서 뺌</td><td>관통이 없으면 관통 사슬은 어차피 끊기고, 그림 위치만 기본 값</td></tr>
+<tr class="dq" id="d3B" data-s="3" data-k="설정 창에서 두 줄 더 빼기"><td class="n">3B</td><td>설정 창에서 <b>보정 초점 원</b>, <b>보정 초점 불분명 거리</b>도 빼나 (12-09 질문 답)</td><td class="rec"><span class="rec">추천</span>둘 다 뺌. 원 = 안에서 25 µm, 거리 = 견주지 않음</td><td>설정 창에 남김</td><td>원을 10 ~ 100 µm 로 바꿔도 관통 수 같음. 두 번째 보정 초점은 늘 첫 보정 초점 범위(50 µm) 밖이라 거리 견주기가 필요 없음</td></tr>
+</tbody></table></div>
+<p class="mut">자세히: <a href="WaferStack_자동보정.html#multi">여러 Layer</a>, <a href="WaferStack_자동보정.html#focus">보정 초점 원 숫자</a>, <a href="WaferStack_자동보정.html#twofocus">보정 초점 둘</a>, <a href="WaferStack_자동보정.html#app">눌러 보는 화면</a>.</p>
+</section>
+
+<!-- ===================================================== 4 -->
+<section class="step" id="s4"><h2><span class="no">4</span>문제 케이스 정리, 진행 정하기</h2>
+<p class="does">자동 보정이 안 되거나 수동 보정(사진 매칭) 중에 막히는 경우입니다. 작업자 화면은 어느 경우든 '같은 결함 사진 2개 매칭 → 자동 보정' 한 줄 + [사진 매칭]이고, 경우 이름은 [?] 를 눌러야 보입니다.</p>
+<div class="tsc"><table class="cs"><thead><tr><th>케이스</th><th>진행</th><th>상태</th></tr></thead><tbody>
+<tr><td>매칭 1개뿐</td><td>경고 창 '매칭 1개 (2개 필요)' → [돌아가기] 또는 [1개로 진행]</td><td><span class="chip ok">정함 12-08</span></td></tr>
+<tr><td>한 Wafer 안에서 두 곳</td><td>한쪽이 많으면 많은 곳으로. 같은 수면 확인 창: [매칭 1개 더 고르기] 또는 두 매칭 중 하나 선택(다른 쪽 = 매칭 없음)</td><td><span class="chip ok">정함 12-09</span></td></tr>
+<tr><td>사진 안 고름</td><td>고르지 않은 기준 사진 = 매칭 없음 + 알림. 모두 매칭 없음 = 관통 없음</td><td><span class="chip ok">정함 12-07</span></td></tr>
+<tr><td>사진 매칭 안 함</td><td>확인 필요 그대로, 관통 수에서 뺌</td><td><span class="chip ok">정함 12-07, 12-09</span></td></tr>
+<tr><td>맵이 다름</td><td>판정 안 함(사진도 못 띄움). 관통 사슬 = 여기서 끊김</td><td><span class="chip ok">정함 P5</span></td></tr>
+<tr><td>위치 없음</td><td>위치를 못 읽은 결함만 빼고 '위치 없음'</td><td><span class="chip ok">정함 P6</span> <a class="chip ask" href="#d4E">4E</a></td></tr>
+<tr><td>보정 초점 둘</td><td>아래 4A</td><td><a class="chip ask" href="#d4A">4A</a></td></tr>
+<tr><td>기본 값과 많이 다름</td><td>알림 뒤 아래 4B</td><td><a class="chip ask" href="#d4B">4B</a></td></tr>
+<tr><td>판정 경계</td><td>아래 4D</td><td><a class="chip ask" href="#d4D">4D</a></td></tr>
+</tbody></table></div>
+<div class="tsc"><table><thead><tr><th>번호</th><th>정할 것</th><th>추천</th><th>다른 안</th><th>이유</th></tr></thead><tbody>
+<tr class="dq" id="d4A" data-s="4" data-k="보정 초점 둘"><td class="n">4A</td><td><b>보정 초점이 둘</b>일 때 (세 자료 0번, 한 Layer 를 보정 값이 다른 호기 둘로 스캔하면 생길 수 있음)</td><td class="rec"><span class="rec">추천</span>먼저 호기로 나눠 보고 갈리면 호기마다 자동 보정. 안 갈리면 사진 매칭 2개 → 고른 매칭이 모인 곳으로, Wafer 로 갈리면 Wafer 마다 보정</td><td>늘 많이 모인 곳 하나로 자동 보정(사람 일 없음, 다른 쪽 Wafer 의 관통을 놓침)</td><td>어느 쪽이 맞는지는 사진으로만 앎</td></tr>
+<tr class="dq" id="d4B" data-s="4" data-k="기본 값과 많이 다름"><td class="n">4B</td><td><b>기본 값과 많이 다름</b> 알림 뒤</td><td class="rec"><span class="rec">추천</span>알림 카드에 [사진 매칭]: 후보 = Die 전체에서 찾은 보정 초점 자리 둘레, 2개 고르면 보정</td><td>알림만(관통 없음 그대로)</td><td>다른 KLA 레시피처럼 기본 값이 크게 틀린 Layer 에서 진짜 관통을 살림</td></tr>
+<tr class="dq" id="d4C" data-s="4" data-k="사진 매칭 후보 150 µm"><td class="n">4C</td><td>사진 매칭 창에 띄우는 후보 사진 (12-09 이름 '수동 보정시 사진 매칭 후보 범위'대로 읽음, 확인)</td><td class="rec"><span class="rec">추천</span>같은 Die 의 위 Layer 결함 중 기본 값 자리에서 150 µm 안, 가까운 순, 개수 제한 없음</td><td>300 µm 안(종전 제안)</td><td>진짜 매칭 = 28번 모두 75 µm 안이고 가까운 순 첫째. 세 자료는 둘 다 결과 같음</td></tr>
+<tr class="dq" id="d4D" data-s="4" data-k="판정 경계"><td class="n">4D</td><td><b>판정 경계</b>: 보정했는데 가장 가까운 아래 결함이 50 ~ 150 µm</td><td class="rec"><span class="rec">추천</span>그 결함만 확인 필요 → 사진 매칭</td><td>관통 아님 그대로</td><td>큰 결함은 사진 자리가 결함 가운데가 아닐 수 있음(세 자료 0개)</td></tr>
+<tr class="dq" id="d4E" data-s="4" data-k="위치 없음"><td class="n">4E</td><td><b>위치 없음</b> 결함도 사진 매칭으로 관통을 정하나</td><td class="rec"><span class="rec">추천</span>지금은 안 함(12-07 그대로 판정에서 뺌). 생기면 다시</td><td>그 결함 사진을 기준으로 같은 Die 의 다른 Layer 사진 중 고르기</td><td>세 자료 0개(Camtek 사진 173장 모두 위치 있음)</td></tr>
+</tbody></table></div>
+<p class="mut">자세히: <a href="WaferStack_자동보정.html#rev2">매칭 2개로 되는 경우 표</a>, <a href="WaferStack_자동보정.html#when">사진 매칭 쓰는 곳</a>, <a href="WaferStack_자동보정.html#q-cand">후보 숫자</a>.</p>
+</section>
+
+<!-- ===================================================== 5 -->
+<section class="step" id="s5"><h2><span class="no">5</span>관통 결함 확인</h2>
+<p class="does">Layer 매칭마다 보정한 자리에서, 같은 Wafer, 같은 Die 의 가장 가까운 아래 결함이 <b>관통 판정 범위</b> 안이면 관통. 아래 Layer 부터 위로 이어 <b>관통 사슬</b>을 만들고 화면에 보입니다.</p>
+<ul class="done">
+<li>관통 = 결함이 위 Layer 까지 같은 자리. 같은 Wafer, 같은 Die 에서만</li>
+<li>이름 '관통 판정 범위', 판정 설정 창에서 바꿈 (12-08). 확인 필요 = 관통 수에서 뺌</li>
+</ul>
+<div class="tsc"><table><thead><tr><th>번호</th><th>정할 것</th><th>추천</th><th>다른 안</th><th>이유</th></tr></thead><tbody>
+<tr class="dq" id="d5A" data-s="5" data-k="관통 판정 범위 50 µm"><td class="n">5A</td><td>관통 판정 범위 기본 값 (P1, 보류 중)</td><td class="rec"><span class="rec">추천</span>50 µm</td><td>35 µm / 100 µm</td><td>보정 뒤 같은 결함 1 ~ 43 µm, 다음 결함 4.1 mm 넘게 떨어짐 = 50 ~ 150 어디서나 결과 같음</td></tr>
+<tr class="dq" id="d5B" data-s="5" data-k="빈 Layer 건너뛰기"><td class="n">5B</td><td>한 Wafer 의 어떤 Layer 자료가 비었을 때</td><td class="rec"><span class="rec">추천</span>그 Layer 자료가 아예 없을 때만 건너뛰고 '건너뜀' 표시. 자료가 있는데 그 자리 결함이 없으면 사슬 끊김</td><td>늘 바로 위 Layer 만 봄</td><td>Conder Scan 폴더는 사람이 만들어 어떤 Layer 에 그 Wafer 가 빠질 수 있음</td></tr>
+<tr class="dq" id="d5C" data-s="5" data-k="하나에 하나"><td class="n">5C</td><td>위 결함 하나를 아래 결함 여럿과 잇나</td><td class="rec"><span class="rec">추천</span>하나에 하나, 가까운 쌍부터. 큰 결함의 사진 여러 장은 '같은 위치 결함'으로 묶어 보임</td><td>범위 안이면 모두 이음</td><td>사슬이 갈라지지 않아 목록이 단순함</td></tr>
+<tr class="dq" id="d5D" data-s="5" data-k="관통 화면"><td class="n">5D</td><td>관통 결과 화면</td><td class="rec"><span class="rec">추천</span>관통 사슬 목록(Wafer, Die, 시작 ~ 끝 Layer, 층 수, Layer 마다 분류, 사진) + 지도 강조. 확인 필요가 낀 사슬 = 점선. 꼴 = 디자인 세션</td><td>Layer 매칭마다 따로만 보임</td><td>소유자 12-06: 두 장비 좌표 둘 다, Camtek 스캔, 리뷰 강조</td></tr>
+</tbody></table></div>
+<p class="mut">자세히: <a href="WaferStack_흐름도.html">흐름도 v4</a> 7절(2-a, 2-f, 2-g), <a href="WaferStack_자동보정.html#q-p1">관통 판정 범위 그림</a>.</p>
+</section>
+
+<!-- ===================================================== 6 -->
+<section class="step" id="s6"><h2><span class="no">6</span>Status 저장 <span class="new">새로, 모두 제안</span></h2>
+<p class="does">보정을 마친 Lot 의 결과를 파일로 남깁니다. 지금까지 정한 것은 '결과 = 이 PC 로컬, 원본 폴더에 안 씀' 뿐이라 내용과 꼴을 새로 제안합니다.</p>
+<ul class="done">
+<li>저장 = 이 PC 로컬 결과 폴더만, 원본 폴더와 Conder Scan 에 쓰지 않음 (KLA, Camtek 다른 탭과 같음)</li>
+<li>자동 보정 값을 다른 Lot 에 쓰려고 기억하지 않음, 판정할 때마다 새로 구함 (12-07). 이 Lot 의 결과로 남기는 것은 아래 6A</li>
+</ul>
+<div class="tsc"><table><thead><tr><th>번호</th><th>정할 것</th><th>추천</th><th>다른 안</th><th>이유</th></tr></thead><tbody>
+<tr class="dq" id="d6A" data-s="6" data-k="저장 내용"><td class="n">6A</td><td>무엇을 저장하나</td><td class="rec"><span class="rec">추천</span>① Lot 요약(Lot, Layer 와 폴더, 판정 설정 3개, 저장 시각) ② Layer 매칭마다 상태(자동 보정, 사진 매칭 보정, 확인 필요, 관통 없음, 맵이 다름) + 보정 값 + 사람이 고른 매칭 ③ 관통 결함: 사슬마다 Wafer, Die, 시작 ~ 끝 Layer, 층 수, Layer 마다 위치, 분류, 사진 이름</td><td>관통 결함 목록만</td><td>나중에 왜 이런 결과인지(어느 매칭을 사람이 골랐는지) 다시 볼 수 있음</td></tr>
+<tr class="dq" id="d6B" data-s="6" data-k="꼴과 곳"><td class="n">6B</td><td>어떤 꼴로, 어디에</td><td class="rec"><span class="rec">추천</span>엑셀 하나(시트 = 요약, Layer 매칭, 관통 결함) + 다시 열기용 파일 하나. 이 PC <code>Wafer Stack\</code> 결과 폴더, 덮어쓰기 없음</td><td>저장 폴더(OneDrive) 공유 = 다른 사람도 바로 봄, 공유 폴더 쓰기 늘어남 / 사진 zip 도 같이</td><td>다른 탭(KLA, Camtek Wafer Map)과 같은 방식</td></tr>
+<tr class="dq" id="d6C" data-s="6" data-k="언제 저장"><td class="n">6C</td><td>확인 필요가 남았을 때도 저장하나</td><td class="rec"><span class="rec">추천</span>저장 가능. 저장 전 알림 '확인 필요 n개 남음', 파일에 그 상태 그대로</td><td>확인 필요 0 일 때만 [저장]</td><td>사진 매칭을 나중에 하거나 다른 사람에게 넘길 수 있음</td></tr>
+<tr class="dq" id="d6D" data-s="6" data-k="다시 열기"><td class="n">6D</td><td>저장한 Lot 을 다시 열 때</td><td class="rec"><span class="rec">추천</span>사람이 고른 사진 매칭 그대로(다시 안 고름). 원본 폴더 파일이 바뀌었으면 알림 '자료 바뀜' 뒤 다시 판정, 고른 매칭은 유지</td><td>늘 처음부터</td><td>사진 매칭이 사람 시간이 가장 드는 일</td></tr>
+</tbody></table></div>
+</section>
+
+<!-- ===================================================== 흐름 밖 -->
+<section class="step" id="sx"><h2>흐름 밖</h2>
+<div class="tsc"><table><thead><tr><th>번호</th><th>정할 것</th><th>추천</th><th>다른 안</th><th>이유</th></tr></thead><tbody>
+<tr class="dq" id="dXA" data-s="x" data-k="TB500 조회 고침 올리기"><td class="n">XA</td><td>TB500 Review 조회 고침(<code>e48d121</code>, <code>e3b26a4</code>: Layer 장비 판정 1 → 2 → 5)을 <code>version_v14</code> 로 올리나</td><td class="rec"><span class="rec">추천</span>올림(판 번호 그대로, 릴리스 없음)</td><td>다음 판 때 같이</td><td>소유자 12-06 정한 규칙이 앱에 아직 없음</td></tr>
+</tbody></table></div>
+<p class="mut">끝난 것(이제 정할 필요 없음): 흐름도 v4 의 1-b ~ 1-d(원점 차이 재는 법, 값 없는 레시피, 저장 곳) = 12-07 자동 보정 승인으로 없어짐. 2-b TOL = 5A 와 4D 로 옮김. 여러 Layer 아이디어 ②, ③ = 12-09 뺌.</p>
+<p class="mut">함께 볼 것: <a href="WaferStack_자동보정.html">자동 보정과 관통 판정</a>(눌러 보는 화면, 근거 그림), <a href="WaferStack_흐름도.html">흐름도 v4</a>, <a href="WaferStack_좌표보정.html">좌표 보정</a>, <a href="WaferStack_맵그리기.html">맵 그리기</a>, <code>WaferStack_기능.md</code>.</p>
+</section>
+</div>
+<script>
+'use strict';
+// 흐름 칸마다 정할 것 번호, 맨 위 개수 = 아래 표에서 셈 (한 곳만 고치면 되게)
+{const rows=[...document.querySelectorAll('tr.dq')],by={};
+ for(const r of rows)(by[r.dataset.s]=by[r.dataset.s]||[]).push(r);
+ document.getElementById('nAsk').textContent=rows.length+'개';
+ for(const box of document.querySelectorAll('.flow .dec')){const rs=by[box.dataset.s]||[];
+  box.innerHTML=`<span class="t">${rs.length?`정할 것 ${rs.length}개`:'정할 것 없음'}</span>`+rs.map(r=>`<a class="chip ask" href="#${r.id}">${r.id.slice(1)} ${r.dataset.k}</a>`).join('');
+  box.closest('li').classList.toggle('has',rs.length>0)}
+ console.assert(rows.length===21,'정할 것 수',rows.length);
+ console.assert([...document.querySelectorAll('a[href^="#"]')].every(a=>document.getElementById(a.getAttribute('href').slice(1))),'안 쪽 링크')}
+</script>
+</body></html>
