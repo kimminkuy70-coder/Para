@@ -51,11 +51,14 @@ KLA = {"schema": 1, "updated_at": "2026-11-06 08:00:00", "sources": [
             "TB500.INT948@6326_RAW": ["2026-11-05-11-00_1"]}}}},
     {"machine": "AOI-K2", "path": "P:\\AOI-K2", "backup": False, "dates": {
         "2026-11-04": {"mtime": 1, "read_at": "2026-11-06 08:00:00", "lots": {"TB500.INT1041@6314_RAW": ["2026-11-04-07-30_5"]}}}}]}
-LAYERS = {"1-1. RDL4_재리뷰": ["m1.txt", "m2.txt", "x.jpg"], "1. RDL4": ["TB500_a.jpg"], "1. RDL4_재스캔 (#24,25)": ["a.txt"],
-          "2. PIDS3": ["TB500_b.jpg"], "2. PIDS3_재리뷰": ["s/m1.txt"], "3-1. RDL3_재리뷰": ["m.txt"], "3. RDL3 (#23X)": ["TB500_c.jpg"],
+# 장비 판정(소유자 12-06 차례): 1 KLARF + .pass 짝 = KLA(5. RDL2: 같은 폴더의 Camtek 꼴 사진보다 먼저), 2 사진 이름 숫자 꼴
+# (1. RDL4 좌표 먼저, 3. RDL3 분류 먼저, 7. RDL1 `_Engr`), 5 캐시 대조(2. PIDS3: 사진 이름으로 못 정함 → Camtek 캐시에만 있음).
+LAYERS = {"1-1. RDL4_재리뷰": ["m1.txt", "m2.txt", "x.jpg"], "1. RDL4": ["J_CMS_W01_3_1_25901.8_37697.3_Foreign Material.jpg"],
+          "1. RDL4_재스캔 (#24,25)": ["a.txt"], "2. PIDS3": ["TB500_b.jpg"], "2. PIDS3_재리뷰": ["s/m1.txt"], "3-1. RDL3_재리뷰": ["m.txt"],
+          "3. RDL3 (#23X)": ["J LIVE_CMS_W02_3_2_Repassivation Defect_34821.1_16745.3.jpg"],
           "3. RDL3_재스캔 All": ["q.txt"], "4. PIDS5_Skip (RDL3 재리뷰 결과 나오면 맵만 수정해 주세요)": ["k.txt"],
-          "5. RDL2": ["sub/ABC123_1_2_3_4.jpg"], "6. PIDS7_Skip (RDL2 재리뷰 결과 나오면 맵만 수정해 주세요)": ["k.txt"],
-          "7. RDL1": ["TB500_RDL1 - Multi_x.jpg"], "메모": ["note.txt"], "★ 5. RDL2_재리뷰 (참고용)": ["r1.txt", "TB500_s.jpg"]}
+          "5. RDL2": ["W03/W03", "W03/W03.pass", "W03/W03_1_2_10.5_20.5_A.jpg"], "6. PIDS7_Skip (RDL2 재리뷰 결과 나오면 맵만 수정해 주세요)": ["k.txt"],
+          "7. RDL1": ["J_CMS_W04_2_4_Bump Defect_Engr_120.5_88.25.jpg"], "메모": ["note.txt"], "★ 5. RDL2_재리뷰 (참고용)": ["r1.txt", "TB500_s.jpg"]}
 # HTML(localeCompare 'ko' numeric)과 같은 순서 — ★ 가 맨 위(#47), 1-1 이 1. 보다 앞, 한글 이름은 맨 아래.
 ORDER = ["★ 5. RDL2_재리뷰 (참고용)", "1-1. RDL4_재리뷰", "1. RDL4", "1. RDL4_재스캔 (#24,25)", "2. PIDS3", "2. PIDS3_재리뷰",
          "3-1. RDL3_재리뷰", "3. RDL3 (#23X)", "3. RDL3_재스캔 All", "4. PIDS5_Skip (RDL3 재리뷰 결과 나오면 맵만 수정해 주세요)",
@@ -114,8 +117,15 @@ class Tb500(unittest.TestCase):
                          ["PIDS5", "PIDS3", "RDL3", None])
         self.assertEqual([tb.kind_of(x) for x in ["1-1. RDL4_재리뷰", "1. RDL4_재스캔 (#24,25)", "4. PIDS5_Skip (RDL3 재리뷰 결과 나오면)", "3. RDL3 (#23X)"]],
                          ["rereview", "rescan", "skip", "base"])
-        self.assertEqual([tb.classify_image(x) for x in ["TB500_a.jpg", "TB500_RDL1 - Multi_x.jpg", "ABC123_1_2_3_4.jpg", "x.jpg"]],
-                         ["Camtek", "Camtek", "KLA", "Unknown"])
+        self.assertEqual([tb.classify_image(x) for x in ["TB500_a.jpg", "TB500_RDL1 - Multi_x.jpg", "ABC123_1_2_3_4.jpg", "x.jpg",
+                                                          "R_TB500_LIVE_PI2_KXT-PIDS7_W1_3_1_25901.8_37697.3_Foreign Material.jpg",
+                                                          "R_TB500 LIVE_FS_KXT_W1_3_2_Repassivation Defect_34821.1_16745.3.jpg",
+                                                          "R_TB500_LIVE_PI3_0126_KXT-PIDS5_W1_3_1_Over Sized Bump_Engr_25901.8_37697.3.jpg",
+                                                          "W1_-3_-1_23_4.jpg", "OTHER_JOB_SM_W1_0_5_1.25_3.5_Scratch.png"]],
+                         ["Unknown", "Unknown", "KLA", "Unknown", "Camtek", "Camtek", "Camtek", "KLA", "Camtek"])   # 이름 글자(TB500)는 안 봄
+        self.assertEqual([tb.folder_equipment(x) for x in [["W1", "W1.pass"], ["J_W1.001", "j_w1.PASS", "a_1_2_1.5_2.5_X.jpg"],
+                                                           ["W1.pass"], ["W1.pass", "W2"], ["x.jpg", "W1_-3_-1_23_4.jpg"]]],
+                         ["KLA", "KLA", "Unknown", "Unknown", "KLA"])
         names = ["977. TB500.INT10412 (ZZZ)", "976. TB500.INT1041 (CMS)"]
         self.assertEqual(tb.find_lot("TB500.INT1041", names), "976. TB500.INT1041 (CMS)")    # 10412 는 단어 경계로 걸러짐
         self.assertIsNone(tb.find_lot("TB500.INT948", names))
@@ -141,7 +151,7 @@ class Tb500(unittest.TestCase):
                          ("RDL4", "6305", "2D/RE", "done", "Camtek", 0))
         self.assertEqual((row["1. RDL4_재스캔 (#24,25)"]["kind"], row["1. RDL4_재스캔 (#24,25)"]["equipment"]), ("rescan", "Unknown"))
         p3 = row["2. PIDS3"]
-        self.assertEqual((p3["status"], p3["equipment"], p3["machines"]), ("done", "Camtek", 1))
+        self.assertEqual((p3["status"], p3["equipment"], p3["machines"]), ("done", "Camtek", 1))     # 5 캐시 대조로 정함
         self.assertEqual([(h["machine"], h["at"], h["scan"]["outcome"], h["scan"]["n"]["P"], h["job"]) for h in p3["hits"]],
                          [("AOI-22", "2026-10-15 08:00:00", "정상", 25, "TB500_PI4-Multi")])   # job = 스캔한 레시피
         self.assertEqual([v["state"] for v in p3["verdicts"]], ["한 번에 완료"])

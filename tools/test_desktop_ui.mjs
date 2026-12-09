@@ -1024,7 +1024,7 @@ z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state
   for(const d of ['2025-05-21/RINT63@6324/2025-05-21-09-08_16','2025-05-21/RINT63@6324/2025-05-21-09-30_2','2025-05-22/ABC11@1111/2025-05-22-02-00_1'])
     await mkdir(join(klaRoot,...d.split('/')),{recursive:true});
   // #32: 맨 위 탭 = CAMTEK · KLA · TB500 Review 조회(v14.4.2) · 설정 · 메모. KLA 장비 폴더는 설정 › AOI 장비 호기 루트 › KLA 에서 등록.
-  assert.deepEqual(await page.locator('.vendor-tabs button').allInnerTexts(),['CAMTEK','KLA','TB500 Review 조회','설정','메모']);
+  assert.deepEqual(await page.locator('.vendor-tabs button').allInnerTexts(),['CAMTEK','KLA','TB500 Review 조회','Wafer Stack','설정','메모']);
   await page.getByRole('button',{name:'KLA',exact:true}).click();
   assert.deepEqual(await page.locator('.navigation button').allInnerTexts(),['자재 찾기','Wafer Map']);   // 12-02: 이름에서 KLA 뺌, Wafer Map 추가
   const kla=page.locator('section.kla');
@@ -1059,7 +1059,7 @@ z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state
   // v14.4.2 TB500 Review 조회: 맨 위 탭(KLA 와 설정 사이). Conder Scan 폴더는 이름만 읽고(쓰기 없음), 호기 · 시각은 로컬 Batch Report · KLA 캐시에서.
   // 브라우저 허용 창 없음 — 폴더는 Windows 고르기 창(시험 = pick_folder.txt)이나 경로 입력으로 정한다.
   const conder=join(fixture,'conder','129. 4DT-TB500-H-M1'),t5lot=join(conder,'976. TB500.INT1041 (CMS)');
-  for(const [d,f] of [['1. RDL4','TB500_a.jpg'],['1-1. RDL4_재리뷰','m1.txt'],['7. RDL1','TB500_RDL1 - Multi_x.jpg'],['★ 메모','x.txt']]){
+  for(const [d,f] of [['1. RDL4','J_CMS_W01_3_1_25901.8_37697.3_Foreign Material.jpg'],['1-1. RDL4_재리뷰','m1.txt'],['7. RDL1','J_CMS_W04_2_4_Bump Defect_Engr_120.5_88.25.jpg'],['★ 메모','x.txt']]){   // 장비 = 사진 이름 숫자 꼴(소수 좌표 = Camtek)
     await mkdir(join(t5lot,d),{recursive:true});await writeFile(join(t5lot,d,f),'x');}
   const t5cache=join(fixture,'local','배치분석','누적');await mkdir(t5cache,{recursive:true});
   const t5file='TB500_RDL1-Multi_Setup1_CMS-RDL1_26-Oct-20_(09.10.00)_BatchReport.htm';
@@ -1191,7 +1191,7 @@ z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state
   assert.equal(await page.title(),'AOI Manager');
   assert.equal(await page.locator('.topbar .brand-name b').innerText(),'AOI Manager');
   assert.equal(await page.locator('.edition-pill').count(),0);
-  assert.deepEqual(await page.locator('.vendor-tabs button').allInnerTexts(),['CAMTEK','KLA','TB500 Review 조회','설정','메모']);
+  assert.deepEqual(await page.locator('.vendor-tabs button').allInnerTexts(),['CAMTEK','KLA','TB500 Review 조회','Wafer Stack','설정','메모']);
   // v14.4 AOI Manager Mini: 같은 엔진 · 같은 화면 파일, 주소의 e=mini(AOI_Manager_Mini.bat = 시작 파일 + --mini)만 다르다.
   // 보이는 기능 = Batch Report 찾기 · 취합 · Defect 분석 · Wafer Map 수정하기 · KLA 자재 찾기 · TB500 Review 조회(v14.4.2) · 설정(소유자 2026-11-23).
   const mini=await browser.newPage({viewport:{width:1440,height:1000}});
@@ -1206,7 +1206,7 @@ z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state
   assert.equal(await mini.locator('.app').getAttribute('data-edition'),'mini');
   assert.equal(await mini.locator('.edition-pill').innerText(),'Mini');
   assert.match(await mini.locator('footer').innerText(),/^AOI Manager Mini/);
-  assert.deepEqual(await mini.locator('.vendor-tabs button').allInnerTexts(),['CAMTEK','KLA','TB500 Review 조회','설정']);   // v14.4.2: Mini 에도
+  assert.deepEqual(await mini.locator('.vendor-tabs button').allInnerTexts(),['CAMTEK','KLA','TB500 Review 조회','Wafer Stack','설정']);   // v14.4.2: Mini 에도, Wafer Stack 12-09
   await mini.getByRole('button',{name:'CAMTEK',exact:true}).click();
   assert.deepEqual(await mini.locator('.navigation button').allInnerTexts(),['Batch Report 찾기, 취합','Defect 분석','Wafer Map .txt 수정하기']);
   assert.equal(await mini.locator('#main > h1').innerText(),'Batch Report 찾기, 취합');
