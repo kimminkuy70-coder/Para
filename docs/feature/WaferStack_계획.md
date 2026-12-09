@@ -178,6 +178,9 @@ git fetch origin claude/pensive-goodall-ppwyqw && git checkout -B claude/pensive
 ```
 새 세션에 다른 작업 브랜치가 정해져도 이 브랜치에서 작업하고 이 브랜치에 push 한다(소유자 12-06, 기능 세션이 이 브랜치를 합침).
 
+**12-09 바뀜(소유자 Q1)**: 기능 브랜치를 이 브랜치에 합쳤고(`4788042`), Wafer Stack 화면 파일(`frontend/src/WaferStack.tsx`, `waferstack.css`, 그리기 파일, `frontend/dist`, `tools/test_waferstack_ui.mjs`)과 엔진 저장(E3)은 이 브랜치가 고침.
+기능 브랜치는 그동안 화면 파일, dist 를 고치지 않음(소유자가 기능 세션에 전함). `CLAUDE.md`, `docs/AI_HANDOFF.md` 는 그대로 고치지 않음. 아래 12-06 규칙은 그 밖에서 그대로.
+
 **두 세션 규칙**(소유자 12-06, 기능 세션 문서 1절과 같음): 디자인 세션 = 시안만, 구현 = 기능 세션(브랜치 `claude/focused-heisenberg-s8f00a`).
 - 디자인 세션이 고치는 파일 = `docs/design/WaferStack_*.html`, `tools/test_waferstack_draft.mjs`, 이 문서 셋뿐. 인수인계 = 이 7절.
   `docs/AI_HANDOFF.md`, `CLAUDE.md` 는 고치지 않는다(기능 세션이 디자인 브랜치를 합칠 때 충돌, 12-06 합치기 시험).
@@ -213,7 +216,13 @@ python3 tests/test_no_middle_dot.py
 **남은 것**: 6절 질문 전부. 시안에서 안 한 것 = 사진 새 창(Enter, ⧉ 새 창은 안내 글만), 💾 저장 = 파일 2개라 브라우저가 '여러 파일 받기'를 한 번 물을 수 있음, 저장 폴더 이름 `TB500 WaferStack` = 가칭,
 Top view 움직임이 안 된 원인 = '애니메이션 줄이기' 설정으로 추정(소유자 확인 전), 새 창과 끌어 놓기는 Chromium 에서만 확인.
 
-## 8. 디자인을 앱에 합치기 계획 (12-09, 소유자 확인 전)
+## 8. 디자인을 앱에 합치기 계획 (12-09, 소유자 정함)
+
+**소유자 답(12-09)**: 'Q4 만 고치고 나머지는 추천대로, 시안의 엑셀, 사진 zip 저장 기능은 있어야 해'.
+→ Q1, Q2, Q3, Q5, Q6 = 추천대로. **Q4 = 엑셀 저장, 사진 zip 저장 있음**(시안 자세히 보기 그대로: 리스트 ☑ 열, [📊 엑셀 저장]([원본 이미지로 저장]), [🗂 사진 zip 저장]) + Status HTML 그대로.
+1 차 = 결함 표(#11)에 ☑ 열과 두 저장 단추, 2 차 자세히 보기 새 창 = 같은 부품을 새 창으로. 💾 저장(보이는 지도 PNG + CSV)은 말이 없어 아직 넣지 않음(소유자 확인).
+엔진 = `ws_save` 가 HTML 만 받음 → xlsx, zip 도 받게(E3, 같은 로컬 폴더 `Wafer Stack`, 덮어쓰기 없음, 조각 이어 쓰기).
+12-09 기능 브랜치 `251a4b4` 를 이 브랜치에 합침(`4788042`, 이 브랜치에 계획 커밋 하나가 앞서 있어 fast-forward 대신 합치기, 충돌 없음).
 
 소유자 12-09 '지금까지 디자인 개선한 것 현재 브랜치에서 합칠 계획, 기능 구현은 다 했어'.
 
@@ -242,7 +251,7 @@ git push -u origin claude/pensive-goodall-ppwyqw
 | Q1 | 화면 작업 브랜치 | 이 브랜치로 fast-forward 하고 여기서 화면 작업, 기능 브랜치는 엔진만(또는 멈춤) |
 | Q2 | 1 단계: 시안 = 결과 폴더 여러 개, Slot 칸 격자, 묶음(스캔 + 리뷰 짝), 끌어 놓기 / 정함 2A, 2B, 2D = Layer 마다 폴더 하나, 고른 폴더 기억 | Slot 칸 격자, 묶음, 끌어 놓기는 뺌. 시안의 겉모양(과정 표시, Layer 줄, 상태 글, ★, 읽는 중)만 |
 | Q3 | 2 단계 왼쪽 칸: 전체과정 시안 = 3D Stack / 자동보정 시안 = 표 탭 | 탭 셋 [Layer Stack, Layer 리스트, Layer 매칭 리스트]. 확인 필요가 있으면 처음 = Layer 매칭 리스트, 없으면 Layer Stack. 가운데 Top view, 오른쪽 관통 사슬 |
-| Q4 | 자세히 보기 새 창의 저장(엑셀, 사진 zip, 💾 PNG + CSV) / 정함 6 = Status HTML 하나, 엑셀 없음 | 자세히 보기는 보기(값 범위 막대, 관통별 구분, 리스트, 사진)만 옮기고 저장은 Status HTML 하나 |
+| Q4 | 자세히 보기 새 창의 저장(엑셀, 사진 zip, 💾 PNG + CSV) / 정함 6 = Status HTML 하나, 엑셀 없음 | (추천 = 보기만, 저장은 Status HTML 하나) → **소유자: 엑셀, 사진 zip 저장 있음** |
 | Q5 | 관통 기준: 시안 = TB500 mm 좌표, 0.10 mm / 정함 = 같은 Wafer, 같은 Die, Die 안 µm, 보정 뒤 50 µm | 화면 숫자, 원 크기, 글 = 엔진 값(판정 설정 3줄). 시안 계산(`track`, `klaToMm`, `camToMm`)은 옮기지 않음 |
 | Q6 | 한 번에 넣을지 | 1 차 = 작업자가 쓰는 일 전부(틀, 표, Top view, 사진 매칭 창, 판정 설정 창, Status HTML), 2 차 = 3D Stack, 여는 움직임 10, Stack 새 창 말풍선, 자세히 보기 새 창. 1 차만으로도 쓸 수 있고 단계마다 시험이 됨 |
 
@@ -271,6 +280,7 @@ git push -u origin claude/pensive-goodall-ppwyqw
 **8-4. 엔진에 더할 것**
 - E1 Die 크기(µm): Die 안 결함 점, Stack 판에 필요, 지금 결과에 없음. 출처 = Cam 스캔 ProductInfo XDieIndex, YDieIndex, KLA KLARF DiePitch, Cam 리뷰만 = 같은 Lot 다른 Layer 값 → 없으면 사진 숫자 가장 큰 값으로 어림 + 화면 '어림'.
 - E2(2 차) Stack 에 쓸 결함 위치 = 맨 아래 Layer 기준 한 좌표(12-09 정함 '맨 아래 기준 + 보정 값 더하기'): 엔진 `base` 는 있음. 결함마다 좌표를 엔진이 줄지 화면이 셀지 정함.
+- E3 저장(Q4): `ws_save` 가 xlsx, zip 도 받게(지금 = HTML 만). 엑셀, zip 만들기 = 화면(rev6 `xlsxBlob`, `zipStore`, Cam Defect 분류와 같게), 사진 원본 = `ws_photo`.
 - 이미 있음: 보정 초점 `F`, `spot`, 사진 매칭 후보 거리 `cards[].cands`, 판정 거리 `res[Layer].dd`, `base`, 맵 `maps`.
 
 **8-5. 차례**(단계마다 시험 통과 → 화면 사진 → 커밋, push → 소유자에게 화면 사진)
