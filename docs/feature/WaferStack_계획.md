@@ -1,6 +1,6 @@
 # Wafer Stack 계획 (TB500)
 
-2026-12-04 시작. 시안만 있고 앱 코드는 아직 없다. 작업 브랜치 = `claude/pensive-goodall-ppwyqw`.
+2026-12-04 시작. 이 브랜치는 시안만 있다(앱 코드 = 기능 브랜치, 합치기 계획 = 8절). 작업 브랜치 = `claude/pensive-goodall-ppwyqw`.
 바탕 = `version_v14` 의 `8e199c8`(14.4.7 앞, 그때 `version_v14_next` 끝, `version_v14_next` 는 소유자가 지움) + 시안.
 
 ## 1. 목적
@@ -158,15 +158,17 @@ TB500 한 장의 Layer 8개(아래 RDL4 → 위 FS UBM, `desktop_tb500.STAGES` �
 1. 전체 과정 시안 확인(12-05). (첫 시안 = E, Slot 칸 = C, v2 후보 4 바탕으로 결정됨, 12-04)
    정함(12-05): Slot 하나 = 묶음 하나(스캔 결과 + 리뷰 결과), 자동 + 사람이 바꿈, 같은 종류가 겹치면 가장 나중, Slot 칸 누르기로 고르기.
    정할 것: 확인할 것이 남은 채 열 때 '근거 없음' 폴더를 쓰지 않는 것이 맞는지. 묶음 자동 짝 규칙(Slot 가장 많이 겹침)이 실제 자료와 맞는지(예시 자료를 받은 뒤).
-2. Top view 여는 움직임: 10(6 + 9)으로 정함(12-06, 3-7절). 시안 10 확인 기다림.
+2. Top view 여는 움직임: 10(6 + 9)으로 정함(12-06, 3-7절), 0.35초(12-07).
 3. TB500 die 배치, Camtek 사진 글자 예시 파일(v5 '할 일' 6개).
 4. 장비 간 보정 방식(5절).
 5. 앱에 넣는 곳(탭).
 6. 모션 쇼릴(`WaferStack_모션_쇼릴.html`, 12-06)에서 시안에 가져올 움직임.
+7. 디자인을 앱에 합치기: 8절 Q1 ~ Q6(12-09).
 
 ## 7. 다른 세션에서 이어서 하기 (12-06 정리)
 
-**지금 상태**: 시안만 있고 앱 코드는 없다. 최신 = `docs/design/WaferStack_전체과정_시안.html`(커밋 `ef93dc0` 까지 소유자 12-05 수정 반영, 소유자 확인 기다림).
+**지금 상태(12-09)**: 앱 코드(기능만 도는 화면) = 기능 브랜치 `251a4b4`, 디자인은 아직 안 들어감. **다음 = 8절 합치기 계획**(소유자 답 기다림).
+12-06 상태: 시안만 있고 앱 코드는 없다. 최신 = `docs/design/WaferStack_전체과정_시안.html`(커밋 `ef93dc0` 까지 소유자 12-05 수정 반영, 소유자 확인 기다림).
 `WaferStack_시안_v1~v5.html`, `WaferStack_폴더불러오기_시안*.html` = 기록(고치지 않음). 시안은 이 HTML 한 파일을 직접 고친다(예전 만들기 스크립트 없음).
 
 **브랜치** = `claude/pensive-goodall-ppwyqw`. 바탕 = `version_v14` 의 `8e199c8`(지운 `version_v14_next` 의 끝) + Wafer Stack 시안, 앱 코드 변경 없음.
@@ -210,3 +212,88 @@ python3 tests/test_no_middle_dot.py
 
 **남은 것**: 6절 질문 전부. 시안에서 안 한 것 = 사진 새 창(Enter, ⧉ 새 창은 안내 글만), 💾 저장 = 파일 2개라 브라우저가 '여러 파일 받기'를 한 번 물을 수 있음, 저장 폴더 이름 `TB500 WaferStack` = 가칭,
 Top view 움직임이 안 된 원인 = '애니메이션 줄이기' 설정으로 추정(소유자 확인 전), 새 창과 끌어 놓기는 Chromium 에서만 확인.
+
+## 8. 디자인을 앱에 합치기 계획 (12-09, 소유자 확인 전)
+
+소유자 12-09 '지금까지 디자인 개선한 것 현재 브랜치에서 합칠 계획, 기능 구현은 다 했어'.
+
+**지금 사실**
+- 기능 브랜치 `claude/focused-heisenberg-s8f00a`(`251a4b4`) = `version_v14`(`27e8f0a`, 14.4.7) + 이 브랜치 전부(`98520b5` 에서 합침, 이 브랜치 끝 `6d8af44` 까지) + 엔진(`param_manager/waferstack.py`, `desktop_waferstack.py`, 요청 ws_*) + 기능만 도는 화면 `frontend/src/WaferStack.tsx`(393줄, CSS 없음, 클래스 `ws-*` = 꾸밀 자리).
+- 이 브랜치는 기능 브랜치보다 47 커밋 뒤, 앞선 커밋 0 → 기능 브랜치를 합치면 fast-forward, 충돌 없음.
+- 기능 쪽이 디자인에 넘긴 것 = 기능 문서 4-1절(화면 부분 15개, 지킬 선택자, 시험 명령).
+- 디자인 기준 시안 둘: `WaferStack_전체과정_시안.html`(이 브랜치: 1 폴더 불러오기, 2 = 3D Layer Stack + Top view + 오른쪽 칸, 자세히 보기 새 창, 여는 움직임 10)
+  + `docs/feature/WaferStack_자동보정.html` 의 눌러 보는 화면(기능 쪽: 왼쪽 탭 [Layer 리스트 | Layer 매칭 리스트], Top view 지도, 판정 설정 창, 사진 매칭 창, 확인 필요 카드). 3D Stack 과 움직임은 앞 시안에만 있다.
+
+**8-1. 브랜치(소유자 허락 뒤)**
+```
+git fetch origin claude/focused-heisenberg-s8f00a
+git merge --ff-only origin/claude/focused-heisenberg-s8f00a   # 이 브랜치에서
+git push -u origin claude/pensive-goodall-ppwyqw
+```
+- 두 세션 규칙 바꿈: 화면 파일(`WaferStack.tsx`, 새 `frontend/src/waferstack.css`, 새 그리기 파일, `frontend/dist`, `tools/test_waferstack_ui.mjs`) = 이 브랜치.
+  기능 브랜치는 그동안 화면 파일과 dist 를 고치지 않음(dist 는 빌드마다 파일 이름이 바뀌어 두 곳에서 만들면 늘 충돌).
+- 엔진에 더할 것(8-4)은 기능 세션이 하고 이 브랜치가 다시 합침. 기능 세션이 끝났으면 이 브랜치가 엔진도 고침(Q1).
+- `CLAUDE.md`, `docs/AI_HANDOFF.md` 는 그대로 기능 세션 몫. `version_v14` 로 옮기기, 판 올림, 릴리스 = 소유자가 말할 때(옮길 때 `.github/workflows/build-desktop.yml`, `fire-routine.yml` 은 뺌, 기능 문서 1절).
+
+**8-2. 먼저 정할 것(시안과 12-07 ~ 12-09 정함이 어긋나는 곳)**
+
+| # | 어긋남 | 추천 |
+|---|---|---|
+| Q1 | 화면 작업 브랜치 | 이 브랜치로 fast-forward 하고 여기서 화면 작업, 기능 브랜치는 엔진만(또는 멈춤) |
+| Q2 | 1 단계: 시안 = 결과 폴더 여러 개, Slot 칸 격자, 묶음(스캔 + 리뷰 짝), 끌어 놓기 / 정함 2A, 2B, 2D = Layer 마다 폴더 하나, 고른 폴더 기억 | Slot 칸 격자, 묶음, 끌어 놓기는 뺌. 시안의 겉모양(과정 표시, Layer 줄, 상태 글, ★, 읽는 중)만 |
+| Q3 | 2 단계 왼쪽 칸: 전체과정 시안 = 3D Stack / 자동보정 시안 = 표 탭 | 탭 셋 [Layer Stack, Layer 리스트, Layer 매칭 리스트]. 확인 필요가 있으면 처음 = Layer 매칭 리스트, 없으면 Layer Stack. 가운데 Top view, 오른쪽 관통 사슬 |
+| Q4 | 자세히 보기 새 창의 저장(엑셀, 사진 zip, 💾 PNG + CSV) / 정함 6 = Status HTML 하나, 엑셀 없음 | 자세히 보기는 보기(값 범위 막대, 관통별 구분, 리스트, 사진)만 옮기고 저장은 Status HTML 하나 |
+| Q5 | 관통 기준: 시안 = TB500 mm 좌표, 0.10 mm / 정함 = 같은 Wafer, 같은 Die, Die 안 µm, 보정 뒤 50 µm | 화면 숫자, 원 크기, 글 = 엔진 값(판정 설정 3줄). 시안 계산(`track`, `klaToMm`, `camToMm`)은 옮기지 않음 |
+| Q6 | 한 번에 넣을지 | 1 차 = 작업자가 쓰는 일 전부(틀, 표, Top view, 사진 매칭 창, 판정 설정 창, Status HTML), 2 차 = 3D Stack, 여는 움직임 10, Stack 새 창 말풍선, 자세히 보기 새 창. 1 차만으로도 쓸 수 있고 단계마다 시험이 됨 |
+
+**8-3. 부분별로 옮길 것**(번호 = 기능 문서 4-1절 표)
+
+| 차 | 화면 부분 | 옮길 디자인 | 쓸 앱 부품 |
+|---|---|---|---|
+| 1 | 틀, 머리(#1) | 과정 표시 [1 폴더 불러오기 › 2 Wafer Stack], 머리 줄(Lot, Device, Wafer 수, ⚙ 판정 설정, ← 폴더 고치기) | KLA, Cam Wafer Map 탭 머리 |
+| 1 | 1 단계 Layer 줄(#2, #3, #4) | Layer 줄 카드, ★ 표시, 상태 글 '스캔 결과', 알림 줄 | 읽는 중 = `DefectParts` `LoadE` |
+| 1 | 판정 설정(#5) | 창 + 줄마다 [?] 그림 + 바꾸면 머리 아래 알림 줄 [다시 계산] [바꾸기 취소](화면만) | `HelpQ` |
+| 1 | 왼쪽 칸(#7, #8, #9) | Layer 리스트 = 카드, Layer 매칭 리스트 = 상태 색 띠 + 작업자 글 한 줄 + [?](지금 `.ws-why` 한 줄 → 그림 있는 설명) | `.subtabs`, `HelpQ` |
+| 1 | Top view(#10) | Die 칸(맵 .txt) + Die 안 결함 점 + 보정 초점 원, 관통 판정 범위 원, 같은 위치 점선 원(누르면 개수), 두 Layer 겹침, 휠 확대, 범례 줄 누르기 = 진하게 | canvas(Wafer Map 탭들과 같게), 8-4 E1 필요 |
+| 1 | 결함 표(#11) | Wafer Map 탭 리스트 모양, 좌표 두 장비 둘 다(찍은 장비 값 진하게, 바꾼 값 흐리게 '환산'), Cam 스캔과 Cam 리뷰 다르게, 분류 쉼표(기능 문서 3절 '시안에 바랄 것' 1 ~ 3) | KLA, Cam Wafer Map 리스트 |
+| 1 | 관통 사슬(#12) | 오른쪽 칸 '관통 결함' 꼴(시안 `renderSide`), 확인 필요 고리 = 점선, 누르면 Top view 에서 그 결함 | |
+| 1 | 사진 매칭 창(#13) | 모달, 사진 칸 격자, 고른 칸 강조, 추천 표시, 알림 창 셋(안 고름, 매칭 1개, 두 곳 같은 수) | 자동보정 시안 `openPick`, `cfShow`, `showTie` |
+| 1 | 사진(#14) | 큰 보기 = 새 창(원래 창 옆), ↑↓ = 리스트 차례 | `KlaPhotoWin` `PopWin`, `CamtekPhotoWin` |
+| 1 | Status HTML(#15) | 앱 CSS 를 통째로 넣으므로 `waferstack.css` 가 따라감. 머리, `@media print` 만 더함 | `StatusDoc` |
+| 2 | 3D Layer Stack | 시안 `paintStack`, `zTarget`, `layoutStack`, 스프링 `zs`, 마우스 펼침, 관통 선 | canvas |
+| 2 | Top view 여는 움직임 10 | 시안 `startMotion`, `paintFly`, `fly10`, `drawBuild`(`B10`), 곡선 `mvC`, `mvQ`, `mvB`, `mvP`, 0.35초. 앱은 '애니메이션 줄이기' 설정이면 건너뜀 | |
+| 2 | Stack 새 창, 말풍선 | 시안 `openPop`, `coHtml`, `placeCo` | `CamtekWaferMap` 새 창(portal, `WinCtx`) |
+| 2 | 자세히 보기 새 창 | 보기만(Q4): 값 범위 막대, 관통별 구분(`tlen`, `PEN`), 리스트 | KLA Wafer Map 값 범위 막대 |
+
+- 그리기 코드(Stack, Top view, 움직임)는 손으로 다시 짜지 않고 시안 함수를 그대로 새 파일(예 `frontend/src/waferstackDraw.ts`, canvas 만, React 밖)로 옮기고, 가짜 자료(`LOT`, `T`) 대신 엔진 결과(`Result`, `Rows`)를 읽는 바꿈 함수 하나를 둠.
+- 디자인 작업 규칙 = 기능 문서 4-1절 그대로: ws_* 요청, 판정, 화면 글, 흐름은 안 바꿈, CSS = 새 파일(토큰만), 시험이 쓰는 선택자, aria-label, 창 이름, 단추 이름은 남김.
+
+**8-4. 엔진에 더할 것**
+- E1 Die 크기(µm): Die 안 결함 점, Stack 판에 필요, 지금 결과에 없음. 출처 = Cam 스캔 ProductInfo XDieIndex, YDieIndex, KLA KLARF DiePitch, Cam 리뷰만 = 같은 Lot 다른 Layer 값 → 없으면 사진 숫자 가장 큰 값으로 어림 + 화면 '어림'.
+- E2(2 차) Stack 에 쓸 결함 위치 = 맨 아래 Layer 기준 한 좌표(12-09 정함 '맨 아래 기준 + 보정 값 더하기'): 엔진 `base` 는 있음. 결함마다 좌표를 엔진이 줄지 화면이 셀지 정함.
+- 이미 있음: 보정 초점 `F`, `spot`, 사진 매칭 후보 거리 `cards[].cands`, 판정 거리 `res[Layer].dd`, `base`, 맵 `maps`.
+
+**8-5. 차례**(단계마다 시험 통과 → 화면 사진 → 커밋, push → 소유자에게 화면 사진)
+1. Q1 ~ Q6 답 → fast-forward → 이 문서 7절, 8절 고침.
+2. `waferstack.css`(토큰만) + 틀(과정 표시, 머리, 세 칸).
+3. 1 단계 Layer 줄.
+4. 왼쪽 칸 탭, Layer 리스트, Layer 매칭 리스트, [?] 설명.
+5. Top view(E1 뒤), 결함 표, 관통 사슬, 사진 새 창.
+6. 사진 매칭 창, 판정 설정 창, 알림 줄.
+7. Status HTML 인쇄 모양. 여기까지 1 차.
+8. 2 차: 3D Stack, 여는 움직임 10, Stack 새 창, 자세히 보기 새 창.
+
+시험(단계마다):
+```
+cd frontend && npm run build && cd ..          # dist 커밋
+PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON=python3 node tools/test_waferstack_ui.mjs
+PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON=python3 node tools/test_desktop_ui.mjs
+python3 tests/test_waferstack.py
+python3 tests/test_no_middle_dot.py
+```
++ 화면 사진 1440 × 900, 1680 × 1000, 1920 × 1080(가짜 Lot), 시안과 나란히. `tools/test_waferstack_draft.mjs` = 시안 시험이라 그대로 둠.
+
+**8-6. 모르는 것, 위험**
+- 실제 자료로 화면 시험 안 함(가짜 Lot 만, Drive 자료는 저장소에 안 넣음). 결함 수천 개 Lot 에서 Top view, 3D Stack 속도 = 2 차 전에 큰 가짜 Lot 으로 잼.
+- 두 시안이 다른 때 만들어져 같은 부분 모양이 다름(Top view: 전체과정 = canvas, 자동보정 = SVG). 앱은 canvas 하나로.
+- 맨 위 탭이 Mini 에도 있어(1A) Mini 화면도 같이 바뀜.
