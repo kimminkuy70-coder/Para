@@ -70,9 +70,9 @@ table.cs td:first-child{font-weight:700;white-space:nowrap}
 </style></head><body>
 <div class="band">
 <h1>Wafer Stack: 정할 것 (6단계 top down)</h1>
-<p>소유자 12-09 큰 맥락 6단계를 위에서 아래로 놓고, 단계마다 <b>정한 것</b>과 <b>정할 것</b>만 적었습니다. 12-09 넷째 답까지 넣었습니다(브랜치 <code>claude/focused-heisenberg-s8f00a</code>, 2026-12-09).</p>
+<p>소유자 12-09 큰 맥락 6단계를 위에서 아래로 놓고, 단계마다 <b>정한 것</b>과 <b>정할 것</b>만 적었습니다. 12-09 다섯째 답까지 넣었고, 정할 것이 모두 끝났습니다(브랜치 <code>claude/focused-heisenberg-s8f00a</code>, 2026-12-09).</p>
 <div class="lead"><span><b id="nAsk"></b> 정할 것</span><span class="chip ask">주황 번호 = 정할 것</span><span class="chip ok">초록 = 정함</span><span class="chip rev">보라 = 사람이 하는 일</span>
-<span class="mut">남은 것 = 2E(새로 찾은 것 하나) + 6단계 저장 세부 셋. 1 ~ 5단계는 다 정해져 구현을 바로 시작할 수 있음.</span></div>
+<span class="mut">12-09 다섯째 = 남은 4개(2E, 6C, 6D, 6E)도 정함. <b>정할 것 없음</b>, 구현 차례 = <code>WaferStack_기능.md</code> 4절.</span></div>
 
 <ol class="flow" aria-label="큰 흐름 6단계">
 <li><div class="hd"><span class="no">1</span><div><a href="#s1">폴더 고르기</a><p>Conder Scan 의 Lot 폴더. Layer 마다 폴더 하나(리뷰 폴더면 충분). 앱은 읽기만</p></div></div>
@@ -110,14 +110,12 @@ table.cs td:first-child{font-weight:700;white-space:nowrap}
 <ul class="done">
 <li>기본 규칙 + 폴더 고르기 탭에서 사람이 고침 (12-06). ★, Skip 폴더 = 자동으로 안 넣음. Wafer = 폴더 이름 = 맵 이름</li>
 <li>Layer 마다 폴더 하나, 고른 폴더의 결함만 씀 (2A). 1차 리뷰와 재리뷰도 둘 중 고른 폴더 하나만 (2B) (12-09 넷째)</li>
-<li>Camtek 스캔의 Recipe 1, 2 = <b>위치가 완전히 같을 때만</b> 결함 하나 (2C, 12-09 넷째). 아래 2E 확인</li>
+<li>Camtek 스캔의 Recipe 1, 2(검사 조건 두 가지로 두 번 봄) = <b>위치가 완전히 같을 때만</b> 결함 하나 (2C), 지금 자료는 늘 두 줄 = <b>따로 봄</b>, 리스트에 Recipe 1, 2 표시 (2E, 12-09 다섯째). 지도는 '같은 위치 결함' 점선 원으로 묶임</li>
 <li>고른 폴더를 이 PC 에 Lot, Layer 마다 기억, 같은 Lot 을 다시 열면 안 물음 (2D, 12-09 넷째)</li>
 <li>Camtek 리뷰 사진 이름 읽기(Wafer 뒤 정수 둘 = Die, 숫자 둘 = Die 안 µm, 남은 글 = 분류). 같은 자리 여러 분류 = 결함 하나 + 분류 쉼표 + 사진 한 장 (12-06)</li>
 <li>화면 좌표 = 두 장비 좌표 둘 다 (12-06). wafer map = 맵 .txt Die 칸, 결함 점 = Die 번호 + Die 안 µm</li>
 </ul>
-<div class="tsc"><table><thead><tr><th>번호</th><th>정할 것</th><th>추천</th><th>다른 안</th><th>이유</th></tr></thead><tbody>
-<tr class="dq" id="d2E" data-s="2" data-k="Recipe 1, 2 두 줄 = 따로 봄"><td class="n">2E</td><td><b>배경</b>: Camtek 장비는 Wafer 한 장을 <b>검사 조건 두 가지</b>로 두 번 봅니다(이 Lot PIDS7 = Recipe 1 'PI_Bubble' 거품 찾기, Recipe 2 'PI' 일반 결함). 두 조건 모두에 보인 결함은 결과 파일(<code>Surface.flt</code>)에 <b>두 줄</b>로 적히고 위치가 0.1 ~ 2.7 µm 다름.<br><b>정할 것</b>: 합치나, 따로 보나. Layer 폴더로 Camtek <b>장비 스캔 폴더</b>를 골랐을 때만 해당</td><td class="rec"><span class="rec">추천</span>따로 봄 = 2C 그대로(완전히 같을 때만 하나, 지금 자료는 늘 두 줄). 리스트 두 줄에 Recipe 1, 2 표시</td><td>같은 Die, 다른 Recipe, 3 µm 안 = 결함 하나</td><td>따로 봐도 판정은 같음: 지도 = '같은 위치 결함' 점선 원으로 묶임(12-07), 자동 보정 개수 = 1개로 셈(P2), 위 Layer 쪽 두 줄은 둘 다 같은 아래 결함과 이어져 둘 다 관통(큰 결함 사진 여러 장과 같음). 다른 것 = 결함 수가 그만큼 많게 보임(Wafer 11장: 2,416개 중 35쌍)</td></tr>
-</tbody></table></div>
+
 <p class="mut">자세히: <a href="WaferStack_흐름도.html">흐름도 v4</a> 3, 7절(2-c, 2-d, 2-e), <a href="WaferStack_맵그리기.html">맵 그리기</a>.</p>
 </section>
 
@@ -177,17 +175,16 @@ table.cs td:first-child{font-weight:700;white-space:nowrap}
 
 <!-- ===================================================== 6 -->
 <section class="step" id="s6"><h2><span class="no">6</span>Status 저장</h2>
-<p class="does">보정을 마친 Lot 의 화면(Layer 매칭 상태, 보정 값, 사람이 고른 매칭, 관통 결함, 지도)을 <b>프로그램 화면과 같은 HTML</b> 하나로 남깁니다. 남은 것은 아래 세부 셋입니다.</p>
+<p class="does">보정을 마친 Lot 의 화면(Layer 매칭 상태, 보정 값, 사람이 고른 매칭, 관통 결함, 지도)을 <b>프로그램 화면과 같은 HTML</b> 하나로 남깁니다. 세부까지 모두 정함.</p>
 <ul class="done">
 <li>저장 = 프로그램 화면과 같은 HTML (6A, 6B, 12-09 넷째). 엑셀은 만들지 않음</li>
 <li>저장 곳 = 이 PC 로컬 결과 폴더, 덮어쓰기 없음. 원본 폴더와 Conder Scan 에 쓰지 않음 (KLA, Camtek 다른 탭과 같음)</li>
 <li>자동 보정 값을 다른 Lot 에 쓰려고 기억하지 않음, 판정할 때마다 새로 구함 (12-07)</li>
+<li>확인 필요가 남아도 저장 가능, 저장 전 알림 '확인 필요 n개 남음', HTML 에 그 상태 그대로 (6C, 12-09 다섯째)</li>
+<li>같은 Lot 을 다시 열면 사람이 고른 사진 매칭을 이 PC 에 Lot 마다 기억해 그대로 씀. 원본 파일이 바뀌었으면 '자료 바뀜' 알림 뒤 다시 판정, 고른 매칭은 유지. HTML 은 보기용 (6D, 12-09 다섯째)</li>
+<li>HTML 에 넣는 사진 = 관통 결함과 확인 필요 결함의 사진만, 나머지 결함은 사진 이름만 (6E, 12-09 다섯째)</li>
 </ul>
-<div class="tsc"><table><thead><tr><th>번호</th><th>정할 것</th><th>추천</th><th>다른 안</th><th>이유</th></tr></thead><tbody>
-<tr class="dq" id="d6C" data-s="6" data-k="확인 필요 남았을 때"><td class="n">6C</td><td>확인 필요가 남았을 때도 저장하나</td><td class="rec"><span class="rec">추천</span>저장 가능. 저장 전 알림 '확인 필요 n개 남음', HTML 에 그 상태 그대로</td><td>확인 필요 0 일 때만 [저장]</td><td>사진 매칭을 나중에 하거나 다른 사람에게 넘길 수 있음</td></tr>
-<tr class="dq" id="d6D" data-s="6" data-k="다시 열기"><td class="n">6D</td><td>같은 Lot 을 앱에서 다시 열 때</td><td class="rec"><span class="rec">추천</span>사람이 고른 사진 매칭을 이 PC 에 Lot 마다 기억해 그대로 씀(다시 안 고름). 원본 파일이 바뀌었으면 알림 '자료 바뀜' 뒤 다시 판정, 고른 매칭은 유지. HTML 은 보기용</td><td>늘 처음부터</td><td>사진 매칭이 사람 시간이 가장 드는 일. 2D(폴더 기억)와 같은 곳에 둠</td></tr>
-<tr class="dq" id="d6E" data-s="6" data-k="HTML 에 사진"><td class="n">6E</td><td>HTML 에 사진도 넣나</td><td class="rec"><span class="rec">추천</span>관통 결함과 확인 필요 결함의 사진만 넣음, 나머지 결함은 사진 이름만</td><td>사진 모두 넣음(파일 커짐) / 사진 안 넣음(원본 폴더가 있어야 봄)</td><td>다른 PC 에서도 열리고 관통 사진은 바로 봄. Lot 하나 사진은 수백 장</td></tr>
-</tbody></table></div>
+
 </section>
 
 <!-- ===================================================== 흐름 밖 -->
@@ -195,7 +192,7 @@ table.cs td:first-child{font-weight:700;white-space:nowrap}
 <ul class="done">
 <li>XA = TB500 Review 조회 고침(Layer 장비 판정 1 → 2 → 5)을 <code>version_v14</code> 로 올림, 판 번호 그대로, 릴리스 없음 (12-09 넷째)</li>
 </ul>
-<p class="mut">끝난 것(이제 정할 필요 없음): 흐름도 v4 의 1-b ~ 1-d = 12-07 자동 보정 승인으로 없어짐. 2-b TOL = 관통 판정 범위 50 µm. 12-09 셋째 = 4C(뒤에 300 으로 바꿈), 5A. 12-09 넷째 = 1A, 2A ~ 2D, 3A, 3B, 4A ~ 4E, 5B ~ 5D, 6A, 6B, XA. 여러 Layer 아이디어 ②, ③ = 12-09 뺌. 번호는 그대로 둠.</p>
+<p class="mut">끝난 것(이제 정할 필요 없음): 흐름도 v4 의 1-b ~ 1-d = 12-07 자동 보정 승인으로 없어짐. 2-b TOL = 관통 판정 범위 50 µm. 12-09 셋째 = 4C(뒤에 300 으로 바꿈), 5A. 12-09 넷째 = 1A, 2A ~ 2D, 3A, 3B, 4A ~ 4E, 5B ~ 5D, 6A, 6B, XA. 12-09 다섯째 = 2E, 6C, 6D, 6E. 여러 Layer 아이디어 ②, ③ = 12-09 뺌. 번호는 그대로 둠.</p>
 <p class="mut">함께 볼 것: <a href="WaferStack_자동보정.html">자동 보정과 관통 판정</a>(눌러 보는 화면, 근거 그림), <a href="WaferStack_흐름도.html">흐름도 v4</a>, <a href="WaferStack_좌표보정.html">좌표 보정</a>, <a href="WaferStack_맵그리기.html">맵 그리기</a>, <code>WaferStack_기능.md</code>.</p>
 </section>
 </div>
@@ -208,7 +205,7 @@ table.cs td:first-child{font-weight:700;white-space:nowrap}
  for(const box of document.querySelectorAll('.flow .dec')){const rs=by[box.dataset.s]||[];
   box.innerHTML=`<span class="t">${rs.length?`정할 것 ${rs.length}개`:'정할 것 없음'}</span>`+rs.map(r=>`<a class="chip ask" href="#${r.id}">${r.id.slice(1)} ${r.dataset.k}</a>`).join('');
   box.closest('li').classList.toggle('has',rs.length>0)}
- console.assert(rows.length===4,'정할 것 수',rows.length);
+ console.assert(rows.length===0,'정할 것 수',rows.length);
  console.assert([...document.querySelectorAll('a[href^="#"]')].every(a=>document.getElementById(a.getAttribute('href').slice(1))),'안 쪽 링크')}
 </script>
 </body></html>
