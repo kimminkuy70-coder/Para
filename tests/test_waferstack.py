@@ -1,0 +1,238 @@
+"""Wafer Stack(TB500) 엔진 시험 — 가짜 자료만(실제 Lot, 사진은 저장소에 넣지 않음).
+
+판정 시험은 docs/feature/WaferStack_자동보정.html 화면 시안의 자체 시험(farCls 세 경우, 고른 매칭 가르기)과 같은 경우를 본다.
+"""
+import math
+import os
+import re
+import struct
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from param_manager import waferstack as ws  # noqa: E402
+from klarf_fixture import defect as kdef, klarf_text  # noqa: E402
+
+CFG = dict(ws.CFG0)
+
+
+def D(w, die, pos, key, tool='T', cls=''):
+    return dict(w=w, die=die, pos=pos, cls=cls, photo='', tool=tool, key=key, raw={}, rec=None, engr=False)
+
+
+def touch(p, text=''):
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text, encoding='utf-8')
+
+
+MAP = 'DEVICE:DEV\nROWCT:3\nCOLCT:3\nRowData:___ 000 ___\nRowData:000 000 000\nRowData:___ 000 ___\n'
+
+
+class NameTest(unittest.TestCase):
+    def test_camtek_photo(self):
+        f = ws.camtek_photo
+        a = f('R_TB500_LIVE_PI2_KXT-PIDS7_W001_2_0_27775.34_19512.97_Foreign Material.jpg', 'W001')
+        self.assertEqual((a['X'], a['Y'], a['x'], a['y'], a['cls'], a['engr']), (2, 0, 27775.34, 19512.97, 'Foreign Material', False))
+        b = f('R_TB500_LIVE_PI3_0126_KXT-PIDS5_W001_3_1_Over Sized Bump_25901.8_37697.3.jpg', 'W001')
+        self.assertEqual((b['X'], b['Y'], b['cls'], b['x']), (3, 1, 'Over Sized Bump', 25901.8))
+        c = f('R_TB500 LIVE_FS_KXT_W001_-1_4_Undersized Bump_Engr_10.5_20.25.jpg', 'W001')     # Job 안 빈칸, 음수 Die, 재리뷰
+        self.assertEqual((c['X'], c['Y'], c['cls'], c['engr'], c['y']), (-1, 4, 'Undersized Bump', True, 20.25))
+        d = f('JOB_SM_W001_1_2_Particle.jpg', 'W001')                                         # Die 안 숫자 없음 = 위치 없음
+        self.assertEqual((d['X'], d['Y'], d['x'], d['cls']), (1, 2, None, 'Particle'))
+        self.assertIsNone(f('W001_-3_-1_23_4.jpg', 'W001'))                                    # KLA 사진(소수 없음, 분류 칸 없음)
+        e = f('JOB_SM_OTHER_5_6_1.5_2.5_X.jpg', 'W001')                                       # 이름에 Wafer 없음 = 첫 정수 둘
+        self.assertEqual((e['X'], e['Y'], e['x']), (5, 6, 1.5))
+
+    def test_kla_conversion(self):
+        x, y = ws.kla_to_cam(100.0, 44000.0)
+        self.assertEqual((x, y), (186.5, 815.0))
+        self.assertEqual(ws.cam_to_kla(x, y), (100.0, 44000.0))
+
+
+class FolderTest(unittest.TestCase):
+    def test_lot_folders_and_default(self):
+        with tempfile.TemporaryDirectory() as t:
+            for n in ['1. RDL4', '2. PIDS3', '2. PIDS3_재리뷰', '3. RDL3 Skip', '★ SPLIT', 'BUMP DATA', '4. PIDS5_재리뷰']:
+                (Path(t) / n).mkdir()
+            fs = ws.lot_folders(t)
+            self.assertEqual([f['name'] for f in fs][:2], ['1. RDL4', '2. PIDS3'])
+            ch = ws.default_choice(fs)
+            self.assertEqual(ch, {'RDL4': '1. RDL4', 'PIDS3': '2. PIDS3', 'PIDS5': '4. PIDS5_재리뷰'})   # 1차 먼저, Skip, ★ 빼고
+
+    def test_read_camtek_review(self):
+        with tempfile.TemporaryDirectory() as t:
+            L = Path(t) / '2. PIDS3'
+            w = 'W001'
+            touch(L / f'{w}.txt', MAP)
+            for n in [f'J_S_{w}_1_1_100.5_200.5_Over Sized Bump.jpg', f'J_S_{w}_1_1_100.5_200.5_Undersized Bump.jpg',
+                      f'J_S_{w}_0_1_300.0_400.0_Foreign Material.jpg', f'J_S_{w}_2_1_Particle.jpg', 'Thumbs.db']:
+                touch(L / w / n)
+            r = ws.read_layer(str(L))
+            self.assertEqual(r['kind'], 'cam_rev')
+            self.assertEqual(len(r['defects']), 3)                      # 같은 자리 두 분류 = 결함 하나
+            one = next(d for d in r['defects'] if d['die'] == (1, 1))
+            self.assertEqual((one['cls'], one['pos']), ('Over Sized Bump, Undersized Bump', (100.5, 200.5)))
+            self.assertIsNone(next(d for d in r['defects'] if d['die'] == (2, 1))['pos'])
+            self.assertEqual(r['maps'][w], {(1, 0), (0, 1), (1, 1), (2, 1), (1, 2)})
+            touch(L / w / f'J_S_{w}_2_2_1.0_1.0_A.jpg')
+            self.assertNotEqual(ws.read_layer(str(L))['sig'], r['sig'])  # 자료 바뀜(6D)
+
+    def test_read_kla_review(self):
+        with tempfile.TemporaryDirectory() as t:
+            L = Path(t) / '1. RDL4'
+            w = 'W001'
+            ds = [kdef(1, 0, 0, 100.0, 44000.0, 23, photo=True), kdef(2, -1, 1, 5000.0, 6000.0, 3)]
+            touch(L / w / w, klarf_text('LOT', w, 1, ds, station='K2'))
+            touch(L / w / f'{w}.pass')
+            touch(L / w / f'{w}_0_0_23_1.jpg')
+            r = ws.read_layer(str(L))
+            self.assertEqual((r['kind'], r['eq'], len(r['defects'])), ('kla', 'KLA', 2))
+            a = r['defects'][0]
+            mx = -min(i for i, _ in __import__('klarf_fixture').PLAN)
+            my = -min(j for _, j in __import__('klarf_fixture').PLAN)
+            self.assertEqual(a['die'], (0 + mx, 0 + my))                 # 맵 번호 = 번호 − 가장 작은 번호(SampleTestPlan)
+            self.assertEqual(a['pos'], (186.5, 815.0))                   # 기본 값으로 바꿈
+            self.assertEqual((a['tool'], a['cls'], a['photo']), ('K2', 'Re-passivation Defect', os.path.join(w, f'{w}_0_0_23_1.jpg')))
+            self.assertEqual(r['defects'][1]['photo'], '')
+            self.assertIn(w, r['maps'])
+
+    def test_read_camtek_scan(self):
+        with tempfile.TemporaryDirectory() as t:
+            Wd = Path(t) / 'scan' / 'W001'
+            touch(Wd / 'ProductInfo.ini', '[Geometric]\nXDieIndex=1000.0\nYDieIndex=2000.0\n[ExportData]\ncMin=2\nrMax=6\n')
+
+            def rec(x, y, did, recipe):
+                b = bytearray(152)
+                struct.pack_into('<h', b, 0, 7)
+                struct.pack_into('<dd', b, 8, x, y)
+                struct.pack_into('<i', b, 40, did)
+                b[62] = recipe
+                return bytes(b)
+            (Wd / 'Surface.flt').write_bytes(rec(2500.0, 9100.0, 1, 1) + rec(2500.4, 9100.0, 2, 2) + rec(2500.0, 9100.0, 3, 2))
+            r = ws.read_layer(str(Wd.parent))
+            self.assertEqual(r['kind'], 'cam_scan')
+            self.assertEqual(len(r['defects']), 2)                       # Recipe 1, 2 두 줄 따로, 위치가 완전히 같을 때만 하나
+            a = r['defects'][0]
+            self.assertEqual((a['die'], a['rec'], a['cls']), ((0, 2), '1, 2', '7'))   # Col 2 − cMin 2, rMax 6 − Row 4
+            self.assertAlmostEqual(a['pos'][0], 500.0)
+            self.assertAlmostEqual(a['pos'][1], 1100.0)
+
+
+def far_pair(w, die, d):
+    return dict(lo=w * 10 + die, up=w * 10 + die, w=w, die=die, d=d)
+
+
+class JudgeTest(unittest.TestCase):
+    def test_far_cls(self):
+        far = [far_pair(0, 0, (900, 900)), far_pair(1, 1, (905, 896)), far_pair(2, 2, (898, 903)), far_pair(3, 3, (-2000, 40))]
+        self.assertEqual(ws.classify(far, CFG)['st'], 'auto')                  # 300 µm 밖, 3개, Wafer 3장 = 자동 보정
+        self.assertTrue(ws.classify(far, CFG)['far'])
+        self.assertEqual(ws.far_cls(far[1:], CFG)['st'], 'far')               # 2개 = 알림 + 사진 매칭
+        self.assertEqual(ws.far_cls(far[3:], CFG)['st'], 'none')              # 1개 = 관통 없음
+        self.assertEqual(ws.classify([], CFG)['st'], 'none')
+        self.assertEqual(ws.classify(far, CFG, map_diff=True)['st'], 'map')
+
+    def test_focus_counts_same_spot_once(self):
+        R = [far_pair(0, 0, (10, 10)), dict(far_pair(0, 0, (11, 9)), lo=99), far_pair(0, 0, (9, 12))]   # 같은 Wafer, Die = 1개
+        F = ws.focus(R)
+        self.assertEqual((F['spots'], F['wafers']), (1, 1))
+        self.assertEqual(ws.classify(R, CFG)['st'], 'few')
+
+    def test_pick_plan(self):
+        A = [dict(lo=1, up=1, w=0, d=(-20, 25)), dict(lo=2, up=2, w=1, d=(-22, 27))]
+        B = [dict(lo=3, up=3, w=2, d=(300, -200))]
+        self.assertEqual(ws.pick_plan([])['mode'], 'none')
+        one = ws.pick_plan(A)
+        self.assertEqual(one['mode'], 'one')
+        self.assertEqual(one['corr'], (-21, 26))
+        tie = ws.pick_plan([A[0], B[0]])                                       # 다른 Wafer 라도 1 : 1 = 같은 수
+        self.assertEqual((tie['mode'], len(tie['tie'])), ('tie', 2))
+        many = ws.pick_plan(A + B)                                             # 2 : 1 = 많은 쪽, 적은 쪽 = 매칭 없음
+        self.assertEqual((many['mode'], [x['lo'] for x in many['drop']]), ('one', [3]))
+
+    def test_cfg(self):
+        self.assertEqual(ws.check_cfg({'judge': 80})['judge'], 80.0)
+        for bad in ({'judge': 0}, {'cand': 'x'}, {'chk': True}):
+            with self.assertRaises(ValueError):
+                ws.check_cfg(bad)
+
+
+def lot():
+    """아래 RDL4(KLA, Wafer W1 ~ W3 = K1, W4 = K2) → PIDS3(Cam) → RDL3(KLA K3, W1 맵이 다름)."""
+    off = (-20.0, 25.0)
+    lo, up, top = [], [], []
+    thru = [('W1', (1, 1), (5000, 6000)), ('W2', (2, 2), (8000, 9000)), ('W3', (0, 1), (12000, 3000)), ('W1', (2, 1), (30000, 40000))]
+    for k, (w, die, p) in enumerate(thru):
+        lo.append(D(w, die, p, f'lo{k}', 'K1'))
+        up.append(D(w, die, (p[0] + off[0] + k % 2, p[1] + off[1] - k % 2), f'up{k}', 'Cam'))
+    up.append(D('W2', (2, 2), (8000 + off[0] + 0.5, 9000 + off[1] + 0.5), 'twin', 'Cam'))          # 같은 자리 위 결함 둘(5C)
+    lo.append(D('W1', (0, 0), (20000, 20000), 'loB', 'K1'))
+    up.append(D('W1', (0, 0), (20000 + off[0] + 90, 20000 + off[1]), 'border', 'Cam'))              # 보정 뒤 90 µm = 확인 필요(4D)
+    up.append(D('W3', (2, 2), (1000, 1000), 'new', 'Cam'))                                         # 아래 없음 = 처음
+    up.append(D('W3', (2, 2), None, 'nopos', 'Cam'))                                               # 위치 없음
+    lo.append(D('W4', (1, 1), (7000, 7000), 'loK2', 'K2'))
+    up.append(D('W4', (1, 1), (7000 + 40, 7000 - 30), 'upK2', 'Cam'))                               # K2 짝 = 1개뿐 = 보정 못 함
+    top.append(D('W1', (1, 1), (5000 + off[0], 6000 + off[1]), 'top1', 'K3'))
+    top.append(D('W2', (2, 2), (8000 + off[0], 9000 + off[1]), 'top2', 'K3'))
+    m1, m2 = {(0, 0), (1, 1)}, {(0, 0), (1, 1), (2, 2)}
+    return [dict(key='RDL4', defects=lo, maps={}), dict(key='PIDS3', defects=up, maps={'W1': m1}),
+            dict(key='RDL3', defects=top, maps={'W1': m2})]
+
+
+class AnalyzeTest(unittest.TestCase):
+    def test_lot(self):
+        L = lot()
+        out = ws.analyze(L, None)
+        P = {p['id']: p for p in out['pairs']}
+        self.assertEqual(sorted(P), ['PIDS3|RDL3|Cam|K3', 'RDL4|PIDS3|K1|Cam', 'RDL4|PIDS3|K2|Cam'])   # 호기 짝마다 따로
+        a = P['RDL4|PIDS3|K1|Cam']
+        self.assertEqual((a['st'], a['text']), ('auto', '자동 보정'))
+        self.assertLess(math.dist(a['corr'], (-20, 25)), 2)
+        r = out['res']['PIDS3']
+        st = {L[1]['defects'][j]['key']: v[0] for j, v in r.items()}
+        self.assertEqual([st[f'up{k}'] for k in range(4)], ['t'] * 4)
+        self.assertEqual((st['twin'], st['border'], st['new'], st['nopos']), ('t', 'c', 'n', 'p'))
+        self.assertTrue(a['need'] and [c['lo'] for c in a['cards']] == [4])  # 판정 경계 결함의 기준 사진 = loB
+        b = P['RDL4|PIDS3|K2|Cam']
+        self.assertEqual((b['st'], b['status'], st['upK2']), ('few', 'chk', 'c'))
+        self.assertIn('보정 못 함', b['why'])
+        self.assertEqual(P['PIDS3|RDL3|Cam|K3']['st'], 'map')                     # W1 맵이 다름 = 판정 안 함
+        self.assertEqual({v[0] for v in out['res']['RDL3'].values()}, {'a'})
+        # 맨 아래 기준 + 보정 값 더하기(3A): RDL3 = PIDS3 의 보정 + 0
+        self.assertLess(math.dist(out['base']['PIDS3']['W1'], (-20, 25)), 2)
+        self.assertEqual(out['base']['RDL3']['W1'], out['base']['PIDS3']['W1'])
+        self.assertEqual(out['base']['PIDS3']['W4'], (0.0, 0.0))
+        twin = [c for c in out['chains'] if c['root'] == ('RDL4', 1)][0]           # 같은 자리 위 결함 둘 = 같은 아래 결함과 이음
+        self.assertEqual(twin['steps'][1]['defects'], [1, 4])
+        dashed = [c for c in out['chains'] if c['root'] == ('RDL4', 4)][0]
+        self.assertTrue(dashed['steps'][1]['dashed'])                              # 확인 필요가 낀 사슬 = 점선
+
+    def test_picks(self):
+        L = lot()
+        pid = 'RDL4|PIDS3|K2|Cam'
+        pv = ws.plan_preview(L, pid, {'loK2': 'upK2'})
+        self.assertEqual((pv['mode'], pv['n']), ('one', 1))
+        out = ws.analyze(L, None, {pid: {'loK2': 'upK2'}})
+        b = next(p for p in out['pairs'] if p['id'] == pid)
+        self.assertEqual((b['status'], b['applied'], b['corr'], b['need']), ('conf', True, [40, -30], False))
+        none = ws.analyze(L, None, {pid: {'loK2': None}})
+        self.assertEqual(next(p for p in none['pairs'] if p['id'] == pid)['status'], 'none')   # 모두 매칭 없음 = 관통 없음
+        stale = ws.analyze(L, None, {pid: {'gone': 'upK2'}})                                     # 자료 바뀌어 없는 결함 = 버림
+        self.assertEqual(next(p for p in stale['pairs'] if p['id'] == pid)['picks'], {})
+        self.assertEqual(ws.analyze(L, {'judge': 100})['cfg']['judge'], 100.0)
+        wide = ws.analyze(L, {'judge': 100})
+        st = {L[1]['defects'][j]['key']: v[0] for j, v in wide['res']['PIDS3'].items()}
+        self.assertEqual(st['border'], 't')                                          # 관통 판정 범위를 넓히면 관통
+
+    def test_read_only_source(self):
+        src = (Path(__file__).resolve().parents[1] / 'param_manager' / 'waferstack.py').read_text(encoding='utf-8')
+        for bad in [r"open\([^)]*['\"][wax+]", r'\.write_(text|bytes)', r'os\.(remove|unlink|rename|replace|makedirs|mkdir)',
+                    r'shutil\.', r'\.unlink\(', r'\.rename\(']:
+            self.assertIsNone(re.search(bad, src), bad)
+
+
+if __name__ == '__main__':
+    unittest.main()
