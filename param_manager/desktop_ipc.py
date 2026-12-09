@@ -317,7 +317,7 @@ class Session:
         allowed.update(tb500_state=set(), tb500_set_conder={'path'}, tb500_lookup={'lots'}, tb500_stop=set(), tb500_history={'lot'},
                        tb500_report={'id'}, tb500_cache_update=set(),
                        ws_open={'path'}, ws_choose={'layer', 'folder'}, ws_load=set(), ws_layer={'key', 'start'}, ws_judge={'cfg'},
-                       ws_plan={'pair', 'picks'}, ws_apply={'pair', 'picks'}, ws_photo={'layer', 'i'}, ws_save={'name', 'data', 'append'}, ws_stop=set())
+                       ws_plan={'pair', 'picks'}, ws_apply={'pair', 'picks'}, ws_photo={'layer', 'i'}, ws_save={'name', 'kind', 'data', 'append'}, ws_stop=set())
         allowed.update(update_prepare=set(), update_set_local_source={'path'}, update_connections={'machines'},
                        update_collect={'recipes','machines','source','answers'}, update_preview={'mapping'},
                        update_commit={'include'}, update_cancel=set())

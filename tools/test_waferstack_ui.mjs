@@ -5,7 +5,7 @@
 // 화면 사진: PARA_WS_SHOTS=폴더 = 단계마다 1440 px 스크린샷.
 // 실행: PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON=python3 node tools/test_waferstack_ui.mjs
 import {createRequire} from 'node:module';
-import {mkdtemp, rm, mkdir, readdir, readFile, stat, writeFile} from 'node:fs/promises';
+import {mkdtemp, rm, mkdir, readdir, readFile, stat, writeFile, copyFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join, resolve, relative} from 'node:path';
 import {spawn, execFileSync} from 'node:child_process';
@@ -22,10 +22,11 @@ execFileSync(python,[join(root,'tests/desktop_browser_fixture.py'),'init',fixtur
 
 // 가짜 Lot: PIDS3(아래) ↔ RDL3(위), 둘 다 Camtek 리뷰(같은 장비 = 기본 값 0). 같은 결함 2개(W1, W2, 차이 (10, 5)) = 자동 보정 기준(3개) 미달 → 확인 필요.
 const lot=join(fixture,'conder','1. TB500.INT1 (KXT)');
+const jpeg=Buffer.from(execFileSync(python,['-c','import base64,sys;sys.path.insert(0,sys.argv[1]);import colorgray_fixture as c;print(base64.b64encode(c.COLOR_JPEG).decode())',join(root,'tests')]).toString().trim(),'base64');   // 진짜 작은 JPEG(엑셀 사진 칸 시험)
 const photo=(L,w,X,Y,x,y,c)=>join(lot,L,w,`R_TB500_LIVE_KXT-${L.split('. ')[1]}_${w}_${X}_${Y}_${x.toFixed(3)}_${y.toFixed(3)}_${c}.jpg`);
 for(const [L,w,X,Y,x,y,c] of [['2. PIDS3','W1',1,1,100,100,'Particle'],['2. PIDS3','W2',2,2,200,200,'Residue'],
   ['3. RDL3','W1',1,1,110,105,'Bump'],['3. RDL3','W2',2,2,210,205,'Bump'],['3. RDL3','W1',3,3,500,500,'New']]){
-  await mkdir(join(lot,L,w),{recursive:true});await writeFile(photo(L,w,X,Y,x,y,c),'jpg '+c);}
+  await mkdir(join(lot,L,w),{recursive:true});await writeFile(photo(L,w,X,Y,x,y,c),jpeg);}
 await mkdir(join(lot,'3. RDL3_재리뷰'));
 async function treeHash(dir){const h=createHash('sha256');const walk=async d=>{for(const e of (await readdir(d,{withFileTypes:true})).sort((a,b)=>a.name<b.name?-1:1)){
   const p=join(d,e.name);if(e.isDirectory())await walk(p);else{const s=await stat(p);h.update(`${relative(dir,p)}|${s.size}|${s.mtimeMs}`);h.update(await readFile(p));}}};await walk(dir);return h.digest('hex');}
@@ -105,6 +106,14 @@ try{
   assert.match(await row(ws.locator('.ws-plist')),/관통 Die \(1, 1\) Bump 아래 PIDS3 #1, 사진 매칭으로 고름/);
   await ws.locator('.ws-plist').getByRole('button',{name:/^관통 1$/}).click();
   assert.equal(await ws.locator('.ws-pl li').count(),1);
+  // 사진 리스트 줄 = 사진 새 창(KLA, Cam 탭과 같은 창)
+  const [pop]=await Promise.all([page.waitForEvent('popup'),ws.locator('.ws-pl li').first().click()]);
+  await pop.locator('.klm-pw canvas').waitFor();                          // 엔진이 준 사진
+  assert.match(await pop.locator('.klm-pw-nav b').first().innerText(),/^1 \/ 1$/);
+  await pop.close();
+  // 💾 = 보이는 Top view PNG + 보이는 결함 CSV(같은 이름)
+  await ws.getByRole('button',{name:'💾 저장'}).click();
+  await page.locator('.toast').filter({hasText:'Top view 저장:'}).waitFor();
   assert.match(await ws.locator('.ws-chains h3').innerText(),/관통 사슬 2개/);
 
   // ⑤ 판정 설정 창 → 알림 줄 [다시 계산](사람이 고른 사진 매칭은 그대로)
@@ -125,6 +134,20 @@ try{
     ['RDL3 Cam 리뷰 2 / 3','PIDS3 Cam 리뷰 - / 2']);
   await shot('7_layers');
   assert.match(await ws.locator('.ws-defects h4').innerText(),/RDL3 결함 3개/);
+  assert.match(await ws.locator('.ws-defects td.ws-conv').first().innerText(),/환산$/,'찍은 장비 아닌 좌표 = 환산');
+  // ☑ 결함 → 📊 엑셀 저장(사진 칸 안), [원본 이미지로 저장], 🗂 사진 zip 저장(Q4)
+  const xl=ws.getByRole('button',{name:'📊 엑셀 저장'});
+  assert.equal(await xl.isDisabled(),true,'☑ 없으면 저장 못 함');
+  await ws.getByLabel('RDL3 #1 저장').check();
+  await ws.getByLabel('RDL3 #3 저장').check();
+  await xl.click();
+  await page.locator('.toast').filter({hasText:'엑셀 저장:'}).waitFor();
+  const was=await ws.locator('.ws-ban.ok .ws-path').innerText();
+  await ws.getByLabel('원본 이미지로 저장').check();
+  await xl.click();
+  await page.waitForFunction(w=>{const e=document.querySelector('.ws-ban.ok .ws-path');return !!e&&e.textContent!==w;},was);
+  await ws.getByRole('button',{name:'🗂 사진 zip 저장'}).click();
+  await page.locator('.toast').filter({hasText:'사진 zip 저장:'}).waitFor();
 
   // ⑥-1 [← 폴더 고치기] → 고친 것 없이 [Wafer Stack 열기] = 다시 읽지 않음(사진 매칭 보정 그대로)
   await ws.getByRole('button',{name:'← 폴더 고치기'}).click();
@@ -139,9 +162,21 @@ try{
   await page.locator('.toast').filter({hasText:'_2.html'}).waitFor();
   const out=await find(join(fixture,'local'),'Wafer Stack');
   assert.ok(out,'로컬 결과 폴더 Wafer Stack');
-  const files=(await readdir(out)).sort();
+  const all=(await readdir(out)).sort(),files=all.filter(f=>f.endsWith('.html'));
+  assert.deepEqual(all.filter(f=>/_TopView\.(png|csv)$/.test(f)),['1. TB500.INT1 (KXT)_RDL3_W1_TopView.csv','1. TB500.INT1 (KXT)_RDL3_W1_TopView.png']);
+  assert.ok((await readFile(join(out,'1. TB500.INT1 (KXT)_RDL3_W1_TopView.png'))).subarray(1,4).toString()==='PNG');
+  assert.match(await readFile(join(out,'1. TB500.INT1 (KXT)_RDL3_W1_TopView.csv'),'utf8'),/^\uFEFF#,Layer,Wafer/);
+  if(process.env.PARA_WS_SHOTS)await copyFile(join(out,'1. TB500.INT1 (KXT)_RDL3_W1_TopView.png'),join(process.env.PARA_WS_SHOTS,'8_topview_saved.png'));
+  const xls=all.filter(f=>/_WaferStack_목록_.*\.xlsx$/.test(f)),zips=all.filter(f=>/_WaferStack_사진_.*\.zip$/.test(f));
+  assert.equal(xls.length,2,'엑셀 두 번 = 두 파일');assert.equal(zips.length,1);
+  for(const f of xls){const b=(await readFile(join(out,f))).toString('latin1');
+    assert.equal((b.match(/xl\/media\/image\d+\.(jpe?g|png)/g)||[]).filter((x,i,a)=>a.indexOf(x)===i).length,2,f+' = ☑ 2개 사진 칸');}
+  for(const f of [...xls,...zips])assert.equal((await readFile(join(out,f))).subarray(0,4).toString('hex'),'504b0304');
+  const zb=(await readFile(join(out,zips[0]))).toString('latin1');
+  assert.ok(zb.includes('RDL3/')&&zb.includes(Buffer.from('목록.csv').toString('latin1')),'zip = Layer 폴더 + 목록.csv');
   assert.deepEqual(files,['1. TB500.INT1 (KXT)_WaferStack_Status.html','1. TB500.INT1 (KXT)_WaferStack_Status_2.html']);
   const html=await readFile(join(out,files[0]),'utf8');
+  if(process.env.PARA_WS_SHOTS)await copyFile(join(out,files[0]),join(process.env.PARA_WS_SHOTS,'9_status.html'));
   assert.match(html,/^<!doctype html>/);
   assert.match(html,/Wafer Stack Status: 1\. TB500\.INT1 \(KXT\)/);
   assert.equal((html.match(/<img /g)||[]).length,4,'관통 사슬 2개 x 두 Layer 사진');

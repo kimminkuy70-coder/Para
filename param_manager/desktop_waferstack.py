@@ -8,7 +8,7 @@
   ws_plan(pair, picks)       → 사진 매칭 창 [확인] 전: 고른 매칭으로 보정 값, 두 곳(tie), 적은 쪽(drop)
   ws_apply(pair, picks)      → 고른 사진 매칭 저장(이 PC 에 Lot 마다 기억, 6D) + 다시 판정
   ws_photo(layer, i)         → 그 결함 사진 바이트(base64), 고른 Layer 폴더 안 파일만
-  ws_save(name, data, append) → Status HTML(화면이 만든 글을 조각으로) → 로컬 결과 폴더 `Wafer Stack\\`, 덮어쓰기 없음(6A, 6B)
+  ws_save(name, kind, data, append) → Status HTML, ☑ 결함 xlsx, 사진 zip, Top view png + csv(화면이 만든 파일을 조각으로) → 로컬 결과 폴더 `Wafer Stack\\`, 덮어쓰기 없음(6A, 6B, Q4)
 
 안전: 원본(Lot 폴더, 장비 스캔 폴더, 사진)은 **읽기만**(waferstack.py, 여기서는 open 'rb' 만).
 쓰기 = 이 PC 로컬 Cache 의 기억 파일 하나(waferstack.json: 고른 폴더, 고른 사진 매칭, 자료 서명) + 로컬 결과 폴더의 HTML 뿐.
@@ -197,7 +197,7 @@ class DesktopWaferStack:
         return dict(lot=self.lot, name=os.path.basename(self.lot), layers=layers, skipped=getattr(self, 'skipped', []), pairs=pairs, res=res,
                     base=base, chains=[dict(root=list(c['root']), steps=c['steps']) for c in self.out['chains']], cfg=self.out['cfg'],
                     cfg0=ws.CFG0, fixed=dict(circ=ws.CIRC, incl=ws.INCL, minDef=ws.MIN_DEF, minWaf=ws.MIN_WAF, border=ws.BORDER),
-                    msg=ws.MSG, changed=changed or [])
+                    msg=ws.MSG, changed=changed or [], k2c=list(ws.KLA_TO_CAM))   # k2c = 화면이 KLA, Cam 좌표를 둘 다 보임
 
     def _need_layers(self):
         if not self.layers:
@@ -282,8 +282,13 @@ class DesktopWaferStack:
         local = Path(self.config.local_state()['root']) if self.config else Path.cwd()
         return batchreport_store.local_root(local, []) / OUT_DIR
 
+    # 저장 종류 → 첫 조각의 머리(이 꼴이 아니면 거부). csv = 글이라 머리 검사 없음
+    SAVE_HEAD = {'html': b'<!doctype html', 'xlsx': b'PK\x03\x04', 'zip': b'PK\x03\x04', 'png': b'\x89PNG\r\n\x1a\n', 'csv': b''}
+
     def save(self, params):
-        if set(params) - {'name', 'data', 'append'}:
+        """Status HTML, ☑ 결함 엑셀(xlsx), 사진 zip, 보이는 Top view PNG + 결함 CSV. 처음 = 새 파일(덮어쓰기 없음), 다음 조각 = 같은 이름 뒤에 붙임."""
+        kind = params.get('kind', 'html')
+        if set(params) - {'name', 'kind', 'data', 'append'} or kind not in self.SAVE_HEAD:
             raise ValueError('저장할 내용을 확인하세요')
         name, data, append = clean_name(params.get('name')), params.get('data'), params.get('append', False)
         if not isinstance(data, str) or len(data) > MAX_PART or type(append) is not bool:
@@ -294,18 +299,19 @@ class DesktopWaferStack:
             raise ValueError('저장할 내용을 확인하세요') from exc
         out = self._out_dir()
         if append:
-            path = out / f'{name}.html'
+            path = out / f'{name}.{kind}'
             if not path.is_file():
                 raise ValueError('파일의 첫 조각을 먼저 저장하세요')
             with open(path, 'ab') as f:
                 f.write(raw)
             return dict(stem=name, path=str(path), folder=str(out))
-        if not raw.lstrip().lower().startswith(b'<!doctype html'):
-            raise ValueError('HTML 이 아닙니다')
+        head = raw.lstrip().lower() if kind == 'html' else raw
+        if not head.startswith(self.SAVE_HEAD[kind]):
+            raise ValueError(f'{kind} 파일이 아닙니다')
         out.mkdir(parents=True, exist_ok=True)
         stem, k = name, 2
-        while (out / f'{stem}.html').exists():
+        while (out / f'{stem}.{kind}').exists():
             stem, k = f'{name}_{k}', k + 1          # 앞서 저장한 것을 덮어쓰지 않음
-        with open(out / f'{stem}.html', 'xb') as f:
+        with open(out / f'{stem}.{kind}', 'xb') as f:
             f.write(raw)
-        return dict(stem=stem, path=str(out / f'{stem}.html'), folder=str(out))
+        return dict(stem=stem, path=str(out / f'{stem}.{kind}'), folder=str(out))

@@ -2,6 +2,7 @@
 
 판정 시험은 docs/feature/WaferStack_자동보정.html 화면 시안의 자체 시험(farCls 세 경우, 고른 매칭 가르기)과 같은 경우를 본다.
 """
+import base64
 import math
 import os
 import re
@@ -337,12 +338,16 @@ class AdapterTest(unittest.TestCase):
         self.assertNotEqual(s1['path'], s2['path'])
         self.assertEqual(Path(s1['path']).read_text(), '<!DOCTYPE html><p>ab</p>')
         self.assertTrue(Path(s1['path']).is_relative_to(self.local))
+        for kind, data in [('xlsx', b'PK\x03\x04x'), ('zip', b'PK\x03\x04z'), ('png', b'\x89PNG\r\n\x1a\np'), ('csv', '\ufeffa,b'.encode())]:   # Q4 저장
+            s = self.run_ipc('ws_save', {'name': 'LOT_x', 'kind': kind, 'data': base64.b64encode(data).decode()})
+            self.assertEqual((Path(s['path']).suffix, Path(s['path']).read_bytes()), ('.' + kind, data))
         self.assertTrue((self.local / 'Cache' / 'waferstack.json').is_file() or any(self.local.rglob('waferstack.json')))
 
     def test_bad_requests(self):
         import json
         for method, params in [('ws_load', {}), ('ws_open', {'path': str(self.lot / 'nope')}), ('ws_choose', {'layer': 'X', 'folder': None}),
-                               ('ws_photo', {'layer': 'RDL4', 'i': 0}), ('ws_save', {'name': 'x', 'data': 'PGh0bWw+'}),
+                               ('ws_photo', {'layer': 'RDL4', 'i': 0}), ('ws_save', {'name': 'x', 'data': 'PGh0bWw+'}), ('ws_save', {'name': 'x', 'kind': 'xlsx', 'data': 'PGh0bWw+'}),
+                               ('ws_save', {'name': 'x', 'kind': 'exe', 'data': 'TVo='}),
                                ('ws_open', {'path': str(self.lot), 'extra': 1})]:
             self.rid += 1
             self.s.handle(dict(version=1, id=self.rid, method=method, params=params))
@@ -353,7 +358,7 @@ class AdapterTest(unittest.TestCase):
 
     def test_adapter_writes_only_local(self):
         src = (Path(__file__).resolve().parents[1] / 'param_manager' / 'desktop_waferstack.py').read_text(encoding='utf-8')
-        self.assertEqual(len(re.findall(r"open\([^)]*'(?:ab|xb|w|a)'", src)), 2)     # 저장 HTML 두 곳(첫 조각, 이어 쓰기)
+        self.assertEqual(len(re.findall(r"open\([^)]*'(?:ab|xb|w|a)'", src)), 2)     # 저장 두 곳(첫 조각, 이어 쓰기)
         self.assertIsNone(re.search(r'os\.(remove|unlink|rename|replace)|shutil\.', src))
 
 

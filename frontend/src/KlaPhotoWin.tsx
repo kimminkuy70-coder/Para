@@ -221,7 +221,7 @@ export function useWinKeys(win:Window|null,root:React.RefObject<HTMLElement|null
 /** 키를 사진 창 동작으로 바꾸지 않을 곳(글 칸, 고르기). 체크, 라디오에 눌림이 남아도 키는 받음. */
 export const typing=(t:EventTarget|null)=>{const x=t as HTMLInputElement|null;return !!x&&(/^(SELECT|TEXTAREA)$/.test(x.tagName)||x.tagName==='INPUT'&&!/^(checkbox|radio)$/.test(x.type));};
 
-function PhotoView({n,k,item,go,onClose,win,nChk,onCheck}:{n:number;k:number;item:PwItem|null;go:(k:number)=>void;onClose:()=>void;win:Window|null;nChk:number;onCheck:()=>void}){
+export function PhotoView({n,k,item,go,onClose,win,nChk,onCheck}:{n:number;k:number;item:PwItem|null;go:(k:number)=>void;onClose:()=>void;win:Window|null;nChk:number;onCheck:()=>void}){
   const doc=win?.document??document;
   const [img,setImg]=useState<HTMLImageElement|null>(null),[err,setErr]=useState<ReactNode>(''),[bar,setBar]=useState<Bar|null>(null);
   const [lock,setLock]=useState(()=>ls.get('klm.pwLock')==='1'),[fit,setFit]=useState(0),[zv,setZv]=useState<[number,boolean]>([0,false]);

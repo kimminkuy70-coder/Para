@@ -180,7 +180,8 @@ svg.ws-map{display:block;width:100%;max-width:560px;margin:0 auto;height:auto}
 .ws-defects .ws-tvh,.ws-chains h3{margin:0 0 8px}
 .ws-chains h3{font-size:15px}
 .ws-tscroll{max-height:520px}
-.ws-table td{min-width:0}
+.ws-table td{min-width:0;white-space:nowrap}
+.ws-table td.ws-raw,.ws-defects .ws-table td:last-child{white-space:normal;min-width:120px}
 .ws-table .ws-raw{max-width:280px;font-size:11px;color:var(--text-2)}
 .ws-table tr.ws-t td:first-child{box-shadow:inset 4px 0 0 var(--ws-t)}
 .ws-table tr.ws-c td:first-child{box-shadow:inset 4px 0 0 var(--ws-c)}
@@ -189,7 +190,9 @@ svg.ws-map{display:block;width:100%;max-width:560px;margin:0 auto;height:auto}
 .ws-chain .dash b{color:var(--amber-800)}
 .ws-dashed td{border-bottom-style:dashed}
 .ws-chainphotos{display:flex;flex-wrap:wrap;gap:12px}
-.ws-chainphotos>div{display:grid;gap:4px;width:200px;font-size:12px}
+.ws-chainphotos>div{display:grid;gap:4px;width:200px;min-width:0;font-size:12px}
+.ws-table tr.ws-chainrow td{white-space:normal}
+.ws-chainphotos .ws-hn{font-size:11px;overflow-wrap:anywhere}
 
 /* 창(판정 설정, 사진 매칭) */
 dialog.ws-dlg{width:min(780px,calc(100vw - 32px));max-height:calc(100vh - 32px);padding:0;border:0;border-radius:var(--r-l);box-shadow:var(--sh-3);background:var(--bg-surface);color:var(--text-1)}
@@ -222,7 +225,9 @@ dialog.ws-pick{width:min(1180px,calc(100vw - 32px))}
 .ws-status{max-width:1500px;margin:0 auto;padding:16px}
 .ws-doc2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start}
 body.ws-print{background:var(--bg-page)}
-@media print{body.ws-print{background:none}.ws-status .ws-card{box-shadow:none;border:1px solid var(--line);break-inside:avoid}.ws-status .table-scroll{max-height:none;overflow:visible}}
+@media print{body.ws-print{background:none}.ws-status .ws-card{box-shadow:none;border:1px solid var(--line);break-inside:avoid}.ws-status .table-scroll{max-height:none;overflow:visible}
+  .ws-status .ws-table{font-size:10px}.ws-status .ws-table :is(th,td){padding:4px 5px}.ws-status .ws-table td.ws-raw{max-width:130px;min-width:96px}
+  .ws-status .ws-defects .ws-table td:last-child{min-width:80px}.ws-status .ws-defects .ws-tvh label{display:none}.ws-status .ws-table td.ws-conv em{display:block}.ws-status .table-scroll{scrollbar-gutter:auto}.ws-chainphotos>div{break-inside:avoid}}
 /* [?] 이유 = 카드 안 한 줄(시안 .whyp), 확인 필요 줄은 가로 스크롤이라 떠 있는 창이면 잘림 */
 .ws-qk .hp-wrap,.ws-stl .hp-wrap{display:contents}
 .ws-qk .ws-why,.ws-stl .ws-why{position:static;flex-basis:100%;width:auto;margin:2px 0 0;padding:7px 10px;border:0;border-radius:var(--r-m);background:var(--grey-100);box-shadow:none;color:var(--text-2);font-size:12.5px}
@@ -235,3 +240,27 @@ body.ws-print{background:var(--bg-page)}
 .ws-pt.t{fill:var(--ws-t);stroke:var(--bg-surface)}
 .ws-pt.c{fill:var(--bg-surface);stroke:var(--ws-c);stroke-width:2.4}
 .ws-pt.n,.ws-pt.a{fill:var(--ws-n);stroke:none}
+/* Top view 확대, 원, 고른 결함 */
+svg.ws-map{touch-action:none}
+svg.ws-map.zoom{cursor:grab}
+svg.ws-map.zoom:active{cursor:grabbing}
+.ws-die,.ws-map .ws-wafer,.ws-map .ws-notch,.ws-ring,.ws-grp circle,.ws-pt{vector-effect:non-scaling-stroke}
+.ws-ring{fill:none;stroke:var(--ws-t);stroke-width:1;stroke-dasharray:3 3;pointer-events:none}
+.ws-grp{cursor:pointer}
+.ws-grp circle{fill:transparent;stroke:var(--slate-700);stroke-width:1.5;stroke-dasharray:4 3}
+.ws-grp text{fill:var(--slate-800);font-weight:700}
+.ws-pt.hot{stroke:var(--emerald-600);stroke-width:3}
+.ws-mk.g{width:16px;height:16px;background:transparent;border:1.5px dashed var(--slate-700)}
+.ws-pi.on{outline:2px solid var(--emerald-600);outline-offset:-2px}
+/* 결함 표 ☑, 저장 단추, 두 장비 좌표 */
+.ws-ckbar,.ws-save{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ws-save{margin-left:auto;padding-left:10px;border-left:1px solid var(--line)}
+.ws-save b{font-size:13px}
+.ws-opt{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--text-2);white-space:nowrap}
+.ws-opt input{width:auto;margin:0}
+.ws-table td.ws-own{font-weight:700;white-space:nowrap}
+.ws-table td.ws-conv{color:var(--text-3);white-space:nowrap}
+.ws-table td.ws-conv em{font-style:normal;font-size:11px}
+.ws-table td input[type=checkbox]{width:16px;height:16px;margin:0}
+.ws-table tr.ws-click{cursor:pointer}
+.ws-table tr.on td{background:var(--accent-weak)}

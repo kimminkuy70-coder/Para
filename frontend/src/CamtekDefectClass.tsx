@@ -42,7 +42,7 @@ type Bmps=Map<string,Promise<ImageBitmap|null>>;
 const dropBmps=(m:Bmps)=>{for(const p of m.values())void p.then(b=>b?.close());m.clear();};
 
 /** 원본 사진 바이트 그대로(JPEG, PNG), 그 밖의 형식만 같은 픽셀 PNG — rev6 xlOrig 와 같음. */
-async function origPic(f:Blob):Promise<XlPic>{
+export async function origPic(f:Blob):Promise<XlPic>{
   const data=new Uint8Array(await f.arrayBuffer()),bm=await createImageBitmap(f),w=bm.width,h=bm.height;
   const ext=data[0]===0xff&&data[1]===0xd8?'jpeg':data[0]===0x89&&data[1]===0x50&&data[2]===0x4e&&data[3]===0x47?'png':'';
   if(ext){bm.close();return {data,w,h,ext,orig:true};}
