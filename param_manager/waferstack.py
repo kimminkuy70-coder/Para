@@ -451,7 +451,7 @@ def reason(C, cfg):
 def pick_plan(v):
     """고른 매칭 v = [{lo, up, w, d}] → 보정 값. 보정 초점 범위(50 µm)로 묶어 많은 곳 하나(Wafer 관계없이, 12-09 넷째).
 
-    {'mode': 'none'} | {'mode': 'one', 'corr', 'drop': [적은 쪽 매칭]} | {'mode': 'tie', 'tie': [곳마다 첫 매칭]}.
+    {'mode': 'none'} | {'mode': 'one', 'corr', 'drop': [적은 쪽 매칭]} | {'mode': 'tie', 'tie': [곳마다 첫 매칭], 'groups': [곳마다 매칭 목록]}.
     """
     if not v:
         return dict(mode='none', corr=None)
@@ -467,7 +467,8 @@ def pick_plan(v):
             g.append(x)
     G.sort(key=len, reverse=True)
     if len(G) > 1 and len(G[0]) == len(G[1]):
-        return dict(mode='tie', corr=None, tie=[g[0] for g in G if len(g) == len(G[0])])
+        top = [g for g in G if len(g) == len(G[0])]
+        return dict(mode='tie', corr=None, tie=[g[0] for g in top], groups=top)
     return dict(mode='one', corr=mc(G[0]), drop=[x for g in G[1:] for x in g])
 
 
@@ -649,7 +650,7 @@ def _cands(lo, ups, ws, spot, cfg):
 
 
 def plan_preview(layers, pid, picks):
-    """사진 매칭 창 [확인] 전: 고른 매칭(키) → pick_plan 결과(mode, corr, tie = 아래 key 목록, drop = 아래 key 목록)."""
+    """사진 매칭 창 [확인] 전: 고른 매칭(키) → pick_plan 결과(mode, corr, tie = 곳마다 아래 key 목록, drop = 아래 key 목록)."""
     lo_key, up_key = pid.split('|')[:2]
     L = {x['key']: x for x in layers}
     if lo_key not in L or up_key not in L:
@@ -664,7 +665,7 @@ def plan_preview(layers, pid, picks):
     p = pick_plan(v)
     keyed = dict(mode=p['mode'], corr=list(p['corr']) if p.get('corr') else None, n=len(v))
     if p['mode'] == 'tie':
-        keyed['tie'] = [lo[x['lo']]['key'] for x in p['tie']]
+        keyed['tie'] = [[lo[x['lo']]['key'] for x in g] for g in p['groups']]
     if p['mode'] == 'one':
         keyed['drop'] = [lo[x['lo']]['key'] for x in p['drop']]
     return keyed

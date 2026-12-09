@@ -193,7 +193,7 @@ class DesktopWaferStack:
             raise ValueError('먼저 [읽기]를 누르세요')
 
     def layer(self, params):
-        """결함 줄: [Wafer, X, Y, x, y, 분류, 사진 있음, Recipe, 재리뷰, 호기, 원래 값(KLA = XINDEX, YINDEX, XREL, YREL, DEFECTID / Cam = X, Y, x, y, id)]."""
+        """결함 줄: [Wafer, X, Y, x, y, 분류, 사진 파일 이름(없음 = ''), Recipe, 재리뷰, 호기, 원래 값(KLA = XINDEX, YINDEX, XREL, YREL, DEFECTID / Cam = X, Y, x, y, id)]."""
         self._need_layers()
         L = next((x for x in self.layers if x['key'] == params.get('key')), None)
         if L is None:
@@ -204,7 +204,7 @@ class DesktopWaferStack:
         rows = []
         for d in L['defects'][start:start + MAX_ROWS]:
             p = d['pos'] or (None, None)
-            rows.append([d['w'], d['die'][0], d['die'][1], _r(p[0]), _r(p[1]), d['cls'], 1 if d['photo'] else 0, d['rec'], 1 if d['engr'] else 0,
+            rows.append([d['w'], d['die'][0], d['die'][1], _r(p[0]), _r(p[1]), d['cls'], os.path.basename(d['photo']) if d['photo'] else '', d['rec'], 1 if d['engr'] else 0,
                          d['tool'], [_r(v) if isinstance(v, float) else v for v in d['raw'].values()]])
         return dict(key=L['key'], start=start, total=len(L['defects']), rows=rows, raw=list(L['defects'][0]['raw']) if L['defects'] else [])
 
@@ -233,9 +233,10 @@ class DesktopWaferStack:
         pid, picks, lo = self._picks(params)
         r = ws.plan_preview(self.layers, pid, picks)
         ix = {d['key']: i for i, d in enumerate(lo)}
-        for k in ('tie', 'drop'):
-            if k in r:
-                r[k] = [ix[x] for x in r[k]]
+        if 'tie' in r:
+            r['tie'] = [[ix[x] for x in g] for g in r['tie']]       # 곳마다 아래 결함 번호(같은 수, 화면이 한 곳을 고름)
+        if 'drop' in r:
+            r['drop'] = [ix[x] for x in r['drop']]
         return r
 
     def apply(self, params):

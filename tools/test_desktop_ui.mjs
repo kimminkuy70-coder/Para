@@ -1024,7 +1024,7 @@ z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state
   for(const d of ['2025-05-21/RINT63@6324/2025-05-21-09-08_16','2025-05-21/RINT63@6324/2025-05-21-09-30_2','2025-05-22/ABC11@1111/2025-05-22-02-00_1'])
     await mkdir(join(klaRoot,...d.split('/')),{recursive:true});
   // #32: 맨 위 탭 = CAMTEK · KLA · TB500 Review 조회(v14.4.2) · 설정 · 메모. KLA 장비 폴더는 설정 › AOI 장비 호기 루트 › KLA 에서 등록.
-  assert.deepEqual(await page.locator('.vendor-tabs button').allInnerTexts(),['CAMTEK','KLA','TB500 Review 조회','설정','메모']);
+  assert.deepEqual(await page.locator('.vendor-tabs button').allInnerTexts(),['CAMTEK','KLA','TB500 Review 조회','Wafer Stack','설정','메모']);
   await page.getByRole('button',{name:'KLA',exact:true}).click();
   assert.deepEqual(await page.locator('.navigation button').allInnerTexts(),['자재 찾기','Wafer Map']);   // 12-02: 이름에서 KLA 뺌, Wafer Map 추가
   const kla=page.locator('section.kla');
@@ -1191,7 +1191,7 @@ z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state
   assert.equal(await page.title(),'AOI Manager');
   assert.equal(await page.locator('.topbar .brand-name b').innerText(),'AOI Manager');
   assert.equal(await page.locator('.edition-pill').count(),0);
-  assert.deepEqual(await page.locator('.vendor-tabs button').allInnerTexts(),['CAMTEK','KLA','TB500 Review 조회','설정','메모']);
+  assert.deepEqual(await page.locator('.vendor-tabs button').allInnerTexts(),['CAMTEK','KLA','TB500 Review 조회','Wafer Stack','설정','메모']);
   // v14.4 AOI Manager Mini: 같은 엔진 · 같은 화면 파일, 주소의 e=mini(AOI_Manager_Mini.bat = 시작 파일 + --mini)만 다르다.
   // 보이는 기능 = Batch Report 찾기 · 취합 · Defect 분석 · Wafer Map 수정하기 · KLA 자재 찾기 · TB500 Review 조회(v14.4.2) · 설정(소유자 2026-11-23).
   const mini=await browser.newPage({viewport:{width:1440,height:1000}});
@@ -1206,7 +1206,7 @@ z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state
   assert.equal(await mini.locator('.app').getAttribute('data-edition'),'mini');
   assert.equal(await mini.locator('.edition-pill').innerText(),'Mini');
   assert.match(await mini.locator('footer').innerText(),/^AOI Manager Mini/);
-  assert.deepEqual(await mini.locator('.vendor-tabs button').allInnerTexts(),['CAMTEK','KLA','TB500 Review 조회','설정']);   // v14.4.2: Mini 에도
+  assert.deepEqual(await mini.locator('.vendor-tabs button').allInnerTexts(),['CAMTEK','KLA','TB500 Review 조회','Wafer Stack','설정']);   // v14.4.2: Mini 에도, Wafer Stack 12-09
   await mini.getByRole('button',{name:'CAMTEK',exact:true}).click();
   assert.deepEqual(await mini.locator('.navigation button').allInnerTexts(),['Batch Report 찾기, 취합','Defect 분석','Wafer Map .txt 수정하기']);
   assert.equal(await mini.locator('#main > h1').innerText(),'Batch Report 찾기, 취합');

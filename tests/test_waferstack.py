@@ -302,6 +302,7 @@ class AdapterTest(unittest.TestCase):
         self.assertEqual(len(r['chains']), 4)
         rows = self.run_ipc('ws_layer', {'key': 'RDL4'})
         self.assertEqual((rows['total'], rows['raw']), (4, ['XINDEX', 'YINDEX', 'XREL', 'YREL', 'DEFECTID']))
+        self.assertTrue(rows['rows'][0][6].endswith('.jpg'))                    # 사진 파일 이름(Status 저장 = 관통, 확인 필요 밖은 이름만, 6E)
         ph = self.run_ipc('ws_photo', {'layer': 'RDL4', 'i': 0})
         self.assertEqual(__import__('base64').b64decode(ph['data']), b'kla photo')
         j = self.run_ipc('ws_judge', {'cfg': {'cand': 10}})                     # 기본 값 10 µm 안 매칭 없음 → Die 전체에서 찾아 자동 보정(4B)
@@ -311,6 +312,8 @@ class AdapterTest(unittest.TestCase):
         self.run_ipc('ws_judge', {'cfg': {}})
         pv = self.run_ipc('ws_plan', {'pair': 'RDL4|PIDS3|K1|Cam', 'picks': [[0, 0], [1, 1]]})
         self.assertEqual(pv['mode'], 'one')
+        tie = self.run_ipc('ws_plan', {'pair': 'RDL4|PIDS3|K1|Cam', 'picks': [[0, 0], [1, 0]]})   # 맞는 매칭 1 + 엉뚱한 매칭 1 = 두 곳 같은 수
+        self.assertEqual((tie['mode'], sorted(tie['tie'])), ('tie', [[0], [1]]))
         a = self.run_ipc('ws_apply', {'pair': 'RDL4|PIDS3|K1|Cam', 'picks': [[0, 0], [2, None]]})
         self.assertEqual(a['pairs'][0]['picks'], [[0, 0], [2, None]])
         # 다시 열면: 고른 폴더, 고른 매칭 그대로(2D, 6D). 자료가 바뀌면 changed

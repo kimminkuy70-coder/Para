@@ -8,7 +8,9 @@ wafer map 그리는 법(어느 파일, 어느 값, 5절 = Camtek 리뷰만 있�
 ## 0. 지금 상태 (작업마다 고침)
 
 - 마지막 갱신 2026-12-09. 브랜치 `claude/focused-heisenberg-s8f00a`, 바탕 = `version_v14` `ca01a9b`(판 14.4.7)를 12-06 에 합침.
-- **구현에 반영한 시안 = 디자인 브랜치 `a3cb25e`**(`docs/design/WaferStack_전체과정_시안.html`). 앱 코드는 아직 바꾸지 않음(흐름도, 검토, 문서만).
+- **12-09 구현(기능만, 소유자 "기능구현에만 집중해, 세부 디자인 요소는 다른 세션에서")**: 엔진 `param_manager/waferstack.py`(이름 읽기, 폴더 읽기, 판정) + 요청 `desktop_waferstack.py`(ws_*) + 화면 `frontend/src/WaferStack.tsx`(맨 위 탭 'Wafer Stack', TB500 Review 조회 옆, Mini 포함).
+  화면은 기존 클래스만 쓴 맨 모양(새 CSS 없음). **디자인 작업에 넘길 것 = 4-1절.** 시험 = `tests/test_waferstack.py`(16) + `tools/test_waferstack_ui.mjs`(진짜 로컬 서버, 가짜 Lot).
+- **구현에 반영한 시안 = 디자인 브랜치 `a3cb25e`**(`docs/design/WaferStack_전체과정_시안.html`) + `WaferStack_자동보정.html`(판정 로직, 화면 시안).
 - 시험 12-06: test_klamap, test_camtekmap, test_tb500, test_defect_fs, test_no_middle_dot, test_waferstack_draft 통과.
 - **12-06 Drive 자료 확인(3-1절)**: Camtek 리뷰 사진 이름의 숫자 = 스캔 결과 Surface.flt 결함 좌표 그대로(오차 0). 3절 빠진 것 1, 2 가 풀림. 할 일 차례를 4절에 새로 적음.
 - **12-06 소유자 답(4절)**: 화면 = KLA, Camtek 좌표 둘 다 + Camtek 스캔, 리뷰 강조(3절 '시안에 바랄 것'). TB500 Review 조회 이름 규칙 고침(`e48d121`, `version_v14` 바탕, push 는 소유자 허락 뒤).
@@ -273,6 +275,7 @@ cd frontend && npm run build     # 화면을 고쳤으면 dist 도 커밋
 
 **읽을 것 차례**: 정할것(12-09, 6단계와 정할 것 전부) → 자동보정(판정 로직, 눌러 보는 화면) → 흐름도 v4(입력 네 가지 절차) → 맵그리기(5절 = Camtek 리뷰만), 좌표보정, 리뷰스캔_11장 → 이 문서 3-1절, 4절 → 계획 3절(정한 화면 규칙).
 
+**12-09 구현 끝(기능만)**: 아래 1 ~ 7, 9 = 됨(엔진 + 맨 모양 화면 + 시험), 8 화면 꾸미기 = 디자인 작업(4-1절). 남은 기능 일 = 4-1절 '기능 쪽에 남은 것'.
 **다음 할 일 = 구현(12-09 다섯째, 정할 것 모두 끝남)**. 규칙 = `WaferStack_정할것.html`(6단계마다 정함 목록), 판정 로직과 화면 = `WaferStack_자동보정.html`(화면 시안의 `focus`, `classify`, `farCls`, `judge`, `pickPlan` 과 자체 시험을 그대로 옮김), 입력 절차 = 흐름도 v4. 차례:
 1. 탭: 맨 위 'Wafer Stack'(TB500 Review 조회 옆), Mini 포함(1A, `edition.ts` `MINI_TABS`).
 2. 이름 읽기: 3-1절 이름 꼴(Camtek = 좌표, 분류 차례 둘 + `_Engr`, KLA 사진, 맵 .txt)을 읽는 화면 없는 함수 + 가짜 이름 시험(음수 Die, 빈칸 분류, `_Engr`, Job 꼬리, Job 안 빈칸). Wafer 뒤 정수 둘 = Die, 숫자 둘 = Die 안 µm, 남은 글 = 분류(맵그리기 5절).
@@ -312,8 +315,44 @@ cd frontend && npm run build     # 화면을 고쳤으면 dist 도 커밋
 
 (12-06 정함: 화면 좌표 = 두 장비 둘 다 + Camtek 강조, 같은 자리 여러 분류 = 결함 하나 + 분류 쉼표 + 사진 한 장, TB500 상수와 디바이스 정보 = 필요 없음(지도는 맵 .txt), TB500 조회 장비 판정 = 1 → 2 → 5.)
 
+## 4-1. 디자인 작업에 넘김 (12-09, 소유자 "세부 디자인 요소는 다른 세션에서, 디자인 작업할 수 있게 기록")
+
+**지금 앱 화면** = `frontend/src/WaferStack.tsx` 하나, 기능만 도는 맨 모양. 새 CSS 파일 없음, 클래스 `ws-*` 는 꾸밀 자리 표시(지금 스타일 없음).
+임시로 넣은 겉모습 = 지도 Die 색 `DIE_FILL`(인라인 fill), 사진 크기 최대 240 × 200(인라인), 사진 매칭 창 = 모달 아닌 `<dialog open>`.
+보는 법 = `PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON=python3 node tools/test_waferstack_ui.mjs`(가짜 Lot 으로 한 바퀴), 화면 사진이 필요하면 그 시험에 screenshot 한 줄.
+꾸밀 기준 = 시안 v5(`docs/design/WaferStack_전체과정_시안.html`, 디자인 브랜치) + 자동보정 화면 시안(`docs/feature/WaferStack_자동보정.html` 의 눌러 보는 화면) + `DESIGN.md`(토큰만).
+
+| # | 화면 부분 (클래스) | 지금 보이는 것 | 시안과 다른 것 = 디자인 작업 |
+|---|---|---|---|
+| 1 | Lot 폴더 `.ws-lot` | 경로 칸(`aria-label` Lot 폴더, Enter = 열기), [폴더 고르기], [열기] | 시안의 머리 줄 모양 |
+| 2 | Layer 마다 폴더 `.ws-folders` 표 `.ws-table` | Layer, 고르기 칸(폴더 이름 + 다른 Layer 이름이면 (Layer) + [1차, 재스캔, 재리뷰]), [다른 폴더…], '이 PC 에 기억한 선택' | 시안 v5 폴더 고르기 탭 모양, ★ 폴더 표시 |
+| 3 | 읽기 `.ws-run` | [읽기] [멈춤] + 진행 글(`spinner`) | 진행 막대(`DefectParts` `LoadE` 같은 것을 쓸지) |
+| 4 | 알림 줄 `.ws-result > .warn`, `.hint` | 자료 바뀜(Layer 이름), 건너뛴 Layer, Layer 1개뿐 | 시안의 알림 줄 |
+| 5 | 판정 설정 `.ws-cfg` | 칸 3개(사진 매칭 후보 범위, 관통 판정 범위, 수동 보정시 사진 매칭 후보 범위, 뜻 = title), 기본 값, [다시 계산](바뀌면 primary), [기본 값으로], 고정 숫자 글 | 시안 = 설정 **창** + 줄마다 [?] 그림 + 바꾸면 머리 아래 알림 줄 [다시 계산] [바꾸기 취소] |
+| 6 | 저장 줄 `.ws-actions` | [Status 저장], '확인 필요 n개', 저장 경로 + [폴더 열기] | 자리, 모양 |
+| 7 | 탭 `.subtabs` | [Layer 리스트] [Layer 매칭 리스트](처음 = 매칭) | 시안 왼쪽 칸 탭 |
+| 8 | Layer 리스트 `table.ws-layers`(줄 `.sel`) | Layer, 장비(KLA, Cam 스캔, Cam 리뷰), 폴더, 호기, Wafer 수, 결함, 관통, 확인 필요, 못 읽은 이름 수 | 시안 v5 Layer 리스트(카드) |
+| 9 | Layer 매칭 리스트 `table.ws-pairs`(줄 `ws-st-{auto, conf, chk, none, map}` + `.sel`) | 아래 → 위, 호기 짝, Wafer 수, 상태 글, 작업자 글 `.ws-msg`('같은 결함 사진 2개 매칭 → 자동 보정') + [?], 보정 값, 관통, 확인 필요, 관통 아님, 위치 없음, 맵이 다름, [사진 매칭 (n)](해야 하면 primary) | 시안 = 상태 색 띠, [?] 를 누르면 그림 있는 설명(지금 = 표 아래 `.ws-why` 한 줄) |
+| 10 | 고른 Layer 매칭 `.ws-pair` | Wafer 고르기, 보정 값, 맨 아래 Layer 기준 보정 값, 지도 `svg.ws-map`(Die 칸만, 임시 색, 누르면 그 Die 만), 결함 표(줄 `ws-{t, c, p, a, n}`: #, Die, Cam x y, 원래 값, 분류, 판정, 아래 결함, 거리) | 시안 = Die 안 결함 점, 보정 초점 원, 판정 범위 원, 같은 위치 점선 원, 두 Layer 겹쳐 그림, 확대, Camtek 좌표 강조(12-06) |
+| 11 | Layer 결함 표 `.ws-defects` | Layer 리스트에서 고른 Layer: Wafer 거르기, #, Wafer, Die, Cam x y, 원래 값(KLA = XINDEX, YINDEX, XREL, YREL, DEFECTID), 분류, Recipe(2E), 재리뷰(Engr), 호기, 사진 이름, 판정, 아래 결함. 앞 2,000줄 | 시안 리스트 모양, 사진 칸 |
+| 12 | 관통 사슬 `.ws-chains`(줄 `.ws-dashed` = 확인 필요 고리) | Wafer, Die, 'RDL4 #3 → PIDS3 #5 ┄ RDL3 #2 (확인 필요)', [사진] = `.ws-chainphotos` | 5D 관통 결과 화면 꼴 = 디자인 시안을 따름 |
+| 13 | 사진 매칭 창 `dialog.ws-pick`(이름 '사진 매칭') | 기준 사진마다 `.ws-card`: `.ws-base`(아래 결함 사진) + `.ws-cands`(위 결함 후보 `label.ws-cand` 라디오, 가까운 순, 맨 앞 '추천', '매칭 없음'), 알림 `.ws-ask` 셋(안 고름, 매칭 1개, 두 곳 같은 수), `.ws-pickbar` [취소] [확인] | 시안 = 사진 칸 격자, 고른 칸 강조, 모달 창 |
+| 14 | 사진 `figure.ws-photo`, `.ws-nophoto` | 엔진이 Layer 폴더에서 읽은 사진(차례대로 받음), 파일 이름 | 크기, 확대(다른 화면 `CamtekPhotoWin` 을 쓸지) |
+| 15 | Status HTML(`StatusDoc`) | 화면과 같은 부품(9, 8, 12, 11) + **앱 CSS 를 통째로 넣음** → 화면을 꾸미면 저장 HTML 도 같이 바뀜(6A). 사진 = 관통, 확인 필요 결함만(6E) | 머리, 인쇄 모양. 글꼴 파일은 안 넣음(글꼴 순서만) |
+
+**디자인 작업 규칙**: ws_* 요청, 판정, 글(화면 글 = 명사형, '관통', 'Cam'), 흐름은 바꾸지 않는다. 꾸미는 CSS 는 새 파일(예 `frontend/src/waferstack.css`, 토큰만)로, 마크업을 고쳐도 시험이 쓰는 것은 남긴다:
+`section.ws`, `table.ws-pairs`, `table.ws-layers`, `.ws-why`, `.ws-actions`, `.ws-card`, `label.ws-cand`(글 '추천'), `figure.ws-photo img`, `svg.ws-map rect`, `.ws-pair table`, `.ws-chains h3`, `aria-label` 'Lot 폴더', '{Layer} 폴더', 'Wafer', 창 이름 '사진 매칭', 단추 이름.
+고친 뒤 `cd frontend && npm run build`(dist 커밋) + `tools/test_waferstack_ui.mjs` + `tools/test_desktop_ui.mjs`(맨 위 탭 목록).
+
+**기능 쪽에 남은 것**(디자인 시안이 필요로 하면 기능 세션이 엔진에 더함):
+- Die 안 결함 점을 그리려면 Die 크기(µm)가 필요: 지금 엔진 결과에 없음(Camtek 스캔 = ProductInfo XDieIndex, YDieIndex, KLA = KLARF DiePitch, Camtek 리뷰만 = 없음 → 사진 숫자 가장 큰 값으로 어림).
+- 보정 초점 그림 자료 = 지금 있음: 매칭 `F`(보정 초점 c, 결함 수, Wafer 수), `spot`, 사진 매칭 후보 거리(`cards[].cands`), 판정 거리(`res[Layer].dd`), 맨 아래 기준 값(`base`).
+- 설정 [바꾸기 취소] = 화면만(칸을 지금 값으로 되돌림), 엔진 일 없음.
+- 실제 자료로 화면 시험 = 아직(가짜 Lot 만). Drive 자료는 저장소에 안 넣음.
+
 ## 5. 기록
 
+- 12-09: 구현(기능만): 엔진 + ws_* 요청 + 맨 모양 화면 + 시험(4-1절 = 디자인 작업에 넘길 것).
 - 12-05: 흐름도 v1(Camtek 스캔 폴더 = Surface.flt 로 정확한 좌표, 리뷰 폴더 = 사진만), v2(소유자 피드백 6개: 세 갈래, 전문가 모드, 테마 A~E). 클라우드 환경 'aoi' setup script 저장. 전체 과정 시안 계산 검토(3절).
 - 12-06: 두 세션 규칙(1절). 이 문서를 새로 만들고 계획 문서에 적었던 기능 쪽 글(종전 계획 6절 6, 7번, 8절, 9절)을 옮김, 계획 문서는 디자인 브랜치 것 그대로.
   `version_v14_next` 는 12-04 v14.4.7 로 `version_v14` 에 합쳐진 뒤 지워졌음을 확인, `version_v14`(`ca01a9b`)를 합침.
