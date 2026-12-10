@@ -116,6 +116,14 @@ try{
   await ws.getByRole('button',{name:'💾 저장'}).click();
   await page.locator('.toast').filter({hasText:'Top view 저장:'}).waitFor();
   assert.match(await ws.locator('.ws-chains h3').innerText(),/관통 사슬 2개/);
+  // 관통 한눈에 보기 = Wafer 마다 작은 맵(모든 Layer 겹침), 누르면 그 Wafer 의 Top view
+  assert.equal(await ws.locator('.ws-ovw').count(),2);
+  assert.match(await row(ws.locator('.ws-ovleg')),/2개 Layer 관통/);
+  assert.match(await row(ws.locator('.ws-ovw').nth(1)),/^W2 관통 1$/);
+  await ws.locator('.ws-ovw').nth(1).click();
+  assert.equal(await ws.locator('.ws-wnav select').inputValue(),'W2');
+  await ws.locator('.ws-ovw').nth(0).click();
+  assert.equal(await ws.locator('.ws-wnav select').inputValue(),'W1');
 
   // ④-1 (2 차) Layer Stack 탭 = 3D → Layer 누르기 = 움직임 10(누른 판이 Top view 로 날아감) → ⧉ 새 창(고른 결함 말풍선) → 🔍 자세히 보기 새 창
   const popShot=async(pg,n)=>{                                            // 새 창 = CDP 로 찍음(Playwright 는 about:blank 창의 글꼴을 끝없이 기다림)

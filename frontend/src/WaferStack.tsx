@@ -9,7 +9,7 @@ import type {PwItem} from './KlaPhotoWin';
 import {origPic} from './CamtekDefectClass';
 import {Range} from './KlaWaferMap';
 import {MACH_PAL} from './batchData';
-import {LayerStack,Fly,useStack,DISK,SR,SHORT,tok} from './WaferStackStack';
+import {LayerStack,Fly,useStack,stackOf,DISK,SR,SHORT,tok} from './WaferStackStack';
 import type {Stack,FlyInfo} from './WaferStackStack';
 import {desktop,errorText,pickFolder} from './desktop';
 import {notify} from './ui';
@@ -331,6 +331,9 @@ export function WaferStack(){
     if(j<0){setHot('');return;}
     setHot(keyOf(L,j));if(L!==pair?.up&&L!==pair?.lo)selectLayer(L);
   }
+  /** 한눈에 보기 Wafer 누르기 = 그 Wafer 가 있는 Layer 매칭(지금 것 먼저)의 Top view, Stack */
+  function goWafer(w:string){const p=pair?.wafers.includes(w)?pair:res?.pairs.find(x=>x.wafers.includes(w));if(!p)return;
+    if(p.id!==selPair){setSelPair(p.id);setSelLayer(p.up);}setWafer(w);setDie(null);}
   function stepWafer(d:number){if(!pair)return;const w=pair.wafers[pair.wafers.indexOf(curW)+d];if(w){setWafer(w);setDie(null);}}
   const chainTxt=(L:string,j:number)=>{const ci=S?.chainOf.get(keyOf(L,j));if(ci===undefined||!S)return '이 Layer 에만 있음';const c=S.chains[ci];return `관통 ${S.keys[c.from]} → ${S.keys[c.to]}, ${c.to-c.from+1}개 Layer`;};
   const tipFor=(L:string,j:number)=>{const u=rows[L]?.rows[j];if(!u||!res)return '';const bottom=res.layers[0]?.key===L;
@@ -432,6 +435,7 @@ export function WaferStack(){
           :<div className="ws-card ws-right"/>}
       </div>
 
+      <div className="ws-card"><Overview r={res} rows={rows} cur={curW} onGo={goWafer}/></div>
       <div className="ws-card"><ChainList r={res} rows={rows} onGo={goChain}/></div>
       {tableL&&rows[tableL]&&<div className="ws-card"><DefectTable r={res} rows={rows} L={tableL} chk={chk} onChk={setMany} onFlip={flip} hot={hot} onOpen={openPhoto}
         tools={<span className="ws-save"><b>☑ 전체 {chk.size}개</b>
@@ -822,6 +826,37 @@ function DefectTable({r,rows,L,all,chk,onChk,onFlip,hot,onOpen,tools}:{r:Result;
         {!bottom&&<><td><span className={'ws-chip st-'+R.st[j]}>{ST[R.st[j]]}</span></td><td>{R.lo[j]!==null&&lower?defectText(rows,lower,R.lo[j]!):''}</td></>}</tr>;})}</tbody></table></div>
     {!all&&list.length>2000&&<p className="ws-hn">앞 2,000줄만 보임(Wafer 를 고르면 줄어듦), ☑ 단추는 거른 줄 전부</p>}
   </div>;
+}
+
+/** 관통 한눈에 보기(소유자 12-10 'Wafer 격자 겹쳐 보기'): Wafer 마다 작은 맵 하나, 모든 Layer 결함 = 맨 아래 Layer 자리(3D Stack 과 같은 stackOf),
+    점 색 = 관통 Layer 수(PEN, 1 = 이 Layer 에만), 확인 필요 고리가 든 결함 = 노란 테. 누르면 그 Wafer 의 Stack, Top view */
+function Overview({r,rows,cur,onGo}:{r:Result;rows:Rows;cur:string;onGo:(w:string)=>void}){
+  const [only,setOnly]=useState(false);
+  const all=useMemo(()=>{
+    const ws=[...new Set(r.layers.flatMap(L=>(rows[L.key]?.rows||[]).map(u=>u[0])))].sort((a,b)=>a.localeCompare(b,'ko',{numeric:true}));
+    return ws.map(w=>{const S=stackOf(r,rows,w),dies=S.plates.reduce((a,p)=>p.dies.length>a.length?p.dies:a,S.plates[0]?.dies||[]);
+      const pts:{u:number;w:number;k:number;c:boolean}[]=[];
+      S.plates.forEach(pl=>{for(const q of pl.pts){const ci=S.chainOf.get(keyOf(pl.key,q.j)),c=ci===undefined?null:S.chains[ci];pts.push({u:q.u,w:q.w,k:c?c.to-c.from+1:1,c:q.s==='c'});}});
+      pts.sort((a,b)=>a.k-b.k);
+      const deep=S.chains.reduce((m,c)=>Math.max(m,c.to-c.from+1),0),nc=pts.filter(q=>q.c).length;
+      return {w,dies:dies.map(d=>`M${d[0].toFixed(1)} ${d[1].toFixed(1)}h${d[2].toFixed(1)}v${d[3].toFixed(1)}h${(-d[2]).toFixed(1)}z`).join(''),pts,n:S.chains.length,deep,nc};});
+  },[r,rows]);
+  if(!all.length)return null;
+  const ks=[...new Set(all.flatMap(a=>a.pts.map(q=>q.k)))].sort((a,b)=>a-b);
+  const dot=(q:{u:number;w:number},rr:number)=>`M${(q.u-rr).toFixed(1)} ${q.w.toFixed(1)}a${rr} ${rr} 0 1 0 ${2*rr} 0a${rr} ${rr} 0 1 0 ${-2*rr} 0`;
+  return <div className="ws-ov"><div className="ws-ovh"><h3>관통 한눈에 보기 <span className="ws-hn">(Wafer {all.length}장, 모든 Layer 결함을 맨 아래 Layer 자리로 겹침, 누르면 그 Wafer)</span></h3>
+      <span className="ws-sp"/><label className="ws-opt"><input type="checkbox" checked={only} onChange={e=>setOnly(e.target.checked)}/> 관통만 보기</label></div>
+    <div className="ws-ovleg">{ks.map(k=><span key={k}><i style={{background:PEN[Math.min(k,PEN.length)-1]}}/>{k===1?'이 Layer 에만':`${k}개 Layer 관통`}</span>)}
+      <span><i className="c"/>확인 필요 고리</span></div>
+    <div className="ws-ovg">{all.map(a=><button type="button" key={a.w} className={'ws-ovw'+(a.w===cur?' on':'')} aria-pressed={a.w===cur} onClick={()=>onGo(a.w)}
+        title={`${a.w}: 관통 사슬 ${a.n}개${a.deep?`, 가장 깊은 ${a.deep}개 Layer`:''}${a.nc?`, 확인 필요 ${a.nc}개`:''}`}>
+      <svg viewBox={`${-SR} ${-SR} ${2*SR} ${2*SR}`} role="img" aria-label={`${a.w} 관통 맵`}>
+        <path className="ws-ovwf" d={`M0 ${SR-1}A${SR-1} ${SR-1} 0 1 1 .1 ${SR-1}z`}/><path className="ws-ovdie" d={a.dies}/>
+        <path className="ws-ovnotch" d={`M-7 ${SR-1}L0 ${SR-10}L7 ${SR-1}`}/>
+        {ks.filter(k=>!only||k>1).map(k=><path key={k} fill={PEN[Math.min(k,PEN.length)-1]} d={a.pts.filter(q=>q.k===k).map(q=>dot(q,k>1?3:1.8)).join('')}/>)}
+        <path className="ws-ovc" d={a.pts.filter(q=>q.c&&(!only||q.k>1)).map(q=>dot(q,5)).join('')}/>
+      </svg>
+      <span className="ws-ovcap"><b>{a.w}</b><span className="ws-hn">관통 {a.n}{a.deep>2&&`, 최대 ${a.deep}층`}{a.nc>0&&`, 확인 ${a.nc}`}</span></span></button>)}</div></div>;
 }
 
 function ChainList({r,rows,pic,onGo}:{r:Result;rows:Rows;pic?:Record<string,string>;onGo?:(c:Chain)=>void}){
