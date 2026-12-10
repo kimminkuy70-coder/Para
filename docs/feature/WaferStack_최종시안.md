@@ -9,6 +9,8 @@
 12-10 둘째: "자동 보정 매칭이 안 되는 여러 경우가 보이는 예시 HTML. 시험 기록 = Lot 을 불러왔을 때 각종 좌표, 자동 보정으로 얼만큼 보정했는지 등
 취합하고 확인할 수 있는 정보를 모두 저장" → 시안 막대 [Lot 1 기본 | Lot 2 자동 보정 안 되는 경우](8절), 시험 기록 schema 2(9절).
 
+12-10 셋째: "기능 수정해, 사진이 없는 거는 아예 제외해 버려, 다시 HTML 시안 만들어" → Q5(2절).
+
 **지킬 것**
 - 시안(디자인 기준)에 있는 것은 그대로 옮긴다. 시안과 다르게 하고 싶으면 먼저 그림을 넣어 묻는다(혼자 정하고 '정함'이라 적지 않는다).
 - 질문 = HTML 그림 페이지(`docs/design/WaferStack_최종시안_질문*.html`) + 대화 질문(그림 미리보기). 답은 이 문서 2절에 적는다.
@@ -38,6 +40,7 @@
 | Q1 | 디자인 기준 시안 = A(전체과정, 12-07) 또는 B(자동보정 화면, 12-09) | A, A 에 없는 부품만 B 모양을 A 크기와 색으로 | A 전체과정(추천) (12-10) |
 | Q2 | 1 폴더 불러오기: A = Layer 마다 결과 폴더 여럿 + 묶음, 정함 2A, 2B = Layer 마다 폴더 하나 | A 겉모습 + Layer 마다 폴더 칩 하나만 ✓(나머지 흐림), Slot 칸 = 그 폴더 Wafer, 묶음 없음 | A 겉모습 + 폴더 하나(추천) (12-10) |
 | Q3 | 2 단계 세 칸: Layer 매칭 리스트와 사진 자리 | A 세 칸 그대로, 정보 칸에 [Layer | Layer 매칭] 탭, 결함 누르면 정보 칸 = 사진 + 관통 Layer 탭 | A 세 칸 그대로(추천) (12-10) |
+| Q5 | 사진 없는 결함(KLA 스캔 약 16%, Cam 스캔 약 40%)을 어디서 뺄까 | Lot 에서 통째로 뺌 | **Lot 에서 통째로 뺌(추천)** (12-10 셋째): 읽을 때 없는 것으로 = Top view 점, 자동 보정, 관통 판정, 관통 수, 사진 매칭 모두에서 빠짐. Top view 숫자 줄 '사진 없어 뺌 n', 읽기 알림 '사진 없는 결함 n개 뺌'. 시험 기록에는 뺀 결함도 `excluded` 로 남김. 자세히 보기의 사진 O/X 거르기, '사진 없음' 범례 없앰 |
 | Q4 | 세 칸 아래(관통 한눈에 보기, 관통 사슬 표, 결함 표 + 저장) | A 대로 비움: 관통 사슬 = 정보 칸 목록, 결함 표와 저장 = 자세히 보기 새 창, 관통 한눈에 보기 = Lot 줄 'Wafer 고르기 ▾' 펼침 | A 대로 비움(추천) (12-10) |
 
 ## 3. 시험판이 시안 A 와 다른 곳 (소유자 지적 '마음대로 구현')
@@ -87,6 +90,8 @@ A 에 자리가 없는 부품은 B 모양을 A 토큰으로 옮김. 아래는 '�
 
 - 12-10 둘째: 예시 Lot 2(자동 보정 안 되는 경우 모음, 8절) + 판정 경계(4D, 보정 뒤 50 ~ 150 µm = 그 결함만 확인 필요 → 사진 매칭, 2개 규칙 없음) + 시험 기록 schema 2(9절, 좌표 전부, 보정 전후 차이, 결함.csv). 시안 `selfTest` 두 Lot 통과, `test_waferstack_final.mjs` 에 Lot 2 흐름과 schema 2 검사 넣고 통과.
 
+- 12-10 셋째: Q5 = 사진 없는 결함은 Lot 에서 통째로 뺌(`layerOf` 가 `D` = 사진 있음, `X` = 뺀 것으로 나눔, 번호 id = D 안 차례, row = 원래 줄 번호). 가짜 경우로 넣은 결함과 그 아래 결함 = 늘 사진 있음(`SPEC` `keepPh`). 두 Lot `selfTest` 통과, 시험 통과.
+
 ## 6. 다른 세션에서 이어서 하기 (이 글을 새 세션 첫 메시지로)
 
 ```
@@ -104,7 +109,7 @@ Para 저장소 Wafer Stack 최종 시안 작업을 이어서 해.
 - 예시 Lot = `SC`(주소 `?lot=2`, Status 파일 = 저장한 때 Lot), `LOTNAME`(A2417K, B1093M). Lot 2 = 폴더 f3(RDL3) 없음, `OFF` `MAPS` `KEEP` `BAD` 와 넣는 결함이 `SC` 마다 다름(`if(SC===1){…}else{…}`), seed = Lot 1 `20261211`, Lot 2 `3`(바꾸면 `selfTest` 로 확인).
 - 스크립트 첫 줄 `PAGE0` = 처음 HTML(Status 저장이 씀).
 - '1 폴더 불러오기' 절 = Layer `L`, 가짜 폴더 `ROOTS` `U0`(f1 ~ f8 번호 폴더, g1 재리뷰, g2 ★, g3 Skip, x1 근거 없음), 상태 `A` `USE` `TOUCH` `gone` `MEM`, `autoUse` `useOf` `checks` `info(k)` = {us, u, cov}.
-- '2 Wafer Stack' 절 = `TB500`(Die 37.248 × 44.905 mm), 맵 Die 칸 `DIE`, 좌표 `K2C` `dieXY` `posHtml`, 가짜 결함 `TRUE`(`seeded(20261211)`, 바꾸면 `selfTest` 로 확인), `fmtD`(KLA, Cam 스캔, Cam 리뷰 줄), `layerOf`.
+- '2 Wafer Stack' 절 = `TB500`(Die 37.248 × 44.905 mm), 맵 Die 칸 `DIE`, 좌표 `K2C` `dieXY` `posHtml`, 가짜 결함 `TRUE`(`seeded(20261211)`, 바꾸면 `selfTest` 로 확인), `fmtD`(KLA, Cam 스캔, Cam 리뷰 줄), `layerOf`(사진 없는 결함 = `X` 로 빼고 `D` = 사진 있는 결함만, Q5).
   판정 = `CFG0` `FIX`(border = 판정 경계 150 µm) `CFG` `PEND` `MSG`, `pairsOf` `focusOf` `classify`(auto, few, far, map, none) `judge`(t, c, n, p, a, 보정 값이 있으면 judge 밖 ~ border 안 = c `bd`) `pickPlan`(one, tie, none) `isMan`(few, far = 사진 매칭으로 보정 값) `curCorr` `pstat` `needs` `counts` `reason` `qTitle`, `buildLot` `rejudge`(맨 아래 Layer 기준 + 보정 값 더하기 `CUM`) `trackW`(사슬 `{ls, idx, lk, same}`) `groupOf` `selfTest`.
 - 스택, Top view, 움직임, 사진, 자세히 보기 = A 그대로(사슬, 점 색만 판정으로: `stOf` `ptPaths` `drawWafer` `drawSel`).
 - '오른쪽 칸' 절 = `renderSide`(고른 결함 없음 = Wafer 요약 + [Layer | Layer 매칭] 탭 `sideTab`, 고름 = 위치, 판정, 사진, 관통 Layer 탭 + 사슬 목록).
@@ -131,7 +136,7 @@ Lot 1 에 있는 경우 = 맵이 다름(PIDS7 ↔ RDL1), 기본 값과 많이 �
 ## 9. 시험 기록 schema 2 (12-10 둘째, 앱에도 옮길 것)
 
 - 내용 = 시안 `LAB_GUIDE`(결과지 zip 의 `읽는법.txt`)가 정본. 한 줄 요약:
-  결함마다 좌표 전부(적힌 값 `raw`, KLA, Cam, 한 자리 `one` = 맨 아래 Layer 기준) + 판정(st, 아래 결함, 거리 dd, 판정 경계 bd, 건너뛴 비교 gap, 사람이 고름, 사슬),
+  defects = 쓴 결함(사진 있음)만, excluded = 사진 없어 뺀 결함(Q5, 좌표와 원래 줄 번호 row), 결함마다 좌표 전부(적힌 값 `raw`, KLA, Cam, 한 자리 `one` = 맨 아래 Layer 기준) + 판정(st, 아래 결함, 거리 dd, 판정 경계 bd, 건너뛴 비교 gap, 사람이 고름, 사슬),
   Layer 마다 보정 값 누적 `cum`, Layer 매칭마다 같은 Die 매칭 전부 `all`, 보정 초점에 모인 매칭 `F.members`, 보정 값 `corr` `corrLen`,
   얼만큼 보정했나 `moved`(관통 매칭의 차이 크기 보정 전 = |d|, 보정 뒤 = |d - corr| 의 n, mean, med, p90, max), 사진 매칭 기준 사진과 후보 `cards`, 고른 것 `picks`, 버린 것 `drop`,
   Wafer 마다 수 `perWafer` `wstats`, 사슬 `chains`, 확인 필요 `needs`, 한 일 `log`. zip = JSON + 요약.csv(열 추가: 보정 값 크기, 보정 전후 중앙값, 최대, 매칭 수) + 결함.csv + 읽는법.txt.

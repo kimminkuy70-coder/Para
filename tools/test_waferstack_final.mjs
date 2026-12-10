@@ -43,6 +43,7 @@ async function run(W,H,first){
   const st=await p.evaluate(()=>({lp:LP.length,pr:PR.map(q=>pstat(q).k).join(),need:needs().length,hn:document.querySelector('.fbar').getBoundingClientRect().height}));
   assert.deepEqual([st.lp,st.pr,st.need],[8,'auto,auto,auto,chk,auto,map,auto',1],'Layer 매칭 상태, 확인 필요 1개');
   assert.ok(st.hn<80,`머리 줄 한 줄 (${st.hn}px)`);
+  assert.ok(await p.evaluate(()=>LOT.wafers.every(w=>w.layers.every(x=>x.D.every(d=>d.photo))))&&/사진 없어 뺌/.test(await p.textContent('#topStat')),'사진 없는 결함 = Lot 에서 뺌, Top view 숫자 줄에 뺀 수');
   await shot(p,'2_stack');
 
   // ---------- Status 저장: 확인 필요 남음 = 알림 → 그대로 저장
@@ -110,6 +111,7 @@ function labCheck(j){
   assert.ok(j.defects.length>1000&&['raw_x','kla_x','cam_x','one_x','st','dd','chain','pid'].every(n=>ix(n)>=0),'결함 줄 = 좌표 전부');
   const d=j.defects.find(r=>!r[ix('noPos')]&&r[ix('raw_eq')]==='Cam');assert.ok(d&&Math.abs(d[ix('cam_x')]-d[ix('kla_x')]-86.5)<0.11&&d[ix('raw_x')]===d[ix('cam_x')],'Cam 결함 = 적힌 값 = Cam 좌표');
   assert.ok(j.layers.every(l=>l.skip||Array.isArray(l.cum))&&j.wafers.length===25&&j.die.cells.length>0,'Layer 보정 값 누적, Wafer, Die');
+  assert.ok(j.defects.every(r=>r[ix('photo')]===true)&&j.excluded.length>0&&j.excluded.length===j.layers.reduce((s,l)=>s+(l.nx||0),0)&&ix('row')>=0,'사진 없는 결함 = 판정에서 뺌, 뺀 목록만 기록');
   for(const q of j.pairs){assert.ok(Array.isArray(q.all)&&'moved' in q&&'cards' in q&&q.count.N>=0,'Layer 매칭 기록 '+q.id);
     if(q.st==='auto'){assert.ok(q.F.members.length>=3&&q.corr&&q.moved.n>0&&q.moved.after.med<=q.moved.before.med+1,'자동 보정 = 모인 매칭, 보정 전후 '+q.id);}}
   assert.ok(j.chains.length>0&&j.wstats.length>0&&j.log.length>0,'사슬, Wafer 수, 한 일');

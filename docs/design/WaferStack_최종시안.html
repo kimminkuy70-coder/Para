@@ -1171,18 +1171,21 @@ const KCLS=[[1,'Particle'],[2,'Scratch'],[3,'Residue'],[4,'Bridge'],[5,'Void'],[
 const CCLS=['PARTICLE','SCRATCH','PI RESIDUE','DISCOLOR','BRIDGE'],CSCLS=['Particle','Scratch','Residue','Discolor','Bridge'];
 const TRUE=LAYERS.map(()=>WID.map(()=>[]));let PID=0;
 const inner=()=>[3000+rnd()*(DX-6000),3000+rnd()*(DY-6000)],rdie=()=>Math.floor(rnd()*DIE.length);
-function put(l,w,die,p,pid,o={}){const d={l,w,die,p,pid,size:8+rnd()*40,seed:(pid*2654435761>>>0)%1e9,...o};TRUE[l][w].push(d);return d;}
+let SPEC=0;   // 가짜 경우로 넣는 결함 = 늘 사진 있음(사진 없는 결함은 읽을 때 뺌)
+function put(l,w,die,p,pid,o={}){const d={l,w,die,p,pid,size:8+rnd()*40,seed:(pid*2654435761>>>0)%1e9,ph:SPEC,...o};TRUE[l][w].push(d);return d;}
 for(let w=0;w<25;w++)for(let l=0;l<NL;l++){const bad=BAD.has(w);
   if(l)for(const d of TRUE[l-1][w])if(!d.twin&&!d.shot&&rnd()<KEEP[l]*(bad?1.6:1))put(l,w,d.die,d.p,d.pid,{size:d.size*(.9+rnd()*.3)});
   for(let n=14+Math.floor(rnd()*(bad?30:12));n--;)put(l,w,rdie(),inner(),PID++);}
+const keepPh=d=>(d.ph=1,d);   // 아래 Layer 의 고른 결함도 사진 있음
 const fresh=(l,w)=>TRUE[l][w].filter(d=>!d.twin&&!d.shot&&!d.noPos&&!TRUE[l-1]?.[w].some(e=>e.pid===d.pid));
+SPEC=1;
 if(SC===1){
 // PIDS5 → RDL2 = 같은 결함 2개뿐(Wafer 3) + 우연한 매칭 1개(Wafer 7) = 보정 못 함, 사진 매칭으로 정함
-{const [a,b]=fresh(3,2);put(4,2,a.die,a.p,a.pid);put(4,2,b.die,b.p,b.pid);const c=fresh(3,6)[0];put(4,6,c.die,[c.p[0]+160,c.p[1]+120],PID++);}
+{const [a,b]=fresh(3,2).map(keepPh);put(4,2,a.die,a.p,a.pid);put(4,2,b.die,b.p,b.pid);const c=keepPh(fresh(3,6)[0]);put(4,6,c.die,[c.p[0]+160,c.p[1]+120],PID++);}
 // RDL3 → PIDS5 = 다른 결함끼리 우연히 한 곳에 모인 매칭 3개(Wafer 2, 6, 7): 보정 초점 = 가장 많이 모인 곳 하나
-for(const w of [1,5,6]){const c=fresh(2,w)[1];put(3,w,c.die,[c.p[0]+170,c.p[1]-150],PID++);}
+for(const w of [1,5,6]){const c=keepPh(fresh(2,w)[1]);put(3,w,c.die,[c.p[0]+170,c.p[1]-150],PID++);}
 // PIDS3(Cam 리뷰): 같은 결함 사진 여러 장 = 같은 위치(점선 원)
-for(const w of [0,4]){const d=TRUE[1][w].find(d=>TRUE[0][w].some(e=>e.pid===d.pid));if(d){d.shot=1;for(let j=2;j<5-(w>0);j++)put(1,w,d.die,[d.p[0]+nz(1.5),d.p[1]+nz(1.5)],d.pid,{size:d.size,shot:j});}}
+for(const w of [0,4]){const d=TRUE[1][w].find(d=>TRUE[0][w].some(e=>e.pid===d.pid));if(d){d.shot=1;keepPh(TRUE[0][w].find(e=>e.pid===d.pid));for(let j=2;j<5-(w>0);j++)put(1,w,d.die,[d.p[0]+nz(1.5),d.p[1]+nz(1.5)],d.pid,{size:d.size,shot:j});}}
 // PIDS7(Cam 스캔): Recipe 1, 2 가 같은 결함을 둘 다 찾음 = 두 줄, 같은 위치
 for(let w=0;w<25;w++)for(const d of TRUE[5][w].slice())if(rnd()<.12)put(5,w,d.die,[d.p[0]+nz(2),d.p[1]+nz(2)],d.pid,{size:d.size,twin:1});
 // Cam 리뷰: 사진 이름에 Die 안 숫자 없음 = 위치 없음, 같은 자리 분류 여럿 = 결함 하나(분류 쉼표)
@@ -1192,18 +1195,19 @@ for(const l of [1,3])for(let w=0;w<25;w+=3){const d=fresh(l,w)[2];if(d)d.cls2=1;
 }else{   // 예시 Lot 2 = 자동 보정 안 되는 경우 모음
   for(const [l,w,k] of [[1,0,1],[3,1,2]])fresh(l,w).slice(-k).forEach(d=>d.noPos=true);   // 위치 없음(먼저: 아래에서 넣는 결함은 위치 있음)
   // RDL4 → PIDS3: 같은 결함 3개, 모두 Wafer 5 = Wafer 1장 → 보정 못 함
-  {const seen=new Set();for(const a of fresh(0,4)){if(seen.size===3)break;if(seen.has(a.die))continue;seen.add(a.die);put(1,4,a.die,a.p,a.pid);}}
+  {const seen=new Set();for(const a of fresh(0,4)){if(seen.size===3)break;if(seen.has(a.die))continue;seen.add(a.die);keepPh(a);put(1,4,a.die,a.p,a.pid);}}
   // PIDS3 → PIDS5(RDL3 건너뜀): 같은 결함 2개(Wafer 3, 9), 기본 값과 약 0.75 mm = 300 µm 안 매칭 없음, 모인 곳 기준 미달 → 알림 + 사진 매칭
-  for(const w of [2,8]){const a=fresh(1,w)[0];put(3,w,a.die,a.p,a.pid);}
+  for(const w of [2,8]){const a=keepPh(fresh(1,w)[0]);put(3,w,a.die,a.p,a.pid);}
   // PIDS5 → RDL2: 같은 결함 2개(Wafer 4, 11) + 다른 결함끼리 같은 차이(+180, +140) 2개(Wafer 14, 18) → 사진 매칭에서 다 고르면 두 곳, 같은 수
-  for(const w of [3,10]){const a=fresh(3,w)[0];put(4,w,a.die,a.p,a.pid);}
-  for(const w of [13,17]){const a=fresh(3,w)[1];put(4,w,a.die,[a.p[0]+180,a.p[1]+140],PID++);}
+  for(const w of [3,10]){const a=keepPh(fresh(3,w)[0]);put(4,w,a.die,a.p,a.pid);}
+  for(const w of [13,17]){const a=keepPh(fresh(3,w)[1]);put(4,w,a.die,[a.p[0]+180,a.p[1]+140],PID++);}
   // RDL2 → PIDS7: 자동 보정 + 판정 경계(보정 뒤 약 90 µm) 2개(Wafer 6, 13)
-  for(const w of [5,12]){const a=fresh(4,w).find(d=>!TRUE[5][w].some(e=>e.pid===d.pid));put(5,w,a.die,[a.p[0]+90,a.p[1]],PID++);}
+  for(const w of [5,12]){const a=keepPh(fresh(4,w).find(d=>!TRUE[5][w].some(e=>e.pid===d.pid)));put(5,w,a.die,[a.p[0]+90,a.p[1]],PID++);}
   // PIDS7 → RDL1 = 관통 없음(KEEP 0). RDL1 → FS UBM: 같은 결함 1개(Wafer 10) → 보정 못 함, 매칭 1개 경고
-  {const a=fresh(6,9)[0];put(7,9,a.die,a.p,a.pid);}
+  {const a=keepPh(fresh(6,9)[0]);put(7,9,a.die,a.p,a.pid);}
   for(const l of [1,3])for(let w=0;w<25;w+=3){const d=fresh(l,w)[2];if(d)d.cls2=1;}
 }
+SPEC=0;
 // 호기(가짜). shortcut: 시안 = Layer 마다 호기 하나. 앱 = 같은 Layer 매칭도 호기 짝마다 보정 초점 따로
 const TOOL={f1:'KLA-2',f2:'AOI-21',f3:'KLA-2',f4:'AOI-16',f5:'KLA-4',f6:'AOI-21',f7:'KLA-2',f8:'KLA-4',g1:'KLA-4',g2:'KLA-2',g3:'AOI-21',x1:'KLA-2'};
 const LN=l=>LAYERS[l].replace(' ','');
@@ -1211,23 +1215,26 @@ const LN=l=>LAYERS[l].replace(' ','');
 function fmtD(fm,u,w,l,t,i){
   const r=seeded((t.seed^hash(u.id))>>>0),real=LAYERS.indexOf(u.real||u.auto),e=EO[real<0?l:real];
   const o={l,w,i,id:i+1,pid:t.pid,die:t.die,pos:[t.p[0]+e[0]+nz(5,r),t.p[1]+e[1]+nz(5,r)],noPos:!!t.noPos,size:t.size,seed:t.seed,src:u.name,shot:t.shot||0,x:NaN,y:NaN,j:null};
-  if(fm==='K'){const photo=u.kind==='review'||r()<.84;
+  if(fm==='K'){const photo=u.kind==='review'||!!t.ph||r()<.84;
     return{...o,file:u.kind==='scan'?`${WID[w]}.001`:WID[w],photo,img:photo?[`${WID[w]}_${LN(l)}_${i+1}.jpg`]:[],
       xs:Math.round(t.size*(.7+.6*r())),ys:Math.round(t.size*(.7+.6*r())),it:20+Math.floor(r()*230),ch:1+Math.floor(r()*4),clu:r()<.15?1+Math.floor(r()*5):0,cls:KCLS[t.seed%KCLS.length][0]};}
   if(fm==='CR'){const [X,Y]=dieXY(o),[cx,cy]=K2C(o.pos),c1=CCLS[t.seed%CCLS.length],cls=t.cls2?[c1,CCLS[(t.seed+2)%CCLS.length]]:[c1];
     const nm=c=>t.noPos?`${WID[w]}_${X}_${Y}_${c}.jpg`:`${WID[w]}_${X}_${Y}_${cx.toFixed(1)}_${cy.toFixed(1)}_${c}.jpg`;
     return{...o,file:nm(c1),photo:true,img:cls.map(nm),cls:cls.join(', ')};}
-  const wd=Math.round(t.size*(.7+.6*r())),lg=Math.round(t.size*(.7+.6*r())),photo=r()<.6,[X,Y]=dieXY(o),[cx,cy]=K2C(o.pos);
+  const wd=Math.round(t.size*(.7+.6*r())),lg=Math.round(t.size*(.7+.6*r())),photo=!!t.ph||r()<.6,[X,Y]=dieXY(o),[cx,cy]=K2C(o.pos);
   return{...o,file:'Surface.flt',rec:t.twin?2:1,wd,ln:lg,ar:Math.round(wd*lg*.72),cls:CSCLS[t.seed%CSCLS.length],photo,img:photo?[`${X}_${Y}_${Math.round(cx)}_${Math.round(cy)}.t.${t.twin?2:1}.c.jpg`]:[]};
 }
-// Wafer 하나의 Layer 하나 = 1 단계에서 그 Layer 에 쓰는 폴더 하나
+// Wafer 하나의 Layer 하나 = 1 단계에서 그 Layer 에 쓰는 폴더 하나. 사진 없는 결함 = 읽을 때 뺌(소유자 12-10 셋째: Lot 에서 통째로) → X, 시험 기록에만
+// D = 사진 있는 결함, 번호 id = D 안 차례(1부터), row = 폴더 안 원래 줄 번호
 function layerOf(l,w){
   const f=info(LAYERS[l]),u=f.u;
-  if(!u||!f.cov[w].has)return{vendor:'',fm:'',kind:'',units:[],D:[],u:null,tool:''};
+  if(!u||!f.cov[w].has)return{vendor:'',fm:'',kind:'',units:[],D:[],X:[],u:null,tool:''};
   const real=LAYERS.indexOf(u.real||u.auto);let list=real<0?[]:TRUE[real][w];
   if(u.sub)list=list.filter(t=>seeded((t.seed^hash(u.id))>>>0)()<.3);   // 리뷰 결과 = 리뷰한 결함만
   const fm=u.ven==='KLA'?'K':u.kind==='scan'?'CS':'CR';
-  return{vendor:u.ven,fm,kind:u.kind,units:[u.id],D:list.map((t,i)=>fmtD(fm,u,w,l,t,i)),u,tool:TOOL[u.id]||''};
+  const all=list.map((t,i)=>fmtD(fm,u,w,l,t,i)),D=all.filter(d=>d.photo),X=all.filter(d=>!d.photo);
+  for(const d of all)d.row=d.id;D.forEach((d,k)=>{d.i=k;d.id=k+1;});
+  return{vendor:u.ven,fm,kind:u.kind,units:[u.id],D,X,u,tool:TOOL[u.id]||''};
 }
 
 // ===================================================================== 판정 설정(⚙ 창). 설정에서 뺀 숫자 = 안에서 고정(12-09)
@@ -1341,10 +1348,10 @@ function trackW(w){
       if(e===l){tid[l][k]=t;same[l][k]=1;T.same++;return;}
       if(e===j.ll){T.ls.push(l);T.idx.push(k);T.lk.push(j.st);T.to=l;tid[l][k]=t;return;}}}
     tid[l][k]=tracks.push({from:l,to:l,ls:[l],idx:[k],lk:[],same:0})-1;});
-  const stats=lay.map(({D},l)=>{const s={n:D.length,inn:0,chk:0,np:0,a:0,out:null};for(const d of D){const t=d.j?.st;if(t==='t')s.inn++;else if(t==='c')s.chk++;else if(t==='p')s.np++;else if(t==='a')s.a++;}return s;});
+  const stats=lay.map(({D,X},l)=>{const s={n:D.length,inn:0,chk:0,np:0,a:0,out:null,x:X?.length||0};for(const d of D){const t=d.j?.st;if(t==='t')s.inn++;else if(t==='c')s.chk++;else if(t==='p')s.np++;else if(t==='a')s.a++;}return s;});
   LP.forEach((l,k)=>{const up=LP[k+1];if(up==null)return;const lo=new Set();for(const d of lay[up].D)if(d.j?.st==='t'&&d.j.ll===l)lo.add(d.j.lo);stats[l].out=lay[l].D.length?lo.size:null;});
   const long=tracks.map((t,i)=>({t,i})).filter(o=>o.t.ls.length>1).sort((a,b)=>b.t.ls.length-a.t.ls.length||a.t.from-b.t.from);
-  return{tid,same,tracks,stats,long,total:stats.reduce((s,v)=>s+v.n,0),carried:stats.reduce((s,v)=>s+v.inn,0),chk:stats.reduce((s,v)=>s+v.chk,0),np:stats.reduce((s,v)=>s+v.np,0)};
+  return{tid,same,tracks,stats,long,total:stats.reduce((s,v)=>s+v.n,0),carried:stats.reduce((s,v)=>s+v.inn,0),chk:stats.reduce((s,v)=>s+v.chk,0),np:stats.reduce((s,v)=>s+v.np,0),x:stats.reduce((s,v)=>s+v.x,0)};
 }
 // 같은 위치 묶음 = 같은 아래 결함 + 같은 판정(관통, 확인 필요), 2개 이상
 function groupOf(d){const j=d.j;if(!j||!j.lo||(j.st!=='t'&&j.st!=='c'))return null;const g=DL(d.l,d.w).filter(v=>v.j&&v.j.lo===j.lo&&v.j.st===j.st);return g.length>1?g:null;}
@@ -1918,13 +1925,13 @@ function photoCanvas(kind,d,l,w){const c=document.createElement('canvas');c.widt
 // 자료 꼴마다 보이는 값(Layer, Wafer 마다 쓰는 폴더를 따름). K = KLA KLARF(.001 스캔 결과, 리뷰 KLARF), CS = Camtek 스캔 결과(Surface.flt), CR = Camtek 리뷰 결과(사진 위 글자만)
 const FM={
   K:{ven:'KLA',ph:'kla',phN:'리뷰 사진',noPh:'사진 없음, .001 에만 있는 결함',cls:d=>d.cls,keys:KCLS.map(x=>x[0]),kn:c=>`${c} ${KCN[c]}`,
-    axes:[['cls','분류별'],['ch','채널별'],['clu','클러스터별'],['carry','관통별']],chips:['ph','cls','clu','ch'],
+    axes:[['cls','분류별'],['ch','채널별'],['clu','클러스터별'],['carry','관통별']],chips:['cls','clu','ch'],
     rng:[['x','크기 X (XSIZE)','µm',d=>d.xs],['y','크기 Y (YSIZE)','µm',d=>d.ys],['i','INTENSITY','',d=>d.it]],
     th:['DEFECTID','Die','Die 안 µm (KLA)','분류','크기 (µm)','INTENSITY','채널','클러스터','사진','관통'],
     td:(d,die,dot)=>[d.id,die,inUm(d,'KLA'),dot+`${d.cls} ${KCN[d.cls]}`,`${d.xs} × ${d.ys}`,d.it,d.ch,d.clu||'<span class="na">없음</span>'],
     sz:d=>`${d.xs} × ${d.ys} µm`,words:d=>[d.cls,KCN[d.cls],d.ch,d.it,d.file]},
   CS:{ven:'Cam',ph:'cam',phN:'Color 사진',noPh:'사진 없음, Surface.flt 에만 있는 결함',cls:d=>d.cls,keys:CSCLS,kn:c=>c,
-    axes:[['cls','분류별'],['carry','관통별']],chips:['ph','cls'],
+    axes:[['cls','분류별'],['carry','관통별']],chips:['cls'],
     rng:[['x','Width','µm',d=>d.wd],['y','Length','µm',d=>d.ln],['i','Area','µm²',d=>d.ar]],
     th:['번호','Recipe','Die','Die 안 µm (Cam)','분류 (장비 스캔)','Width × Length (µm)','Area (µm²)','사진','관통'],
     td:(d,die,dot)=>[d.id,d.rec,die,inUm(d,'Cam'),dot+d.cls,`${d.wd} × ${d.ln}`,fmt(d.ar)],
@@ -2051,7 +2058,7 @@ function renderTopHead(){
   $('topTitle').textContent=`${LAYERS[layer]} Top view`;
   $('topVen').textContent=`${kindTxt(x)}, 공정 ${TB500.layers[layer][1]}`;
   const wn=!LP.includes(layer)?'건너뜀':x.kind==='review'?'리뷰한 결함만':'';$('topWarn').textContent=wn;$('topWarn').hidden=!wn;
-  $('topStat').innerHTML=`결함 <b>${s.n}</b>, 관통 <b>${p?s.inn+' ('+pct(s.inn,s.n)+')':'-'}</b>${s.chk?`, 확인 필요 <b>${s.chk}</b>`:''}${s.np?`, 위치 없음 <b>${s.np}</b>`:''}, 위로 관통 <b>${s.out===null?'-':s.out}</b>`;
+  $('topStat').innerHTML=`결함 <b>${s.n}</b>, 관통 <b>${p?s.inn+' ('+pct(s.inn,s.n)+')':'-'}</b>${s.chk?`, 확인 필요 <b>${s.chk}</b>`:''}${s.np?`, 위치 없음 <b>${s.np}</b>`:''}${s.x?`, 사진 없어 뺌 <b>${s.x}</b>`:''}, 위로 관통 <b>${s.out===null?'-':s.out}</b>`;
   renderState();
 }
 
@@ -2100,7 +2107,7 @@ function dvKey(d,i){switch(DV.axe){case'cls':return grayK(d)?'x':'c'+FF().cls(d)
 function dvCol(d,i){switch(DV.axe){case'cls':return grayK(d)?C.gray:clsCol(FF().cls(d));case'ch':return MACH_PAL[(d.ch-1)%MACH_PAL.length];case'clu':return MACH_PAL[d.clu?0:1];default:return PEN[Math.min(PEN.length,tlen(i))-1];}}
 function legItems(){
   const f=FF();
-  if(DV.axe==='cls')return[...f.keys.map(c=>({k:'c'+c,name:f.kn(c),col:clsCol(c)})),...(Fm()==='K'?[{k:'x',name:'사진 없음',col:C.gray}]:[])];
+  if(DV.axe==='cls')return[...f.keys.map(c=>({k:'c'+c,name:f.kn(c),col:clsCol(c)}))];
   if(DV.axe==='ch')return[1,2,3,4].map(c=>({k:'h'+c,name:`채널 ${c}`,col:MACH_PAL[c-1]}));
   if(DV.axe==='clu')return[{k:'in',name:'클러스터 O',col:MACH_PAL[0]},{k:'out',name:'클러스터 X',col:MACH_PAL[1]}];
   return LAYERS.map((_,j)=>({k:'n'+(j+1),name:j?`${j+1}개 Layer 관통`:'이 Layer 만',col:PEN[Math.min(PEN.length-1,j)]}));   // 관통별 = 관통한 Layer 수(위, 아래 모두 셈)
@@ -2583,22 +2590,27 @@ $('labBtn').addEventListener('click',()=>{LAB.on=!LAB.on;try{localStorage.setIte
 // = 결함마다 좌표 전부(적힌 값, KLA, Cam, 한 자리) + 판정, Layer 매칭마다 같은 Die 매칭 전부, 보정 초점에 모인 매칭, 보정 전후 차이, 기준 사진과 후보, 사슬
 const r1=v=>v==null||!Number.isFinite(v)?null:Math.round(v*10)/10,xy=a=>a?[r1(a[0]),r1(a[1])]:null;
 const sumOf=a=>{if(!a.length)return null;const s=a.slice().sort((x,y)=>x-y);return{n:s.length,mean:r1(s.reduce((x,y)=>x+y,0)/s.length),med:r1(med(s)),p90:r1(s[Math.min(s.length-1,Math.floor(s.length*.9))]),max:r1(s[s.length-1])};};
-const DEF_COLS=['layer','w','id','dieX','dieY','raw_x','raw_y','raw_eq','kla_x','kla_y','cam_x','cam_y','one_x','one_y','noPos','size','cls','photo','file','img','st','ll','lo','dd','bd','gap','pick','chain','same','pid'];
+const DEF_COLS=['layer','w','id','row','dieX','dieY','raw_x','raw_y','raw_eq','kla_x','kla_y','cam_x','cam_y','one_x','one_y','noPos','size','cls','photo','file','img','st','ll','lo','dd','bd','gap','pick','chain','same','pid'];
+const EX_COLS=['layer','w','row','dieX','dieY','raw_x','raw_y','raw_eq','kla_x','kla_y','noPos','size','cls','file','pid'];
 const MATCH_COLS=['w','lo','up','dieX','dieY','dx','dy','d','d_corr','pid_same'];
 const DROP=new Map();   // 고른 매칭이 두 곳일 때 적은 쪽(매칭 없음으로 바꾼 것) = 시험 기록에만
 const fpath=u=>u?`${ROOTS.find(r=>r.id===u.root)?.p||''}\\${u.rel.join('\\')}`:'';
 function labRecord(){const at=new Date().toISOString(),ref=d=>d?[d.w,d.id]:null;
   const defects=[];
   for(const l of LP)for(let w=0;w<25;w++){const tw=T[w];for(const d of DL(l,w)){const j=d.j||{},kla=d.pos,cam=K2C(d.pos),ven=LOT.wafers[w].layers[l].vendor,[X,Y]=dieXY(d),c=DIE[d.die],np=d.noPos;
-    defects.push([l,w,d.id,X,Y,...(np?[null,null]:xy(ven==='KLA'?kla:cam)),ven==='KLA'?'KLA':'Cam',...(np?[null,null,null,null,null,null]:[...xy(kla),...xy(cam),r1(c.x0+kla[0]-CUM[l][0]),r1(c.y0+kla[1]-CUM[l][1])]),
+    defects.push([l,w,d.id,d.row,X,Y,...(np?[null,null]:xy(ven==='KLA'?kla:cam)),ven==='KLA'?'KLA':'Cam',...(np?[null,null,null,null,null,null]:[...xy(kla),...xy(cam),r1(c.x0+kla[0]-CUM[l][0]),r1(c.y0+kla[1]-CUM[l][1])]),
       np,r1(d.size),d.cls??'',d.photo,d.file,(d.img||[]).join(' '),j.st||null,j.ll??null,j.lo?j.lo.id:null,r1(j.dd),!!j.bd,!!j.gap,!!j.y,tw.tid[l][d.i]>=0&&tw.tracks[tw.tid[l][d.i]].ls.length>1?tw.tid[l][d.i]:null,!!tw.same[l][d.i],d.pid]);}}
+  const excluded=[];   // 사진 없어 읽을 때 뺀 결함(판정에 안 씀)
+  for(const l of LP)for(let w=0;w<25;w++){const x=LOT.wafers[w].layers[l];for(const d of x.X){const [X,Y]=dieXY(d),np=d.noPos;
+    const raw=np?[null,null]:xy(x.vendor==='KLA'?d.pos:K2C(d.pos)),kla=np?[null,null]:xy(d.pos);
+    excluded.push([l,w,d.row,X,Y,...raw,x.vendor==='KLA'?'KLA':'Cam',...kla,np,r1(d.size),d.cls??'',d.file,d.pid]);}}
   return{schema:2,kind:'waferstack_lab',saved_at:at,app:'시안',draft_lot:SC,lot:ROOTS[0].p,name:LOT.lot,device:LOT.device,
     cfg:{...CFG},cfg0:CFG0,fixed:FIX,k2c:[86.5,44815],
     die:{w:DX,h:DY,cols:['X','Y','x0','y0'],cells:DIE.map(d=>[d.X,d.Y,d.x0,d.y0])},
     wafers:LOT.wafers.map(w=>[w.slot,w.id]),
     layers:LAYERS.map((k,l)=>{const u=info(k).u,on=LP.includes(l);return{i:l,key:k,skip:!on,folder:u?.name||'',path:fpath(u),kind:u?(u.ven==='KLA'?'kla':u.kind==='scan'?'cam_scan':'cam_rev'):'',eq:u?.ven||'',tool:u?TOOL[u.id]||'':'',
-      n:LOT.wafers.reduce((s,w)=>s+w.layers[l].D.length,0),wafers:LOT.wafers.filter(w=>w.layers[l].fm).map(w=>w.id),cum:on?xy(CUM[l]):null};}),
-    def_cols:DEF_COLS,defects,
+      n:LOT.wafers.reduce((s,w)=>s+w.layers[l].D.length,0),nx:LOT.wafers.reduce((s,w)=>s+w.layers[l].X.length,0),wafers:LOT.wafers.filter(w=>w.layers[l].fm).map(w=>w.id),cum:on?xy(CUM[l]):null};}),
+    def_cols:DEF_COLS,defects,ex_cols:EX_COLS,excluded,
     wstat_cols:['w','layer','n','t','c','p','a','out'],wstats:T.flatMap((t,w)=>LP.map(l=>{const s=t.stats[l];return[w,l,s.n,s.inn,s.chk,s.np,s.a,s.out];})),
     chains:T.flatMap((t,w)=>t.long.map(({t:x,i})=>({w,chain:i,ls:x.ls,ids:x.idx.map((k,n)=>DL(x.ls[n],w)[k].id),lk:x.lk,same:x.same}))),
     needs:needs().map(pid),
@@ -2639,11 +2651,11 @@ const LAB_GUIDE=`Wafer Stack 시험 결과지 읽는 법 (schema 2, 12-10)
 - wafers = [Slot, Wafer ID], 배열 차례 = Wafer 번호 w(0부터)
 
 3. layers(아래 → 위, i = Layer 번호)
-- key, skip(true = Lot 전체에 자료 없음 = 건너뜀), folder, path, kind(kla, cam_rev, cam_scan), eq(KLA, Cam), tool(호기), n(결함 수), wafers(자료 있는 Wafer ID)
+- key, skip(true = Lot 전체에 자료 없음 = 건너뜀), folder, path, kind(kla, cam_rev, cam_scan), eq(KLA, Cam), tool(호기), n(쓴 결함 수 = 사진 있음), nx(사진 없어 뺀 결함 수), wafers(자료 있는 Wafer ID)
 - cum = 맨 아래 Layer 기준까지 더한 보정 값 µm(보정 값 없는 매칭 = 0 더함). 한 자리 좌표 = KLA 좌표 - cum
 
-4. defects = 결함 한 줄씩, 열 = def_cols
-- layer(Layer 번호), w(Wafer 번호), id(그 Layer, 그 Wafer 안 결함 번호, 1부터), dieX, dieY
+4. defects = 쓴 결함 한 줄씩(사진 있는 결함만, 사진 없는 결함 = 읽을 때 뺌 → excluded), 열 = def_cols
+- layer(Layer 번호), w(Wafer 번호), id(그 Layer, 그 Wafer 의 쓴 결함 안 번호, 1부터 = pairs 의 결함 번호), row(폴더 안 원래 줄 번호), dieX, dieY
 - raw_x, raw_y, raw_eq = 장비가 적은 좌표 그대로(Die 안 µm, KLA 또는 Cam 좌표)
 - kla_x, kla_y = KLA 좌표(Cam 이면 기본 값으로 바꿈), cam_x, cam_y = Cam 좌표
 - one_x, one_y = 한 자리 좌표 µm(Wafer 전체, 맨 아래 Layer 기준 = die x0 + kla - cum)
@@ -2653,6 +2665,7 @@ const LAB_GUIDE=`Wafer Stack 시험 결과지 읽는 법 (schema 2, 12-10)
 - bd = 판정 경계(보정 뒤 judge 밖 ~ border 안 = 확인 필요), gap = 사이 Layer 에 이 Wafer 자료가 없어 그 아래 Layer 와 한 자리 좌표로 비교, pick = 사람이 고른 사진 매칭
 - chain = 관통 사슬 번호(chains 의 w, chain), same = 같은 위치(같은 결함 사진 여럿, Recipe 2 두 줄)
 - pid = 시안 전용 정답 번호(같은 번호 = 같은 실제 결함). 앱 = 없음
+- excluded = 사진 없어 뺀 결함(자동 보정, 관통 판정, 화면에 안 씀), 열 = ex_cols(layer, w, row, dieX, dieY, raw_x, raw_y, raw_eq, kla_x, kla_y, noPos, size, cls, file, pid)
 
 5. pairs(Layer 매칭 = 자료 있는 이웃 Layer 둘, 호기 짝마다)
 - id = "아래|위|아래 호기|위 호기", lo, up, loI, upI(Layer 번호), loFolder, upFolder, map(true = 맵이 다름), wafers
@@ -2767,7 +2780,7 @@ function readStack(us){
     if(p<1){requestAnimationFrame(tk);return;}
     reading=null;$('prog').hidden=true;
     remember();buildLot();builtSig=sig();if(!window.__st&&L.every(l=>(USE[l.k]||'')===(U0.find(u=>u.rel[0]===(l.i+1)+'. '+l.k)?.id||''))){window.__st=1;selfTest();}show(2);setWafer(wafer);labLog('읽기',{cfg:{...CFG}});
-    toast(`Wafer ${LOT.wafers.length}장, Layer ${LP.length}개, 결함 ${fmt(T.reduce((s,t)=>s+t.total,0))}개를 읽었습니다.${needs().length?` 확인 필요 Layer 매칭 ${needs().length}개.`:''}`);
+    toast(`Wafer ${LOT.wafers.length}장, Layer ${LP.length}개, 결함 ${fmt(T.reduce((s,t)=>s+t.total,0))}개를 읽었습니다(사진 없는 결함 ${fmt(T.reduce((s,t)=>s+t.x,0))}개 뺌).${needs().length?` 확인 필요 Layer 매칭 ${needs().length}개.`:''}`);
   };
   tk();
 }
