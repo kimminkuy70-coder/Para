@@ -2,6 +2,8 @@
 // 흐름: 1 폴더 불러오기(Lot 폴더 넣기 → '{번호}. {Layer}' 폴더로 Layer 마다 하나, 두 번 누르기 = 쓰기) → 확인 창 → 2 Wafer Stack
 //   → 시안 자체 검사(selfTest) → Status 저장(확인 필요 남음 = 알림 뒤 저장, 보기만 파일) → 사진 매칭 창(1개 = 경고, 두 곳 = 매칭 1개 더 고르기, 확인)
 //   + 예시 Lot 2(?lot=2) = 자동 보정 안 되는 경우: 판정 경계, Wafer 1장, 기본 값과 많이 다름, 두 곳 같은 수, 매칭 1개 → 시험 기록 schema 2 검사.
+//   + 12-10 넷째: Wafer 마다 호기(TB500 조회, 고치기, 호기 짝마다 Layer 매칭), FS UBM 좌우 반전, 글(Camtek 그대로, detect, 관통 [?], 위치 줄), Top view [?] = 지도 크기 그대로,
+//     새 창 말풍선 = 관통 Layer 사진, 예시 Lot 3(?lot=3) = Camtek 만: Slot = Wafer 폴더 생성 차례.
 //   → 판정 설정 창([?] 그림, 잘못된 값, 저장 → 다시 계산) → 오른쪽 칸 Layer 매칭 탭 → 🧪 시험 기록(판정, 저장 JSON, 결과지 zip) → 자세히 보기 새 창 → 1 로 갔다 오면 고른 매칭 기억.
 // 실행: PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules node tools/test_waferstack_final.mjs   (PARA_WS_SHOTS=폴더 이면 1440, 1680, 1920 폭 화면 사진)
 import {createRequire} from 'node:module';
@@ -36,12 +38,21 @@ async function run(W,H,first){
   }
   await p.click('#rootsBtn');await p.click('.menu [data-addroot], [data-addroot]');await p.waitForTimeout(1200);   // 둘째 폴더 = Layer 근거 없음
   assert.equal(await p.evaluate(()=>A.x1),'','근거 없음 = 정하지 않음');
+  // 호기 = Conder Scan Lot 폴더 → TB500 조회로 Wafer 마다(같은 Wafer 두 번 = 최신), 스캔 결과 폴더 = 모름
+  assert.deepEqual(await p.evaluate(()=>[toolSum(info('PIDS7').u),toolSum(info('RDL2').u),toolSum(byId('x1')),toolOf(info('PIDS7').u,13)]),['AOI-21, AOI-16','KLA-4','호기 모름','AOI-16'],'Wafer 마다 호기');
+  if(first){await p.click('[data-tools="PIDS7"]');await p.click('.menu [data-tset="PIDS7|AOI-21|"]');assert.equal(await p.evaluate(()=>toolSum(info('PIDS7').u)),'AOI-21','이 Layer 모두 = 사람이 정함');
+    await p.click('.menu [data-tset="PIDS7|@|"]');assert.equal(await p.evaluate(()=>toolSum(info('PIDS7').u)),'AOI-21, AOI-16','TB500 조회 값으로 되돌리기');await p.keyboard.press('Escape');}
   await shot(p,'1_folders');
   await p.click('#openStack');assert.ok(!(await p.isHidden('#ask')),'확인할 것 남음 = 확인 창');
   await p.click('#askGo');await p.waitForTimeout(3200);
   assert.equal(await p.evaluate(()=>document.body.dataset.step),'2','2 Wafer Stack');
   const st=await p.evaluate(()=>({lp:LP.length,pr:PR.map(q=>pstat(q).k).join(),need:needs().length,hn:document.querySelector('.fbar').getBoundingClientRect().height}));
-  assert.deepEqual([st.lp,st.pr,st.need],[8,'auto,auto,auto,chk,auto,map,auto',1],'Layer 매칭 상태, 확인 필요 1개');
+  assert.deepEqual([st.lp,st.pr,st.need],[8,'auto,auto,auto,chk,auto,auto,map,map,auto',1],'Layer 매칭 상태(PIDS7 호기 둘 = 매칭 둘), 확인 필요 1개');
+  assert.ok(await p.evaluate(()=>!/\bCam\b/.test(document.body.innerText)&&PR[5].ws.size===13&&PR[5].tb==='AOI-16'&&dist(PR[4].cls.F.c,PR[5].cls.F.c)>50),'Camtek 그대로, 호기 짝마다 보정 값 따로');
+  // Top view 확인 필요 [?] = 떠 있는 칸, 지도 크기 그대로
+  const tvh=()=>p.evaluate(()=>[$('tvState').offsetHeight,document.querySelector('.top .tv,#topCv,.top canvas')?.getBoundingClientRect().height??0]);
+  await p.evaluate(()=>setLayer(4));await p.waitForTimeout(400);const h0=await tvh();await p.click('#tvState [data-why]');await p.waitForTimeout(200);
+  assert.ok(!(await p.isHidden('#why-t')),'[?] = 이유');assert.deepEqual(await tvh(),h0,'[?] 를 열어도 지도 크기 그대로');await p.click('#tvState [data-why]');
   assert.ok(st.hn<80,`머리 줄 한 줄 (${st.hn}px)`);
   assert.ok(await p.evaluate(()=>LOT.wafers.every(w=>w.layers.every(x=>x.D.every(d=>d.photo))))&&/사진 없어 뺌/.test(await p.textContent('#topStat')),'사진 없는 결함 = Lot 에서 뺌, Top view 숫자 줄에 뺀 수');
   await shot(p,'2_stack');
@@ -50,8 +61,8 @@ async function run(W,H,first){
   await p.click('#statBtn');assert.match(await p.textContent('#cfH'),/확인 필요 1개가 남았습니다/);
   const sf=await save(p,()=>p.click('#cfGo'));
   const sp=await ctx.newPage();await sp.goto(pathToFileURL(sf).href);await sp.waitForTimeout(1500);
-  const sv=await sp.evaluate(()=>({ro:document.body.classList.contains('ro'),step:document.body.dataset.step,need:needs().length,stat:getComputedStyle($('statBtn')).display,ph:Wf().layers[layer].D.filter(d=>d.photo).every(d=>phOk(d)===(d.j?.st==='t'||d.j?.st==='c'))}));
-  assert.deepEqual(sv,{ro:true,step:'2',need:1,stat:'none',ph:true},'Status 파일 = 보기만, 같은 판정, 사진 = 관통, 확인 필요만');
+  const sv=await sp.evaluate(()=>({ro:document.body.classList.contains('ro'),step:document.body.dataset.step,need:needs().length,stat:getComputedStyle($('statBtn')).display,ph:Wf().layers[layer].D.filter(d=>d.photo).every(d=>phOk(d)===(d.j?.st==='t'||d.j?.st==='c'||Tr().tracks[Tr().tid[d.l][d.i]].ls.length>1))}));
+  assert.deepEqual(sv,{ro:true,step:'2',need:1,stat:'none',ph:true},'Status 파일 = 보기만, 같은 판정, 사진 = 관통(사슬 맨 아래 포함), 확인 필요만');
   if(first)await shot(sp,'3_status');
   await sp.close();
 
@@ -80,9 +91,25 @@ async function run(W,H,first){
   await p.click('#cfgBtn');await p.click('#cgDef');await p.click('#cgSave');await p.click('#recalc');assert.equal(await p.evaluate(()=>CFG.judge),50,'기본 값으로');
 
   // ---------- 오른쪽 칸: Layer 매칭 탭, 결함 고르기 = 관통 사슬
-  await p.click('[data-stab="pair"]');assert.equal(await p.locator('.lp[data-pl]').count(),7,'Layer 매칭 7개');
+  await p.click('[data-stab="pair"]');assert.equal(await p.locator('.lp[data-pl]').count(),9,'Layer 매칭 9개(호기 짝마다)');
   await p.evaluate(()=>{for(let l=NL-1;l>0;l--){const k=Wf().layers[l].D.findIndex(d=>d.j?.st==='t'&&!d.noPos);if(k>=0){setLayer(l);select(l,k);return;}}throw new Error('관통 결함 없음');});await p.waitForTimeout(500);
   assert.ok(await p.locator('.side .chain li').count()>=2,'관통 사슬');
+  const sd=await p.evaluate(()=>({say:document.querySelector('.side .say').textContent,pos:document.querySelector('.side dl .w2 dd').innerHTML,j:document.querySelector('.side dl').textContent}));
+  assert.match(sd.say,/→ .+ 에서 detect/,'관통 = 아래 → 위 에서 detect');assert.ok(/<b>Die<\/b>.*<br><b>Camtek<\/b> 기준.*<br><b>KLA<\/b> 기준/.test(sd.pos),'위치 = 줄마다 Die, Camtek 기준, KLA 기준');
+  await p.click('.side [aria-controls="why-j"]');assert.match(await p.textContent('#why-j'),/보정한 자리와 \d+ µm/,'관통 [?] = 보정한 자리와 거리');
+  assert.ok(await p.evaluate(()=>{const tr=Tr();const t=tr.tracks.find(t=>t.ls.length>1&&Wf().layers[t.ls[0]].D[t.idx[0]].j?.st==='n');if(!t)return false;select(t.ls[0],t.idx[0]);return true;}),'사슬 맨 아래가 새로 나온 결함인 사슬');await p.waitForTimeout(300);
+  assert.match(await p.textContent('.side dl'),/판정관통/,'사슬 맨 아래 = 판정 관통');
+  assert.ok(await p.evaluate(()=>{const tr=Tr();for(let l=0;l<NL;l++){const k=Wf().layers[l].D.findIndex((d,i)=>d.j?.st==='n'&&tr.tracks[tr.tid[l][i]].ls.length===1);if(k>=0){const h=tipHtml(l,k,true);return!/처음|관통/.test(h.split('µm').pop());}}return false;})
+    &&await p.evaluate(()=>{const t=Tr().long[0].t;return/관통/.test(tipHtml(t.ls[0],t.idx[0],true));}),'마우스 정보: 사슬 = 관통, 사슬 없이 처음 = 글 없음');
+  // FS UBM = 좌우 반전해 봄, 글 = 장비가 적은 값
+  assert.ok(await p.evaluate(()=>{const d=DL(7,wafer).find(d=>!d.noPos);return!!d.raw&&d.raw.die===MIR[d.die]&&/좌우 반전/.test(posHtml(d,'KLA'));}),'FS UBM 좌우 반전');
+  // 새 창 = 관통이면 말풍선에 관통 Layer 사진
+  const [pw]=await Promise.all([ctx.waitForEvent('page'),p.click('#popBtn')]);await pw.waitForTimeout(800);
+  const cn=await p.evaluate(()=>{const t=Tr().long[0].t;select(t.ls[1],t.idx[1]);return t.ls.length;});await pw.waitForTimeout(800);
+  assert.equal(await pw.locator('.co-ch canvas').count(),cn,'말풍선 = 관통 Layer 사진');
+  await pw.click('.co-ch [data-ctl="0"]');await pw.waitForTimeout(300);assert.equal(await p.evaluate(()=>sel.l),await p.evaluate(()=>Tr().tracks[sel.t].ls[0]),'사진 누르기 = 그 Layer 결함');
+  if(first)await shot(pw,'6b_pop');
+  await pw.close();await p.waitForTimeout(200);
   await shot(p,'6_sel');
 
   // ---------- 🧪 시험 기록
@@ -109,8 +136,9 @@ async function run(W,H,first){
 function labCheck(j){
   const C=j.def_cols,ix=n=>C.indexOf(n);
   assert.ok(j.defects.length>1000&&['raw_x','kla_x','cam_x','one_x','st','dd','chain','pid'].every(n=>ix(n)>=0),'결함 줄 = 좌표 전부');
-  const d=j.defects.find(r=>!r[ix('noPos')]&&r[ix('raw_eq')]==='Cam');assert.ok(d&&Math.abs(d[ix('cam_x')]-d[ix('kla_x')]-86.5)<0.11&&d[ix('raw_x')]===d[ix('cam_x')],'Cam 결함 = 적힌 값 = Cam 좌표');
-  assert.ok(j.layers.every(l=>l.skip||Array.isArray(l.cum))&&j.wafers.length===25&&j.die.cells.length>0,'Layer 보정 값 누적, Wafer, Die');
+  const d=j.defects.find(r=>!r[ix('noPos')]&&r[ix('raw_eq')]==='Camtek');assert.ok(d&&Math.abs(d[ix('cam_x')]-d[ix('kla_x')]-86.5)<0.11&&d[ix('raw_x')]===d[ix('cam_x')],'Camtek 결함 = 적힌 값 = Camtek 좌표');
+  const f=j.defects.find(r=>r[ix('flip')]&&!r[ix('noPos')]);assert.ok(f&&Math.abs(f[ix('raw_x')]+f[ix('kla_x')]-37248)<0.11,'좌우 반전 Layer = 적힌 값 x + 반전한 x = Die 폭');
+  assert.ok(j.layers.every(l=>l.skip||(Array.isArray(l.cum)&&l.cum.length===25&&Array.isArray(l.tools)))&&j.wafers.length===25&&j.die.cells.length>0,'Layer 보정 값 누적(Wafer 마다), 호기, Wafer, Die');
   assert.ok(j.defects.every(r=>r[ix('photo')]===true)&&j.excluded.length>0&&j.excluded.length===j.layers.reduce((s,l)=>s+(l.nx||0),0)&&ix('row')>=0,'사진 없는 결함 = 판정에서 뺌, 뺀 목록만 기록');
   for(const q of j.pairs){assert.ok(Array.isArray(q.all)&&'moved' in q&&'cards' in q&&q.count.N>=0,'Layer 매칭 기록 '+q.id);
     if(q.st==='auto'){assert.ok(q.F.members.length>=3&&q.corr&&q.moved.n>0&&q.moved.after.med<=q.moved.before.med+1,'자동 보정 = 모인 매칭, 보정 전후 '+q.id);}}
@@ -159,11 +187,22 @@ async function run2(W,H){
   const lj=JSON.parse(await readFile(await save(p,()=>p.click('#labSave')),'utf8'));await shot(p,'14_lab');
   assert.equal(lj.name,'B1093M');assert.ok(lj.layers[2].skip&&lj.layers[2].cum===null,'RDL3 건너뜀');labCheck(lj);
   assert.ok(lj.pairs[1].corrLen>600&&lj.pairs[1].mode==='one'&&lj.pairs[3].picks.length===2,'보정 값, 판정 경계 고른 것');
-  assert.ok(lj.layers[7].cum[0]>600,'위 Layer 보정 값 누적');
+  assert.ok(lj.layers[7].cum[0][0]>600,'위 Layer 보정 값 누적');
+  await ctx.close();
+}
+// 예시 Lot 3 = Camtek 만: Slot = Wafer 폴더 생성 차례(먼저 = 25), 빠진 Wafer = 다른 Layer 차례로 빈칸
+async function run3(W,H){
+  const ctx=await browser.newContext({viewport:{width:W,height:H},deviceScaleFactor:shots?2:1});ctx.on('page',hook);
+  const p=await ctx.newPage();await p.goto(URL_+'?lot=3&folders=all');await p.waitForTimeout(400);
+  const s1=await p.evaluate(()=>({src:document.querySelector('.slsrc').textContent,n13:document.querySelector('.r.ly[data-k="PIDS5"] .cel[data-s="13"]').classList.contains('none'),n20:document.querySelector('.r.ly[data-k="PIDS7"] .cel[data-s="20"]').classList.contains('none'),lot:$('lotTxt').textContent}));
+  assert.ok(/먼저 생긴 Wafer = Slot 25/.test(s1.src)&&s1.n13&&s1.n20&&/C5502P/.test(s1.lot),'Camtek 만 = 폴더 생성 차례, 빈칸 자리 '+JSON.stringify(s1));
+  if(shots){await p.screenshot({path:join(shots,`${W}_15_lot3.png`)});}
+  await p.click('#openStack');await p.waitForTimeout(200);if(await p.isVisible('#ask'))await p.click('#askGo');await p.waitForTimeout(3200);
+  assert.deepEqual(await p.evaluate(()=>[LP.join(),PR.map(q=>pstat(q).k).join(),needs().length]),['1,3,5','auto,auto',0],'Camtek 만 = 자동 보정');
   await ctx.close();
 }
 try{
-  await run(1440,900,true);await run2(1440,900);
+  await run(1440,900,true);await run2(1440,900);await run3(1440,900);
   if(shots){await run(1680,1000,false);await run(1920,1080,false);}
   assert.deepEqual(errs,[],'화면 오류 없음');
   console.log('Wafer Stack 최종 시안 시험 통과');
