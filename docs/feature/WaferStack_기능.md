@@ -350,10 +350,10 @@ cd frontend && npm run build     # 화면을 고쳤으면 dist 도 커밋
 - 설정 [바꾸기 취소] = 화면만(칸을 지금 값으로 되돌림), 엔진 일 없음.
 - 실제 자료로 화면 시험 = 아직(가짜 Lot 만). Drive 자료는 저장소에 안 넣음.
 
-## 4-2. 시험 결과지(개발자 기능, 12-10 소유자)
+## 4-2. 시험 결과지(12-10 소유자)
 
 소유자: "Lot 에 대해서 wafer stack 을 보정해 맞추면 관련 로그를 모두 저장, 여러 Lot 에 대해 시험하고 결과지를 Claude 에게 넣어 분석해 틀린 부분을 고침". 형식 = Lot 마다 JSON + 모음 CSV(소유자 선택).
-- 보이는 곳 = 2 Wafer Stack 화면 아래 '🧪 시험 기록' 칸, 설정 › 정보 › 개발자 기능을 켰을 때만(`frontend/src/WaferStackLab.tsx` + `waferstacklab.css`, `WaferStack.tsx` 에는 한 줄).
+- 보이는 곳 = 2 Wafer Stack 화면 아래 '🧪 시험 기록' 칸, 화면 위 [🧪 시험 기록 꺼짐/켜짐] 단추로 켬(개발자 기능과 따로, 소유자 12-10 "버튼 따로", 이 PC 화면 설정 `para.ws.lab`)(`frontend/src/WaferStackLab.tsx` + `waferstacklab.css`, `WaferStack.tsx` 에는 단추 + 한 줄).
 - Layer 매칭마다 [맞음 | 틀림 | 모름] + 메모(`ws_verdict`). 엔진이 읽기, 다시 계산, 사진 매칭, 사람 판정을 차례로 기록(`DesktopWaferStack._log`, Lot 을 열면 비움).
 - [🧪 시험 기록 저장] = `ws_lab_save` → 로컬 `Wafer Stack 시험\{Lot}_시험_{시각}.json`(화면 결과 + 결함 줄 전부 + 기록 + 판정, 사진은 이름만, 덮어쓰기 없음).
 - [📦 결과지 모으기] = `ws_lab_pack` → 같은 폴더 `결과지모음_{시각}.zip`(JSON 전부 + `요약.csv` Layer 매칭마다 한 줄 + `읽는법.txt`). 깨진 JSON 은 건너뛰고 알림.

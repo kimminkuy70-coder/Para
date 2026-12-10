@@ -2,10 +2,9 @@ import {useEffect,useState} from 'react';
 import {desktop,errorText} from './desktop';
 import {notify} from './ui';
 import {openPath} from './OpenPath';
-import {useDev} from './devmode';
 import './waferstacklab.css';
 
-/* Wafer Stack 시험 결과지(개발자 기능 켰을 때만, 소유자 12-10). 엔진 = desktop_waferstack.py ws_verdict, ws_lab_save, ws_lab_pack(파일 = desktop_waferstack_lab.py).
+/* Wafer Stack 시험 결과지(화면 위 [🧪 시험 기록] 단추로 켬, 소유자 12-10 "버튼 따로"). 엔진 = desktop_waferstack.py ws_verdict, ws_lab_save, ws_lab_pack(파일 = desktop_waferstack_lab.py).
    Layer 매칭마다 사람 판정(맞음, 틀림, 모름) + 메모 → [시험 기록 저장] = Lot 하나 JSON(읽기 뒤 한 일 기록 포함, 엔진이 모음)
    → [결과지 모으기] = 로컬 `Wafer Stack 시험\` 의 JSON 전부 + 요약 CSV + 읽는 법 zip(Claude 에게 줌). */
 
@@ -16,13 +15,19 @@ const VS=['맞음','틀림','모름'];
 
 async function req<T>(method:string,params:Record<string,unknown>){return (await desktop.request(method,params).promise).waferstack as T;}
 
-export function LabPanel({lot,pairs,busy}:{lot:string;pairs:LabPair[];busy:boolean}){
-  const dev=useDev();
+const KEY='para.ws.lab';   // 이 PC 화면 설정, 엔진에 보내지 않음
+export function labStored(){try{return localStorage.getItem(KEY)==='1';}catch{return false;}}
+export function LabToggle({on,set}:{on:boolean;set:(on:boolean)=>void}){
+  return <button type="button" className={'ws-tb ws-labtg'+(on?' on':'')} aria-pressed={on} title="Lot 마다 보정 기록과 판정을 저장하는 시험 기록 칸을 켜고 끕니다"
+    onClick={()=>{try{localStorage.setItem(KEY,on?'0':'1');}catch{/* 저장 불가: 이번 실행만 */}set(!on);}}>🧪 시험 기록 {on?'켜짐':'꺼짐'}</button>;
+}
+
+export function LabPanel({on,lot,pairs,busy}:{on:boolean;lot:string;pairs:LabPair[];busy:boolean}){
   const [vd,setVd]=useState<Record<string,Verdict>>({});
   const [saved,setSaved]=useState<Saved>();
   const [work,setWork]=useState('');
   useEffect(()=>{setVd({});setSaved(undefined);},[lot]);   // 엔진도 Lot 을 열면 판정을 비움
-  if(!dev.on)return null;
+  if(!on)return null;
   async function put(id:string,next:Verdict){
     setVd(o=>({...o,[id]:next}));
     try{await req('ws_verdict',{pair:id,v:next.v,memo:next.memo});}catch(e){notify(errorText(e),'error');}
@@ -38,7 +43,7 @@ export function LabPanel({lot,pairs,busy}:{lot:string;pairs:LabPair[];busy:boole
   }
   const n=Object.values(vd).filter(x=>x.v).length;
   return <div className="ws-card ws-lab" aria-label="시험 기록">
-    <div className="ws-lab-h"><b>🧪 시험 기록</b><span className="ws-hn">개발자 기능, 판정 {n} / {pairs.length}</span><span className="ws-sp"/>
+    <div className="ws-lab-h"><b>🧪 시험 기록</b><span className="ws-hn">판정 {n} / {pairs.length}</span><span className="ws-sp"/>
       <button type="button" className="ws-tb" disabled={busy||!!work} onClick={()=>void act('save')}>{work==='save'?'저장 중…':'🧪 시험 기록 저장'}</button>
       <button type="button" className="ws-tb" disabled={busy||!!work} onClick={()=>void act('pack')}>{work==='pack'?'모으는 중…':'📦 결과지 모으기'}</button></div>
     <div className="ws-lab-rows" role="list">{pairs.map(p=>{const v=vd[p.id]||{v:null,memo:''};

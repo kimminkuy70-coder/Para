@@ -14,7 +14,7 @@ import type {Stack,FlyInfo} from './WaferStackStack';
 import {desktop,errorText,pickFolder} from './desktop';
 import {notify} from './ui';
 import {openPath} from './OpenPath';
-import {LabPanel} from './WaferStackLab';
+import {LabPanel,LabToggle,labStored} from './WaferStackLab';
 import './defectparts.css';
 import './waferstack.css';
 
@@ -185,6 +185,7 @@ export function WaferStack(){
   const [res,setRes]=useState<Result>();
   const [rows,setRows]=useState<Rows>({});
   const [step,setStep]=useState<1|2>(1);
+  const [lab,setLab]=useState(labStored);   // 시험 기록 칸(개발자 기능과 따로, 소유자 12-10)
   const [readFor,setReadFor]=useState('');                 // 읽은 때의 폴더 고름(1 에서 고친 것이 없으면 다시 읽지 않음)
   const [cfg,setCfg]=useState<Record<keyof Cfg,string>>({cand:'',judge:'',chk:''});
   const [cfgOpen,setCfgOpen]=useState(false);
@@ -366,6 +367,7 @@ export function WaferStack(){
       </nav>
       {open&&<span className="ws-lotinfo">Lot <b>{open.name}</b>{res&&step===2&&<>, Wafer {nWafer}장</>}</span>}
       <span className="ws-sp"/>
+      <LabToggle on={lab} set={setLab}/>
       {step===1&&open&&<button type="button" className="primary" disabled={!!busy||!Object.keys(open.choice).length} onClick={()=>void openStack()}>
         {reading?'읽는 중…':'Wafer Stack 열기 →'}</button>}
       {step===2&&res&&<div className="ws-actions">
@@ -434,7 +436,7 @@ export function WaferStack(){
       </div>
 
       <div className="ws-card"><ChainList r={res} rows={rows} onGo={goChain}/></div>
-      <LabPanel lot={res.lot} pairs={res.pairs} busy={!!busy}/>
+      <LabPanel on={lab} lot={res.lot} pairs={res.pairs} busy={!!busy}/>
       {tableL&&rows[tableL]&&<div className="ws-card"><DefectTable r={res} rows={rows} L={tableL} chk={chk} onChk={setMany} onFlip={flip} hot={hot} onOpen={openPhoto}
         tools={<span className="ws-save"><b>☑ 전체 {chk.size}개</b>
           <label className="ws-opt"><input type="checkbox" checked={orig} onChange={e=>setOrig(e.target.checked)}/> 원본 이미지로 저장</label>
