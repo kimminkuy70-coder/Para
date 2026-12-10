@@ -1,0 +1,74 @@
+# Wafer Stack 최종 시안 (12-10~, 이어서 하기 = 이 문서)
+
+## 0. 소유자 지시 (2026-12-10)
+
+"시험 기록 기능은 유지한 채 지금 디자인과 기능을 싹 갈아엎는다. 가장 마지막에 수정한 디자인 시안 + 가장 마지막에 결정된 기능, 이 둘을 합쳐 최종 예시 시안을 HTML 로.
+디자인 기준 = 가장 마지막에 수정한 디자인 시안. 애매한 것은 그림을 넣어 질문하고 진행. 마지막 시험판 zip 은 내가 시안을 정했는데도 마음대로 구현한 것이 많다.
+다른 세션에서도 그대로 이어서 할 수 있게."
+
+**지킬 것**
+- 시안(디자인 기준)에 있는 것은 그대로 옮긴다. 시안과 다르게 하고 싶으면 먼저 그림을 넣어 묻는다(혼자 정하고 '정함'이라 적지 않는다).
+- 질문 = HTML 그림 페이지(`docs/design/WaferStack_최종시안_질문*.html`) + 대화 질문(그림 미리보기). 답은 이 문서 2절에 적는다.
+- 보이는 글, 문서, 커밋 글에 중간점 금지(쉼표). 화면 글 '관통', Camtek 줄임 'Cam'. 실제 자료(폴더, 사진)는 저장소에 넣지 않는다(가짜 자료만).
+- 🧪 시험 기록(#92) 기능은 그대로 둔다(모양만 기준 시안에 맞춤).
+
+## 1. 브랜치와 자료
+
+- 작업 브랜치 = `claude/pensive-lovelace-auvaje`. 바탕 = `claude/project-thread-yo6nfo` `8dcb8bb`(마지막 시험판 빌드 = #92 시험 기록 + #94 관통 한눈에 보기 + 디자인 2 차).
+  push 는 이 브랜치만. 다른 브랜치로 합치기, PR, 판 올림, 릴리스 = 소유자가 말할 때만.
+  ```
+  git fetch origin claude/pensive-lovelace-auvaje && git checkout -B claude/pensive-lovelace-auvaje origin/claude/pensive-lovelace-auvaje
+  cd frontend && npm ci && cd ..
+  ```
+- 기준 자료
+  - A 디자인 시안 = `docs/design/WaferStack_전체과정_시안.html`(디자인 세션, 마지막 수정 12-07 `6d8af44`). 코드 지도 = `WaferStack_계획.md` 7절 '시안 코드 지도'. 시험 = `tools/test_waferstack_draft.mjs`.
+  - B 화면 시안 = `docs/feature/WaferStack_자동보정.html` 의 '프로그램 화면'(`#appRoot`, 기능 세션, 마지막 수정 12-09 `7cc6a74`, A 의 틀과 색으로 만듦): 확인 필요 카드, [Layer 리스트 | Layer 매칭 리스트], 사진 매칭 창 `openPick`, 판정 설정 창, 확인 창 `cfShow`, `showTie`.
+  - 정한 기능 = `docs/feature/WaferStack_정할것.html`(12-09 다섯째, 6 단계 모두 정함) + `WaferStack_계획.md` 8절(12-09 Q1 ~ Q6, Q4 = 엑셀, 사진 zip 저장 있음) + `WaferStack_기능.md` 4-2절(12-10 시험 기록) + PR #94(12-10 관통 한눈에 보기 = Wafer 격자, 사진 관통 Layer 탭).
+  - 지금 앱(시험판) = `frontend/src/WaferStack.tsx`, `WaferStackStack.tsx`, `WaferStackLab.tsx`, `waferstack.css`, `waferstacklab.css`, 엔진 `param_manager/waferstack.py`, `desktop_waferstack.py`, `desktop_waferstack_lab.py`.
+
+## 2. 질문과 답
+
+질문 페이지 = `docs/design/WaferStack_최종시안_질문.html`(그림 A-1 ~ C-2, 시험판이 시안과 다른 곳 표, Q1 ~ Q4 와이어프레임, 질문 없이 넣을 것 목록).
+
+| # | 질문 | 추천 | 소유자 답 |
+|---|---|---|---|
+| Q1 | 디자인 기준 시안 = A(전체과정, 12-07) 또는 B(자동보정 화면, 12-09) | A, A 에 없는 부품만 B 모양을 A 크기와 색으로 | (기다림) |
+| Q2 | 1 폴더 불러오기: A = Layer 마다 결과 폴더 여럿 + 묶음, 정함 2A, 2B = Layer 마다 폴더 하나 | A 겉모습 + Layer 마다 폴더 칩 하나만 ✓(나머지 흐림), Slot 칸 = 그 폴더 Wafer, 묶음 없음 | (기다림) |
+| Q3 | 2 단계 세 칸: Layer 매칭 리스트와 사진 자리 | A 세 칸 그대로, 정보 칸에 [Layer | Layer 매칭] 탭, 결함 누르면 정보 칸 = 사진 + 관통 Layer 탭 | (기다림) |
+| Q4 | 세 칸 아래(관통 한눈에 보기, 관통 사슬 표, 결함 표 + 저장) | A 대로 비움: 관통 사슬 = 정보 칸 목록, 결함 표와 저장 = 자세히 보기 새 창, 관통 한눈에 보기 = Lot 줄 'Wafer 고르기 ▾' 펼침 | (기다림) |
+
+## 3. 시험판이 시안 A 와 다른 곳 (소유자 지적 '마음대로 구현')
+
+| 시안 A | 시험판 |
+|---|---|
+| 1 단계: 폴더 끌어 넣기, Layer 줄 폴더 칩, Wafer Slot 칸, 확인할 것 카드, 정하지 않음, 제외 줄 | 경로 칸 + 고르기 칸 표 |
+| 2 단계 Lot 줄(Wafer ‹ ›, Wafer 마다 관통 막대, Wafer 고르기 ▾) | 없음, Top view 머리의 W 고르기 칸 |
+| 오른쪽 정보 칸(Wafer 요약, LAYER 별 관통 / 전체, 길게 관통한 결함), 결함 누르면 사진 + 관통 Layer | 사진 리스트 |
+| 왼쪽 = Layer Stack 하나 | 탭 셋 [Layer Stack, Layer 리스트, Layer 매칭 리스트] |
+| 결함 리스트, ☑ 엑셀, 사진 zip, 💾 = 자세히 보기 새 창 안 | 세 칸 아래 결함 표 + 저장 단추, Top view 머리 💾 |
+| 세 칸 아래 없음 | 카드 셋(관통 한눈에 보기, 관통 사슬, 결함 표) |
+
+## 4. 다음 할 일 (차례)
+
+1. Q1 ~ Q4 답을 2절에 적음. 답에서 새로 애매한 것이 나오면 같은 방식(그림 페이지 + 질문)으로 다시 물음.
+2. 최종 예시 시안 = `docs/design/WaferStack_최종시안.html` 한 파일(가짜 자료, 눌러 볼 수 있음). 만드는 법 = 기준 시안 파일을 복사해서 고침(새로 짜지 않음):
+   - 1 단계 = Q2 답. 2 단계 = Q3, Q4 답. 기준 시안에 없는 부품 = B 에서 옮겨 기준 시안 토큰(`--emerald-*`, `--grey-*`, `--amber-*`)으로.
+   - 정한 기능(질문 페이지 '질문 없이 넣을 것' 목록 전부)을 화면 글과 동작으로 넣음. 계산은 B 의 `focus`, `classify`, `judge`, `pickPlan` 을 옮김(시안 A 의 mm 좌표 `track`, `klaToMm` 은 안 씀).
+   - 🧪 시험 기록 칸 = 기능 그대로(#92 화면: 단추로 켬, Layer 매칭마다 맞음, 틀림, 모름 + 메모, 저장, 모으기).
+3. 시험 = 새 `tools/test_waferstack_final.mjs`(시안 시험과 같은 방식: 처음부터 끝까지 눌러 봄, 오류 0, `PARA_WS_SHOTS=폴더` 화면 사진 1440 × 900, 1680 × 1000, 1920 × 1080) + `python3 tests/test_no_middle_dot.py`.
+4. 소유자에게 시안 파일 + 화면 사진 → 고칠 것 받아 고침 → 확정.
+5. 확정 뒤에만 앱을 시안대로 다시 짬(엔진 `ws_*` 판정은 그대로 쓰고, 화면 파일을 시안 그대로). 이 단계 계획은 확정 뒤 이 문서 5절에 적음.
+
+## 5. 기록
+
+- 12-10: 바탕을 마지막 시험판 브랜치(`yo6nfo` `8dcb8bb`)로 맞춤. 시안 A, B, 시험판 화면 사진을 찍어 다른 곳을 정리하고 질문 페이지 + Q1 ~ Q4(답 기다림). 시험: `test_waferstack_draft.mjs` 통과, `test_waferstack_ui.mjs` 통과(바탕 그대로).
+
+## 6. 다른 세션에서 이어서 하기 (이 글을 새 세션 첫 메시지로)
+
+```
+Para 저장소 Wafer Stack 최종 시안 작업을 이어서 해.
+브랜치: claude/pensive-lovelace-auvaje (git fetch origin claude/pensive-lovelace-auvaje && git checkout -B claude/pensive-lovelace-auvaje origin/claude/pensive-lovelace-auvaje, 그다음 cd frontend && npm ci)
+먼저 읽을 것: docs/feature/WaferStack_최종시안.md 전부(0절 지킬 것, 2절 질문과 답, 4절 다음 할 일), 그다음 docs/design/WaferStack_최종시안_질문.html.
+규칙: 디자인 기준 시안에 있는 것은 그대로 옮기고, 다르게 하고 싶거나 애매하면 그림(HTML 페이지 + 질문 미리보기)을 넣어 나에게 먼저 물어봐. 시험 기록(🧪) 기능은 유지.
+작업이 끝날 때마다 이 문서 2절(답), 4절(차례), 5절(기록)을 고치고 커밋, push(이 브랜치만).
+```

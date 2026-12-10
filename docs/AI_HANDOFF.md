@@ -2,6 +2,7 @@
 
 ## Wafer Stack (TB500, 세션 둘, 12-06 정리)
 
+- **12-10 지금 할 일 = 최종 시안**(브랜치 `claude/pensive-lovelace-auvaje`): 이어서 하기 = `docs/feature/WaferStack_최종시안.md`. 아래 두 세션 줄은 지난 기록.
 - 디자인 세션 = 브랜치 `claude/pensive-goodall-ppwyqw`, 시안 HTML 만 고침. 이어서 하기 = `docs/feature/WaferStack_계획.md` 7절, 최신 시안 = `docs/design/WaferStack_전체과정_시안.html`.
 - 기능 세션 = 브랜치 `claude/focused-heisenberg-s8f00a`, 시안을 앱으로 구현. 이어서 하기와 지금 상태 = **`docs/feature/WaferStack_기능.md` 0절**, 흐름도 `docs/feature/WaferStack_흐름도.html`.
 - 두 세션은 서로 다른 파일만 고친다(기능 문서 1절). Wafer Stack 진행 기록은 각 문서에 적고 이 절은 안내만 둔다.
