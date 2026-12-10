@@ -14,6 +14,7 @@ import type {Stack,FlyInfo} from './WaferStackStack';
 import {desktop,errorText,pickFolder} from './desktop';
 import {notify} from './ui';
 import {openPath} from './OpenPath';
+import {LabPanel} from './WaferStackLab';
 import './defectparts.css';
 import './waferstack.css';
 
@@ -433,6 +434,7 @@ export function WaferStack(){
       </div>
 
       <div className="ws-card"><ChainList r={res} rows={rows} onGo={goChain}/></div>
+      <LabPanel lot={res.lot} pairs={res.pairs} busy={!!busy}/>
       {tableL&&rows[tableL]&&<div className="ws-card"><DefectTable r={res} rows={rows} L={tableL} chk={chk} onChk={setMany} onFlip={flip} hot={hot} onOpen={openPhoto}
         tools={<span className="ws-save"><b>☑ 전체 {chk.size}개</b>
           <label className="ws-opt"><input type="checkbox" checked={orig} onChange={e=>setOrig(e.target.checked)}/> 원본 이미지로 저장</label>

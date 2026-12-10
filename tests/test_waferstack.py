@@ -343,6 +343,60 @@ class AdapterTest(unittest.TestCase):
             self.assertEqual((Path(s['path']).suffix, Path(s['path']).read_bytes()), ('.' + kind, data))
         self.assertTrue((self.local / 'Cache' / 'waferstack.json').is_file() or any(self.local.rglob('waferstack.json')))
 
+    def test_lab_record(self):
+        """시험 결과지(개발자 기능): 기록, 사람 판정 → Lot JSON → 여러 Lot 모음 zip(JSON + 요약 CSV + 읽는 법), 로컬만, 덮어쓰기 없음."""
+        import json
+        import zipfile
+        pid = 'RDL4|PIDS3|K1|Cam'
+        self.run_ipc('ws_open', {'path': str(self.lot)})
+        self.run_ipc('ws_load', {})
+        self.run_ipc('ws_judge', {'cfg': {'judge': 40}})
+        self.run_ipc('ws_apply', {'pair': pid, 'picks': [[0, 0], [1, 1]]})
+        v = self.run_ipc('ws_verdict', {'pair': pid, 'v': '틀림', 'memo': '초점이 한 Die 어긋남'})
+        self.assertEqual(v['verdicts'][pid]['v'], '틀림')
+        a = self.run_ipc('ws_lab_save', {})
+        b = self.run_ipc('ws_lab_save', {})
+        self.assertNotEqual(a['path'], b['path'])
+        self.assertTrue(Path(a['path']).is_relative_to(self.local) and Path(a['folder']).name == 'Wafer Stack 시험')
+        rec = json.loads(Path(a['path']).read_text(encoding='utf-8'))
+        self.assertEqual((rec['kind'], rec['schema'], rec['cfg']['judge']), ('waferstack_lab', 1, 40.0))
+        self.assertEqual([e['act'] for e in rec['log']], ['읽기', '다시 계산', '사진 매칭', '사람 판정'])
+        self.assertEqual(rec['log'][0]['pairs'][0][0], pid)
+        self.assertEqual(len(rec['defects']['RDL4']), 4)
+        self.assertEqual(len(rec['row_cols']), len(rec['defects']['RDL4'][0]))
+        self.assertEqual(rec['pairs'][0]['verdict']['memo'], '초점이 한 Die 어긋남')
+        self.assertNotIn('cards', rec['pairs'][0])
+        (Path(a['folder']) / 'broken.json').write_text('{', encoding='utf-8')
+        z = self.run_ipc('ws_lab_pack', {})
+        self.assertEqual((z['lots'], z['skipped']), (2, ['broken.json']))
+        with zipfile.ZipFile(z['path']) as f:
+            names = f.namelist()
+            csv_text = f.read('요약.csv').decode('utf-8-sig')
+        self.assertIn('읽는법.txt', names)
+        self.assertEqual(sum(n.endswith('.json') for n in names), 2)
+        lines = csv_text.strip().splitlines()
+        self.assertEqual(len(lines), 3)                                        # 머리 + Lot 2 개 x Layer 매칭 1
+        self.assertIn('틀림', lines[1])
+        self.assertNotIn('\u00b7', csv_text + rec['guide'])
+        # 다른 Lot 을 열면 기록, 판정 비움
+        self.run_ipc('ws_open', {'path': str(self.lot)})
+        self.assertEqual((self.s.waferstack.lab_log, self.s.waferstack.verdicts), ([], {}))
+
+    def test_lab_bad_requests(self):
+        import json
+        for method, params in [('ws_lab_save', {}), ('ws_verdict', {'pair': 'x', 'v': '맞음'}), ('ws_lab_pack', {})]:
+            self.rid += 1
+            self.s.handle(dict(version=1, id=self.rid, method=method, params=params))
+            ev = [json.loads(x) for x in self.out.getvalue().splitlines()]
+            self.assertEqual([e for e in ev if e['id'] == self.rid][-1]['event'], 'error', method)
+        self.run_ipc('ws_open', {'path': str(self.lot)})
+        self.run_ipc('ws_load', {})
+        for params in [{'pair': 'RDL4|PIDS3|K1|Cam', 'v': '좋음'}, {'pair': 'nope', 'v': '맞음'}, {'pair': 'RDL4|PIDS3|K1|Cam', 'v': '맞음', 'memo': 'x' * 2001}]:
+            self.rid += 1
+            self.s.handle(dict(version=1, id=self.rid, method='ws_verdict', params=params))
+            ev = [json.loads(x) for x in self.out.getvalue().splitlines()]
+            self.assertEqual([e for e in ev if e['id'] == self.rid][-1]['event'], 'error', params)
+
     def test_bad_requests(self):
         import json
         for method, params in [('ws_load', {}), ('ws_open', {'path': str(self.lot / 'nope')}), ('ws_choose', {'layer': 'X', 'folder': None}),
