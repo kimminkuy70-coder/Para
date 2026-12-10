@@ -243,6 +243,27 @@ try{
   assert.equal((html.match(/<img /g)||[]).length,4,'관통 사슬 2개 x 두 Layer 사진');
   assert.ok(html.includes('R_TB500_LIVE_KXT-RDL3_W1_3_3_500.000_500.000_New.jpg'),'관통 아닌 결함 = 이름만');
 
+  // ⑦-2 시험 기록(개발자 기능만): 판정 + 메모 → JSON, 결과지 모으기 = zip(JSON + 요약.csv + 읽는법.txt), 로컬 Wafer Stack 시험\
+  assert.equal(await ws.locator('.ws-lab').count(),0,'개발자 기능 꺼짐 = 시험 기록 없음');
+  await ws.getByRole('button',{name:'🧪 시험 기록 꺼짐'}).click();   // 개발자 기능과 따로, Wafer Stack 화면 단추
+  const lab=ws.locator('.ws-lab');
+  const lp=lab.getByRole('listitem').first();
+  await lp.getByRole('button',{name:'틀림',exact:true}).click();
+  await lp.getByRole('textbox').fill('초점 확인');
+  await lab.getByRole('button',{name:'🧪 시험 기록 저장'}).click();
+  await page.locator('.toast').filter({hasText:'시험 기록 저장:'}).waitFor();
+  await lab.getByRole('button',{name:'📦 결과지 모으기'}).click();
+  await page.locator('.toast').filter({hasText:'결과지 1개 모음:'}).waitFor();
+  const labDir=await find(join(fixture,'local'),'Wafer Stack 시험');
+  const lf=(await readdir(labDir)).sort();
+  assert.equal(lf.filter(f=>f.endsWith('.json')).length,1);assert.equal(lf.filter(f=>/^결과지모음_.*\.zip$/.test(f)).length,1);assert.ok(lf.includes('읽는법.txt'));
+  const rec=JSON.parse(await readFile(join(labDir,lf.find(f=>f.endsWith('.json'))),'utf8'));
+  assert.equal(rec.kind,'waferstack_lab');
+  assert.ok(rec.pairs.some(p=>p.verdict&&p.verdict.v==='틀림'&&p.verdict.memo==='초점 확인'),'판정 + 메모(칸을 떠나기 전에도 저장)');
+  assert.deepEqual([...new Set(rec.log.map(e=>e.act))].includes('사람 판정'),true);
+  await ws.getByRole('button',{name:'🧪 시험 기록 켜짐'}).click();
+  assert.equal(await ws.locator('.ws-lab').count(),0,'단추로 끄면 시험 기록 칸 없음');
+
   assert.equal(await treeHash(lot),before,'원본 Lot 폴더는 바이트, 시각까지 그대로');
   assert.deepEqual(errors,[]);
 

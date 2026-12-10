@@ -8,6 +8,9 @@
   ws_plan(pair, picks)       → 사진 매칭 창 [확인] 전: 고른 매칭으로 보정 값, 두 곳(tie), 적은 쪽(drop)
   ws_apply(pair, picks)      → 고른 사진 매칭 저장(이 PC 에 Lot 마다 기억, 6D) + 다시 판정
   ws_photo(layer, i)         → 그 결함 사진 바이트(base64), 고른 Layer 폴더 안 파일만
+  ws_verdict(pair, v, memo)  → 시험(개발자 기능): Layer 매칭 사람 판정 맞음, 틀림, 모름(None = 지움) + 메모
+  ws_lab_save()              → 시험 결과지 JSON(Lot 하나 = 파일 하나, 읽기 뒤 한 일 기록 포함) → 로컬 `Wafer Stack 시험\\`(desktop_waferstack_lab)
+  ws_lab_pack()              → 그 폴더 결과지 전부 + 요약 CSV + 읽는 법 → zip(Claude 에게 줄 때)
   ws_save(name, kind, data, append) → Status HTML, ☑ 결함 xlsx, 사진 zip, Top view png + csv(화면이 만든 파일을 조각으로) → 로컬 결과 폴더 `Wafer Stack\\`, 덮어쓰기 없음(6A, 6B, Q4)
 
 안전: 원본(Lot 폴더, 장비 스캔 폴더, 사진)은 **읽기만**(waferstack.py, 여기서는 open 'rb' 만).
@@ -23,6 +26,8 @@ import threading
 from pathlib import Path
 
 from . import atomicfile, batchreport_store, desktop_progress, localdirs, waferstack as ws
+from . import desktop_waferstack_lab as lab
+from datetime import datetime
 from .desktop_tb500 import ORDER, STAGES
 from .desktop_wafermap import clean_name
 
@@ -42,6 +47,20 @@ def _r(v):
     return None if v is None else round(v, 3)
 
 
+def _rows(defects):
+    out = []
+    for d in defects:
+        p = d['pos'] or (None, None)
+        out.append([d['w'], d['die'][0], d['die'][1], _r(p[0]), _r(p[1]), d['cls'], os.path.basename(d['photo']) if d['photo'] else '', d['rec'], 1 if d['engr'] else 0,
+                    d['tool'], [_r(v) if isinstance(v, float) else v for v in d['raw'].values()]])
+    return out
+
+
+def _brief(p):
+    """기록 한 줄의 Layer 매칭 요약: [id, status, 보정 값, 보정 초점, 관통 수 등]."""
+    return [p['id'], p['status'], p['corr'], p['F']['c'] if p['F'] else None, p['count']]
+
+
 class DesktopWaferStack:
     def __init__(self, config=None):
         self.config = config
@@ -53,6 +72,8 @@ class DesktopWaferStack:
         self.out = None
         self.cancel = threading.Event()
         self._memo = None
+        self.lab_log = []          # 시험 결과지: 읽기 뒤 사람이 한 일(Lot 을 열면 비움)
+        self.verdicts = {}         # 시험 결과지: Layer 매칭 id → {v, memo, at}
 
     # ------------------------------------------------------------ 기억(이 PC 로컬 Cache)
     def _memo_path(self):
@@ -102,7 +123,7 @@ class DesktopWaferStack:
             remembered = True
         else:
             self.choice, remembered = ws.default_choice(self.folders), False
-        self.layers, self.out = [], None
+        self.layers, self.out, self.lab_log, self.verdicts = [], None, [], {}
         return self._folder_state(remembered)
 
     def _folder_state(self, remembered=None):
@@ -158,7 +179,9 @@ class DesktopWaferStack:
         self._write_memo()
         self.layers = layers
         self.skipped = [k for k in keys if k not in {L['key'] for L in layers}]
-        return self._result(changed=changed)
+        r = self._result(changed=changed)
+        self._log('읽기', folders=dict(self.choice), changed=changed)
+        return r
 
     def _result(self, changed=None):
         m = self._lot_memo() or {}
@@ -212,17 +235,15 @@ class DesktopWaferStack:
         start = params.get('start', 0)
         if type(start) is not int or start < 0:
             raise ValueError('시작 줄을 확인하세요')
-        rows = []
-        for d in L['defects'][start:start + MAX_ROWS]:
-            p = d['pos'] or (None, None)
-            rows.append([d['w'], d['die'][0], d['die'][1], _r(p[0]), _r(p[1]), d['cls'], os.path.basename(d['photo']) if d['photo'] else '', d['rec'], 1 if d['engr'] else 0,
-                         d['tool'], [_r(v) if isinstance(v, float) else v for v in d['raw'].values()]])
-        return dict(key=L['key'], start=start, total=len(L['defects']), rows=rows, raw=list(L['defects'][0]['raw']) if L['defects'] else [])
+        return dict(key=L['key'], start=start, total=len(L['defects']), rows=_rows(L['defects'][start:start + MAX_ROWS]),
+                    raw=list(L['defects'][0]['raw']) if L['defects'] else [])
 
     def judge(self, params):
         self._need_layers()
         self.cfg = ws.check_cfg(params.get('cfg') or {})
-        return self._result()
+        r = self._result()
+        self._log('다시 계산', cfg=dict(self.cfg))
+        return r
 
     def _picks(self, params):
         self._need_layers()
@@ -257,7 +278,43 @@ class DesktopWaferStack:
         m = self._lot_memo(create=True)
         m['picks'][pid] = picks
         self._write_memo()
-        return self._result()
+        r = self._result()
+        self._log('사진 매칭', pair=pid, picks=params['picks'])
+        return r
+
+    # ------------------------------------------------------------ 시험 결과지(개발자 기능, 12-10)
+    def _log(self, act, **kw):
+        self.lab_log.append(dict(at=datetime.now().isoformat(timespec='seconds'), act=act, **kw,
+                                 pairs=[_brief(p) for p in self.out['pairs']] if self.out else []))
+
+    def verdict(self, params):
+        self._need_layers()
+        pid, v, memo = params.get('pair'), params.get('v'), params.get('memo', '')
+        if not any(p['id'] == pid for p in self.out['pairs']):
+            raise ValueError('Layer 매칭을 확인하세요')
+        if (v is not None and v not in lab.VERDICTS) or not isinstance(memo, str) or len(memo) > 2000:
+            raise ValueError('판정을 확인하세요')
+        if v is None and not memo:
+            self.verdicts.pop(pid, None)
+        else:
+            self.verdicts[pid] = dict(v=v, memo=memo, at=datetime.now().isoformat(timespec='seconds'))
+        self._log('사람 판정', pair=pid, verdict=self.verdicts.get(pid))
+        return dict(verdicts=self.verdicts)
+
+    def lab_save(self, params):
+        self._need_layers()
+        r = self._result()
+        for p in r['pairs']:
+            p.pop('cards', None)                     # 사진 매칭 창 후보 = 화면용
+            p['verdict'] = self.verdicts.get(p['id'])
+        r.pop('msg', None)
+        r.pop('changed', None)
+        r.update(defects={L['key']: _rows(L['defects']) for L in self.layers},
+                 raw_cols={L['key']: list(L['defects'][0]['raw']) if L['defects'] else [] for L in self.layers}, log=self.lab_log)
+        return lab.save_record(self._out_dir(), r, clean_name(r['name']))
+
+    def lab_pack(self, params):
+        return lab.pack(self._out_dir())
 
     def photo(self, params):
         self._need_layers()
