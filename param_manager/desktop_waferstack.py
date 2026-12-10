@@ -202,15 +202,17 @@ class DesktopWaferStack:
                 st = ['p' if d['pos'] is None else 'n' for d in self.layers[0]['defects']]
             res[k] = dict(st=''.join(st), lo=lo, dd=dd)
         known = next((L['pitch'] for L in self.layers if L.get('pitch')), None)
+        # 어림 = 모든 Layer 의 Die 안 좌표 가장 큰 값 하나(Layer 마다 따로 어림하면 Die 크기가 달라 Top view, Stack 에서 위아래 점이 어긋남)
+        ps = [d['pos'] for L in self.layers for d in L['defects'] if d['pos'] is not None]
+        guess = [_r(max(p[0] for p in ps)), _r(max(p[1] for p in ps))] if ps else None
 
         def pitch(L):
-            """Die 크기 µm(Die 안 점 그리기): 이 Layer 장비 값 → 같은 Lot 다른 Layer → Die 안 좌표 가장 큰 값(어림)."""
+            """Die 크기 µm(Die 안 점 그리기): 이 Layer 장비 값 → 같은 Lot 다른 Layer → 모든 Layer Die 안 좌표 가장 큰 값(어림)."""
             if L.get('pitch'):
                 return [_r(v) for v in L['pitch']], '장비 값'
             if known:
                 return [_r(v) for v in known], '다른 Layer'
-            ps = [d['pos'] for d in L['defects'] if d['pos'] is not None]
-            return ([_r(max(p[0] for p in ps)), _r(max(p[1] for p in ps))] if ps else None), '어림'
+            return guess, '어림'
         layers = [dict(key=L['key'], folder=L['folder'], path=L['path'], kind=L['kind'], eq=L['eq'], files=L['files'], n=len(L['defects']),
                        bad=L['bad'][:50], nbad=len(L['bad']), tools=sorted({d['tool'] for d in L['defects']}),
                        wafers=sorted({d['w'] for d in L['defects']}), maps={w: sorted(v) for w, v in L['maps'].items()},

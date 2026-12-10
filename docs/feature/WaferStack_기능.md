@@ -402,3 +402,7 @@ cd frontend && npm run build     # 화면을 고쳤으면 dist 도 커밋
   이어서 소유자 큰 맥락 6단계로 정할 것만 모은 `WaferStack_정할것.html` 새로 만듦(4절). 원 크기 시험은 저장소 밖, 앱 코드는 아직 안 바꿈.
 - 12-09 넷째 소유자 답(1A ~ 6, XA): `WaferStack_정할것.html` 정할 것 19 → 4개, `WaferStack_자동보정.html` 여섯 번째 판(0절), TB500 조회 고침 `version_v14` 로 올림.
 - 12-09 다섯째 소유자 답(2E 따로 봄, 6C, 6D, 6E 추천대로): 정할 것 0개. 4절 '다음 할 일'을 정한 규칙대로 구현 차례 9개로 고쳐 씀(예전 저장 보정 값, 원점 차이 표 지움).
+- 12-10 소유자(자동 보정 반영, 관통 양상 한눈에): 3D Layer Stack 이 보정 뒤 결함 자리를 Die 칸 안으로 가두던 것을 뺌(`WaferStackStack.tsx` `stackOf`, Die 경계를 넘는 보정이면 옆 Die 로 넘어감).
+  새 카드 **관통 한눈에 보기**(소유자 선택 = Wafer 격자 겹쳐 보기, `WaferStack.tsx` `Overview`): Wafer 마다 작은 맵, 모든 Layer 결함 = 맨 아래 Layer 자리(`stackOf` 그대로), 점 색 = 관통 Layer 수(`PEN`), 노란 테 = 확인 필요 고리, [관통만 보기], 누르면 그 Wafer 의 Top view, Stack(`goWafer`). 시험 = `tools/test_waferstack_ui.mjs`.
+  같은 날 소유자 둘 더: ① Layer 매칭 리스트와 Wafer Stack 이 맞지 않음 → Die 크기 어림(Cam 리뷰뿐일 때)을 Layer 마다 따로 하던 것을 모든 Layer 하나로(`desktop_waferstack.py` `guess`), Top view, Stack, 한눈에 보기가 같은 Die 크기를 씀.
+  ② 사진 리스트의 관통 결함 = 사슬 Layer 탭(`.ws-pitabs`), 탭 = 그 Layer 의 같은 결함 사진(기본 = 이 결함).

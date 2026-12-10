@@ -35,7 +35,7 @@ export function stackOf(r:SRes,rows:SRows,wafer:string):Stack{
     const pts:Pt[]=[],at=new Map<number,Pt>();let n=0,t=0;
     U.forEach((u,j)=>{if(u[0]!==wafer)return;n++;const s=l&&st[j]==='t'?'t':l&&st[j]==='c'?'c':'n';if(s==='t')t++;
       if(u[3]===null||u[4]===null)return;
-      const mx=u[1]*pw+(pt?Math.min(pw,Math.max(0,u[3]-bx)):pw/2),my=u[2]*ph+(pt?ph-Math.min(ph,Math.max(0,u[4]-by)):ph/2);
+      const mx=u[1]*pw+(pt?u[3]-bx:pw/2),my=u[2]*ph+(pt?ph-(u[4]-by):ph/2);   // Die 칸에 가두지 않음: 보정 값이 Die 보다 크면 옆 Die 로 넘어가야 위아래 점이 맞음
       const p={j,u:(mx-cx)*k,w:-(my-cy)*k,s};pts.push(p);at.set(j,p);});
     const dies=(own.length?own:uni).map(([X,Y]):[number,number,number,number]=>[(X*pw-cx)*k,-((Y+1)*ph-cy)*k,pw*k,ph*k]);
     return {key:L.key,has:own.length>0||n>0,dies,pts,at,n,t};
