@@ -106,9 +106,16 @@ try{
   assert.match(await row(ws.locator('.ws-stl')),/^사진 매칭 보정 사람이 고른 사진 매칭 2개 보정 값 \(10\.0, 5\.0\) µm/);
   assert.match(await row(ws.locator('.ws-plist')),/관통 Die \(1, 1\) Bump 아래 PIDS3 #1, 사진 매칭으로 고름/);
   await ws.locator('.ws-plist').getByRole('button',{name:/^관통 1$/}).click();
+  // 관통 결함 = Layer 탭(아래 PIDS3, 이 RDL3), 탭 = 그 Layer 사진
+  const ptabs=ws.locator('.ws-pl li').first().locator('.ws-pitabs [role=tab]');
+  assert.deepEqual(await ptabs.allInnerTexts(),['PIDS3 #1','RDL3 #1']);
+  assert.equal(await ptabs.nth(1).getAttribute('aria-selected'),'true');
+  await ptabs.nth(0).click();
+  assert.match(await ws.locator('.ws-pl li .ws-pitab').first().innerText(),/^PIDS3, Die \(1, 1\) Particle$/);
+  await ws.locator('.ws-pl li .ws-pitab img').first().waitFor();
   assert.equal(await ws.locator('.ws-pl li').count(),1);
   // 사진 리스트 줄 = 사진 새 창(KLA, Cam 탭과 같은 창)
-  const [pop]=await Promise.all([page.waitForEvent('popup'),ws.locator('.ws-pl li').first().click()]);
+  const [pop]=await Promise.all([page.waitForEvent('popup'),ws.locator('.ws-pl li > div > b').first().click()]);
   await pop.locator('.klm-pw canvas').waitFor();                          // 엔진이 준 사진
   assert.match(await pop.locator('.klm-pw-nav b').first().innerText(),/^1 \/ 1$/);
   await pop.close();
@@ -116,6 +123,14 @@ try{
   await ws.getByRole('button',{name:'💾 저장'}).click();
   await page.locator('.toast').filter({hasText:'Top view 저장:'}).waitFor();
   assert.match(await ws.locator('.ws-chains h3').innerText(),/관통 사슬 2개/);
+  // 관통 한눈에 보기 = Wafer 마다 작은 맵(모든 Layer 겹침), 누르면 그 Wafer 의 Top view
+  assert.equal(await ws.locator('.ws-ovw').count(),2);
+  assert.match(await row(ws.locator('.ws-ovleg')),/2개 Layer 관통/);
+  assert.match(await row(ws.locator('.ws-ovw').nth(1)),/^W2 관통 1$/);
+  await ws.locator('.ws-ovw').nth(1).click();
+  assert.equal(await ws.locator('.ws-wnav select').inputValue(),'W2');
+  await ws.locator('.ws-ovw').nth(0).click();
+  assert.equal(await ws.locator('.ws-wnav select').inputValue(),'W1');
 
   // ④-1 (2 차) Layer Stack 탭 = 3D → Layer 누르기 = 움직임 10(누른 판이 Top view 로 날아감) → ⧉ 새 창(고른 결함 말풍선) → 🔍 자세히 보기 새 창
   const popShot=async(pg,n)=>{                                            // 새 창 = CDP 로 찍음(Playwright 는 about:blank 창의 글꼴을 끝없이 기다림)
@@ -140,7 +155,7 @@ try{
   sw.on('pageerror',e=>errors.push('stack: '+e.message));
   await sw.locator('.ws-stage canvas').waitFor();
   await ws.getByText('Layer Stack 이 새 창에 있습니다.').waitFor();
-  const [pw2]=await Promise.all([page.waitForEvent('popup'),ws.locator('.ws-pl li').first().click()]);   // 결함 고르기(사진 새 창도 열림)
+  const [pw2]=await Promise.all([page.waitForEvent('popup'),ws.locator('.ws-pl li > div > b').first().click()]);   // 결함 고르기(사진 새 창도 열림)
   await pw2.close();
   await sw.locator('.ws-co-b').waitFor();
   assert.match(await row(sw.locator('.ws-co-b')),/^Defect #1 RDL3 Cam 리뷰 ✕ .*Die \(1, 1\) 분류 Bump 판정 관통 관통 PIDS3 → RDL3, 2개 Layer/);
