@@ -360,3 +360,11 @@ body.ws-popdoc{margin:0;background:var(--bg-page)}
 .ws-ovnotch{fill:var(--bg-surface);stroke:var(--line-strong);stroke-width:1}
 .ws-ovc{fill:none;stroke:var(--ws-c);stroke-width:1.4}
 .ws-ovcap{display:flex;align-items:baseline;justify-content:space-between;gap:6px;font-size:12.5px}
+
+/* 사진 리스트: 관통 결함 = Layer 탭마다 그 Layer 사진 */
+.ws-pitabs{grid-column:1/-1;display:grid;gap:6px;padding:6px 0 2px;cursor:default}
+.ws-pitabs [role=tablist]{display:flex;flex-wrap:wrap;gap:4px}
+.ws .ws-pitabs [role=tab]{min-height:24px;padding:0 9px;border:1px solid var(--line);border-radius:var(--r-full);background:var(--bg-surface);font-size:11.5px;font-weight:400;color:var(--text-2)}
+.ws .ws-pitabs [role=tab][aria-selected=true]{border-color:var(--ws-t);color:var(--text-1);font-weight:700}
+.ws-pitab{display:grid;grid-template-columns:112px minmax(0,1fr);align-items:center;gap:8px}
+.ws-pitab .ws-photo.thumb,.ws-pitab .ws-nophoto.thumb,.ws-pitab .ws-photo.thumb img,.ws-pitab .ws-photo.thumb .ws-ph{width:112px;height:84px}

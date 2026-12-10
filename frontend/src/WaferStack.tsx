@@ -785,6 +785,8 @@ function DetailWin({r,rows,S,L,wafer,wafers,hot,chk,busy,orig,win,setOrig,onLaye
 function PhotoList({r,rows,p,wafer,die,all,list,f,setF,hot,onOpen}:{r:Result;rows:Rows;p:Pair;wafer:string;die:[number,number]|null;all:number[];list:number[];
   f:string;setF:(f:string)=>void;hot:string;onOpen:(k:number)=>void}){
   const R=r.res[p.up],U=rows[p.up].rows;
+  const chainAt=useMemo(()=>{const m=new Map<string,Chain>();for(const c of r.chains)for(const st of c.steps)for(const i of st.defects)m.set(keyOf(st.layer,i),c);return m;},[r]);
+  const [tabOf,setTabOf]=useState<Record<string,string>>({});   // 결함마다 고른 Layer 탭(없으면 이 Layer)
   return <div className="ws-card ws-right ws-plist">
     <div className="ws-tvh"><h4>사진 리스트</h4><span className="ws-hn">{p.up}, {wafer}{die&&<>, Die ({die[0]}, {die[1]})</>}</span></div>
     <div className="ws-fchips" role="group" aria-label="거르기">
@@ -797,6 +799,13 @@ function PhotoList({r,rows,p,wafer,die,all,list,f,setF,hot,onOpen}:{r:Result;row
         <div><b>#{j+1}</b> <span className={'ws-chip st-'+s}>{ST[s]}</span>{u[8]?<span className="ws-chip none">재리뷰</span>:null}
           <div className="ws-pi-d">Die ({u[1]}, {u[2]}) {u[5]}</div>
           <div className="ws-hn">{(s==='t'||s==='c')&&i!==null&&i!==undefined?<>아래 {p.lo} #{i+1}, {R.dd[j]===null?'사진 매칭으로 고름':`보정 뒤 ${num(R.dd[j])} µm`}</>:s==='n'?'이 Layer 에서 처음':s==='p'?'Die 안 위치를 못 읽음':'맵이 달라 판정 안 함'}</div></div>
+        {(()=>{const own=keyOf(p.up,j),c=chainAt.get(own);if(!c)return null;   // 관통 사슬 = Layer 탭마다 그 Layer 의 같은 결함 사진
+          const tabs=c.steps.flatMap(st=>st.defects.map(d=>({L:st.layer,d,k:keyOf(st.layer,d)}))),cur=tabs.find(t=>t.k===tabOf[own])||tabs.find(t=>t.k===own)||tabs[0],cu=rows[cur.L]?.rows[cur.d];
+          return <div className="ws-pitabs" onClick={e=>e.stopPropagation()}>
+            <div role="tablist" aria-label={`#${j+1} 관통 Layer`}>{tabs.map(t=><button type="button" role="tab" key={t.k} aria-selected={t.k===cur.k}
+              onClick={()=>setTabOf(o=>({...o,[own]:t.k}))}>{t.L} #{t.d+1}</button>)}</div>
+            {cu&&<div className="ws-pitab"><Photo layer={cur.L} i={cur.d} name={cu[6]} thumb/><span className="ws-hn">{cur.L}, Die ({cu[1]}, {cu[2]}) {cu[5]}{cur.k===own?', 이 결함':''}</span></div>}
+          </div>;})()}
       </li>;})}
       {!list.length&&<li className="ws-empty">결함 없음</li>}</ul>
   </div>;
