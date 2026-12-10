@@ -1,0 +1,1017 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Batch Report 프로토타입</title>
+<style>
+/*%%APPCSS%%*/
+/* ---- 프로토타입 전용 (앱 styles.css 위에) ---- */
+/* 단어 중간 줄바꿈 금지: 한글은 띄어쓰기에서만, 표 · 버튼 · 라벨은 한 줄(넘치면 가로 스크롤) */
+body{word-break:keep-all;background:#eef2f4}
+[hidden]{display:none!important}
+td{white-space:nowrap;max-width:none!important;overflow-wrap:normal!important;min-width:0}
+th,button,label,.count,.st,.connection,.step,.eyebrow,select,option{white-space:nowrap}
+.hint,.logic,.sub,.intro p,.story li{overflow-wrap:normal}
+.proto-badge{font-size:12px;font-weight:800;background:#fff7d6;color:#8a5a00;border:1px solid #f1d38a;border-radius:20px;padding:7px 12px;white-space:nowrap}
+.heading-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.tgl{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#52647d;cursor:pointer}
+.tgl.dev{background:#f3eefc;border:1px solid #d9c9f2;color:#5b3f8f;border-radius:20px;padding:6px 11px}
+.navigation button[disabled]{opacity:.45}
+.sub{font-size:12px;color:var(--muted);margin:4px 0 0;line-height:1.6}
+/* 큰 탭 2개 + 안쪽 탭 3개(모양을 달리해 단계 구분) */
+.maintabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 18px;overflow-x:auto}
+.section-heading{flex-wrap:wrap}
+.maintabs button{border:0;border-radius:10px 10px 0 0;border-bottom:3px solid transparent;background:transparent;color:#596a81;font-size:15px;font-weight:800;padding:12px 24px;min-height:0;text-align:left}
+.maintabs button small{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-top:3px}
+.maintabs button.active{color:var(--navy);border-bottom-color:var(--lime);background:#eafaf3}
+.pilltabs{display:inline-flex;gap:4px;background:#e3e9ef;border-radius:999px;padding:4px;margin:20px 0 14px}
+.pilltabs button{border:0;border-radius:999px;background:transparent;min-height:0;padding:9px 20px;color:#52647d}
+.pilltabs button.active{background:#fff;color:var(--navy);box-shadow:var(--sh1)}
+.pilltabs button:hover:not(.active){background:#eef2f6}
+/* 조사 범위 — 호기 30대 고정 격자 */
+.mhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0 8px}
+.mhead .lbl{font-size:12px;font-weight:700;color:#52647d}
+.mhead .grow{flex:1}
+.mhead button{min-height:32px;padding:5px 12px;font-size:12px}
+.mhead .gear{border-color:#c9d6e3;background:#f4f7fa}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:8px}
+.mbox{display:grid;grid-template-columns:18px minmax(0,1fr);column-gap:8px;align-items:center;height:56px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:#fafbfd;cursor:pointer;min-width:0}
+.mbox input{grid-row:1/3}
+.mbox .mn{font-weight:800;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mbox .ms{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mbox.on{border-color:#8fd9bd;background:#f2fbf7}
+.mbox.demo .ms{color:#a3adb9}
+.mbox:hover{border-color:#b3c0cc}
+.mgrid.compact .mbox{height:44px}.mgrid.compact .ms{display:none}.mgrid.compact .mbox input{grid-row:auto}
+.scope-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px 22px;margin-top:16px}
+.scope-row .dates{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+.seg button{border:0;border-radius:0;min-height:34px;padding:6px 13px;font-size:12.5px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--navy);color:#fff}
+.switch{display:flex;align-items:center;gap:10px;cursor:pointer;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:#fafbfd}
+.switch input[type=checkbox]{appearance:none;-webkit-appearance:none;width:40px;height:22px;border-radius:999px;background:#cbd5e1;position:relative;transition:background .18s;accent-color:auto}
+.switch input[type=checkbox]::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0003;transition:left .18s}
+.switch input[type=checkbox]:checked{background:var(--lime)}
+.switch input[type=checkbox]:checked::after{left:21px}
+.switch b{font-size:13px;display:block}.switch small{display:block;font-size:11px;color:var(--muted);font-weight:400;margin-top:2px}
+.go{display:flex;gap:8px;align-items:center;margin-left:auto}
+.scope-status{font-size:12px;color:var(--muted);margin:12px 0 0}
+.progress3{height:5px;background:#e2e8f0;border-radius:3px;overflow:hidden;margin-top:8px}.progress3 span{display:block;height:100%;background:var(--lime);width:0;transition:width .15s}
+.help-btn.lg{width:34px;height:34px;font-size:15px;line-height:30px;margin-left:0;padding:0;min-height:0;border-radius:50%}
+.logic{background:#fffbea;border:1px solid #f1d38a;border-radius:10px;padding:12px 16px;margin:14px 0;font-size:12.5px;line-height:1.75;color:#5a4a1a}
+.logic b.t{display:block;color:#8a5a00;font-size:12px;letter-spacing:.3px;margin-bottom:4px}
+.logic ol{margin:0;padding-left:18px}
+body.nologic .logic{display:none}
+.devonly{display:none!important}
+body.dev .devonly{display:revert!important}
+body.dev .devonly.flex{display:flex!important}
+.devgrp{display:inline-flex;align-items:center;gap:2px}
+.devhelp h4{margin:16px 0 6px;font-size:13.5px;color:var(--navy)}
+.devhelp .lead{font-size:13.5px;line-height:1.7;margin:0 0 4px;background:#f3eefc;border:1px solid #d9c9f2;border-radius:8px;padding:10px 12px;color:#3d2766}
+.devhelp table td{white-space:normal!important;word-break:keep-all;vertical-align:top;line-height:1.6;font-size:12.5px}
+.devhelp table td:first-child{white-space:nowrap!important;font-weight:700}
+.devhelp ul{margin:0;padding-left:18px;font-size:12.5px;line-height:1.75}
+.devhelp .same{color:#0b5e46;font-weight:700}
+.devbar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;border-radius:10px;padding:9px 14px;margin:0 0 14px;font-size:12.5px;box-shadow:var(--sh1)}
+.devbar.on{background:#f3eefc;border:1px solid #d9c9f2;color:#4a2f7a}.devbar.info{background:#eef4fb;border:1px solid #cddcee;color:#31517c}
+.devbar .grow{flex:1}.devbar button{min-height:28px;padding:3px 12px;font-size:12px}
+.stamp{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:12.5px;background:#f6f8fb;border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:0 0 12px}
+.stamp b{color:var(--navy)}
+.tag-man{font-size:10.5px;font-weight:800;color:#31517c;background:#e5ecf6;border-radius:4px;padding:0 5px;margin-left:6px}
+.tag-draft{font-size:10.5px;font-weight:800;color:#8a5a00;background:#fdf0d5;border-radius:4px;padding:0 5px;margin-left:6px}
+.devnote{background:#f3eefc;border:1px solid #d9c9f2;color:#5b3f8f;border-radius:8px;padding:8px 12px;font-size:12px;margin:8px 0}
+/* Lot 추적 설명 */
+.intro{border:1px solid #cfe7dc;background:linear-gradient(180deg,#f3fbf7,#fff);border-radius:12px;padding:16px 18px;margin-bottom:6px}
+.intro h2{margin:2px 0 10px}
+.intro-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.intro-grid>div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.intro-grid b{display:block;font-size:13px;color:var(--navy);margin-bottom:4px}
+.intro-grid p{margin:0;font-size:12.5px;line-height:1.7;color:#3f4b5a}
+/* 지표 = 누르는 카드 */
+.kpib{display:grid;grid-template-columns:repeat(auto-fit,minmax(238px,1fr));gap:12px;margin:16px 0 18px}
+.kpib button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:3px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-height:0;color:var(--ink);font-weight:400;box-shadow:var(--sh1)}
+.kpib button .lab{font-size:12px;font-weight:800;color:#51647e}
+.kpib button strong{font-size:28px;letter-spacing:-1px;line-height:1.25;font-variant-numeric:tabular-nums;color:var(--navy)}
+.kpib button strong small{font-size:12px;font-weight:700;color:var(--muted);margin-left:5px;letter-spacing:0}
+.kpib button .s2{font-size:11.5px;color:var(--muted)}
+.kpib button .go2{font-size:11px;color:#0d9668;font-weight:700;margin-top:2px}
+.kpib button.on{border-color:var(--lime);box-shadow:0 0 0 3px #10b98126;background:#f2fbf7}
+.kpib button.k-re strong{color:#8a5a00}.kpib button.k-open strong{color:#a33820}.kpib button.k-dup strong{color:#31517c}
+.kpis.k5{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.kpis article{padding:14px 16px}.kpis strong{font-size:26px;margin:6px 0 2px}.kpis article *{white-space:nowrap}
+/* 차트 */
+.chartcard{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fff;margin:0 0 18px;min-width:0}
+.ch{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin-bottom:8px}.ch h3{margin:0;font-size:15px}.ch .grow{flex:1}.ch .hint{margin:0}
+.chartscroll{overflow-x:auto;overflow-y:hidden}
+.chart svg{display:block}
+.chart svg text{font:11px 'Malgun Gothic','맑은 고딕',sans-serif;fill:#52647d}
+.chart .hit{fill:transparent;cursor:pointer}.chart .hit:hover{fill:#31517c12}
+.chart .selbox{fill:#0d966810;stroke:#0d9668;stroke-width:2}
+.chart .pt{cursor:pointer;transition:r .12s}.chart .pt:hover{r:8}
+.chart .node{cursor:pointer}.chart .node:hover .nb{stroke:#1f2937;stroke-width:2}
+.lgd{display:flex;flex-wrap:wrap;gap:6px}
+.lgd button{min-height:28px;padding:3px 10px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px;color:#3f4b5a}
+.lgd button i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.lgd button.off{opacity:.45;text-decoration:line-through}
+.tip{position:fixed;z-index:2147483000;pointer-events:none;background:#1f2937;color:#fff;font-size:12px;line-height:1.6;padding:8px 11px;border-radius:8px;white-space:pre;box-shadow:var(--sh2);word-break:normal}
+.tip::first-line{font-weight:800}
+/* 목록 */
+.listhead{margin-top:6px}
+.filters{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:10px 0 10px}
+.filters input[type=search]{width:300px;flex:0 1 300px}
+.filters select{width:auto}
+.filters label{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:#52647d}
+.filters .count{margin-left:auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:#e5ecf6;color:#31517c;border:0;border-radius:999px;padding:4px 6px 4px 11px;font-size:12px;font-weight:700;min-height:0}
+.chip i{font-style:normal;background:#fff;border-radius:50%;width:18px;height:18px;line-height:18px;text-align:center;font-size:11px}
+.t-compact td{padding:7px 10px}.t-compact th{padding:8px 10px}
+.t-compact td.num,.t-compact th.num{text-align:right}
+tr.clickable{cursor:pointer}tr.clickable:hover td{background:#e9f7f0}
+span.st{display:inline-block;font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px}
+span.st.done{background:#d6f2e6;color:#0b5e46}span.st.re{background:#fdf0d5;color:#8a5a00}span.st.open{background:#fde4dc;color:#a33820}
+span.st.mv{background:#e5ecf6;color:#31517c}span.st.dup{background:#eef1f5;color:#52647d}span.st.out{background:#f1f3f6;color:#8a97a8}
+.v1{color:#0b5e46}.v2{color:#8a5a00;font-weight:700}.v3{color:#31517c;font-weight:700}.v4{color:#a33820;font-weight:700}
+.linklike{font-size:12px}
+.ebar{display:flex;height:12px;width:200px;border-radius:3px;overflow:hidden;background:#eef1f5}
+.ebar span{height:100%}
+details.more{margin-top:16px}details.more summary{cursor:pointer;font-weight:700;color:#31517c}
+.card2{border:1px solid var(--line);border-radius:12px;padding:16px 18px;background:#fff;margin-top:20px}
+.card2 h2{margin:0}
+/* Lot 창 */
+.lotwin{width:min(1560px,96vw);height:92vh;max-width:none;max-height:none;padding:0;border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh2);color:var(--ink);overflow:hidden}
+.lotwin[open]{display:flex;flex-direction:column;animation:sheet-in .28s var(--ease)}
+.lotwin::backdrop{background:#1f293766;backdrop-filter:blur(3px)}
+.lw-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:18px 24px 12px;background:var(--band);border-bottom:1px solid var(--line)}
+.lw-head h2{margin:0;font-size:22px}
+.lw-meta{font-size:12px;color:var(--muted);flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px 16px}
+.lw-actions{margin-left:auto;display:flex;gap:8px}
+.lw-actions button{min-height:34px;padding:6px 12px;font-size:12.5px}
+.lw-tabs{margin:0;padding:0 24px;background:var(--band)}
+.lw-tabs button{font-size:14px;padding:12px 18px}
+.lw-body{flex:1;overflow:auto;padding:18px 24px 28px;background:#fff}
+.lw-body h3{margin:22px 0 8px;font-size:15px}.lw-body h3:first-child{margin-top:0}
+.lw-body h3 small{font-weight:400;color:var(--muted);font-size:12px;margin-left:8px}
+.job{font-family:Consolas,monospace;font-size:12px;background:#eef2f6;color:#31517c;padding:2px 8px;border-radius:6px}
+.story{list-style:none;padding:0;margin:12px 0 0 8px;border-left:3px solid var(--line)}
+.story li{position:relative;padding:5px 0 5px 20px;font-size:13px;line-height:1.7}
+.story li::before{content:'';position:absolute;left:-9px;top:11px;width:11px;height:11px;border-radius:50%;background:#fff;border:3px solid #94a3b8}
+.story li.ok::before{border-color:#10b981}.story li.err::before{border-color:#c2410c}.story li.end::before{border-color:var(--navy);background:var(--navy)}
+.story .when{font-family:Consolas,monospace;font-size:12px;color:var(--muted);margin-right:10px}
+.story .hd{font-weight:800;margin-right:8px}
+.story li.end{font-weight:700}
+.map{border-collapse:separate;border-spacing:0;font-size:11.5px;margin:0;width:auto}
+.map th,.map td{padding:3px 8px!important;min-width:0!important;max-width:none!important;white-space:nowrap;border-bottom:1px solid #edf1f5;border-right:1px solid #edf1f5;line-height:1.5;vertical-align:middle}
+.map thead th{position:sticky;top:0;text-align:center;font-size:11px;line-height:1.3}
+.map thead tr:nth-child(2) th{top:24px}
+.map thead th small{display:block;font-weight:400;color:#6b7c90}
+.map td.n{text-align:right}
+.map th.gsep,.map td.gsep{border-left:2px solid #b8c6d4}
+.c-p{background:#e8f7f0!important;color:#0b5e46}.c-e{background:#fdeae5!important;color:#a33820;font-weight:700}
+.c-c{background:#fdf3df!important;color:#8a5a00}.c-n{color:#c4cbd4;text-align:center}
+.c-pick{box-shadow:inset 0 0 0 2px #31517c}.c-drop{text-decoration:line-through;opacity:.55}
+.mapscroll{overflow:auto;max-height:560px;border:1px solid var(--line);border-radius:7px}
+.keys{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:11.5px;color:var(--muted);margin:6px 0 8px}
+.keys i{font-style:normal;padding:0 6px;border-radius:3px}
+.bgroup{border:1px solid var(--line);border-radius:10px;margin:10px 0;overflow:hidden}
+.bgroup>.bh{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:9px 14px;background:var(--band);font-size:12.5px;color:var(--muted)}
+.bgroup>.bh b{color:var(--ink);font-size:13.5px}
+.att{display:grid;grid-template-columns:44px 200px 70px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 14px;border-top:1px solid var(--line);font-size:12.5px;background:#fff}
+.att .n{font-weight:800;color:#31517c}.att .mch{font-weight:800}
+.att .fn{font-family:Consolas,monospace;font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.att .meta{font-size:11.5px;color:var(--muted)}
+.att button{min-height:30px;padding:4px 10px;font-size:12px}
+.gapline{font-size:11.5px;color:#8a5a00;background:#fffbea;padding:4px 14px 4px 68px;border-top:1px solid var(--line)}
+.pickrow select{width:auto;padding:3px 6px;font-size:11.5px}
+.rectag{font-size:10.5px;font-weight:800;color:#0b5e46;background:#d6f2e6;border-radius:4px;padding:0 5px;margin-left:6px}
+.savebar{display:flex;align-items:center;gap:10px;margin:10px 0}
+/* 찾기 · 취합 */
+.groups{display:flex;flex-direction:column;gap:12px}
+.group{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.group>.gh{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:10px 14px;background:var(--band)}
+.group>.gh b{font-size:14px}
+.group>.gh .meta{font-size:12px;color:var(--muted)}
+.sr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line);font-size:12px}
+.sr code{font-family:Consolas,monospace;background:#f3f6f9;border:1px solid var(--line);border-radius:6px;padding:3px 8px;white-space:nowrap}
+.sr button{min-height:28px;padding:3px 10px;font-size:12px}
+tr.outside td{color:#97a3b2}
+.selbar{position:sticky;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#eaf0f6;border:1px solid #d3dfeb;border-radius:9px;padding:12px 18px;margin-top:14px;z-index:2}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:16px}
+.hbar{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:3px 10px;align-items:center;font-size:12px;margin:8px 0}
+.hbar .lab{grid-column:1/-1;white-space:nowrap;overflow-x:auto}
+.hbar .track{height:14px;background:#eef1f5;border-radius:3px;overflow:hidden}
+.hbar .track span{display:block;height:100%;background:#31517c}
+.hbar .val{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tgl2{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:800;color:var(--navy);padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;min-height:34px}
+.mtabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;margin:8px 0 6px;border-bottom:1px solid var(--line)}
+.mtabs button{min-height:32px;padding:5px 14px;font-size:12.5px;border-radius:999px}
+.mtabs button small{font-weight:600;color:var(--muted);margin-left:4px}
+.mtabs button.on{background:var(--navy);border-color:var(--navy);color:#fff}.mtabs button.on small{color:#cfd8e3}
+.mtabs button.demo:not(.on){color:#94a3b8}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:10px 0 4px}
+.terms>div{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}
+.terms>div>b{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--navy)}
+.terms>div>b i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.terms p{margin:4px 0 0;font-size:12px;line-height:1.6;color:#3f4b5a}
+.terms code{display:block;margin-top:6px;font-size:11.5px;color:#31517c;background:#f3f6f9;border-radius:6px;padding:3px 8px;white-space:nowrap;overflow-x:auto}
+.split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;margin-top:16px;align-items:start}
+.detailpane{position:sticky;top:12px}
+.detailpane .t-compact td,.detailpane .t-compact th{padding:6px 8px}
+.detailpane h4{margin:16px 0 6px;font-size:13px}.detailpane h4 small{font-weight:400;color:var(--muted);margin-left:6px}
+.prows{display:flex;flex-direction:column;gap:2px}
+.prow{display:grid;grid-template-columns:130px minmax(0,1fr) 64px;gap:10px;align-items:center;font-size:12px;cursor:pointer;border-radius:6px;padding:4px 6px}
+.prow:hover{background:#f3f7fa}.prow.sel{background:#e3f6ee;box-shadow:inset 3px 0 0 var(--lime)}
+.prow.head{cursor:default;color:var(--muted);font-weight:700;font-size:11.5px;background:none!important;box-shadow:none}
+.prow.demo .pl{color:#94a3b8}
+.prow .pv{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.stack{display:flex;height:18px;border-radius:4px;overflow:hidden;background:#eef1f5}.stack span{height:100%}
+.stack.big{height:26px;margin:6px 0 10px}
+.comp{display:flex;flex-direction:column;gap:4px}
+.comp>div{display:grid;grid-template-columns:14px minmax(0,1fr) 70px 56px;gap:8px;align-items:center;font-size:12.5px}
+.comp i{width:11px;height:11px;border-radius:3px;display:inline-block}.comp b,.comp em{text-align:right;font-style:normal;font-variant-numeric:tabular-nums}.comp em{color:var(--muted)}
+.wb2{display:flex;flex-direction:column;gap:2px;width:100%;min-width:200px}.wb2 span{display:block;height:7px;border-radius:2px}
+.ttnav{display:inline-flex;gap:6px;align-items:center}.ttnav button{min-height:32px;padding:4px 10px}.ttnav select{width:auto;padding:5px 8px}
+.chart .ttb{cursor:pointer}.chart .ttb:hover{stroke:#1f2937;stroke-width:1.5}.chart .ttw{cursor:pointer}
+.usedr{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px;font-size:12px;color:var(--muted)}
+.usedr button{min-height:28px;padding:3px 10px;font-size:12px}
+.edit-dialog.wide{width:1100px;max-width:calc(100vw - 40px)}
+.edit-dialog.mid{width:780px}
+.dupwafer{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:8px 0}
+.dupwafer .w{font-weight:800;margin-bottom:4px}
+.dupwafer label{display:grid;grid-template-columns:20px 150px minmax(0,1fr) 170px;gap:8px;align-items:center;font-size:12px;padding:3px 0;cursor:pointer}
+.crit{margin:0;display:flex;flex-direction:column;gap:8px;max-height:62vh;overflow:auto}
+.crit>div{display:grid;grid-template-columns:140px 1fr;gap:12px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.crit dt{font-weight:800}.crit dd{margin:0;font-size:13px;line-height:1.6}
+.crit dd small{display:block;color:var(--muted);font-family:Consolas,monospace;font-size:12px;margin-top:2px}
+.toast2{position:fixed;right:24px;bottom:24px;background:#1f2937;color:#fff;padding:12px 16px;border-radius:10px;font-size:13px;box-shadow:var(--sh2);max-width:460px;z-index:2147483001;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;pointer-events:none}
+.toast2.on{opacity:1;transform:none}
+@media(max-width:1000px){.split{grid-template-columns:1fr}.detailpane{position:static}.switch{max-width:100%}.switch small{white-space:normal}.intro-grid{grid-template-columns:1fr}.two{grid-template-columns:1fr}.att{grid-template-columns:40px 1fr}.att>*:nth-child(n+3){grid-column:1/-1}.go{margin-left:0}}
+</style></head>
+<body>
+<div class="app">
+<header class="topbar"><a class="brand" href="#main"><span class="brand-icon" aria-hidden="true">C</span><span>Camtek <b>AOI Manager</b><small>장비 데이터 작업공간</small></span></a><span class="environment"><span aria-hidden="true">●</span> 오프라인 · 원본 읽기 전용</span></header>
+<nav class="navigation" aria-label="주요 기능"><button id="navSettings">설정</button><button disabled>Recipe 관리</button><button disabled>자동 감시</button><button disabled>Commonality 조사</button><button id="navBatch" class="active" aria-current="page">Batch Report</button><button disabled>Color·Gray 매칭</button><button disabled>특이사항</button><button disabled>참고자료</button><button disabled>장비 IP</button></nav>
+<main id="main">
+
+<!-- ================= Batch Report ================= -->
+<div id="view-batch">
+<div class="page-heading"><div><p class="eyebrow">PROCESS INTELLIGENCE</p><h1>Batch Report</h1><p>장비 Report 폴더의 Batch Report를 Lot 단위로 모아 가동률 · Lot 추적 · WPH를 보고, 필요한 Batch Report를 찾아 취합합니다.</p></div>
+  <div class="heading-tools"><span class="proto-badge">프로토타입 · 실자료 Batch Report 420개</span><label class="tgl"><input type="checkbox" id="logicToggle" checked> 로직 설명 보기</label><span class="devgrp"><label class="tgl dev" title="실제 앱: 설정 › 정보 › 개발자 기능"><input type="checkbox" id="devToggle"> 개발자 기능</label><button type="button" class="help-btn" data-devhelp aria-label="개발자 기능 설명" title="개발자 기능은 뭐가 다른가요?">?</button></span><span class="connection connected">엔진 연결됨(모의)</span></div></div>
+
+<div class="devbar" id="devBar" hidden role="status"></div>
+<div class="maintabs" role="tablist" aria-label="Batch Report 기능" id="mainTabs">
+  <button role="tab" data-main="analysis" class="active" aria-selected="true">가동률 조사 및 분석<small>Lot 추적 · 가동률 · WPH — 조사 범위 공통</small></button>
+  <button role="tab" data-main="find" aria-selected="false">Batch Report 찾기 · 취합<small>파일 이름으로 찾아 Lot별 Dice 취합</small></button>
+</div>
+
+<!-- ===== 탭 1: 가동률 조사 및 분석 ===== -->
+<div id="pane-analysis">
+<section class="panel" id="scopePanel">
+  <div class="section-heading"><div><span class="step">조사 범위 · Lot 추적 · 가동률 · WPH 공통</span><h2>어느 호기의 어느 기간을 조사할까요?</h2></div><span class="count" id="scopeCount"></span></div>
+  <div class="mhead"><span class="lbl">호기</span><span class="count" id="mSelCount"></span><span class="grow"></span>
+    <label class="tgl2"><input type="checkbox" data-mall="scope"> 모든 호기</label>
+    <button type="button" class="gear" data-gosettings>⚙ AOI 장비 호기 루트 설정</button></div>
+  <div class="mgrid" id="scopeMachines" role="group" aria-label="조사할 호기"></div>
+  <div class="scope-row">
+    <div class="dates"><label class="field">시작일<input type="date" id="from"></label><label class="field">종료일<input type="date" id="to"></label>
+      <label class="tgl2"><input type="checkbox" id="allDates" checked> 모든 기간</label><div class="seg" id="presetSeg"><button data-p="30">최근 30일</button><button data-p="90">최근 90일</button></div></div>
+    <label class="switch" title="끄면 고른 범위의 Batch Report를 전부 다시 엽니다"><input type="checkbox" id="reuse" checked><span><b>이미 읽은 Batch Report는 다시 읽지 않기</b><small>파일 이름 · 수정시각 · 크기가 같으면 로컬 캐시 사용 (기본 켜짐)</small></span></label>
+    <div class="go"><button class="primary" id="runBtn">조사 시작 →</button><button type="button" class="help-btn lg" data-crit aria-label="Lot 판정 기준" title="어떤 기준으로 Lot을 조사하는지 보기">?</button></div>
+  </div>
+  <p class="scope-status" id="scopeStatus"></p>
+  <div class="progress3" id="runProgress" hidden><span></span></div>
+  <div class="logic"><b class="t">로직 · 조사 범위</b><ol>
+    <li>고른 호기의 Reports 폴더(추가 폴더 포함)를 <b>읽기만</b> 합니다. 호기 목록은 [설정 › AOI 장비 호기 루트]에 등록한 순서(이름 순, AOI-9 &lt; AOI-10)이고, 박스 크기가 고정이라 30대가 넘어도 줄 · 칸이 어긋나지 않습니다.</li>
+    <li><b>이미 읽은 Batch Report는 다시 읽지 않기</b>(기본 켜짐): 파일 이름 · 수정시각 · 크기가 지난 조사 때와 같으면 로컬 캐시(배치분석/누적)의 내용을 그대로 쓰고, 새로 생기거나 바뀐 것만 엽니다. 끄면 고른 범위를 전부 다시 엽니다(캐시가 의심될 때 · 판정 규칙이 바뀐 직후).</li>
+    <li>읽은 Batch Report를 Lot 단위로 모아 Lot 추적 · 가동률 · WPH가 같은 결과를 씁니다. 기간은 스캔 시작일 기준입니다.</li>
+    <li>호기 사이에는 2초 간격으로 순서대로 읽습니다(장비 접속 매너). 연결이 안 되는 호기는 캐시만으로 보여 주고 표시합니다.</li></ol></div>
+</section>
+
+<div class="pilltabs" role="tablist" aria-label="분석 화면" id="subTabs">
+  <button role="tab" data-sub="lot" class="active" aria-selected="true">Lot 추적</button>
+  <button role="tab" data-sub="util" aria-selected="false">가동률 · 원인</button>
+  <button role="tab" data-sub="wph" aria-selected="false">WPH</button>
+</div>
+
+<!-- Lot 추적 -->
+<section class="panel tabpanel" id="tab-lot">
+  <div class="intro">
+    <span class="step">LOT 추적</span><h2>Lot 추적이란?</h2>
+    <div class="intro-grid">
+      <div><b>왜 필요한가요?</b><p>Batch Report 1장은 스캔 1번입니다. 한 Lot은 Error로 다시 스캔하거나, 웨이퍼를 나눠 스캔하거나, 다른 호기로 옮겨 스캔하면 Batch Report 여러 장에 흩어집니다.</p></div>
+      <div><b>무엇을 보여 주나요?</b><p>조사 범위의 Batch Report를 Lot 단위로 다시 모아 언제 · 어느 호기에서 · 몇 번 스캔했는지, 어떤 wafer가 어떤 Error로 다시 스캔됐는지, 결국 모든 wafer가 Pass했는지 보여 줍니다.</p></div>
+      <div><b>이렇게 쓰세요</b><p>① 아래 지표를 누르면 해당 목록이 나옵니다. ② Lot을 누르면 새 창에서 Lot 이력 상세를 봅니다. ③ Pass하지 못한 Lot은 다른 호기에서 Scan되었는지 확인합니다.</p></div>
+    </div>
+  </div>
+  <section class="kpib" id="lotKpis" aria-label="Lot 지표 — 누르면 목록"></section>
+  <div class="chartcard"><div class="ch"><h3>기간별 Lot Scan 현황</h3><span class="hint">막대에 마우스를 올리면 자세히, 누르면 그 기간 Lot만 아래 목록에 보입니다.</span><span class="grow"></span><div class="lgd" id="lotLegend"></div><div class="seg" id="lotUnit"><button data-u="d">일</button><button data-u="w" class="on">주</button><button data-u="m">월</button></div></div><div class="chart" id="lotChart"></div></div>
+  <div class="section-heading listhead"><div><h2 id="listTitle">Lot 단위 Scan List</h2><p class="sub" id="listSub"></p></div><span class="count" id="listCount"></span></div>
+  <div class="filters" id="lotFilters"><input type="search" id="lotQ" placeholder="Lot 코드 · S/M · Lot ID · Job 검색" aria-label="Lot 검색">
+    <select id="lotState" aria-label="상태"><option value="">전체 상태</option></select>
+    <label title="같은 Lot을 2번 이상 이어서 스캔한 Lot (Error 재스캔 · 나눠 스캔)"><input type="checkbox" id="fRe"> 재스캔</label><label title="다른 호기로 옮겨 이어서 스캔한 Lot"><input type="checkbox" id="fMove"> 호기 이동</label>
+    <span class="chips" id="fChips"></span></div>
+  <div class="filters" id="repFilters" hidden><input type="search" id="repQ" placeholder="파일 이름 · S/M · Lot 검색" aria-label="Batch Report 검색">
+    <select id="repRes" aria-label="결과"><option value="">전체 결과</option><option value="err">Error 있음</option><option value="ok">모두 Pass</option></select>
+    <select id="repKind" aria-label="종류"><option value="">Lot + 점검 스캔</option><option value="lot">Lot만</option><option value="chk">점검 스캔만</option></select></div>
+  <div class="table-scroll" style="max-height:470px"><table class="t-compact"><thead id="listHead"></thead><tbody id="listBody"></tbody></table></div>
+  <div class="logic"><b class="t">로직 · Lot 추적</b><ol>
+    <li>Batch Report 1장 = 스캔 1번. S/M 안 첫 영문 3글자 = Lot 코드이고, 전체 Wafer ID(앞 5자)가 있으면 Lot ID로 다시 확인합니다.</li>
+    <li>같은 Lot을 같은 호기에서 12시간 이내로 다시 스캔하면 <b>이어서 스캔</b>한 것(재스캔 · 나눠 스캔)입니다. 다른 호기는 48시간 이내 + 앞 스캔에 Pass하지 못한 wafer + 같은 공정 단계(Recipe(s))일 때만 이어서 <b>호기 이동</b>으로 표시합니다.</li>
+    <li>공정 단계가 바뀌면(예: 2D_WBG → 2D) 같은 Lot 안에서 줄을 나눠 셉니다 — 같은 wafer를 두 번 더하지 않기 위해서입니다.</li>
+    <li>wafer 결과: 한 번에 Pass · 재스캔 Pass · 중복 Pass · Pass 없음. 같은 wafer가 2번 이상 Pass면 <b>가장 나중 Pass</b>를 씁니다(추천 · 기본). 직접 바꾸고 저장하는 것은 개발자 기능입니다.</li>
+    <li><b>개발자 기능을 켜고 끄는 것만으로는 숫자가 바뀌지 않습니다.</b> 결과는 추천 + <b>저장된</b> 사람 선택으로만 정해지고(저장된 선택은 꺼도 계속 적용 · 화면 위 안내 막대와 결과마다 '선택 기준'에 표시), 저장 안 한 선택이 있으면 끄기 전에 저장/버리기를 묻습니다. 조사 중에는 바꿀 수 없습니다. 실제 앱은 저장된 선택으로 가동률 · WPH도 다시 계산합니다(프로토타입은 추천 기준으로 미리 계산).</li></ol></div>
+  <section class="card2"><div class="section-heading"><div><h2>조사 범위 내 Lot Scan Error 요약</h2><p class="sub">wafer마다 Pass/Fail 원문의 첫 문구로 셉니다(앞 Error 뒤 따라온 Aborted · Skipped는 그 앞 Error로). 개수는 모두 <b>Lot</b> 기준 — 행을 누르면 그 Error가 난 Lot만 위 목록에 보입니다.</p></div><span class="count" id="causeCount"></span></div>
+    <div class="legend" style="display:flex;gap:16px;font-size:12px;color:var(--muted);margin:10px 0 6px"><span><i style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#10b981;margin-right:6px"></i>재스캔하여 Pass한 Lot</span><span><i style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#c2410c;margin-right:6px"></i>Pass하지 못한 Lot</span></div>
+    <div class="table-scroll" style="max-height:380px"><table class="t-compact"><thead><tr><th>Error 원문(첫 문구)</th><th class="num">Lot</th><th></th><th class="num" title="이 Error가 난 wafer가 모두 재스캔으로 Pass한 Lot">재스캔하여 Pass한 Lot</th><th class="num" title="이 Error가 난 wafer 중 끝까지 Pass하지 못한 wafer가 있는 Lot">Pass하지 못한 Lot</th><th class="num">wafer</th></tr></thead><tbody id="causeBody"></tbody></table></div></section>
+  <details class="more"><summary>점검 스캔 (Lot에서 제외)</summary><div class="table-scroll" style="max-height:260px;margin-top:8px"><table class="t-compact"><thead><tr><th>호기</th><th>S/M</th><th>시작</th><th>파일 이름</th><th></th></tr></thead><tbody id="exclBody"></tbody></table></div></details>
+</section>
+
+<!-- 가동률 · 원인 -->
+<section class="panel tabpanel" id="tab-util" hidden>
+  <div class="section-heading"><div><span class="step">가동률 · 원인</span><h2>호기 가동률과 낮은 이유</h2></div><div class="seg" id="unitSeg"><button data-u="d">일</button><button data-u="w" class="on">주</button><button data-u="m">월</button></div></div>
+  <div class="mtabs" id="utilM" role="tablist" aria-label="호기별 보기"></div>
+  <div class="terms" id="utilTerms"></div>
+  <div class="logic"><b class="t">로직 · 가동률</b><ol>
+    <li>달력 시간(호기마다 하루 24시간) = <b>유효 스캔</b> + <b>Error·중복 스캔</b> + <b>재스캔 전 대기</b> + 점검 스캔 + <b>기타</b>.</li>
+    <li>Batch Report 1장의 Batch Time을 Dice가 있는 wafer 행 수로 똑같이 나눠 <b>wafer 1장 몫</b>을 구합니다. 최종 결과로 쓰는 wafer 몫 = 유효 스캔, Error가 난 wafer 몫과 이미 Pass한 wafer를 다시 스캔한 몫 = Error·중복 스캔입니다. Dice 있는 행이 없으면(예: 전부 Nothing to Scan.) Batch Time 전부를 Error 행 비율로 나눕니다.</li>
+    <li><b>Error 원문별 시간</b>: 한 Batch Report에 Error가 여러 종류 섞여 있어도 wafer마다 자기 Error 원문(첫 문구)으로 따로 셉니다. 앞 Error 뒤 따라온 Aborted · Skipped(연쇄)는 그 앞 Error 원문으로 셉니다. 예) Batch Time 50분 · Dice 있는 25행 · Scan 2D Error. 3장 · 연쇄 Aborted. 2장 → wafer 1장 몫 2분, Scan 2D Error.에 10분(5장), 유효 스캔 40분.</li>
+    <li><b>재스캔 전 대기</b> = Error 뒤 같은 Lot을 다시 스캔하기까지 걸린 시간 중 <b>장비가 아무것도 스캔하지 않은 시간</b>(그 사이 다른 Lot을 스캔했으면 뺌). 앞 Batch Report의 Error wafer 원문 비율로 나눠 셉니다.</li>
+    <li>기타 = 나머지(대기 · PM · 셋업 · 전원 OFF — Batch Report로 구분 불가). 프로토타입은 스캔 시작일로 나누고, 실제 구현은 자정을 넘긴 시간을 날마다 나눠 넣습니다.</li></ol></div>
+  <section class="kpis k5" id="utilKpis"></section>
+  <p class="hint" style="margin:0 0 10px">※ 보내주신 자료는 거의 Job 하나(CMP2D-DT-GH10N…)의 Batch Report라 다른 레시피를 스캔한 시간이 빠져 가동률이 낮게 나옵니다. 예시 호기(AOI-1~29)는 자료가 없어 전부 기타로 잡힙니다.</p>
+  <div class="chartcard" id="utilCompareCard"><div class="ch"><h3>호기별 가동률 비교</h3><span class="hint">조사 기간 전체 · 행을 누르면 그 호기 탭으로</span></div><div class="prows" id="utilCompare"></div></div>
+  <div class="split">
+    <div class="chartcard" style="margin:0"><div class="ch"><h3 id="utilChartTitle">기간별 달력 시간 구성</h3><span class="hint">행을 누르면 오른쪽에 그 기간 상세</span><span class="grow"></span><div class="lgd" id="utilLegend"></div></div>
+      <div class="prows" id="utilRows" style="max-height:620px;overflow:auto"></div></div>
+    <aside class="chartcard detailpane" id="utilDetail" style="margin:0"></aside>
+  </div>
+  <div class="chartcard" style="margin-top:18px"><div class="ch"><h3 id="ttTitle">24시간 시간표</h3><span class="hint" id="ttHint"></span><span class="grow"></span>
+      <span class="ttnav" id="ttNav"><button type="button" id="ttPrev" aria-label="전날">◀</button><select id="ttDay" aria-label="날짜"></select><button type="button" id="ttNext" aria-label="다음날">▶</button></span></div>
+    <div class="keys" style="margin-top:0"><span><i style="background:#10b981;color:#fff">　</i> Batch Report 모두 Pass</span><span><i style="background:#c2410c;color:#fff">　</i> Error 포함</span><span><i style="background:#94a3b8;color:#fff">　</i> 점검 스캔</span><span><i style="background:#d69e2e;color:#fff">　</i> 아래 노란 줄 = 재스캔 전 대기(Error 뒤 같은 Lot 다시 스캔까지)</span><span>빈칸 = 스캔 기록 없음</span></div>
+    <div class="chart" id="ttChart"></div>
+    <div class="table-scroll" style="max-height:360px;margin-top:12px"><table class="t-compact"><thead><tr><th>시작</th><th>끝</th><th>호기</th><th>한 일</th><th>Lot</th><th>S/M</th><th class="num">Pass / 행</th><th>첫 Error 원문</th><th class="num">시간</th><th></th></tr></thead><tbody id="ttBody"></tbody></table></div></div>
+</section>
+
+<!-- WPH -->
+<section class="panel tabpanel" id="tab-wph" hidden>
+  <div class="section-heading"><div><span class="step">WPH</span><h2>호기 · 레시피별 처리량 (Wafers Per Hour)</h2></div><label class="field" style="min-width:380px">레시피(Job · Recipe(s))<select id="wphRecipe"></select></label></div>
+  <div class="terms">
+    <div><b><i style="background:#31517c"></i>정상 스캔 WPH</b><p>Lot을 <b>한 번에 25매 모두 Pass</b>한 Batch Report만으로 잰 속도. 장비가 막힘없이 돌 때 1시간에 몇 매를 스캔하는지.</p><code>Σ25매 × 3600 ÷ ΣBatch Time</code></div>
+    <div><b><i style="background:#10b981"></i>실제 WPH (재스캔 포함)</b><p>Lot마다 최종 Pass한 wafer 수를 그 Lot에 쓴 <b>모든</b> Batch Time(Error · 재스캔 · 나눠 스캔 포함)으로 나눈 속도.</p><code>ΣPass wafer × 3600 ÷ Σ(Lot에 쓴 모든 Batch Time)</code></div>
+    <div><b><i style="background:#c2410c"></i>처리량 감소</b><p>Error · 재스캔 때문에 정상 스캔보다 처리량이 몇 % 줄었는지. 0%에 가까울수록 재스캔 없이 잘 돈 것.</p><code>1 − 실제 WPH ÷ 정상 스캔 WPH</code></div>
+  </div>
+  <div class="chartcard"><div class="ch"><h3>호기별 전체 WPH <small style="font-weight:400;color:var(--muted)">— 레시피 통합, 호기 1대 기준</small></h3><span class="hint">행에 마우스를 올리면 자세히</span></div>
+    <div class="table-scroll" style="max-height:none"><table class="t-compact"><thead><tr><th>호기</th><th class="num" title="25매 한 번에 모두 Pass한 Batch Report 기준">정상 스캔 WPH</th><th class="num">정상 스캔 Batch Report</th><th class="num" title="재스캔 · Error 시간 포함">실제 WPH</th><th class="num">Lot 수</th><th class="num">처리량 감소</th><th style="width:320px">비교</th></tr></thead><tbody id="wphMach"></tbody></table></div></div>
+  <div class="chartcard"><div class="ch"><h3 id="wphRecTitle">레시피별 WPH</h3><span class="hint">행을 누르면 그 레시피만 아래에 보입니다</span></div>
+    <div class="table-scroll" style="max-height:360px"><table class="t-compact"><thead><tr><th>레시피(Job · Recipe(s))</th><th>호기</th><th class="num">정상 스캔 WPH</th><th class="num">정상 스캔 Batch Report</th><th class="num">실제 WPH</th><th class="num">Lot 수</th><th class="num">처리량 감소</th><th style="width:240px">비교</th></tr></thead><tbody id="wphBody"></tbody></table></div></div>
+  <div class="chartcard"><div class="ch"><h3 id="cleanTitle">정상 스캔 Batch Report의 WPH</h3><span class="hint">Error 없이 25매를 한 번에 스캔한 Lot · 막대를 누르면 그 구간만 목록에</span></div>
+    <section class="kpis k5" id="cleanKpis" style="margin-bottom:12px"></section>
+    <div class="chart" id="cleanHist"></div>
+    <div class="chips" id="cleanChips" style="margin:10px 0 6px"></div><div class="table-scroll" style="max-height:320px"><table class="t-compact"><thead><tr><th>시작</th><th>호기</th><th>Lot</th><th>레시피(Job · Recipe(s))</th><th class="num">Batch Time</th><th class="num">WPH</th><th></th></tr></thead><tbody id="cleanBody"></tbody></table></div></div>
+  <div class="chartcard"><div class="ch"><h3 id="scatTitle">Lot별 실제 WPH 추이</h3><span class="hint">점 하나 = Lot 한 번의 스캔(공정 단계). 마우스를 올리면 자세히, 누르면 Lot 이력 상세.</span><span class="grow"></span><span style="font-size:12px;color:var(--muted)"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#10b981;margin-right:5px"></i>한 번에 스캔 <i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#d69e2e;margin:0 5px 0 12px"></i>재스캔 포함 <i style="display:inline-block;width:16px;border-top:2px dashed #31517c;margin:0 5px 3px 12px"></i>정상 스캔 WPH</span></div><div class="chart" id="wphScatter"></div></div>
+  <div class="chartcard"><div class="ch"><h3>처리량이 많이 줄어든 Lot</h3><span class="hint">재스캔이 있었던 Lot 중 실제 WPH가 낮은 순 · 누르면 Lot 이력 상세</span></div><div class="table-scroll" style="max-height:330px"><table class="t-compact"><thead><tr><th>Lot</th><th>공정 단계</th><th>시작</th><th>호기</th><th class="num">Batch Report</th><th class="num">스캔에 쓴 시간(h)</th><th class="num">실제 WPH</th><th class="num">처리량 감소</th></tr></thead><tbody id="wphLoss"></tbody></table></div></div>
+</section>
+</div>
+
+<!-- ===== 탭 2: Batch Report 찾기 · 취합 ===== -->
+<section class="panel" id="pane-find" hidden>
+  <div class="section-heading"><div><span class="step">찾기 · 취합</span><h2>Batch Report 찾기 · Lot 취합</h2></div><span class="count" id="findCount"></span></div>
+  <ol class="stepper" id="findStepper"></ol>
+  <div id="findStep0">
+    <div class="mhead"><span class="lbl">호기 범위</span><span class="count" id="fSelCount"></span><span class="grow"></span>
+      <label class="tgl2"><input type="checkbox" data-mall="find"> 모든 호기</label>
+      <button type="button" class="gear" data-gosettings>⚙ AOI 장비 호기 루트 설정</button></div>
+    <div class="mgrid compact" id="findMachines" role="group" aria-label="찾을 호기"></div>
+    <div class="scope-row"><label class="field" style="flex:1;min-width:360px">Batch Report 키워드<input id="findQ" placeholder="예: BAW · NSW WBG · 0856268PD — 여러 단어는 모두 포함" value="BAW"></label>
+      <div class="dates"><label class="field">시작일<input type="date" id="ffrom"></label><label class="field">종료일<input type="date" id="fto"></label></div>
+      <div class="go"><button class="primary" id="findBtn">검색 →</button><button type="button" class="help-btn lg" data-crit aria-label="Lot 판정 기준" title="어떤 기준으로 Lot을 묶는지 보기">?</button></div></div>
+    <div class="logic"><b class="t">로직 · 검색</b><ol>
+      <li>고른 호기 Reports 폴더의 <b>파일 이름만</b> 봅니다(원본을 열지 않아 빠름). 키워드는 대소문자 무시, 여러 단어는 모두 포함, 기간은 파일 이름 안 날짜.</li>
+      <li>찾은 Batch Report를 <b>Lot · 공정 단계</b>로 모아 보여 줍니다. 같은 Lot을 이어서 스캔했는데 키워드에 안 걸린 Batch Report(S/M 꼬리가 다른 것 등)도 회색으로 함께 보여 놓칠 일이 없게 합니다.</li></ol></div>
+  </div>
+  <div id="findStep1" hidden>
+    <div class="logic"><b class="t">로직 · 고르기</b><ol>
+      <li><b>원문 보기</b> = 캐시에 읽어 둔 Batch Report의 표를 그대로 앱 안에서 보여 줍니다. <b>원본 열기</b> = 장비 Report 폴더의 .htm을 기본 브라우저로 엽니다(읽기 전용).</li>
+      <li><b>Scanresult 경로</b> = 같은 호기 루트의 <code>Scanresult*</code>(백업 포함) <code>\Job\Setup\S/M</code>. 실제 앱은 폴더 이름만 확인해 있는 곳을 보여 줍니다.</li>
+      <li>여러 Lot을 함께 골라도 됩니다. 취합은 Lot · 공정 단계마다 따로 합니다(WBG · CMP처럼 다른 공정 스캔을 더하지 않음).</li></ol></div>
+    <div class="groups" id="findGroups"></div>
+    <div class="selbar"><span id="selInfo">선택 0개</span><div style="display:flex;gap:8px"><button id="backSearch">◀ 검색으로</button><button class="primary" id="aggBtn" disabled>선택한 Batch Report 취합 →</button></div></div>
+  </div>
+  <div id="findStep2" hidden>
+    <div class="logic"><b class="t">로직 · 취합</b><ol>
+      <li>고른 Batch Report를 Lot · 공정 단계별로 모으고, wafer는 슬롯(25행이면 1행=25번, 아니면 Wafer ID)으로 맞춥니다.</li>
+      <li>같은 wafer가 2장 이상에 있으면 <b>최신 스캔으로 자동 취합</b>합니다(Pass가 있으면 가장 나중 Pass, 없으면 가장 나중 스캔). 직접 고르는 창은 개발자 기능에서만 나옵니다. 쓴 행 하나만 Scanned · Bad · Good을 더합니다.</li>
+      <li>결과 화면의 <b>원문 보기</b>로 고른 Batch Report와 wafer 행마다 쓴 Batch Report 원문을 바로 엽니다.</li>
+      <li>Excel에는 Lot 취합 시트와 wafer 시트(쓴 Batch Report 이름 · 원문 포함)를 씁니다(로컬 결과 폴더).</li></ol></div>
+    <div id="aggResult"></div>
+    <div class="stepnav" style="margin-top:16px"><button class="btn" id="backPick">◀ 다시 고르기</button><span class="stepcount">3 / 3</span><button class="btn primary" id="saveXlsx">Excel로 저장</button></div>
+  </div>
+</section>
+</div>
+
+<!-- ================= 설정(모의) ================= -->
+<div id="view-settings" hidden>
+  <div class="page-heading"><div><p class="eyebrow">SETTINGS</p><h1>설정</h1><p>프로토타입 — 실제 앱은 [⚙ AOI 장비 호기 루트 설정]을 누르면 이 화면(설정 › AOI 장비 호기 루트)으로 바로 옮겨 갑니다.</p></div><button id="backBatch">← Batch Report로 돌아가기</button></div>
+  <div class="subtabs"><button disabled>일반</button><button class="active">AOI 장비 호기 루트</button><button disabled>정보</button></div>
+  <section class="panel"><div class="section-heading"><div><span class="step">AOI 장비 호기 루트</span><h2>호기 폴더</h2></div><span class="count" id="setCount"></span></div>
+    <p class="hint">호기 폴더 하나(예: W:\AOI-9)만 등록하면 그 아래 <b>Reports</b>(Batch Report)와 <b>Scanresult*</b>(백업 포함)를 함께 씁니다. 여기서 추가 · 수정한 호기가 Batch Report 조사 범위 박스에 그대로 나옵니다.</p>
+    <div class="table-scroll" style="max-height:560px;margin-top:12px"><table class="t-compact"><thead><tr><th>호기</th><th>호기 폴더</th><th>Reports</th><th>Scanresult</th><th>추가 폴더</th><th></th></tr></thead><tbody id="setBody"></tbody></table></div></section>
+</div>
+</main>
+<footer><span>Camtek AOI Manager</span><span>프로토타입 — 장비 접근 · 파일 저장 없음. 보내주신 Batch Report 420개(호기 정보 없음 → AOI-X)로 계산. AOI-1~29는 배치를 보이기 위한 예시 호기(자료 없음).</span></footer>
+</div>
+
+<dialog class="lotwin" id="lotDlg" aria-labelledby="lotTitle">
+  <div class="lw-head"><span class="step">LOT</span><h2 id="lotTitle"></h2><span id="lotPills"></span>
+    <div class="lw-actions"><button data-crit>? 판정 기준</button><button id="lotToFind">찾기 · 취합에서 열기</button><button class="primary" data-close style="min-width:0;padding:6px 18px">닫기</button></div>
+    <div class="lw-meta" id="lotMeta"></div></div>
+  <div class="subtabs lw-tabs" role="tablist" id="lotTabs"><button role="tab" data-lt="hist" class="active">Lot 이력 상세</button><button role="tab" data-lt="agg">Lot · wafer 취합</button></div>
+  <div class="lw-body" id="lotBody"></div>
+</dialog>
+<dialog class="edit-dialog" id="devOffDlg" aria-labelledby="devOffTitle"><h3 id="devOffTitle">저장하지 않은 선택이 있습니다</h3>
+  <p class="sub" id="devOffMsg"></p><p class="sub">개발자 기능을 끄면 직접 고치는 화면이 닫히므로, 저장할지 버릴지 먼저 정해 주세요. 이미 저장된 선택은 그대로 적용됩니다. <button type="button" class="linklike" data-devhelp>개발자 기능이 뭐가 다른가요?</button></p>
+  <div class="dialog-actions"><button data-close>취소(켜 둔 채로)</button><button id="devDropOff">버리고 끄기</button><button class="primary" id="devSaveOff" style="min-width:0">저장하고 끄기</button></div></dialog>
+<dialog class="edit-dialog wide devhelp" id="devHelpDlg" aria-labelledby="devHelpTitle"><h3 id="devHelpTitle">개발자 기능은 뭐가 다른가요?</h3>
+  <p class="lead"><b>같은 wafer가 Pass를 2번 이상 받았을 때, 어느 Batch Report의 Scanned · Bad · Good을 쓸지 사람이 직접 고르고 저장하는 기능</b>입니다. 끄면 고르는 화면만 닫힙니다. <b>결과 숫자는 켜고 끄는 것만으로는 바뀌지 않습니다</b> — 저장한 선택만 결과에 쓰입니다.</p>
+  <h4>켜고 끌 때 달라지는 것</h4>
+  <div class="table-scroll" style="max-height:none"><table class="t-compact"><thead><tr><th>항목</th><th>꺼짐 (기본 · 일반 사용자)</th><th>켜짐 (개발자 기능)</th></tr></thead><tbody>
+    <tr><td>Lot 창 › Lot · wafer 취합</td><td>중복 Pass wafer는 추천(가장 나중 Pass)을 쓰고 <span class="rectag">추천</span> · <span class="tag-man">사람 선택</span> 표시만 보여 줍니다. 고칠 수 없습니다.</td><td>중복 Pass wafer마다 <b>쓸 Batch Report를 고르는 상자</b>가 나오고, <b>[선택 저장]</b> · <b>[이 Lot 추천으로 되돌리기]</b> 버튼이 생깁니다.</td></tr>
+    <tr><td>Batch Report 찾기 · 취합</td><td>같은 wafer가 여러 장이면 <b>최신 스캔으로 자동 취합</b>합니다(Pass가 있으면 가장 나중 Pass).</td><td>Pass가 2번 이상인 wafer가 있으면 <b>고르는 창</b>이 먼저 뜹니다(기본 선택 = 추천). 결과에 '개발자 직접 선택 n건'이 적힙니다.</td></tr>
+    <tr><td>화면 위 안내 막대</td><td>저장된 사람 선택이 있을 때만 '저장된 사람 선택 n건 적용 중'을 보여 줍니다.</td><td>항상 보이며, 저장 안 한 선택이 있으면 [저장] · [버리기] 버튼이 나옵니다.</td></tr>
+    <tr><td>저장 안 한 선택</td><td>생기지 않습니다.</td><td>고르기만 하고 저장하지 않은 선택은 <b>그 Lot 창의 미리 보기에만</b> 반영되고 다른 화면 숫자에는 들어가지 않습니다('저장 전' 표시).</td></tr>
+    <tr><td>결과 숫자 (Dice 합계 · Yield · 가동률 · WPH)</td><td class="same" colspan="2">같습니다 — 추천 + 저장된 사람 선택. 켜고 끄는 것만으로는 바뀌지 않고, [선택 저장]을 눌렀을 때만 바뀝니다.</td></tr>
+  </tbody></table></div>
+  <h4>실수를 막는 장치</h4>
+  <ul>
+    <li>저장 안 한 선택이 있는 채로 끄려 하면 <b>저장하고 끄기 / 버리고 끄기 / 취소</b>를 묻습니다.</li>
+    <li><b>조사 중에는 켜고 끌 수 없습니다</b> — 조사를 시작할 때의 기준으로 끝까지 계산합니다.</li>
+    <li>모든 결과(Lot 창 · 찾기 · 취합 결과 · Excel 첫 줄)에 <b>선택 기준</b>을 적습니다: 추천 / + 저장된 사람 선택 n건 / + 개발자 직접 선택 n건.</li>
+    <li>찾기 · 취합 결과를 직접 선택으로 만든 뒤 개발자 기능을 끄면 경고와 함께 <b>[추천으로 다시 취합]</b>을 보여 줍니다.</li></ul>
+  <h4>언제 쓰나요</h4>
+  <ul>
+    <li>같은 wafer를 Pass 후 다시 스캔했는데 <b>가장 나중 Pass가 아닌 스캔을 써야 할 때</b>(예: 확인용으로 다시 스캔했거나 조건을 바꿔 스캔한 경우).</li>
+    <li>일반 사용자는 켤 필요가 없습니다 — 추천(가장 나중 Pass)이 기본입니다.</li></ul>
+  <h4>어디에 저장되나요</h4>
+  <ul>
+    <li>[선택 저장]을 누르면 이 PC의 로컬 Cache(<code>batch_lot_choices.json</code>)에 남습니다. 다른 PC는 추천 기준 숫자가 나오며, 차이는 결과의 '선택 기준'으로 보입니다(PC 사이 공유 여부는 결정 대기).</li>
+    <li>실제 앱에서 켜는 곳: <b>설정 › 정보 › 개발자 기능</b>. 프로토타입은 화면 위 토글로 대신합니다.</li></ul>
+  <div class="dialog-actions"><button class="primary" data-close>닫기</button></div></dialog>
+<dialog class="edit-dialog mid" id="critDlg" aria-labelledby="critTitle"><h3 id="critTitle">Lot 판정 기준</h3>
+  <p class="sub">한 Lot은 Batch Report 여러 장으로 나뉘고 다른 호기로 옮겨 다시 스캔되기도 합니다. 아래 기준으로 Batch Report를 Lot으로 모읍니다.</p>
+  <dl class="crit" id="critList"></dl><div class="dialog-actions"><button class="primary" data-close>닫기</button></div></dialog>
+<dialog class="edit-dialog wide" id="rawDlg" aria-labelledby="rawTitle"><h3 id="rawTitle"></h3><p class="sub" id="rawSub"></p><div id="rawBody"></div>
+  <div class="dialog-actions"><button id="rawOpen">원본 열기</button><button class="primary" data-close>닫기</button></div></dialog>
+<dialog class="edit-dialog mid" id="dupDlg" aria-labelledby="dupTitle"><h3 id="dupTitle">같은 wafer가 여러 Batch Report에 있습니다 <span class="st" style="background:#f3eefc;color:#5b3f8f">개발자 기능</span></h3>
+  <p class="sub" id="dupSub"></p><div id="dupBody" style="max-height:56vh;overflow:auto"></div>
+  <div class="dialog-actions" style="justify-content:space-between"><div style="display:flex;gap:8px"><button id="dupLatest">모두 가장 나중 스캔</button><button id="dupRec">모두 추천(가장 나중 Pass)</button></div><div style="display:flex;gap:8px"><button data-close>취소</button><button class="primary" id="dupOk">이대로 취합</button></div></div></dialog>
+<div class="toast2" id="toast" role="status" aria-live="polite"></div>
+<div class="tip" id="tip" hidden></div>
+
+<script>window.__D=/*%%DATA%%*/null;</script>
+<script>
+(function(){
+'use strict';
+var D=window.__D,R=D.R,LOTS=D.lots,M=D.machines;
+var V=['한 번에 Pass','재스캔 Pass','중복 Pass','Pass 없음'],VC={'한 번에 Pass':'v1','재스캔 Pass':'v2','중복 Pass':'v3','Pass 없음':'v4'};
+var DONE='한 번에 완료',RE='재스캔으로 완료',OPEN='Pass하지 못한 wafer 존재',STATES=[DONE,RE,OPEN];
+var ST={};ST[DONE]='done';ST[RE]='re';ST[OPEN]='open';
+var C_OK='#10b981',C_ERR='#c2410c',C_WAIT='#d69e2e',C_CHAIN='#f0b44c';
+var $=function(id){return document.getElementById(id);};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function num(v,d){if(v==null||v!==v)return '—';return Number(v).toLocaleString('ko-KR',{maximumFractionDigits:d==null?0:d});}
+function hrs(s){return num(s/3600,1);}
+function ts(s){return new Date(String(s).replace(' ','T')).getTime();}
+function mins(a,b){return (ts(b)-ts(a))/60000;}
+function dur(m){if(m!==m)return '—';m=Math.max(0,m);return m<60?Math.round(m)+'분':m<2880?num(m/60,1)+'시간':num(m/1440,1)+'일';}
+function pad(x){return (x<10?'0':'')+x;}
+function ymd(dt){return dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate());}
+function stPill(s){return '<span class="st '+(ST[s]||'dup')+'">'+esc(s)+'</span>';}
+function isDev(){return document.body.classList.contains('dev');}
+function niceMax(v){if(!(v>0))return 1;var p=Math.pow(10,Math.floor(Math.log10(v)));for(var m of [1,2,2.5,5,10])if(m*p>=v)return m*p;return 10*p;}
+
+/* ---------- 창(dialog) 쌓임 · 알림 · 툴팁 — 열린 창 위에도 보이게 ---------- */
+var stack=[];
+function openDlg(d){if(typeof d==='string')d=$(d);if(!d.open){d.showModal();stack.push(d);}return d;}
+document.querySelectorAll('dialog').forEach(function(d){d.addEventListener('close',function(){var i=stack.indexOf(d);if(i>=0)stack.splice(i,1);});});
+function toast(msg){var t=$('toast'),host=stack[stack.length-1]||document.body;if(t.parentNode!==host)host.appendChild(t);t.textContent=msg;t.classList.add('on');clearTimeout(toast.k);toast.k=setTimeout(function(){t.classList.remove('on');},3400);}
+var tip=$('tip');
+document.addEventListener('mousemove',function(e){var t=e.target&&e.target.closest?e.target.closest('[data-tip]'):null;if(!t){tip.hidden=true;return;}
+  var host=e.target.closest('dialog')||document.body;if(tip.parentNode!==host)host.appendChild(tip);tip.textContent=t.getAttribute('data-tip');tip.hidden=false;
+  var x=e.clientX+14,y=e.clientY+16,w=tip.offsetWidth,h=tip.offsetHeight;if(x+w>innerWidth-8)x=Math.max(8,e.clientX-w-14);if(y+h>innerHeight-8)y=Math.max(8,e.clientY-h-14);tip.style.left=x+'px';tip.style.top=y+'px';});
+window.addEventListener('scroll',function(){tip.hidden=true;},true);
+document.addEventListener('click',function(e){var c=e.target.closest('[data-close]');if(c)c.closest('dialog').close();
+  if(e.target.closest('[data-crit]'))openDlg('critDlg');if(e.target.closest('[data-devhelp]'))openDlg('devHelpDlg');if(e.target.closest('[data-gosettings]'))showView('settings');});
+$('logicToggle').addEventListener('change',function(){document.body.classList.toggle('nologic',!this.checked);});
+/* 개발자 기능 = '직접 고치는 화면'만 연다. 결과 숫자는 저장된 선택(saved)으로만 정해지므로 켜고 끄는 것만으로는 바뀌지 않는다.
+   ① 저장 안 한 선택이 있으면 끄기 전에 저장/버리기를 묻는다 ② 조사 중에는 바꿀 수 없다 ③ 결과마다 '선택 기준'을 적는다. */
+$('devToggle').addEventListener('change',function(){
+  if(!this.checked&&nKeys(draft)){this.checked=true;$('devOffMsg').textContent='개발자 기능에서 고쳤지만 저장하지 않은 중복 Pass 선택이 '+nKeys(draft)+'건 있습니다.';openDlg('devOffDlg');return;}
+  setDev(this.checked);});
+function setDev(on){$('devToggle').checked=on;document.body.classList.toggle('dev',on);updDevBar();if($('lotDlg').open)drawLotBody();checkAggStamp();
+  toast(on?'개발자 기능을 켰습니다 — 중복 Pass를 직접 고칠 수 있습니다. 저장해야 결과에 반영됩니다.':'개발자 기능을 껐습니다 — 결과 숫자는 그대로입니다(저장된 사람 선택 '+nKeys(saved)+'건 계속 적용).');}
+$('devSaveOff').onclick=function(){saveDrafts();$('devOffDlg').close();setDev(false);};
+$('devDropOff').onclick=function(){draft={};$('devOffDlg').close();setDev(false);};
+function updDevBar(){var b=$('devBar'),ns=nKeys(saved),nd=nKeys(draft);
+  if(isDev()){b.className='devbar on';b.innerHTML='<b>개발자 기능 켜짐</b><button type="button" class="help-btn" data-devhelp aria-label="개발자 기능 설명">?</button><span>중복 Pass를 Lot 창 [Lot · wafer 취합]에서 직접 고칠 수 있습니다 · 저장된 사람 선택 '+ns+'건 적용 중'+(nd?' · <b>저장 안 한 선택 '+nd+'건</b>(저장 전에는 결과에 반영 안 됨)':'')+'</span><span class="grow"></span>'+(nd?'<button type="button" class="primary" data-dev="save" style="min-width:0">저장</button><button type="button" data-dev="drop">버리기</button>':'');}
+  else if(ns){b.className='devbar info';b.innerHTML='<span>ⓘ 저장된 사람 선택 <b>'+ns+'건</b>이 결과에 적용 중입니다(개발자 기능에서 저장). 나머지 wafer는 추천(가장 나중 Pass).</span><button type="button" class="help-btn" data-devhelp aria-label="개발자 기능 설명">?</button>';}
+  b.hidden=!isDev()&&!ns;}
+$('devBar').onclick=function(e){var a=e.target.closest('[data-dev]');if(!a)return;if(a.getAttribute('data-dev')==='save')saveDrafts();else{draft={};updDevBar();if($('lotDlg').open)drawLotBody();toast('저장 안 한 선택을 버렸습니다.');}};
+
+/* ---------- 원문 행 해석(엔진 lotmodel 과 같은 규칙) ---------- */
+function cols(r){if(!r._c){var h=r.h.map(function(x){return x.toLowerCase().replace(/[^a-z0-9]/g,'');});r._c={st:h.indexOf('passfail'),id:h.indexOf('waferid'),sc:h.indexOf('scanneddice'),bad:h.indexOf('baddice'),good:h.indexOf('gooddice')};}return r._c;}
+function n(v){v=String(v==null?'':v).replace(/[,%]/g,'').trim();if(v===''||v==='-')return null;var x=Number(v);return isFinite(x)&&x>=0?x:null;}
+function isPass(s){return /^pass[.!]?$/i.test(String(s||'').trim());}
+function row(i,k){var r=R[i],c=cols(r),w=r.rows[k];var sc=n(w[c.sc]),bad=n(w[c.bad]),good=n(w[c.good]);if(good==null&&sc!=null&&bad!=null)good=sc-bad;
+  var st=w[c.st]||'';return {i:i,k:k,status:st===''?'(빈 칸)':st,pass:isPass(st),id:w[c.id]||'',sc:sc,bad:bad,good:good,slot:r.slot[k]};}
+function isRealId(id){return id&&!/^(slot\s*)?\d{1,2}$/i.test(String(id).trim());}
+function firstPhrase(s){s=String(s||'').trim();if(!s||s==='(빈 칸)')return '(빈 칸)';var m=s.match(/^[^.!]*[.!]?/);return (m&&m[0].trim())||s;}
+function firstErr(i){var r=R[i],c=cols(r);for(var k=0;k<r.rows.length;k++){var s=r.rows[k][c.st]||'';if(!isPass(s))return s||'(빈 칸)';}return '';}
+function chainAt(i,k){var r=R[i],c=cols(r),seen=false;for(var j=0;j<k;j++){if(!isPass(r.rows[j][c.st]||'')){seen=true;break;}}return seen&&/^(aborted|skipped)/i.test(String(r.rows[k][c.st]||'').trim());}
+function stats(g){var r=R[g],s={n:r.rows.length,pass:0,err:0,chain:0,ph:{},cph:{}};for(var k=0;k<r.rows.length;k++){var w=row(g,k);if(w.pass)s.pass++;else if(chainAt(g,k)){s.chain++;var c=firstPhrase(w.status);s.cph[c]=(s.cph[c]||0)+1;}else{s.err++;var p=firstPhrase(w.status);s.ph[p]=(s.ph[p]||0)+1;}}return s;}
+function phList(o){return Object.keys(o).sort(function(a,b){return o[b]-o[a];}).map(function(k){return k+' ×'+o[k];}).join(' · ');}
+function rootOf(m){var x=M.filter(function(y){return y.id===m;})[0];return x?x.root:'';}
+
+/* ---------- 화면 전환: 설정(모의) / Batch Report, 큰 탭 2개, 안쪽 탭 3개 ---------- */
+function showView(v){$('view-batch').hidden=v!=='batch';$('view-settings').hidden=v!=='settings';$('navBatch').classList.toggle('active',v==='batch');$('navSettings').classList.toggle('active',v==='settings');
+  if(v==='settings'){drawSettings();toast('실제 앱: 설정 › AOI 장비 호기 루트로 이동합니다(para:navigate).');}window.scrollTo(0,0);}
+$('navSettings').onclick=function(){showView('settings');};$('navBatch').onclick=function(){showView('batch');};$('backBatch').onclick=function(){showView('batch');};
+function drawSettings(){$('setCount').textContent=M.length+'개 호기';
+  $('setBody').innerHTML=M.map(function(m){return '<tr><td><b>'+esc(m.id)+'</b>'+(m.demo?' <span class="st out">예시</span>':'')+'</td><td><code>'+esc(m.root)+'</code></td><td>'+esc(m.root)+'\\Reports</td><td>'+esc(m.root)+'\\Scanresult*</td><td style="color:var(--muted)">—</td><td><button disabled style="min-height:28px;padding:3px 10px;font-size:12px">수정</button></td></tr>';}).join('');}
+var main='analysis',sub='lot';
+$('mainTabs').onclick=function(e){var b=e.target.closest('[data-main]');if(!b)return;main=b.getAttribute('data-main');
+  [].forEach.call(this.children,function(x){var on=x===b;x.classList.toggle('active',on);x.setAttribute('aria-selected',on);});
+  $('pane-analysis').hidden=main!=='analysis';$('pane-find').hidden=main!=='find';if(main==='analysis')drawSub();};
+$('subTabs').onclick=function(e){var b=e.target.closest('[data-sub]');if(!b)return;sub=b.getAttribute('data-sub');
+  [].forEach.call(this.children,function(x){var on=x===b;x.classList.toggle('active',on);x.setAttribute('aria-selected',on);});
+  ['lot','util','wph'].forEach(function(t){$('tab-'+t).hidden=t!==sub;});drawSub();};
+function drawSub(){if(sub==='lot')drawLotChart();if(sub==='util')drawUtil();if(sub==='wph')drawWph();}
+var rsz;window.addEventListener('resize',function(){clearTimeout(rsz);rsz=setTimeout(function(){if(main==='analysis')drawSub();if($('lotDlg').open&&lotTab==='hist')drawLotBody();},150);});
+
+/* ---------- 호기 박스(고정 격자) ---------- */
+var machinesOn={},findOn={},mstat={};
+M.forEach(function(m){machinesOn[m.id]=!m.demo;findOn[m.id]=!m.demo;mstat[m.id]=m.demo?'예시 · 자료 없음':'캐시 '+m.reports+'개';});
+function machineGrid(el,state,countEl,key){
+  function draw(){el.innerHTML=M.map(function(m){var on=!!state[m.id];return '<label class="mbox'+(on?' on':'')+(m.demo?' demo':'')+'" data-tip="'+esc(m.id+'\n'+m.root+'\\Reports\n'+(m.demo?'예시 호기 — 프로토타입 자료 없음':mstat[m.id]))+'"><input type="checkbox" data-m="'+esc(m.id)+'"'+(on?' checked':'')+'><span class="mn">'+esc(m.id)+'</span><span class="ms">'+esc(mstat[m.id])+'</span></label>';}).join('');count();}
+  function count(){var k=M.filter(function(m){return state[m.id];}).length,all=document.querySelector('[data-mall='+key+']');countEl.textContent='선택 '+k+' / '+M.length;all.checked=k===M.length;all.indeterminate=k>0&&k<M.length;}
+  el.onchange=function(e){var id=e.target.getAttribute('data-m');if(!id)return;state[id]=e.target.checked;e.target.closest('.mbox').classList.toggle('on',e.target.checked);count();};
+  draw();return draw;}
+var drawScopeGrid=machineGrid($('scopeMachines'),machinesOn,$('mSelCount'),'scope'),drawFindGrid=machineGrid($('findMachines'),findOn,$('fSelCount'),'find');
+document.addEventListener('change',function(e){var a=e.target.closest('[data-mall]');if(!a)return;var which=a.getAttribute('data-mall'),st=which==='scope'?machinesOn:findOn;
+  M.forEach(function(m){st[m.id]=a.checked;});(which==='scope'?drawScopeGrid:drawFindGrid)();});
+
+/* ---------- 공통 조사 범위 ---------- */
+var range={from:D.range[0],to:D.range[1]};
+$('from').value=range.from;$('to').value=range.to;$('ffrom').value=range.from;$('fto').value=range.to;
+function inRange(s){var d=(s||'').slice(0,10);return d>=range.from&&d<=range.to;}
+function setAllDates(on){$('allDates').checked=on;$('from').disabled=on;$('to').disabled=on;if(on){$('from').value=D.range[0];$('to').value=D.range[1];[].forEach.call($('presetSeg').children,function(x){x.classList.remove('on');});}}
+$('allDates').onchange=function(){setAllDates(this.checked);};setAllDates(true);
+$('presetSeg').onclick=function(e){var b=e.target.closest('[data-p]');if(!b)return;setAllDates(false);[].forEach.call(this.children,function(x){x.classList.toggle('on',x===b);});
+  var end=new Date(D.range[1]+'T00:00:00'),st=new Date(end);st.setDate(st.getDate()-(+b.getAttribute('data-p'))+1);$('from').value=ymd(st);$('to').value=D.range[1];};
+['from','to'].forEach(function(id){$(id).addEventListener('change',function(){[].forEach.call($('presetSeg').children,function(x){x.classList.remove('on');});});});
+function scopeReports(){return R.filter(function(r){return machinesOn[r.m]&&inRange(r.s);});}
+function setStatus(prefix){var n=scopeReports().length;$('scopeStatus').textContent=prefix+' · '+range.from+' ~ '+range.to+' · 호기 '+M.filter(function(m){return machinesOn[m.id];}).length+'대 · Batch Report '+n+'개';}
+$('runBtn').onclick=function(){
+  var sel=M.filter(function(m){return machinesOn[m.id];});if(!sel.length){toast('조사할 호기를 하나 이상 고르세요.');return;}
+  var b=this,reuse=$('reuse').checked,steps=[],fresh=0,cached=0;b.disabled=true;$('runProgress').hidden=false;
+  $('devToggle').disabled=true;$('devToggle').parentNode.title='조사 중에는 바꿀 수 없습니다(조사가 시작할 때의 선택 기준으로 끝까지 계산)';
+  range.from=$('allDates').checked?D.range[0]:$('from').value||D.range[0];range.to=$('allDates').checked?D.range[1]:$('to').value||D.range[1];
+  sel.forEach(function(m){if(m.demo){steps.push([m.id+' · 예시 호기 — 프로토타입 자료 없음 (실제: Reports 폴더 이름 · 수정시각 확인)',60,function(){mstat[m.id]='예시 · 자료 없음';}]);return;}
+    var cnt=R.filter(function(r){return r.m===m.id&&inRange(r.s);}).length;
+    if(reuse){steps.push([m.id+' · Reports 폴더 이름 · 수정시각 · 크기 확인 → 새로 생기거나 바뀐 Batch Report 0개, 이미 읽은 '+cnt+'개는 캐시 사용',650,function(){cached+=cnt;mstat[m.id]='새로 0 · 캐시 '+cnt;}]);}
+    else{for(var k=1;k<=10;k++)(function(k){steps.push([m.id+' · 캐시를 쓰지 않고 전부 다시 여는 중… '+Math.round(cnt*k/10)+' / '+cnt+' (원본 읽기 전용)',260,k===10?function(){fresh+=cnt;mstat[m.id]='다시 읽음 '+cnt;}:null]);})(k);}
+    steps.push(['다음 호기까지 2초 대기(장비 접속 매너) — 프로토타입은 생략',120,null]);});
+  steps.push(['Lot 단위로 모으는 중…',400,null]);
+  var i=0;(function next(){var s=steps[i];$('scopeStatus').textContent=s[0];$('runProgress').firstElementChild.style.width=((i+1)/steps.length*100).toFixed(0)+'%';if(s[2])s[2]();
+    if(++i<steps.length)setTimeout(next,s[1]);else setTimeout(function(){b.disabled=false;$('runProgress').hidden=true;drawScopeGrid();$('devToggle').disabled=false;$('devToggle').parentNode.title='실제 앱: 설정 › 정보 › 개발자 기능';
+      setStatus('조사 완료 (새로 읽음 '+fresh+' · 캐시 사용 '+cached+' · 읽기 오류 0)');renderAll();toast(reuse?'조사 완료 — 이미 읽은 Batch Report는 캐시를 써서 빨리 끝났습니다.':'조사 완료 — 캐시 없이 전부 다시 읽었습니다.');},s[1]);})();
+};
+$('critList').innerHTML=D.criteria.map(function(c){return '<div><dt>'+esc(c[0])+'</dt><dd>'+esc(c[1])+(c[2]?'<small>'+esc(c[2])+'</small>':'')+'</dd></div>';}).join('');
+
+/* ---------- 기간 버킷 ---------- */
+function bucket(d,u){if(u==='d')return d;if(u==='m')return d.slice(0,7);var dt=new Date(d+'T00:00:00'),w=(dt.getDay()+6)%7;dt.setDate(dt.getDate()-w);return ymd(dt)+' 주';}
+function bucketDays(key,u){if(u==='d')return 1;if(u==='m'){var y=+key.slice(0,4),m=+key.slice(5,7);return new Date(y,m,0).getDate();}return 7;}
+function shortKey(k,u){return u==='m'?k.slice(2,7):k.slice(5,10);}
+
+/* ---------- 누적 막대(세로) 차트 — 마우스 올리면 툴팁, 누르면 선택 ---------- */
+function colChart(el,items,keys,o){o=o||{};var hid=o.hidden||{},H=o.h||210,pl=48,pb=28,pt=12,cnt=items.length,avail=Math.max(320,(el.clientWidth||900)-4);
+  if(!cnt){el.innerHTML='<p class="hint">조사 범위에 자료가 없습니다.</p>';return;}
+  var cw=Math.max(o.minw||14,Math.min(o.maxw||60,(avail-pl-8)/cnt)),W=Math.max(avail,pl+cnt*cw+8),ph=H-pb-pt;
+  var tot=items.map(function(it){return keys.reduce(function(a,k){return a+(hid[k.k]?0:(it.v[k.k]||0));},0);});
+  var max=o.max||niceMax(Math.max.apply(null,tot.concat([1]))),s='<svg width="'+W+'" height="'+H+'" role="img" aria-label="'+esc(o.label||'')+'">';
+  var dv=(max%4===0||max<=1||o.max)?4:5;for(var g=0;g<=dv;g++){var v=max*g/dv,y=pt+ph-ph*g/dv;s+='<line x1="'+pl+'" x2="'+(W-4)+'" y1="'+y+'" y2="'+y+'" stroke="#e6ebf0"/><text x="'+(pl-6)+'" y="'+(y+4)+'" text-anchor="end">'+esc((o.fy||num)(v))+'</text>';}
+  var every=Math.max(1,Math.ceil(cnt/Math.max(1,(W-pl)/62)));
+  items.forEach(function(it,i){var x=pl+i*cw,bw=Math.max(3,cw*0.7),bx=x+(cw-bw)/2,y=pt+ph;
+    if(o.sel===it.id)s+='<rect class="selbox" x="'+(x+1)+'" y="'+pt+'" width="'+(cw-2)+'" height="'+ph+'" rx="4"/>';
+    keys.forEach(function(k){if(hid[k.k])return;var val=it.v[k.k]||0;if(val<=0)return;var h=val/max*ph;y-=h;s+='<rect x="'+bx.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(.5,h).toFixed(1)+'" fill="'+k.c+'"/>';});
+    s+='<rect class="hit" x="'+x+'" y="'+pt+'" width="'+cw+'" height="'+ph+'" data-id="'+esc(it.id)+'" data-tip="'+esc(it.tip)+'"/>';
+    if(i%every===0)s+='<text x="'+(x+cw/2)+'" y="'+(H-9)+'" text-anchor="middle">'+esc(it.short)+'</text>';});
+  s+='<line x1="'+pl+'" x2="'+(W-4)+'" y1="'+(pt+ph)+'" y2="'+(pt+ph)+'" stroke="#94a3b8"/></svg>';
+  el.innerHTML='<div class="chartscroll">'+s+'</div>';el.onclick=function(e){var t=e.target.closest('[data-id]');if(t&&o.onClick)o.onClick(t.getAttribute('data-id'));};}
+function legend(el,keys,hid,redraw){el.innerHTML=keys.map(function(k){return '<button type="button" data-k="'+k.k+'" class="'+(hid[k.k]?'off':'')+'" aria-pressed="'+!hid[k.k]+'"><i style="background:'+k.c+'"></i>'+esc(k.label)+'</button>';}).join('');
+  el.onclick=function(e){var b=e.target.closest('[data-k]');if(!b)return;var k=b.getAttribute('data-k');hid[k]=!hid[k];legend(el,keys,hid,redraw);redraw();};}
+
+/* ---------- 중복 Pass 선택 — 기본은 추천(가장 나중 Pass). 바꾸기는 개발자 기능 ---------- */
+// saved = 저장된 사람 선택(실제 앱: 로컬 Cache batch_lot_choices.json) — 개발자 기능을 꺼도 그대로 적용.
+// draft = 개발자 기능에서 고쳤지만 아직 저장 안 한 선택 — Lot 창에서만 미리 보이고 결과(찾기·가동률·WPH)에는 안 쓴다.
+var saved={},draft={};
+function pickKey(li,bi,w){return li+'|'+bi+'|'+w.k;}
+function waferOf(k){var p=k.split('|'),b=LOTS[+p[0]].bunches[+p[1]],wk=p.slice(2).join('|');return b.wafers.filter(function(w){return w.k===wk;})[0];}
+function savedPick(li,bi,w){var k=pickKey(li,bi,w);return saved[k]!=null?saved[k]:w.pick;}
+function pickOf(li,bi,w,preview){var k=pickKey(li,bi,w);return preview&&isDev()&&draft[k]!=null?draft[k]:savedPick(li,bi,w);}
+function nKeys(o,li){return Object.keys(o).filter(function(k){return li==null||k.split('|')[0]===String(li);}).length;}
+function saveDrafts(){var n=nKeys(draft);Object.keys(draft).forEach(function(k){if(draft[k]===waferOf(k).pick)delete saved[k];else saved[k]=draft[k];});draft={};updDevBar();if($('lotDlg').open)drawLotBody();
+  toast('선택 '+n+'건을 저장했습니다 — 개발자 기능을 꺼도 이 선택이 적용되고, 결과에 "사람 선택 '+nKeys(saved)+'건"으로 표시됩니다.');}
+
+/* =================== Lot 추적 =================== */
+var LF={mode:'lot',state:'',dup:false,period:null,cause:null},lotUnit='w',lotHid={};
+STATES.forEach(function(s){var o=document.createElement('option');o.value=s;o.textContent=s;$('lotState').appendChild(o);});
+function lotVisible(l){return inRange(l.s)&&l.machines.some(function(m){return machinesOn[m];});}
+function visLots(){return LOTS.map(function(l,i){return [l,i];}).filter(function(x){return lotVisible(x[0]);});}
+function reCount(l){var c=0;l.bunches.forEach(function(b){b.wafers.forEach(function(w){if(w.v==='재스캔 Pass')c++;});});return c;}
+function hasCause(l,c){return l.bunches.some(function(b){return b.wafers.some(function(w){return w.cause===c;});});}
+function kpiOn(){return LF.mode==='report'?'reports':LF.dup?'dup':LF.state===RE?'re':LF.state===OPEN?'open':'lots';}
+function drawLotKpis(vis){var re=0,open=0,dup=0;vis.forEach(function(x){var l=x[0];if(l.state===RE)re++;if(l.state===OPEN)open++;if(l.dup)dup++;});
+  var rep=scopeReports(),chk=rep.filter(function(r){return r.lot==null;}).length,on=kpiOn();
+  var k=[['lots','','조사 범위 내 Lot Scan 완료',vis.length,'Lot','S/M 영문 3글자 + Lot ID 기준','Lot 단위 Scan List 보기 →'],
+    ['reports','','조사 범위 내 Batch Report 존재',rep.length,'개','Lot '+(rep.length-chk)+' · 점검 스캔 '+chk,'Batch Report 목록 · 누르면 원문 →'],
+    ['re','k-re','재스캔으로 완료된 Lot',re,'Lot','Error 발생 후 재스캔하여 Pass','목록 보기 →'],
+    ['open','k-open','Pass하지 못한 Lot',open,'Lot','다른 호기에서 Scan되었는지 확인 필요','목록 보기 →'],
+    ['dup','k-dup','중복 Scan한 wafer가 존재하는 Lot',dup,'Lot','같은 wafer를 Pass 후 다시 스캔','목록 보기 →']];
+  $('lotKpis').innerHTML=k.map(function(x){return '<button type="button" data-kpi="'+x[0]+'" class="'+x[1]+(on===x[0]?' on':'')+'" aria-pressed="'+(on===x[0])+'"><span class="lab">'+x[2]+'</span><strong>'+num(x[3])+'<small>'+x[4]+'</small></strong><span class="s2">'+x[5]+'</span><span class="go2">'+x[6]+'</span></button>';}).join('');}
+$('lotKpis').onclick=function(e){var b=e.target.closest('[data-kpi]');if(!b)return;var k=b.getAttribute('data-kpi');
+  LF={mode:k==='reports'?'report':'lot',state:k==='re'?RE:k==='open'?OPEN:'',dup:k==='dup',period:null,cause:null};$('lotState').value=LF.state;$('lotQ').value='';$('repQ').value='';$('fRe').checked=false;$('fMove').checked=false;
+  drawList();drawLotChart();$('listTitle').scrollIntoView({behavior:'smooth',block:'start'});};
+var LOTKEYS=[{k:'done',label:DONE,c:C_OK},{k:'re',label:RE,c:C_WAIT},{k:'open',label:OPEN,c:C_ERR}];
+function drawLotChart(){var by={},order=[];visLots().forEach(function(x){var l=x[0],k=bucket(l.s.slice(0,10),lotUnit);if(!by[k]){by[k]={done:0,re:0,open:0};order.push(k);}by[k][ST[l.state]]++;});
+  order.sort();var items=order.map(function(k){var v=by[k],t=v.done+v.re+v.open;return {id:k,short:shortKey(k,lotUnit),v:v,tip:k+'\nLot '+t+'개 (처음 스캔 기준)\n'+DONE+' '+v.done+'\n'+RE+' '+v.re+'\n'+OPEN+' '+v.open+'\n누르면 이 기간 Lot만 목록에'};});
+  colChart($('lotChart'),items,LOTKEYS,{hidden:lotHid,sel:LF.period,label:'기간별 Lot Scan 현황',onClick:function(id){LF.period=LF.period===id?null:id;if(LF.mode!=='lot')LF.mode='lot';drawList();drawLotChart();}});
+  legend($('lotLegend'),LOTKEYS,lotHid,drawLotChart);}
+$('lotUnit').onclick=function(e){var b=e.target.closest('[data-u]');if(!b)return;lotUnit=b.getAttribute('data-u');LF.period=null;[].forEach.call(this.children,function(x){x.classList.toggle('on',x===b);});drawLotChart();drawList();};
+function drawList(){var vis=visLots();drawLotKpis(vis);var lot=LF.mode==='lot';$('lotFilters').hidden=!lot;$('repFilters').hidden=lot;
+  if(lot){var t=$('lotQ').value.trim().toUpperCase(),s=$('lotState').value;LF.state=s;
+    var rows=vis.filter(function(x){var l=x[0];if(t&&(l.label+' '+l.sms.join(' ')+' '+l.lot_id+' '+l.jobs.join(' ')).toUpperCase().indexOf(t)<0)return false;
+      if(s&&l.state!==s)return false;if($('fRe').checked&&!l.bunches.some(function(b){return b.att.length>1;}))return false;if($('fMove').checked&&!l.moved)return false;
+      if(LF.dup&&!l.dup)return false;if(LF.period&&bucket(l.s.slice(0,10),lotUnit)!==LF.period)return false;if(LF.cause&&!hasCause(l,LF.cause))return false;return true;});
+    rows.sort(function(a,b){return a[0].s<b[0].s?1:-1;});
+    var chips=[];if(LF.period)chips.push(['period','기간 '+LF.period]);if(LF.dup)chips.push(['dup','중복 Scan한 wafer가 존재하는 Lot']);if(LF.cause)chips.push(['cause','Error '+LF.cause]);
+    $('fChips').innerHTML=chips.map(function(c){return '<button type="button" class="chip" data-clear="'+c[0]+'">'+esc(c[1])+' <i aria-hidden="true">✕</i></button>';}).join('');
+    $('listTitle').textContent='Lot 단위 Scan List';
+    $('listSub').textContent={lots:'조사 범위 내 Scan된 Lot 전체',re:'Error 발생 후 재스캔하여 모든 wafer가 Pass한 Lot',open:'끝까지 Pass하지 못한 wafer가 있는 Lot — 다른 호기에서 Scan되었는지 확인하세요',dup:'같은 wafer를 Pass한 뒤 다시 스캔한 Lot — 취합은 가장 나중 Pass를 씁니다'}[kpiOn()]+' · Lot을 누르면 새 창에서 Lot 이력 상세';
+    $('listCount').textContent=rows.length+' / '+vis.length+' Lot';
+    $('listHead').innerHTML='<tr><th>Lot</th><th>S/M</th><th>호기</th><th class="num">Batch Report</th><th>처음 스캔</th><th>마지막 스캔</th><th>상태</th><th class="num">Pass하지 못한 wafer</th><th class="num">재스캔 Pass wafer</th><th class="num">중복 Scan wafer</th><th>주요 Error 원문(wafer 수)</th></tr>';
+    $('listBody').innerHTML=rows.map(function(x){var l=x[0],i=x[1],rc=reCount(l);return '<tr class="clickable" data-li="'+i+'"><td><b>'+esc(l.label)+'</b></td><td>'+esc(l.sms.join(', '))+'</td><td>'+esc(l.machines.join(' → '))+'</td><td class="num">'+l.n+'</td><td>'+esc(l.s)+'</td><td>'+esc(l.e)+'</td><td>'+stPill(l.state)+(l.moved?' <span class="st mv">호기 이동</span>':'')+'</td><td class="num v4">'+(l.open||'')+'</td><td class="num v2">'+(rc||'')+'</td><td class="num v3">'+(l.dup||'')+'</td><td>'+esc(l.causes.map(function(c){return c[0]+' ×'+c[1];}).join(' · '))+'</td></tr>';}).join('')||'<tr><td colspan="11">조건에 맞는 Lot이 없습니다.</td></tr>';
+  }else{var q=$('repQ').value.trim().toLowerCase(),res=$('repRes').value,kind=$('repKind').value;
+    var list=scopeReports().map(function(r){return R.indexOf(r);}).filter(function(i){var r=R[i];if(q&&(r.f+' '+r.sm+' '+(r.lot!=null?LOTS[r.lot].label:'')).toLowerCase().indexOf(q)<0)return false;
+      var fe=firstErr(i);if(res==='err'&&!fe)return false;if(res==='ok'&&fe)return false;if(kind==='lot'&&r.lot==null)return false;if(kind==='chk'&&r.lot!=null)return false;return true;});
+    list.sort(function(a,b){return R[a].s<R[b].s?1:-1;});
+    $('listTitle').textContent='Batch Report 목록';$('listSub').textContent='조사 범위 내 Batch Report 전체 · 행을 누르면 원문, Lot을 누르면 Lot 이력 상세';$('listCount').textContent=list.length+' / '+scopeReports().length+'개';
+    $('listHead').innerHTML='<tr><th>시작</th><th>끝</th><th>호기</th><th>S/M</th><th>Lot</th><th>공정 단계(Recipe(s))</th><th class="num">Pass / 행</th><th>첫 Error 원문</th><th>파일 이름</th><th></th></tr>';
+    $('listBody').innerHTML=list.map(function(i){var r=R[i],st=stats(i),fe=firstErr(i);return '<tr class="clickable" data-raw="'+i+'"><td>'+esc(r.s)+'</td><td>'+esc(r.e.slice(11))+'</td><td>'+esc(r.m)+'</td><td>'+esc(r.sm)+'</td><td>'+(r.lot!=null?'<button type="button" class="linklike" data-li="'+r.lot+'">'+esc(LOTS[r.lot].label)+'</button>':'<span class="st out">점검 스캔</span>')+'</td><td>'+esc(r.step)+'</td><td class="num">'+st.pass+' / '+st.n+'</td><td class="'+(fe?'v4':'')+'">'+esc(fe)+'</td><td style="font-family:Consolas,monospace;font-size:11px">'+esc(r.f)+'</td><td><button type="button" data-raw="'+i+'" style="min-height:28px;padding:3px 10px;font-size:12px">원문 보기</button></td></tr>';}).join('')||'<tr><td colspan="10">조건에 맞는 Batch Report가 없습니다.</td></tr>';}}
+$('listBody').addEventListener('click',function(e){var l=e.target.closest('[data-li]');if(l){openLot(+l.getAttribute('data-li'));return;}var r=e.target.closest('[data-raw]');if(r)showRaw(+r.getAttribute('data-raw'));});
+$('fChips').onclick=function(e){var c=e.target.closest('[data-clear]');if(!c)return;LF[c.getAttribute('data-clear')]=c.getAttribute('data-clear')==='dup'?false:null;drawList();drawLotChart();};
+$('lotQ').addEventListener('input',drawList);$('repQ').addEventListener('input',drawList);['lotState','fRe','fMove','repRes','repKind'].forEach(function(id){$(id).addEventListener('change',drawList);});
+/* Lot Scan Error 요약 — Lot 단위: 이 Error가 난 wafer가 모두 재스캔으로 Pass면 '재스캔하여 Pass한 Lot', 하나라도 끝내 못 하면 'Pass하지 못한 Lot' */
+function drawCauses(){var m={};visLots().forEach(function(x){var l=x[0],per={};l.bunches.forEach(function(b){b.wafers.forEach(function(w){if(!w.cause)return;var p=per[w.cause]||(per[w.cause]={w:0,open:false});p.w++;if(w.v==='Pass 없음')p.open=true;});});
+    Object.keys(per).forEach(function(c){var t=m[c]||(m[c]={lots:0,w:0,ok:0,open:0});t.lots++;t.w+=per[c].w;if(per[c].open)t.open++;else t.ok++;});});
+  var keys=Object.keys(m).sort(function(a,b){return m[b].lots-m[a].lots||m[b].w-m[a].w;}),mx=keys.length?m[keys[0]].lots:1;$('causeCount').textContent='Error 원문 '+keys.length+'종';
+  $('causeBody').innerHTML=keys.map(function(k){var t=m[k];return '<tr class="clickable" data-cause="'+esc(k)+'"><td><b>'+esc(k)+'</b></td><td class="num"><b>'+t.lots+'</b></td><td><span class="ebar" data-tip="'+esc(k+'\nLot '+t.lots+'개\n재스캔하여 Pass한 Lot '+t.ok+'\nPass하지 못한 Lot '+t.open+'\n누르면 이 Lot들만 목록에')+'"><span style="width:'+(t.ok/mx*100).toFixed(1)+'%;background:'+C_OK+'"></span><span style="width:'+(t.open/mx*100).toFixed(1)+'%;background:'+C_ERR+'"></span></span></td><td class="num v1">'+t.ok+'</td><td class="num v4">'+(t.open||'')+'</td><td class="num">'+t.w+'</td></tr>';}).join('')||'<tr><td colspan="6">Error 없음</td></tr>';
+  $('exclBody').innerHTML=D.excluded.filter(function(g){return machinesOn[R[g].m]&&inRange(R[g].s);}).map(function(g){var r=R[g];return '<tr><td>'+esc(r.m)+'</td><td>'+esc(r.sm)+'</td><td>'+esc(r.s)+'</td><td>'+esc(r.f)+'</td><td><button data-raw="'+g+'" style="min-height:28px;padding:3px 10px;font-size:12px">원문 보기</button></td></tr>';}).join('');}
+$('causeBody').onclick=function(e){var tr=e.target.closest('[data-cause]');if(!tr)return;LF={mode:'lot',state:'',dup:false,period:null,cause:tr.getAttribute('data-cause')};$('lotState').value='';drawList();drawLotChart();$('listTitle').scrollIntoView({behavior:'smooth',block:'start'});};
+$('exclBody').onclick=function(e){var b=e.target.closest('[data-raw]');if(b)showRaw(+b.getAttribute('data-raw'));};
+
+/* =================== Lot 창(새 창) — 탭: Lot 이력 상세 · Lot · wafer 취합 =================== */
+var curLot=null,lotTab='hist';
+function flat(l){var out=[];l.bunches.forEach(function(b,bi){b.att.forEach(function(g,ai){out.push({g:g,bi:bi,ai:ai,n:out.length+1});});});return out;}
+function spanLabel(b){return b.s.slice(0,10)===b.e.slice(0,10)?b.s.slice(5)+' ~ '+b.e.slice(11):b.s.slice(5,10)+' ~ '+b.e.slice(5,10);}
+function grpLabel(b){return (b.step||'—')+' · '+b.s.slice(5,10);}
+function openLot(li){curLot=li;lotTab='hist';var l=LOTS[li];$('lotTitle').textContent='Lot '+l.label;
+  $('lotPills').innerHTML=stPill(l.state)+(l.moved?' <span class="st mv">호기 이동</span>':'')+(l.dup?' <span class="st dup">중복 Scan wafer '+l.dup+'</span>':'');
+  $('lotMeta').innerHTML='<span class="job">'+esc(l.jobs.join(' / '))+'</span><span>S/M '+esc(l.sms.join(', '))+'</span>'+(l.lot_id?'<span>Lot ID '+esc(l.lot_id)+'</span>':'')+'<span>호기 '+esc(l.machines.join(' → '))+'</span><span>Batch Report '+l.n+'장</span><span>'+esc(l.s)+' ~ '+esc(l.e)+'</span>';
+  setLotTab('hist');openDlg('lotDlg');$('lotBody').scrollTop=0;}
+function setLotTab(t){lotTab=t;[].forEach.call($('lotTabs').children,function(x){x.classList.toggle('active',x.getAttribute('data-lt')===t);});drawLotBody();}
+$('lotTabs').onclick=function(e){var b=e.target.closest('[data-lt]');if(b)setLotTab(b.getAttribute('data-lt'));};
+$('lotToFind').onclick=function(){var l=LOTS[curLot];$('lotDlg').close();$('findQ').value=l.code;$('mainTabs').querySelector('[data-main=find]').click();runFind();};
+function drawLotBody(){if(curLot==null)return;var li=curLot;$('lotBody').innerHTML=lotTab==='hist'?histHtml(li):aggHtml(li);
+  if(lotTab==='hist')$('lotTimeline').innerHTML=timeline(LOTS[li]);
+  $('lotBody').querySelectorAll('select[data-w]').forEach(function(sel){sel.onchange=function(){var k=sel.getAttribute('data-w'),w=waferOf(k),v=+sel.value,base=saved[k]!=null?saved[k]:w.pick;
+    if(v===base)delete draft[k];else draft[k]=v;updDevBar();drawLotBody();};});
+  var l=LOTS[li],ns=nKeys(saved,li);$('lotPills').innerHTML=stPill(l.state)+(l.moved?' <span class="st mv">호기 이동</span>':'')+(l.dup?' <span class="st dup">중복 Scan wafer '+l.dup+'</span>':'')+(ns?' <span class="st mv">사람 선택 '+ns+'건 적용</span>':'');}
+$('lotBody').addEventListener('click',function(e){var r=e.target.closest('[data-raw]');if(r){showRaw(+r.getAttribute('data-raw'));return;}
+  if(e.target.closest('#saveChoice'))saveDrafts();
+  if(e.target.closest('#resetLot')){var li=curLot;LOTS[li].bunches.forEach(function(b,bi){b.wafers.forEach(function(w){var k=pickKey(li,bi,w);if(saved[k]!=null)draft[k]=w.pick;else delete draft[k];});});updDevBar();drawLotBody();toast('이 Lot을 추천으로 되돌리는 선택을 만들었습니다 — [선택 저장]을 눌러야 반영됩니다.');}
+  if(e.target.closest('#aggXlsx'))toast('앱에서는 로컬 결과 폴더에 Lot_'+LOTS[curLot].label+'_취합_{시각}.xlsx 를 만듭니다.');});
+/* 1) 시간순 요약 그래프 — Batch Report마다 막대 하나(초록 Pass · 주황 연쇄 · 빨강 Error), 사이 간격 · 호기 이동 표시 */
+function timeline(l){var F=flat(l),SP=172,L=34,W=Math.max(L*2+F.length*SP,560),H=262,top=66,bh=118,maxRows=Math.max.apply(null,F.map(function(x){return R[x.g].rows.length;}).concat([1]));
+  function cx(x){return L+(x.n-0.5)*SP;}
+  var s='<svg width="'+W+'" height="'+H+'" role="img" aria-label="시간순 Batch Report 요약"><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8193a8"/></marker></defs>';
+  l.bunches.forEach(function(b,bi){var xs=F.filter(function(x){return x.bi===bi;}),x0=L+(xs[0].n-1)*SP+5,x1=L+xs[xs.length-1].n*SP-5;
+    s+='<rect x="'+x0+'" y="4" width="'+(x1-x0)+'" height="'+(H-8)+'" rx="12" fill="'+(bi%2?'#f3f6fa':'#f4fbf7')+'" stroke="#e1e7ee"/><text x="'+(x0+12)+'" y="24" font-weight="700" fill="#31517c" style="font-size:12.5px">'+esc(b.step||'—')+'</text><text x="'+(x0+12)+'" y="41">'+esc(spanLabel(b))+'</text>';});
+  F.forEach(function(x,i){if(!i)return;var p=F[i-1],xa=cx(p)+28,xb=cx(x)-28,y=top+bh/2,mv=R[p.g].m!==R[x.g].m,nb=p.bi!==x.bi,mid=(xa+xb)/2;
+    s+='<line x1="'+xa+'" x2="'+xb+'" y1="'+y+'" y2="'+y+'" stroke="'+(mv?'#31517c':'#8193a8')+'" stroke-width="2"'+(nb?' stroke-dasharray="5 4"':'')+' marker-end="url(#arr)"/><text x="'+mid+'" y="'+(y-9)+'" text-anchor="middle" font-weight="700">'+esc(dur(mins(R[p.g].e,R[x.g].s)))+' 뒤</text>'+
+      (mv?'<text x="'+mid+'" y="'+(y+18)+'" text-anchor="middle" fill="#31517c" font-weight="700">호기 이동</text>':nb?'<text x="'+mid+'" y="'+(y+18)+'" text-anchor="middle" fill="#8a5a00">'+(l.bunches[p.bi].step!==l.bunches[x.bi].step?'공정 바뀜':'다시 검사')+'</text>':'');});
+  F.forEach(function(x){var r=R[x.g],st=stats(x.g),c=cx(x),bw=44,h=bh*Math.max(st.n,1)/maxRows,y=top+bh,parts=[[st.pass,C_OK],[st.chain,C_CHAIN],[st.err,C_ERR]];
+    var tipTxt='#'+x.n+'  '+r.f+'\n'+r.s+' ~ '+r.e.slice(11)+' · '+r.m+'\nS/M '+r.sm+' · '+r.step+'\nPass '+st.pass+' · Error '+st.err+(st.chain?' · 연쇄 '+st.chain:'')+'  ('+st.n+'행)'+(st.err?'\nError: '+phList(st.ph):'')+(st.chain?'\n연쇄: '+phList(st.cph):'')+'\n누르면 원문';
+    s+='<g class="node" data-raw="'+x.g+'" data-tip="'+esc(tipTxt)+'"><rect x="'+(c-SP/2+12)+'" y="'+(top-20)+'" width="'+(SP-24)+'" height="'+(bh+76)+'" fill="transparent"/>';
+    s+='<text x="'+c+'" y="'+(top-6)+'" text-anchor="middle" font-weight="800" fill="#1f2937" style="font-size:12px">#'+x.n+' · '+esc(r.s.slice(5))+'</text>';
+    s+='<rect class="nb" x="'+(c-bw/2)+'" y="'+(y-h)+'" width="'+bw+'" height="'+h+'" rx="4" fill="#eef1f5"/>';
+    parts.forEach(function(p){if(!p[0])return;var hh=h*p[0]/Math.max(st.n,1);y-=hh;s+='<rect x="'+(c-bw/2)+'" y="'+y.toFixed(1)+'" width="'+bw+'" height="'+hh.toFixed(1)+'" fill="'+p[1]+'"/>';});
+    s+='<text x="'+c+'" y="'+(top+bh+18)+'" text-anchor="middle" font-weight="700">'+esc(r.m)+'</text><text x="'+c+'" y="'+(top+bh+35)+'" text-anchor="middle" fill="'+(st.err+st.chain?'#a33820':'#0b5e46')+'">Pass '+st.pass+' / '+st.n+'</text></g>';});
+  return '<div class="chartscroll">'+s+'</svg></div>';}
+/* 시간순 문장 요약 */
+function storyHtml(li){var l=LOTS[li],F=flat(l),out=[];
+  F.forEach(function(x,i){var r=R[x.g],st=stats(x.g),hd,bad=st.err+st.chain;
+    if(!i)hd='처음 스캔';else{var p=F[i-1],gap=dur(mins(R[p.g].e,r.s))+' 뒤 ';
+      if(p.bi!==x.bi)hd=l.bunches[p.bi].step!==l.bunches[x.bi].step?gap+'공정 단계 바뀜('+esc(l.bunches[p.bi].step)+' → '+esc(l.bunches[x.bi].step)+')':gap+'다시 검사';else hd=gap+'다시 스캔';
+      if(R[p.g].m!==r.m)hd+=' · 호기 이동 '+esc(R[p.g].m)+' → '+esc(r.m);}
+    var body=esc(r.m)+' · '+esc(r.step)+' · '+st.n+'장 스캔 → '+(bad?'Pass '+st.pass+' · Error '+bad+' <span class="v4">('+esc(phList(st.ph))+(st.chain?(st.err?' · ':'')+'연쇄 '+esc(phList(st.cph)):'')+')</span>':'<span class="v1">모두 Pass</span>');
+    out.push('<li class="'+(bad?'err':'ok')+'"><span class="when">'+esc(r.s.slice(5))+'</span><span class="hd">#'+x.n+' '+hd+'</span>'+body+'</li>');});
+  var openW=[];l.bunches.forEach(function(b){b.wafers.forEach(function(w){if(w.v==='Pass 없음')openW.push(w.slot==null?w.id:'S'+w.slot);});});
+  var re=reCount(l),end=l.state===DONE?'결과: 한 번에 완료 — 모든 wafer가 첫 스캔에서 Pass':l.state===RE?'결과: 재스캔으로 완료 — Error 난 wafer '+re+'장 모두 재스캔하여 Pass':'결과: Pass하지 못한 wafer '+openW.length+'장('+esc(openW.slice(0,10).join(', '))+(openW.length>10?' …':'')+') — 다른 호기에서 Scan되었는지 확인 필요';
+  if(l.dup)end+=' · 같은 wafer를 Pass 후 다시 스캔한 '+l.dup+'장은 가장 나중 Pass를 씀';
+  return '<ol class="story">'+out.join('')+'<li class="end">'+end+'</li></ol>';}
+function histHtml(li){var l=LOTS[li],F=flat(l),num_={};F.forEach(function(x){num_[x.bi+'|'+x.ai]=x.n;});
+  var h='<h3>시간순 요약<small>Batch Report마다 막대 하나 — 초록 Pass · 주황 연쇄(앞 Error 뒤 Aborted/Skipped) · 빨강 Error. 마우스를 올리면 자세히, 누르면 원문.</small></h3><div class="chart" id="lotTimeline"></div>'+storyHtml(li);
+  h+='<h3>Batch Report 이력<small>공정 단계별로 시간순. 원문 보기 = Batch Report 표 그대로</small></h3>';
+  l.bunches.forEach(function(b,bi){h+='<div class="bgroup"><div class="bh"><b>'+esc(b.step||'—')+'</b><span>'+esc(b.s)+' ~ '+esc(b.e)+'</span><span>'+esc(b.machines.join(' → '))+'</span><span>Batch Report '+b.att.length+'장 · 스캔 '+hrs(b.sec)+'h</span>'+(b.moved?'<span class="st mv">호기 이동</span>':'')+'</div>';
+    b.att.forEach(function(g,ai){var r=R[g],st=stats(g);
+      if(ai>0){var prev=R[b.att[ai-1]],fe=firstErr(b.att[ai-1]);h+='<div class="gapline">↓ '+dur(mins(prev.e,r.s))+' 뒤 다시 스캔'+(prev.m!==r.m?' · <b>호기 이동 '+esc(prev.m)+' → '+esc(r.m)+'</b>':'')+(fe?' — 앞 Batch Report 첫 Error: '+esc(fe):'')+'</div>';}
+      h+='<div class="att"><span class="n">#'+num_[bi+'|'+ai]+'</span><span>'+esc(r.s)+' ~ '+esc(r.e.slice(11))+'</span><span class="mch">'+esc(r.m)+'</span><span style="min-width:0"><span class="fn" title="'+esc(r.f)+'">'+esc(r.f)+'</span><span class="meta">S/M '+esc(r.sm)+' · Pass '+st.pass+' / '+st.n+'행'+(st.err+st.chain?' · Error '+(st.err+st.chain):'')+'</span></span><span><button type="button" data-raw="'+g+'">원문 보기</button></span></div>';});
+    h+='</div>';});
+  /* Lot × wafer 오류 지도 — 한 표에 공정 단계별 열 묶음 */
+  var slots={},keys=[];l.bunches.forEach(function(b,bi){b.wafers.forEach(function(w){var k=w.slot==null?'ID '+w.id:w.slot;if(!slots[k]){slots[k]={};keys.push(k);}slots[k][bi]=w;});});
+  keys.sort(function(a,b){return (typeof b==='number'?b:-1)-(typeof a==='number'?a:-1);});
+  h+='<h3>Lot × wafer 오류 지도<small>칸 = 그 Batch Report의 Pass/Fail 원문 그대로</small></h3><div class="keys"><span><i class="c-p">Pass</i></span><span><i class="c-e">Error 원문</i> 직접 Error</span><span><i class="c-c">Aborted.</i> 앞 Error 뒤 연쇄</span><span><i class="c-p c-pick">Pass</i> 같은 wafer Pass 여럿 중 쓰는 것(가장 나중)</span><span><i class="c-p c-drop">Pass</i> 쓰지 않는 Pass</span></div>';
+  h+='<div class="mapscroll"><table class="map"><thead><tr><th rowspan="2">슬롯</th><th rowspan="2">Wafer ID</th>';
+  l.bunches.forEach(function(b){h+='<th colspan="'+(b.att.length+1)+'" class="gsep">'+esc(b.step||'—')+'<small>'+esc(b.s.slice(5))+' · '+esc(b.machines.join('→'))+'</small></th>';});
+  h+='</tr><tr>';l.bunches.forEach(function(b,bi){b.att.forEach(function(g,ai){h+='<th'+(ai?'':' class="gsep"')+'>#'+num_[bi+'|'+ai]+'<small>'+esc(R[g].m)+' '+esc(R[g].s.slice(11))+'</small></th>';});h+='<th>결과</th>';});h+='</tr></thead><tbody>';
+  keys.forEach(function(k){var rw=slots[k],id='';Object.keys(rw).forEach(function(bi){if(isRealId(rw[bi].id))id=rw[bi].id;});h+='<tr><th>'+esc(k)+'</th><td>'+esc(id||rw[Object.keys(rw)[0]].id)+'</td>';
+    l.bunches.forEach(function(b,bi){var w=rw[bi];if(!w){h+='<td class="c-n gsep" colspan="'+(b.att.length+1)+'">·</td>';return;}
+      var cells=b.att.map(function(_,ai){return '<td class="c-n'+(ai?'':' gsep')+'">·</td>';}),p=pickOf(li,bi,w,true),passes=w.cells.filter(function(c){return row(b.att[c[0]],c[1]).pass;}).length;
+      w.cells.forEach(function(c){var r=row(b.att[c[0]],c[1]),cls=r.pass?'c-p'+(passes>1?(c[0]===p?' c-pick':' c-drop'):''):chainAt(b.att[c[0]],c[1])?'c-c':'c-e';
+        cells[c[0]]='<td class="'+cls+(c[0]?'':' gsep')+'" data-tip="'+esc('#'+num_[bi+'|'+c[0]]+' '+R[b.att[c[0]]].s+' · '+R[b.att[c[0]]].m+'\n'+r.status+'\nScanned '+num(r.sc)+' · Bad '+num(r.bad)+' · Good '+num(r.good))+'">'+esc(r.status)+'</td>';});
+      h+=cells.join('')+'<td class="'+VC[w.v]+'">'+esc(w.v)+'</td>';});
+    h+='</tr>';});
+  return h+'</tbody></table></div>';}
+function bunchTotals(li,b,bi,preview){var t={sc:0,bad:0,good:0,c:{}};b.wafers.forEach(function(w){var p=pickOf(li,bi,w,preview);t.c[w.v]=(t.c[w.v]||0)+1;
+  if(p!=null){var cell=w.cells.filter(function(c){return c[0]===p;})[0];if(cell){var r=row(b.att[cell[0]],cell[1]);if(r.pass&&r.sc!=null){t.sc+=r.sc;t.bad+=r.bad||0;t.good+=r.good||0;}}}});t.y=t.sc?t.good/t.sc*100:null;return t;}
+function aggHtml(li){var l=LOTS[li],F=flat(l),num_={};F.forEach(function(x){num_[x.bi+'|'+x.ai]=x.n;});
+  var ns=nKeys(saved,li),nd=nKeys(draft,li),h='<div class="stamp"><span>선택 기준: <b>추천(가장 나중 Pass)</b>'+(ns?' + <b>저장된 사람 선택 '+ns+'건</b>':'')+'</span>'+(isDev()&&nd?'<span class="v2">· 저장 전 미리 보기 '+nd+'건 — 아래 숫자에 포함, 다른 화면에는 아직 반영 안 됨</span>':'')+'</div><div class="devnote devonly">개발자 기능 켜짐 — 같은 wafer Pass가 여럿이면 아래 wafer 취합에서 쓸 Batch Report를 직접 고르고 저장할 수 있습니다. 끄면 모두 추천(가장 나중 Pass)으로 돌아갑니다.</div>';
+  h+='<h3>Lot 취합<small>공정 단계마다 한 줄 — 2D_WBG · 2D처럼 다른 공정 스캔을 더하면 같은 wafer가 두 번 들어가므로 따로 셉니다.</small></h3>';
+  h+='<div class="table-scroll" style="max-height:none"><table class="t-compact"><thead><tr><th>공정 단계(Recipe(s))</th><th>기간</th><th>호기</th><th class="num">Batch Report</th><th class="num">wafer</th>'+V.map(function(v){return '<th class="num">'+v+'</th>';}).join('')+'<th class="num">Scanned</th><th class="num">Bad</th><th class="num">Good</th><th class="num">Yield</th></tr></thead><tbody>';
+  l.bunches.forEach(function(b,bi){var t=bunchTotals(li,b,bi,true);h+='<tr><td><b>'+esc(b.step||'—')+'</b></td><td>'+esc(b.s)+' ~ '+esc(b.e.slice(5))+'</td><td>'+esc(b.machines.join(' → '))+(b.moved?' <span class="st mv">호기 이동</span>':'')+'</td><td class="num">'+b.att.length+'</td><td class="num">'+b.wafers.length+'</td>'+
+    V.map(function(v){return '<td class="num '+VC[v]+'">'+(t.c[v]||'')+'</td>';}).join('')+'<td class="num">'+num(t.sc)+'</td><td class="num">'+num(t.bad)+'</td><td class="num">'+num(t.good)+'</td><td class="num">'+(t.y==null?'—':num(t.y,2)+'%')+'</td></tr>';});
+  h+='</tbody></table></div>';
+  var slots={},keys=[];l.bunches.forEach(function(b,bi){b.wafers.forEach(function(w){var k=w.slot==null?'ID '+w.id:w.slot;if(!slots[k]){slots[k]={};keys.push(k);}slots[k][bi]=w;});});
+  keys.sort(function(a,b){return (typeof b==='number'?b:-1)-(typeof a==='number'?a:-1);});
+  h+='<h3>wafer 취합<small>슬롯마다 공정 단계별로 쓰는 Batch Report의 결과 원문과 Dice. 같은 wafer Pass가 여럿이면 가장 나중 Pass(추천)를 씁니다.</small></h3><div class="mapscroll"><table class="map"><thead><tr><th rowspan="2">슬롯</th><th rowspan="2">Wafer ID</th>';
+  l.bunches.forEach(function(b){h+='<th colspan="5" class="gsep">'+esc(grpLabel(b))+'<small>'+esc(b.machines.join('→'))+'</small></th>';});
+  h+='</tr><tr>';l.bunches.forEach(function(){h+='<th class="gsep">결과(쓰는 Batch Report 원문)</th><th>쓰는 Batch Report</th><th>Scanned</th><th>Bad</th><th>Good</th>';});h+='</tr></thead><tbody>';
+  keys.forEach(function(k){var rw=slots[k],id='';Object.keys(rw).forEach(function(bi){if(isRealId(rw[bi].id))id=rw[bi].id;});h+='<tr><th>'+esc(k)+'</th><td>'+esc(id||rw[Object.keys(rw)[0]].id)+'</td>';
+    l.bunches.forEach(function(b,bi){var w=rw[bi];if(!w){h+='<td class="c-n gsep" colspan="5">·</td>';return;}
+      var wk=pickKey(li,bi,w),p=pickOf(li,bi,w,true),cell=p==null?null:w.cells.filter(function(c){return c[0]===p;})[0],last=w.cells[w.cells.length-1],r=cell?row(b.att[cell[0]],cell[1]):row(b.att[last[0]],last[1]);
+      var tag=isDev()&&draft[wk]!=null?'<span class="tag-draft" data-tip="개발자 기능에서 고쳤지만 아직 저장 안 함\n저장해야 결과에 반영됩니다">저장 전</span>':saved[wk]!=null?'<span class="tag-man" data-tip="개발자 기능에서 저장한 사람 선택\n(추천은 #'+esc(String(w.pick==null?'—':num_[bi+'|'+w.pick]))+')">사람 선택</span>':'';
+      var passes=w.cells.filter(function(c){return row(b.att[c[0]],c[1]).pass;}),pick;
+      if(passes.length>1){pick=isDev()?'<span class="pickrow"><select data-w="'+li+'|'+bi+'|'+esc(w.k)+'" aria-label="슬롯 '+esc(k)+' 쓸 Batch Report">'+passes.map(function(c){return '<option value="'+c[0]+'"'+(c[0]===p?' selected':'')+'>#'+num_[bi+'|'+c[0]]+' '+esc(R[b.att[c[0]]].s.slice(5))+(c[0]===w.pick?' (추천)':'')+'</option>';}).join('')+'</select></span>'
+          :'#'+num_[bi+'|'+p]+' '+esc(R[b.att[p]].s.slice(5))+(tag||'<span class="rectag" data-tip="'+esc('같은 wafer Pass '+passes.length+'번 — 가장 나중 Pass를 씁니다(추천)\n직접 바꾸기는 개발자 기능')+'">추천</span>');pick+=isDev()?tag:'';}
+      else pick=p==null?'—':'#'+num_[bi+'|'+p]+' '+esc(R[b.att[p]].s.slice(5));
+      h+='<td class="gsep '+VC[w.v]+'">'+esc(r.status)+(w.v!=='한 번에 Pass'?' <small>('+esc(w.v)+')</small>':'')+'</td><td>'+pick+'</td><td class="n">'+(p==null?'—':num(r.sc))+'</td><td class="n">'+(p==null?'—':num(r.bad))+'</td><td class="n">'+(p==null?'—':num(r.good))+'</td>';});
+    h+='</tr>';});
+  h+='</tbody></table></div><div class="savebar"><button type="button" id="aggXlsx">Excel로 저장</button><button type="button" class="primary devonly" id="saveChoice"'+(nKeys(draft,li)?'':' disabled')+'>선택 저장</button><button type="button" class="devonly" id="resetLot"'+(nKeys(saved,li)?'':' disabled')+'>이 Lot 추천으로 되돌리기</button><span class="hint devonly" style="margin:0">저장하면 로컬 Cache(batch_lot_choices.json)에 남고, 개발자 기능을 꺼도 찾기 · 가동률 · WPH가 같은 선택을 씁니다. 프로토타입은 메모리에만.</span></div>';
+  return h;}
+
+/* ---------- 원문 보기 ---------- */
+var rawCurrent=null;
+function showRaw(i){var r=R[i];rawCurrent=i;$('rawTitle').textContent=r.f;$('rawSub').textContent=r.m+' · Reports 폴더 원문 그대로(앱 캐시에 읽어 둔 표). 장비 원본은 수정하지 않습니다.';
+  var h='<div class="two" style="grid-template-columns:minmax(0,330px) minmax(0,1fr);margin-top:0"><div class="table-scroll" style="max-height:60vh"><table class="t-compact"><tbody>'+r.meta.map(function(kv){return '<tr><th style="position:static">'+esc(kv[0])+'</th><td>'+esc(kv[1])+'</td></tr>';}).join('')+'</tbody></table></div>';
+  h+='<div class="mapscroll" style="max-height:60vh"><table class="map"><thead><tr><th>#</th>'+r.h.map(function(x){return '<th>'+esc(x)+'</th>';}).join('')+'</tr></thead><tbody>'+r.rows.map(function(w,k){var st=w[cols(r).st]||'',ok=isPass(st);return '<tr><th>'+(k+1)+'</th>'+w.map(function(v,j){return '<td'+(j===cols(r).st?' class="'+(ok?'c-p':'c-e')+'"':'')+'>'+esc(v)+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div></div>';
+  $('rawBody').innerHTML=h;openDlg('rawDlg');}
+$('rawOpen').onclick=function(){toast('앱에서는 '+rootOf(R[rawCurrent].m)+'\\Reports\\'+R[rawCurrent].f+' 를 기본 브라우저로 엽니다(읽기 전용).');};
+
+/* =================== Batch Report 찾기 · 취합 =================== */
+var fstep=0,sel={},findHits=[],aggGroups=[],aggChoice={},aggNote='';
+function stepper(){var labels=['검색','Batch Report 고르기','취합 결과'];$('findStepper').innerHTML=labels.map(function(l,i){var s=i<fstep?'done':i===fstep?'now':'todo';return '<li class="st '+s+'"><button class="stbtn" '+(i<=fstep?'':'disabled')+' data-fs="'+i+'"><span class="dot">'+(i<fstep?'✓':i+1)+'</span><span class="lbl">'+l+'</span></button>'+(i<2?'<span class="bar" aria-hidden="true"></span>':'')+'</li>';}).join('');
+  $('findStep0').hidden=fstep!==0;$('findStep1').hidden=fstep!==1;$('findStep2').hidden=fstep!==2;}
+$('findStepper').onclick=function(e){var b=e.target.closest('[data-fs]');if(b&&!b.disabled){fstep=+b.getAttribute('data-fs');stepper();}};
+function runFind(){var terms=$('findQ').value.trim().toLowerCase().split(/\s+/).filter(Boolean),from=$('ffrom').value||'0000',to=$('fto').value||'9999';
+  findHits=R.map(function(r,i){return i;}).filter(function(i){var r=R[i],name=r.f.toLowerCase(),d=(r.fdt||r.s).slice(0,10);return findOn[r.m]&&terms.every(function(t){return name.indexOf(t)>=0;})&&d>=from&&d<=to;});
+  sel={};fstep=1;stepper();drawGroups();$('findCount').textContent='찾은 Batch Report '+findHits.length+'개';}
+$('findBtn').onclick=runFind;$('findQ').addEventListener('keydown',function(e){if(e.key==='Enter')runFind();});
+$('backSearch').onclick=function(){fstep=0;stepper();};$('backPick').onclick=function(){fstep=1;stepper();};
+function scanresultPath(r){return rootOf(r.m)+'\\Scanresult*\\'+r.job+'\\'+r.setup+'\\'+r.sm;}
+function drawGroups(){var groups={},order=[],hit={};findHits.forEach(function(i){hit[i]=1;var r=R[i],g=r.lot==null?'x'+i:r.lot+'|'+r.b;if(!groups[g]){groups[g]=1;order.push(g);}});
+  var h='';if(!findHits.length){$('findGroups').innerHTML='<div class="empty-state"><h3>찾은 Batch Report가 없습니다.</h3><p>키워드 · 기간 · 호기 범위를 바꿔 보세요.</p></div>';updSel();return;}
+  order.forEach(function(g){var li,bi,members;if(g[0]==='x'){members=[+g.slice(1)];}else{li=+g.split('|')[0];bi=+g.split('|')[1];members=LOTS[li].bunches[bi].att;}
+    var l=li!=null?LOTS[li]:null,b=l?l.bunches[bi]:null,paths={};members.forEach(function(i){paths[scanresultPath(R[i])]=1;});
+    h+='<div class="group"><div class="gh"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-g="'+esc(g)+'"> <b>'+(l?'Lot '+esc(l.label)+' · '+esc(grpLabel(b)):'점검 스캔(Lot 아님)')+'</b></label>'+(l?stPill(l.state):'<span class="st out">Lot에서 제외</span>')+
+      '<span class="meta">'+(b?esc(b.s)+' ~ '+esc(b.e.slice(5))+' · '+esc(b.machines.join(' → '))+' · Batch Report '+members.length+'장':'')+'</span>'+(l?'<button style="margin-left:auto;min-height:30px;padding:4px 10px;font-size:12px" data-golot="'+li+'">Lot 이력 상세 보기</button>':'')+'</div>';
+    Object.keys(paths).forEach(function(p){h+='<div class="sr"><span>Scanresult 경로</span><code>'+esc(p)+'</code><button data-copy="'+esc(p)+'">복사</button><span class="meta" style="color:var(--muted)">실제 앱: Scanresult · 백업 폴더 중 있는 곳 표시</span></div>';});
+    h+='<div class="table-scroll" style="max-height:none;border:0;border-radius:0"><table class="t-compact"><thead><tr><th></th><th>#</th><th>시작 ~ 끝</th><th>호기</th><th>S/M</th><th class="num">Pass / 행</th><th>첫 Error 원문</th><th>파일 이름</th><th></th></tr></thead><tbody>';
+    members.forEach(function(i,ai){var r=R[i],st=stats(i),out=!hit[i];
+      h+='<tr class="'+(out?'outside':'')+'"><td><input type="checkbox" data-i="'+i+'"'+(sel[i]?' checked':'')+' aria-label="'+esc(r.f)+' 선택"></td><td>'+(ai+1)+'</td><td>'+esc(r.s)+' ~ '+esc(r.e.slice(11))+'</td><td>'+esc(r.m)+'</td><td>'+esc(r.sm)+(out?' <span class="st out">키워드 밖 · 같은 Lot 이어서 스캔</span>':'')+'</td><td class="num">'+st.pass+' / '+st.n+'</td><td>'+esc(firstErr(i))+'</td><td style="font-family:Consolas,monospace;font-size:11px">'+esc(r.f)+'</td><td><button data-raw="'+i+'" style="min-height:28px;padding:3px 10px;font-size:12px">원문 보기</button> <button data-open="'+i+'" style="min-height:28px;padding:3px 10px;font-size:12px">원본 열기</button></td></tr>';});
+    h+='</tbody></table></div></div>';});
+  $('findGroups').innerHTML=h;updSel();}
+$('findGroups').addEventListener('change',function(e){var i=e.target.getAttribute('data-i'),g=e.target.getAttribute('data-g');
+  if(i!=null){if(e.target.checked)sel[i]=1;else delete sel[i];}
+  if(g!=null){var members=g[0]==='x'?[+g.slice(1)]:LOTS[+g.split('|')[0]].bunches[+g.split('|')[1]].att;members.forEach(function(m){if(e.target.checked)sel[m]=1;else delete sel[m];});
+    e.target.closest('.group').querySelectorAll('input[data-i]').forEach(function(x){x.checked=e.target.checked;});}updSel();});
+$('findGroups').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+  if(b.hasAttribute('data-raw'))showRaw(+b.getAttribute('data-raw'));
+  if(b.hasAttribute('data-open')){var r=R[+b.getAttribute('data-open')];toast('앱에서는 '+rootOf(r.m)+'\\Reports\\'+r.f+' 를 기본 브라우저로 엽니다(읽기 전용).');}
+  if(b.hasAttribute('data-copy')){var p=b.getAttribute('data-copy');(navigator.clipboard?navigator.clipboard.writeText(p):Promise.reject()).then(function(){toast('경로를 복사했습니다.');},function(){toast(p);});}
+  if(b.hasAttribute('data-golot'))openLot(+b.getAttribute('data-golot'));});
+function updSel(){var k=Object.keys(sel).length;$('selInfo').textContent='선택 '+k+'개'+(k?' · 취합 대상 Lot · 공정 단계 '+groupSel().length+'개':'');$('aggBtn').disabled=!k;}
+function groupSel(){var g={},o=[];Object.keys(sel).map(Number).sort(function(a,b){return R[a].s<R[b].s?-1:1;}).forEach(function(i){var r=R[i];if(r.lot==null)return;var k=r.lot+'|'+r.b;if(!g[k]){g[k]={li:r.lot,bi:r.b,att:[]};o.push(k);}g[k].att.push(i);});return o.map(function(k){return g[k];});}
+function keyOf(i,k,idmap){var s=R[i].slot[k];if(s!=null)return 'S'+pad(s);var id=row(i,k).id;return idmap[id]!=null?'S'+pad(idmap[id]):'ID:'+id;}
+function recIdx(c){for(var j=c.length-1;j>=0;j--)if(c[j].pass)return j;return c.length-1;}
+var aggStamp=null;
+function startAgg(){aggStamp={dev:isDev(),manual:0};aggGroups=groupSel().map(function(g){var idmap={};g.att.forEach(function(i){R[i].rows.forEach(function(_,k){var r=row(i,k);if(r.slot!=null&&isRealId(r.id))idmap[r.id]=r.slot;});});
+    var w={},keys=[];g.att.forEach(function(i){R[i].rows.forEach(function(_,k){var key=keyOf(i,k,idmap);if(!w[key]){w[key]=[];keys.push(key);}w[key].push(row(i,k));});});
+    keys.sort(function(a,b){return a<b?1:-1;});g.w=w;g.keys=keys;return g;});
+  if(!aggGroups.length){toast('Lot으로 모인 Batch Report를 골라 주세요(점검 스캔은 취합하지 않습니다).');return;}
+  aggChoice={};var dups=[];aggGroups.forEach(function(g,gi){g.keys.forEach(function(k){var c=g.w[k];aggChoice[gi+'|'+k]=recIdx(c);if(c.length>1)dups.push([gi,k]);});});
+  var must=dups.filter(function(d){return aggGroups[d[0]].w[d[1]].filter(function(x){return x.pass;}).length>1;});
+  aggNote=dups.length?'같은 wafer가 고른 Batch Report 2장 이상에 있는 '+dups.length+'장은 최신 스캔으로 자동 취합했습니다(Pass가 있으면 가장 나중 Pass, 없으면 가장 나중 스캔). 그중 Pass 2번 이상 '+must.length+'장.'+(isDev()?'':' 직접 고르기는 개발자 기능입니다.'):'';
+  if(must.length&&isDev()){
+    var auto=dups.filter(function(d){return must.indexOf(d)<0;});
+    function block(d){var g=aggGroups[d[0]],c=g.w[d[1]],rec=recIdx(c);return '<div class="dupwafer"><div class="w">Lot '+esc(LOTS[g.li].label)+' · '+esc(grpLabel(LOTS[g.li].bunches[g.bi]))+' · 슬롯 '+esc(d[1].replace(/^S0?/,''))+' · '+esc((c.filter(function(x){return isRealId(x.id);})[0]||c[0]).id)+'</div>'+
+      c.map(function(x,j){return '<label><input type="radio" name="d'+d[0]+'_'+esc(d[1])+'" value="'+j+'" data-k="'+d[0]+'|'+esc(d[1])+'"'+(j===rec?' checked':'')+'><span>'+esc(R[x.i].s)+(j===rec?'<span class="rectag">추천</span>':'')+'</span><span class="'+(x.pass?'v1':'v4')+'">'+esc(x.status)+'</span><span>Scanned '+num(x.sc)+' · Bad '+num(x.bad)+'</span></label>';}).join('')+'</div>';}
+    var h='<p class="hint" style="margin:0 0 8px"><b>Pass가 2번 이상인 wafer '+must.length+'장</b>은 어느 스캔을 쓸지 고를 수 있습니다(기본 = 추천).'+(auto.length?' Error 뒤 Pass 1번인 '+auto.length+'장은 그 Pass로 자동입니다.':'')+'</p>'+must.map(block).join('');
+    if(auto.length)h+='<details class="more"><summary>Error 뒤 Pass 1번 — 자동 '+auto.length+'장 보기</summary>'+auto.map(block).join('')+'</details>';
+    $('dupSub').textContent='개발자 기능 — 같은 wafer가 고른 Batch Report 2장 이상에 있습니다. 추천 = 가장 나중 Pass(없으면 가장 나중 스캔).';$('dupBody').innerHTML=h;openDlg('dupDlg');}
+  else showAgg();};
+$('dupBody').addEventListener('change',function(e){var k=e.target.getAttribute('data-k');if(k)aggChoice[k]=+e.target.value;});
+$('dupLatest').onclick=function(){$('dupBody').querySelectorAll('.dupwafer').forEach(function(d){var r=d.querySelectorAll('input');r[r.length-1].checked=true;aggChoice[r[0].getAttribute('data-k')]=r.length-1;});};
+$('dupRec').onclick=function(){$('dupBody').querySelectorAll('.dupwafer').forEach(function(d){var r=d.querySelectorAll('input'),k=r[0].getAttribute('data-k'),p=k.split('|'),c=aggGroups[+p[0]].w[p.slice(1).join('|')],j=recIdx(c);r[j].checked=true;aggChoice[k]=j;});};
+$('aggBtn').onclick=startAgg;
+$('dupOk').onclick=function(){$('dupDlg').close();aggStamp.manual=0;aggGroups.forEach(function(g,gi){g.keys.forEach(function(k){if(g.w[k].length>1&&aggChoice[gi+'|'+k]!==recIdx(g.w[k]))aggStamp.manual++;});});showAgg();};
+function checkAggStamp(){var w=$('aggWarn');if(!w)return;var on=fstep===2&&aggStamp&&aggStamp.manual&&!isDev();w.hidden=!on;}
+function showAgg(){var st=aggStamp||{manual:0},h='<div class="alert" id="aggWarn" hidden style="margin-bottom:12px"><span>이 결과에는 개발자 기능에서 직접 고른 선택 '+st.manual+'건이 들어 있습니다(개발자 기능은 지금 꺼짐). 다른 화면과 기준을 맞추려면 다시 취합하세요.</span><button type="button" id="aggRedo" style="font-size:12px;min-height:30px;padding:4px 12px">추천으로 다시 취합</button></div>'+
+  '<div class="stamp"><span>선택 기준: <b>최신 스캔 자동</b>(Pass가 있으면 가장 나중 Pass)'+(st.manual?' + <b>개발자 직접 선택 '+st.manual+'건</b>':'')+'</span><span style="color:var(--muted)">취합 시각 '+new Date().toTimeString().slice(0,5)+' · Excel 첫 줄에도 같은 문구를 적습니다</span></div>'+(aggNote?'<div class="alert" style="margin-bottom:12px"><span>'+esc(aggNote)+'</span></div>':'')+'<h3 style="margin-top:4px">Lot 취합</h3><div class="table-scroll" style="max-height:none"><table class="t-compact"><thead><tr><th>Lot</th><th>공정 단계</th><th>호기</th><th class="num">고른 Batch Report</th><th class="num">wafer</th><th class="num">Pass</th><th class="num">Pass 없음</th><th class="num">Scanned</th><th class="num">Bad</th><th class="num">Good</th><th class="num">Yield</th></tr></thead><tbody>',w='';
+  aggGroups.forEach(function(g,gi){var t={sc:0,bad:0,good:0,p:0,np:0},ms={},b=LOTS[g.li].bunches[g.bi];g.att.forEach(function(i){ms[R[i].m]=1;});
+    w+='<h3>wafer — Lot '+esc(LOTS[g.li].label)+' · '+esc(grpLabel(b))+'</h3><div class="usedr"><span>고른 Batch Report</span>'+g.att.map(function(i,n){var st=stats(i);return '<button type="button" data-raw="'+i+'" data-tip="'+esc(R[i].f+'\nPass '+st.pass+' / '+st.n+'행'+(firstErr(i)?'\n첫 Error: '+firstErr(i):'')+'\n누르면 원문')+'">#'+(n+1)+' '+esc(R[i].s.slice(5))+' · '+esc(R[i].m)+' 원문 보기</button>';}).join('')+'</div><div class="mapscroll"><table class="map"><thead><tr><th>슬롯</th><th>Wafer ID</th><th>쓰는 Batch Report</th><th>결과 원문</th><th>Scanned</th><th>Bad</th><th>Good</th><th>Yield</th><th></th></tr></thead><tbody>';
+    g.keys.forEach(function(k){var c=g.w[k],x=c[aggChoice[gi+'|'+k]];if(x.pass){t.p++;if(x.sc!=null){t.sc+=x.sc;t.bad+=x.bad||0;t.good+=x.good||0;}}else t.np++;
+      var id=(c.filter(function(y){return isRealId(y.id);})[0]||x).id;
+      w+='<tr><th>'+esc(k.replace(/^S0?/,'').replace(/^ID:/,''))+'</th><td>'+esc(id)+'</td><td style="font-family:Consolas,monospace;font-size:11px">'+esc(R[x.i].s)+' · '+esc(R[x.i].f)+(c.length>1?' <span class="rectag" data-tip="'+esc(c.length+'장 중 추천(가장 나중 Pass)으로 선택')+'">'+c.length+'장 중 추천</span>':'')+'</td><td class="'+(x.pass?'c-p':'c-e')+'">'+esc(x.status)+'</td><td class="n">'+num(x.sc)+'</td><td class="n">'+num(x.bad)+'</td><td class="n">'+num(x.good)+'</td><td class="n">'+(x.sc?num(x.good/x.sc*100,1)+'%':'—')+'</td><td><button type="button" data-raw="'+x.i+'" style="min-height:22px;padding:1px 8px;font-size:11px">원문</button></td></tr>';});
+    w+='</tbody></table></div>';
+    h+='<tr><td><button type="button" class="linklike" data-golot="'+g.li+'">'+esc(LOTS[g.li].label)+'</button></td><td>'+esc(grpLabel(b))+'</td><td>'+esc(Object.keys(ms).join(', '))+'</td><td class="num">'+g.att.length+'</td><td class="num">'+g.keys.length+'</td><td class="num">'+t.p+'</td><td class="num">'+t.np+'</td><td class="num">'+num(t.sc)+'</td><td class="num">'+num(t.bad)+'</td><td class="num">'+num(t.good)+'</td><td class="num">'+(t.sc?num(t.good/t.sc*100,2)+'%':'—')+'</td></tr>';});
+  $('aggResult').innerHTML=h+'</tbody></table></div>'+w;fstep=2;stepper();checkAggStamp();}
+$('aggResult').onclick=function(e){if(e.target.closest('#aggRedo')){startAgg();return;}var l=e.target.closest('[data-golot]');if(l){openLot(+l.getAttribute('data-golot'));return;}var r=e.target.closest('[data-raw]');if(r)showRaw(+r.getAttribute('data-raw'));};
+$('saveXlsx').onclick=function(){toast('앱에서는 로컬 결과 폴더에 BatchReport_취합_{시각}.xlsx(Lot 취합 · wafer 시트)를 만들고 [열기] · [폴더에서 보기]를 보여 줍니다.');};
+
+/* =================== 가동률 · 원인 =================== */
+var unit='w',utilSel=null,utilHid={},utilM='all',tDay=null,utilErr={};
+var UK=[{k:'valid',label:'유효 스캔',c:C_OK,d:'최종 결과로 쓰는 wafer를 스캔한 시간'},
+  {k:'dropped',label:'Error·중복 스캔',c:C_ERR,d:'스캔은 했지만 Error가 났거나, 이미 Pass한 wafer를 다시 스캔해 최종 결과에 쓰이지 않은 시간'},
+  {k:'wait',label:'재스캔 전 대기',c:C_WAIT,d:'Error 뒤 같은 Lot을 다시 스캔하기까지 장비가 아무것도 스캔하지 않은 시간'},
+  {k:'check',label:'점검 스캔',c:'#94a3b8',d:'Lot이 아닌 점검 스캔(S/M 0 · FOCUS 등)'},
+  {k:'other',label:'기타(구분 불가)',c:'#dfe5ec',d:'Batch Report가 없는 시간 — 대기 · PM · 셋업 · 전원 OFF'}];
+$('utilTerms').innerHTML=UK.map(function(k){return '<div><b><i style="background:'+k.c+'"></i>'+k.label+'</b><p>'+k.d+'</p></div>';}).join('');
+// 재스캔 전 대기 구간 = 같은 Lot을 이어서 스캔한 앞 Batch Report 끝 → 다음 시작(같은 호기)
+var WAITS=[];LOTS.forEach(function(l,li){l.bunches.forEach(function(b){for(var i=1;i<b.att.length;i++){var a=R[b.att[i-1]],n=R[b.att[i]];if(a.m===n.m&&a.e&&n.s&&n.s>a.e)WAITS.push({m:a.m,s:a.e,e:n.s,li:li,g:b.att[i-1]});}});});
+var DAYS=(function(){var s={};R.forEach(function(r){if(r.s)s[r.m+'|'+r.s.slice(0,10)]=1;});return s;})();
+function addDays(d,k){var x=new Date(d+'T00:00:00');x.setDate(x.getDate()+k);return ymd(x);}
+function scopeIds(){return M.filter(function(m){return machinesOn[m.id];}).map(function(m){return m.id;});}
+function rangeDays(){return Math.round((ts(range.to+' 00:00')-ts(range.from+' 00:00'))/864e5)+1;}
+function utilAgg(ids,whole){var by={},order=[];D.B.forEach(function(x){if(ids.indexOf(x.m)<0||x.d<range.from||x.d>range.to)return;var k=whole?'all':bucket(x.d,unit);
+    if(!by[k]){by[k]={valid:0,dropped:0,wait:0,check:0,rec:{},err:{}};order.push(k);}var b=by[k];b.valid+=x.valid;b.dropped+=x.dropped;b.wait+=x.wait;b.check+=x.check;
+    Object.keys(x.rec).forEach(function(r){b.rec[r]=(b.rec[r]||0)+x.rec[r];});
+    Object.keys(x.err).forEach(function(e){var t=b.err[e]||(b.err[e]=[0,0,{},0]),s=x.err[e];t[0]+=s[0];t[1]+=s[1];t[3]+=s[3]||0;s[2].forEach(function(li){t[2][li]=1;});});});
+  order.sort();return {by:by,order:order};}
+function comp(b,cal){b=b||{valid:0,dropped:0,wait:0,check:0};return {valid:b.valid,dropped:b.dropped,wait:b.wait,check:b.check,other:Math.max(0,cal-b.valid-b.dropped-b.wait-b.check)};}
+function stackBar(v,cal){return UK.map(function(k){var x=v[k.k]||0;return !utilHid[k.k]&&x>0?'<span style="width:'+(x/cal*100).toFixed(2)+'%;background:'+k.c+'"></span>':'';}).join('');}
+function compTip(title,v,cal){return title+'  (달력 '+hrs(cal)+'h)\n'+UK.map(function(k){return k.label+' '+hrs(v[k.k])+'h · '+num(v[k.k]/cal*100,1)+'%';}).join('\n');}
+function periodDays(k){if(!k)return [];if(unit==='d')return [k];var st=unit==='m'?k+'-01':k.slice(0,10),n=unit==='m'?bucketDays(k,'m'):7,out=[];
+  for(var i=0;i<n;i++){var d=addDays(st,i);if(d>=range.from&&d<=range.to)out.push(d);}return out;}
+function dataDays(ids){var out=[];for(var d=range.from;d<=range.to;d=addDays(d,1)){if(ids.some(function(m){return DAYS[m+'|'+d];}))out.push(d);}return out;}
+$('unitSeg').onclick=function(e){var b=e.target.closest('[data-u]');if(!b)return;unit=b.getAttribute('data-u');utilSel=null;[].forEach.call(this.children,function(x){x.classList.toggle('on',x===b);});drawUtil();};
+$('utilM').onclick=function(e){var b=e.target.closest('[data-um]');if(!b)return;utilM=b.getAttribute('data-um');drawUtil();};
+$('utilCompare').onclick=function(e){var r=e.target.closest('[data-um]');if(!r)return;utilM=r.getAttribute('data-um');drawUtil();$('utilM').scrollIntoView({behavior:'smooth',block:'start'});};
+$('utilRows').onclick=function(e){var r=e.target.closest('[data-k]');if(!r)return;utilSel=r.getAttribute('data-k');var dd=dataDays(utilM==='all'?scopeIds():[utilM]).filter(function(d){return periodDays(utilSel).indexOf(d)>=0;});if(dd.length)tDay=dd[dd.length-1];drawUtil();};
+function drawUtil(){var ids=scopeIds();if(utilM!=='all'&&ids.indexOf(utilM)<0)utilM='all';
+  $('utilM').innerHTML='<button type="button" role="tab" data-um="all" class="'+(utilM==='all'?'on':'')+'" aria-selected="'+(utilM==='all')+'">전체 호기 <small>'+ids.length+'대</small></button>'+
+    ids.map(function(id){var m=M.filter(function(x){return x.id===id;})[0];return '<button type="button" role="tab" data-um="'+esc(id)+'" class="'+(utilM===id?'on':'')+(m.demo?' demo':'')+'" aria-selected="'+(utilM===id)+'">'+esc(id)+'</button>';}).join('');
+  var use=utilM==='all'?ids:[utilM],nm=Math.max(1,use.length),A=utilAgg(use),by=A.by,order=A.order;
+  if(!utilSel||!by[utilSel])utilSel=order.length?order[order.length-1]:null;
+  var tot={cal:0,valid:0,dropped:0,wait:0,check:0},U=({d:'일',w:'주',m:'월'})[unit];
+  $('utilRows').innerHTML='<div class="prow head"><span>기간</span><span>달력 시간 구성 (100% = '+(nm>1?nm+'대 × ':'')+'24시간 × 일수)</span><span>유효 스캔</span></div>'+order.slice().reverse().map(function(k){var cal=bucketDays(k,unit)*86400*nm,v=comp(by[k],cal);
+    tot.cal+=cal;tot.valid+=v.valid;tot.dropped+=v.dropped;tot.wait+=v.wait;tot.check+=v.check;
+    return '<div class="prow'+(utilSel===k?' sel':'')+'" data-k="'+esc(k)+'" data-tip="'+esc(compTip(k,v,cal)+'\n누르면 오른쪽에 이 기간 상세')+'"><span class="pl">'+esc(k)+'</span><span class="stack">'+stackBar(v,cal)+'</span><span class="pv">'+num(v.valid/cal*100,1)+'%</span></div>';}).join('')||'<p class="hint">조사 범위에 Batch Report가 없습니다.</p>';
+  legend($('utilLegend'),UK,utilHid,drawUtil);
+  $('utilChartTitle').textContent='기간별 달력 시간 구성 ('+U+' · '+(utilM==='all'?'전체 호기':utilM)+')';
+  var cal=tot.cal||1,k=[['달력 시간',hrs(tot.cal),'h',order.length+'개 '+U+(nm>1?' × '+nm+'대':'')],['유효 스캔',num(tot.valid/cal*100,1),'%',hrs(tot.valid)+'h · 최종 결과로 쓰는 wafer'],['Error·중복 스캔',hrs(tot.dropped),'h','Error · 다시 스캔한 Pass wafer 몫'],['재스캔 전 대기',hrs(tot.wait),'h','Error 뒤 같은 Lot 다시 스캔까지'],['기타(구분 불가)',num(Math.max(0,tot.cal-tot.valid-tot.dropped-tot.wait-tot.check)/cal*100,1),'%','대기 · PM · 셋업 · 전원 OFF']];
+  $('utilKpis').innerHTML=k.map(function(x){return '<article><span>'+x[0]+'</span><strong>'+x[1]+'<small>'+x[2]+'</small></strong><p>'+x[3]+'</p></article>';}).join('');
+  $('utilCompareCard').hidden=utilM!=='all';
+  if(utilM==='all'){var rc=rangeDays()*86400;$('utilCompare').innerHTML='<div class="prow head"><span>호기</span><span>달력 시간 구성 ('+range.from+' ~ '+range.to+')</span><span>유효 스캔</span></div>'+ids.map(function(id){var b=utilAgg([id],true).by.all,v=comp(b,rc),demo=M.filter(function(x){return x.id===id;})[0].demo;
+    return '<div class="prow'+(demo?' demo':'')+'" data-um="'+esc(id)+'" data-tip="'+esc(compTip(id,v,rc)+(demo?'\n예시 호기 — 자료 없음':'')+'\n누르면 이 호기 탭으로')+'"><span class="pl">'+esc(id)+'</span><span class="stack">'+stackBar(v,rc)+'</span><span class="pv">'+num(v.valid/rc*100,1)+'%</span></div>';}).join('');}
+  utilDetail(utilSel,by[utilSel],utilSel?bucketDays(utilSel,unit)*86400*nm:1);drawTT();}
+function utilDetail(k,b,cal){if(!k){$('utilDetail').innerHTML='<p class="hint">조사 범위에 자료가 없습니다.</p>';return;}
+  var v=comp(b,cal),h='<div class="ch"><h3>'+esc(k)+' 상세</h3><span class="count">'+esc(utilM==='all'?'전체 호기':utilM)+'</span></div><div class="stack big">'+stackBar(v,cal)+'</div><div class="comp">'+
+    UK.map(function(x){return '<div data-tip="'+esc(x.label+'\n'+x.d)+'"><i style="background:'+x.c+'"></i><span>'+x.label+'</span><b>'+hrs(v[x.k])+'h</b><em>'+num(v[x.k]/cal*100,1)+'%</em></div>';}).join('')+'</div>';
+  var rec=b.rec,rt=Object.keys(rec).reduce(function(a,r){return a+rec[r];},0)||1;
+  h+='<h4>레시피(Job · Recipe(s))별 유효 스캔 점유</h4>'+(Object.keys(rec).sort(function(a,c){return rec[c]-rec[a];}).map(function(r){return '<div class="hbar" data-tip="'+esc(r+'\n유효 스캔 '+hrs(rec[r])+'h · '+num(rec[r]/rt*100,1)+'%')+'"><span class="lab">'+esc(r)+'</span><span class="track"><span style="width:'+(rec[r]/rt*100).toFixed(1)+'%"></span></span><span class="val">'+num(rec[r]/rt*100,1)+'% · '+hrs(rec[r])+'h</span></div>';}).join('')||'<p class="hint">유효 스캔 없음</p>');
+  utilErr=b.err;var ek=Object.keys(utilErr).sort(function(a,c){return (utilErr[c][0]+utilErr[c][1])-(utilErr[a][0]+utilErr[a][1]);});
+  h+='<h4>Error 원문별 잃은 시간 <small>wafer마다 자기 Error 원문으로 · 연쇄는 앞 Error로</small></h4><div class="table-scroll" style="max-height:300px"><table class="t-compact"><thead><tr><th>Error 원문</th><th class="num">wafer</th><th class="num">Error·중복 스캔</th><th class="num">재스캔 전 대기</th><th class="num">합계</th><th class="num">Lot</th></tr></thead><tbody>'+
+    (ek.map(function(e){var t=utilErr[e],nl=Object.keys(t[2]).length;return '<tr class="clickable" data-e="'+esc(e)+'" data-tip="'+esc(e+'\nwafer '+t[3]+'장의 몫(Batch Time ÷ Dice 있는 행 수) = '+hrs(t[0])+'h\n재스캔 전 대기 '+hrs(t[1])+'h (앞 Batch Report의 Error wafer 비율로 나눔)\nLot '+nl+'개 — 누르면 Lot 목록')+'"><td>'+esc(e)+'</td><td class="num">'+t[3]+'</td><td class="num">'+hrs(t[0])+'h</td><td class="num">'+hrs(t[1])+'h</td><td class="num"><b>'+hrs(t[0]+t[1])+'h</b></td><td class="num">'+nl+'</td></tr>';}).join('')||'<tr><td colspan="6">잃은 시간 없음</td></tr>')+'</tbody></table></div><div id="errLots"></div>';
+  $('utilDetail').innerHTML=h;}
+$('utilDetail').onclick=function(ev){var b=ev.target.closest('[data-golot]');if(b){openLot(+b.getAttribute('data-golot'));return;}var tr=ev.target.closest('tr[data-e]');if(!tr)return;var e=tr.getAttribute('data-e'),lis=Object.keys(utilErr[e][2]).map(Number);
+  $('errLots').innerHTML='<p class="hint">'+esc(e)+' — Lot '+lis.length+'개 (누르면 Lot 이력 상세)</p><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">'+lis.slice(0,80).map(function(li){return '<button style="min-height:28px;padding:3px 10px;font-size:12px" data-golot="'+li+'">'+esc(LOTS[li].label)+'</button>';}).join('')+'</div>';};
+/* 24시간 시간표 — 전체 호기: 하루 × 호기 / 호기 탭: 선택한 기간의 날마다 한 줄 */
+var WD='일월화수목금토';
+function ttKind(i){var r=R[i];return r.lot==null?['점검 스캔','#94a3b8','out']:firstErr(i)?['Error 포함',C_ERR,'open']:['모두 Pass',C_OK,'done'];}
+function drawTT(){var ids=scopeIds(),rows,all=utilM==='all';
+  if(all){var dd=dataDays(ids);if(!tDay||dd.indexOf(tDay)<0)tDay=dd.length?dd[dd.length-1]:range.to;
+    $('ttDay').innerHTML=dd.map(function(d){return '<option'+(d===tDay?' selected':'')+'>'+d+'</option>';}).join('')||'<option>'+tDay+'</option>';
+    rows=ids.map(function(id){return {label:id,day:tDay,m:id};});$('ttTitle').textContent='24시간 시간표 — '+tDay+' ('+WD[new Date(tDay+'T00:00:00').getDay()]+') · 호기별';$('ttHint').textContent='날짜를 바꿔 보세요 · 막대에 마우스를 올리면 자세히, 누르면 원문';}
+  else{rows=periodDays(utilSel).map(function(d){return {label:d.slice(5)+' ('+WD[new Date(d+'T00:00:00').getDay()]+')',day:d,m:utilM};});
+    $('ttTitle').textContent='24시간 시간표 — '+utilM+' · '+(utilSel||'');$('ttHint').textContent='왼쪽 위 기간 행을 고르면 그 기간의 날마다 한 줄 · 누르면 원문';}
+  $('ttNav').hidden=!all;
+  var W=Math.max(640,($('ttChart').clientWidth||1000)-4),L=100,RH=30,top=24,H=top+rows.length*RH+8,pw=W-L-12,ev=[],seen={};
+  function X(ms){return L+ms/864e5*pw;}
+  var s='<svg width="'+W+'" height="'+H+'" role="img" aria-label="24시간 시간표">';
+  for(var hh=0;hh<=24;hh+=2){var x=L+hh/24*pw;s+='<line x1="'+x+'" x2="'+x+'" y1="'+(top-4)+'" y2="'+(H-4)+'" stroke="'+(hh%6?'#eef1f5':'#d5dde6')+'"/><text x="'+x+'" y="'+(top-9)+'" text-anchor="middle">'+pad(hh)+'시</text>';}
+  rows.forEach(function(rw,ri){var y=top+ri*RH,d0=ts(rw.day+' 00:00'),d1=d0+864e5;
+    s+='<rect x="'+L+'" y="'+(y+2)+'" width="'+pw+'" height="'+(RH-4)+'" fill="'+(ri%2?'#f8fafc':'#fff')+'" stroke="#e6ebf0"/><text x="'+(L-8)+'" y="'+(y+RH/2+4)+'" text-anchor="end" font-weight="700">'+esc(rw.label)+'</text>';
+    R.forEach(function(r,i){if(r.m!==rw.m||!r.s||!r.e)return;var a=ts(r.s),b=ts(r.e);if(b<=d0||a>=d1)return;var k=ttKind(i),st=stats(i),fe=firstErr(i),x0=X(Math.max(a,d0)-d0),x1=X(Math.min(b,d1)-d0);
+      s+='<rect class="ttb" x="'+x0.toFixed(1)+'" y="'+(y+5)+'" width="'+Math.max(2,x1-x0).toFixed(1)+'" height="'+(RH-17)+'" rx="2" fill="'+k[1]+'" data-raw="'+i+'" data-tip="'+esc(r.s.slice(11)+' ~ '+r.e.slice(11)+' · '+r.m+' · '+k[0]+'\n'+(r.lot!=null?'Lot '+LOTS[r.lot].label+' · ':'')+'S/M '+r.sm+' · '+r.step+'\nPass '+st.pass+' / '+st.n+'행'+(fe?'\n첫 Error: '+fe:'')+'\n'+r.f+'\n누르면 원문')+'"/>';
+      if(!seen['r'+i]){seen['r'+i]=1;ev.push({t:r.s,i:i});}});
+    WAITS.forEach(function(w,wi){if(w.m!==rw.m)return;var a=ts(w.s),b=ts(w.e);if(b<=d0||a>=d1)return;var x0=X(Math.max(a,d0)-d0),x1=X(Math.min(b,d1)-d0);
+      s+='<rect class="ttw" x="'+x0.toFixed(1)+'" y="'+(y+RH-11)+'" width="'+Math.max(2,x1-x0).toFixed(1)+'" height="5" rx="1" fill="'+C_WAIT+'" data-li="'+w.li+'" data-tip="'+esc('재스캔 전 대기 · Lot '+LOTS[w.li].label+'\n'+w.s.slice(5)+' → '+w.e.slice(5)+' ('+dur(mins(w.s,w.e))+')\n앞 Batch Report 첫 Error: '+(firstErr(w.g)||'—')+'\n그 사이 다른 스캔 시간은 가동률에서 뺍니다\n누르면 Lot 이력 상세')+'"/>';
+      if(!seen['w'+wi]){seen['w'+wi]=1;ev.push({t:w.s,w:w});}});});
+  $('ttChart').innerHTML='<div class="chartscroll">'+s+'</svg></div>';
+  ev.sort(function(a,b){return a.t<b.t?-1:a.t>b.t?1:0;});
+  $('ttBody').innerHTML=ev.map(function(x){if(x.w){var w=x.w;return '<tr class="clickable" data-li="'+w.li+'"><td>'+esc(w.s)+'</td><td>'+esc(w.e.slice(5))+'</td><td>'+esc(w.m)+'</td><td><span class="st re">재스캔 전 대기</span></td><td><b>'+esc(LOTS[w.li].label)+'</b></td><td></td><td></td><td>'+esc(firstErr(w.g))+'</td><td class="num">'+dur(mins(w.s,w.e))+'</td><td></td></tr>';}
+    var r=R[x.i],k=ttKind(x.i),st=stats(x.i);return '<tr class="clickable" data-raw="'+x.i+'"><td>'+esc(r.s)+'</td><td>'+esc(r.e.slice(5))+'</td><td>'+esc(r.m)+'</td><td><span class="st '+k[2]+'">'+k[0]+'</span></td><td>'+(r.lot!=null?'<button type="button" class="linklike" data-li="'+r.lot+'">'+esc(LOTS[r.lot].label)+'</button>':'')+'</td><td>'+esc(r.sm)+'</td><td class="num">'+st.pass+' / '+st.n+'</td><td class="'+(firstErr(x.i)?'v4':'')+'">'+esc(firstErr(x.i))+'</td><td class="num">'+dur(r.sec/60)+'</td><td><button type="button" data-raw="'+x.i+'" style="min-height:26px;padding:2px 9px;font-size:12px">원문 보기</button></td></tr>';}).join('')||'<tr><td colspan="10">이 범위에 스캔 기록이 없습니다.</td></tr>';}
+function ttClick(e){var l=e.target.closest('[data-li]');if(l){openLot(+l.getAttribute('data-li'));return;}var r=e.target.closest('[data-raw]');if(r)showRaw(+r.getAttribute('data-raw'));}
+$('ttChart').onclick=ttClick;$('ttBody').onclick=ttClick;
+$('ttDay').onchange=function(){tDay=this.value;drawTT();};
+function ttStep(k){var o=[].map.call($('ttDay').options,function(x){return x.value;}),i=o.indexOf(tDay)+k;if(i>=0&&i<o.length){tDay=o[i];drawTT();}}
+$('ttPrev').onclick=function(){ttStep(-1);};$('ttNext').onclick=function(){ttStep(1);};
+
+/* =================== WPH =================== */
+function wphOf(w,s){return s>0?w*3600/s:null;}
+function lossOf(b,e){return b&&e!=null?(1-e/b)*100:null;}
+function pct(v){return v==null?'—':num(v,1)+'%';}
+function wbars(b,e,mx,tip){return '<div class="wb2" data-tip="'+esc(tip)+'"><span style="width:'+((b||0)/mx*100).toFixed(1)+'%;background:#31517c"></span><span style="width:'+((e||0)/mx*100).toFixed(1)+'%;background:#10b981"></span></div>';}
+function wtip(t,title){var b=wphOf(t.bw,t.bs),e=wphOf(t.ew,t.es);return title+'\n정상 스캔 WPH '+num(b,1)+' — 25매 한 번에 모두 Pass한 Batch Report '+t.bn+'장 · Batch Time '+hrs(t.bs)+'h\n실제 WPH '+num(e,1)+' — Lot '+t.en+'개 · 최종 Pass wafer '+num(t.ew)+'장 · 쓴 시간 '+hrs(t.es)+'h\n처리량 감소 '+pct(lossOf(b,e));}
+function scatter(el,pts,o){var W=Math.max(480,(el.clientWidth||900)-4),H=270,pl=50,pr=16,pt=18,pb=32,pw=W-pl-pr,ph=H-pt-pb;
+  if(!pts.length){el.innerHTML='<p class="hint">조사 범위에 자료가 없습니다.</p>';return;}
+  var x0=Math.min.apply(null,pts.map(function(p){return p.t;})),x1=Math.max.apply(null,pts.map(function(p){return p.t;}));if(x1===x0)x1=x0+864e5;
+  var ymax=niceMax(Math.max.apply(null,pts.map(function(p){return p.y;}).concat([o.base||0]))*1.06);
+  function X(t){return pl+(t-x0)/(x1-x0)*pw;}function Y(v){return pt+ph-v/ymax*ph;}
+  var s='<svg width="'+W+'" height="'+H+'" role="img" aria-label="Lot별 실제 WPH">';
+  var dv=ymax%4===0?4:5;for(var g=0;g<=dv;g++){var v=ymax*g/dv,y=Y(v);s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="#e6ebf0"/><text x="'+(pl-6)+'" y="'+(y+4)+'" text-anchor="end">'+num(v)+'</text>';}
+  var d=new Date(x0);d=new Date(d.getFullYear(),d.getMonth()+1,1);while(d.getTime()<=x1){var xx=X(d.getTime());s+='<line x1="'+xx+'" x2="'+xx+'" y1="'+pt+'" y2="'+(pt+ph)+'" stroke="#f0f3f6"/><text x="'+xx+'" y="'+(H-10)+'" text-anchor="middle">'+d.getFullYear().toString().slice(2)+'-'+pad(d.getMonth()+1)+'</text>';d=new Date(d.getFullYear(),d.getMonth()+1,1);}
+  s+='<text x="'+(pl+4)+'" y="'+(pt+10)+'" style="font-size:10px" font-weight="700">WPH</text>';
+  var lab='';if(o.base){var yb=Y(o.base);s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+yb+'" y2="'+yb+'" stroke="#31517c" stroke-width="2" stroke-dasharray="6 4"/>';lab='<text x="'+(W-pr-4)+'" y="'+(yb-6)+'" text-anchor="end" fill="#31517c" font-weight="700" paint-order="stroke" stroke="#fff" stroke-width="5">정상 스캔 WPH '+num(o.base,1)+'</text>';}
+  pts.forEach(function(p){s+='<circle class="pt" cx="'+X(p.t).toFixed(1)+'" cy="'+Y(p.y).toFixed(1)+'" r="5" fill="'+p.c+'" fill-opacity=".85" stroke="#fff" stroke-width="1.5" data-li="'+p.li+'" data-tip="'+esc(p.tip)+'"/>';});
+  el.innerHTML='<div class="chartscroll">'+s+lab+'</svg></div>';el.onclick=function(e){var c=e.target.closest('[data-li]');if(c)openLot(+c.getAttribute('data-li'));};}
+var cleanBin=null;
+function drawWph(){function inScope(x){return machinesOn[x.m]&&x.d>=range.from&&x.d<=range.to;}
+  var sel=$('wphRecipe'),cur=sel.value,rs={},T=function(o,k,m,r){return o[k]||(o[k]={m:m,r:r,bw:0,bs:0,bn:0,ew:0,es:0,en:0});};
+  D.C.base.forEach(function(x){if(inScope(x))rs[x.r]=1;});D.C.eff.forEach(function(x){if(inScope(x))rs[x.r]=1;});
+  sel.innerHTML='<option value="">전체 레시피</option>'+Object.keys(rs).sort().map(function(r){return '<option'+(r===cur?' selected':'')+'>'+esc(r)+'</option>';}).join('');
+  // 호기별 전체 WPH(레시피 통합)
+  var mm={};scopeIds().forEach(function(id){T(mm,id,id,'');});
+  D.C.base.forEach(function(x){if(!inScope(x))return;var t=T(mm,x.m,x.m,'');t.bw+=x.w;t.bs+=x.s;t.bn++;});D.C.eff.forEach(function(x){if(!inScope(x))return;var t=T(mm,x.m,x.m,'');t.ew+=x.w;t.es+=x.s;t.en++;});
+  var mrows=scopeIds().map(function(id){return mm[id];}),mx=1;mrows.forEach(function(t){mx=Math.max(mx,wphOf(t.bw,t.bs)||0,wphOf(t.ew,t.es)||0);});
+  $('wphMach').innerHTML=mrows.map(function(t){var b=wphOf(t.bw,t.bs),e=wphOf(t.ew,t.es),demo=!t.bn&&!t.en;return '<tr class="'+(demo?'outside':'')+'" data-tip="'+esc(demo?t.m+'\n자료 없음(예시 호기)':wtip(t,t.m+' · 레시피 통합'))+'"><td><b>'+esc(t.m)+'</b></td><td class="num"><b>'+num(b,1)+'</b></td><td class="num">'+(t.bn||'')+'</td><td class="num"><b>'+num(e,1)+'</b></td><td class="num">'+(t.en||'')+'</td><td class="num v4">'+pct(lossOf(b,e))+'</td><td>'+(demo?'<span style="color:var(--muted)">자료 없음</span>':wbars(b,e,mx,wtip(t,t.m)))+'</td></tr>';}).join('')||'<tr><td colspan="7">호기를 고르세요.</td></tr>';
+  // 레시피별
+  var g={};D.C.base.forEach(function(x){if(!inScope(x))return;var t=T(g,x.r+'||'+x.m,x.m,x.r);t.bw+=x.w;t.bs+=x.s;t.bn++;});D.C.eff.forEach(function(x){if(!inScope(x))return;var t=T(g,x.r+'||'+x.m,x.m,x.r);t.ew+=x.w;t.es+=x.s;t.en++;});
+  var rows=Object.keys(g).map(function(k){return g[k];}).filter(function(t){return !sel.value||t.r===sel.value;}).sort(function(a,b){return b.en-a.en;}),rmx=1;rows.forEach(function(t){rmx=Math.max(rmx,wphOf(t.bw,t.bs)||0,wphOf(t.ew,t.es)||0);});
+  $('wphRecTitle').textContent='레시피별 WPH — '+(sel.value||'전체 레시피');
+  $('wphBody').innerHTML=rows.map(function(t){var b=wphOf(t.bw,t.bs),e=wphOf(t.ew,t.es);return '<tr class="clickable" data-r="'+esc(t.r)+'" data-tip="'+esc(wtip(t,t.r+' · '+t.m))+'"><td>'+esc(t.r)+'</td><td>'+esc(t.m)+'</td><td class="num"><b>'+num(b,1)+'</b></td><td class="num">'+(t.bn||'—')+'</td><td class="num"><b>'+num(e,1)+'</b></td><td class="num">'+t.en+'</td><td class="num v4">'+pct(lossOf(b,e))+'</td><td>'+wbars(b,e,rmx,wtip(t,t.r))+'</td></tr>';}).join('')||'<tr><td colspan="8">조사 범위에 WPH 자료가 없습니다.</td></tr>';
+  // 정상 스캔 Batch Report
+  var cl=D.C.base.filter(function(x){return inScope(x)&&(!sel.value||x.r===sel.value);}).map(function(x){return {x:x,v:x.w*3600/x.s};});
+  $('cleanTitle').textContent='정상 스캔 Batch Report의 WPH — '+(sel.value||'전체 레시피');
+  if(cl.length){var vs=cl.map(function(c){return c.v;}).sort(function(a,b){return a-b;}),sw=0,ss=0;cl.forEach(function(c){sw+=c.x.w;ss+=c.x.s;});
+    var med=vs.length%2?vs[(vs.length-1)/2]:(vs[vs.length/2-1]+vs[vs.length/2])/2;
+    $('cleanKpis').innerHTML=[['정상 스캔 Batch Report',num(cl.length),'장','Error 없이 25매 한 번에'],['정상 스캔 WPH',num(sw*3600/ss,1),'','Σ25매 × 3600 ÷ ΣBatch Time'],['중앙값',num(med,1),'WPH','Batch Report마다 WPH'],['최소 ~ 최대',num(vs[0],1)+' ~ '+num(vs[vs.length-1],1),'','느린 · 빠른 스캔'],['평균 Batch Time',num(ss/cl.length/60,1),'분','25매 기준']]
+      .map(function(k){return '<article><span>'+k[0]+'</span><strong>'+k[1]+'<small>'+k[2]+'</small></strong><p>'+k[3]+'</p></article>';}).join('');
+    var lo=vs[0],hi=vs[vs.length-1],span=Math.max(hi-lo,1),step=[0.5,1,2,2.5,5,10,20].filter(function(x){return span/x<=14;})[0]||20,st0=Math.floor(lo/step)*step,nb=Math.floor((hi-st0)/step)+1,bins=[];
+    for(var i=0;i<nb;i++)bins.push({id:String(i),lo:st0+i*step,hi:st0+(i+1)*step,n:0});cl.forEach(function(c){var i=Math.min(nb-1,Math.floor((c.v-st0)/step));bins[i].n++;c.bin=String(i);});
+    if(cleanBin!=null&&!bins[+cleanBin])cleanBin=null;
+    colChart($('cleanHist'),bins.map(function(b){return {id:b.id,short:num(b.lo,1),v:{n:b.n},tip:'WPH '+num(b.lo,1)+' ~ '+num(b.hi,1)+'\n정상 스캔 Batch Report '+b.n+'장\n누르면 이 구간만 목록에'};}),[{k:'n',label:'Batch Report',c:'#31517c'}],{h:200,minw:18,maxw:70,sel:cleanBin,label:'정상 스캔 WPH 분포',onClick:function(id){cleanBin=cleanBin===id?null:id;drawWph();}});
+    $('cleanChips').innerHTML=cleanBin!=null?'<button type="button" class="chip" data-clear="bin">WPH '+num(bins[+cleanBin].lo,1)+' ~ '+num(bins[+cleanBin].hi,1)+' <i aria-hidden="true">✕</i></button>':'';
+    var list=cl.filter(function(c){return cleanBin==null||c.bin===cleanBin;}).sort(function(a,b){return R[a.x.g].s<R[b.x.g].s?1:-1;});
+    $('cleanBody').innerHTML=list.map(function(c){var r=R[c.x.g];return '<tr class="clickable" data-raw="'+c.x.g+'"><td>'+esc(r.s)+'</td><td>'+esc(r.m)+'</td><td><button type="button" class="linklike" data-li="'+c.x.lot+'">'+esc(LOTS[c.x.lot].label)+'</button></td><td>'+esc(c.x.r)+'</td><td class="num">'+dur(c.x.s/60)+'</td><td class="num"><b>'+num(c.v,1)+'</b></td><td><button type="button" data-raw="'+c.x.g+'" style="min-height:26px;padding:2px 9px;font-size:12px">원문 보기</button></td></tr>';}).join('');}
+  else{$('cleanKpis').innerHTML='';$('cleanHist').innerHTML='<p class="hint">정상 스캔 Batch Report가 없습니다.</p>';$('cleanChips').innerHTML='';$('cleanBody').innerHTML='';}
+  // Lot별 실제 WPH 추이 + 처리량이 많이 줄어든 Lot
+  var effs=D.C.eff.filter(function(x){return inScope(x)&&(!sel.value||x.r===sel.value);}),base=null;
+  if(sel.value){var bw=0,bs=0;rows.forEach(function(t){bw+=t.bw;bs+=t.bs;});base=wphOf(bw,bs);}
+  $('scatTitle').textContent='Lot별 실제 WPH 추이 — '+(sel.value||'전체 레시피');
+  scatter($('wphScatter'),effs.map(function(x){var l=LOTS[x.lot],b=l.bunches[x.b],y=x.w*3600/x.s;return {t:new Date(x.d+'T12:00:00').getTime(),y:y,li:x.lot,c:x.n>1?C_WAIT:C_OK,
+    tip:'Lot '+l.label+' · '+(b.step||'—')+'\n'+b.s+' · '+x.m+'\n'+x.r+'\nBatch Report '+x.n+'장 · 최종 Pass wafer '+x.w+'장 · 쓴 시간 '+hrs(x.s)+'h\n실제 WPH '+num(y,1)+'\n누르면 Lot 이력 상세'};}),{base:base});
+  var bases={};Object.keys(g).forEach(function(k){bases[k]=wphOf(g[k].bw,g[k].bs);});
+  var loss=effs.filter(function(x){return x.n>1;}).map(function(x){return [x,x.w*3600/x.s];}).sort(function(a,b){return a[1]-b[1];}).slice(0,40);
+  $('wphLoss').innerHTML=loss.map(function(p){var x=p[0],b=LOTS[x.lot].bunches[x.b];return '<tr class="clickable" data-li="'+x.lot+'"><td><b>'+esc(LOTS[x.lot].label)+'</b></td><td>'+esc(b.step)+'</td><td>'+esc(b.s)+'</td><td>'+esc(x.m)+'</td><td class="num">'+x.n+'</td><td class="num">'+hrs(x.s)+'</td><td class="num">'+num(p[1],1)+'</td><td class="num v4">'+pct(lossOf(bases[x.r+'||'+x.m],p[1]))+'</td></tr>';}).join('')||'<tr><td colspan="8">재스캔한 Lot이 없습니다.</td></tr>';}
+$('wphRecipe').onchange=function(){cleanBin=null;drawWph();};
+$('wphLoss').onclick=function(e){var tr=e.target.closest('tr[data-li]');if(tr)openLot(+tr.getAttribute('data-li'));};
+$('wphBody').onclick=function(e){var tr=e.target.closest('tr[data-r]');if(!tr)return;$('wphRecipe').value=tr.getAttribute('data-r');cleanBin=null;drawWph();};
+$('cleanBody').onclick=function(e){var l=e.target.closest('[data-li]');if(l){openLot(+l.getAttribute('data-li'));return;}var r=e.target.closest('[data-raw]');if(r)showRaw(+r.getAttribute('data-raw'));};
+$('cleanChips').onclick=function(e){if(e.target.closest('[data-clear]')){cleanBin=null;drawWph();}};
+
+function renderAll(){$('scopeCount').textContent=M.filter(function(m){return machinesOn[m.id];}).length+'개 호기 · '+range.from+' ~ '+range.to;drawList();drawCauses();drawSub();}
+stepper();setStatus('지난 조사 결과를 보여 주는 중');renderAll();updDevBar();
+window.__proto={openLot:openLot,LOTS:LOTS};
+})();
+</script>
+</body></html>

@@ -1,0 +1,35 @@
+/* DefectParts.tsx: 읽는 중 표시 E, [?] 사용법(소유자 12-04 최종 시안, 토큰만) */
+.ld-bar{height:8px;border-radius:var(--r-full);background:var(--grey-100);overflow:hidden}
+.ld-bar>i{display:block;height:100%;border-radius:var(--r-full);background:var(--accent);transition:width .3s}
+.ld-bar.ind>i{width:100%!important;background:repeating-linear-gradient(-45deg,var(--accent) 0 10px,color-mix(in srgb,var(--accent) 55%,white) 10px 20px);background-size:28px 28px;animation:ld-move .8s linear infinite}
+@keyframes ld-move{to{background-position:28px 0}}
+.ld-pulse{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);animation:ld-pulse 1s ease-in-out infinite}
+@keyframes ld-pulse{50%{opacity:.25;transform:scale(.7)}}
+.ld-warn{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:var(--r-full);background:var(--amber-50);color:var(--amber-800);font-size:12px;font-weight:700}
+.ld-num{font-variant-numeric:tabular-nums}
+.ld-e{margin:16px 0 0;padding:16px 20px;border:1px solid var(--line);border-radius:var(--r-l);background:var(--bg-surface)}
+.ld-e-h{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+.ld-e-h b{font-size:15px}
+.ld-e-h .sp{flex:1}
+.ld-e-h .ld-t{font-size:12px;color:var(--text-2)}
+.ld-e-h .ld-pct{font-size:18px;color:var(--brand)}
+.ld-e-grid{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px;max-height:222px;overflow-y:auto;padding-right:2px}
+.ld-e-tile{padding:10px 12px;border:1px dashed var(--line-strong);border-radius:var(--r-m);background:var(--bg-sunken);font-size:12px;color:var(--text-2);animation:ld-in .3s ease-out}
+@keyframes ld-in{from{opacity:0;transform:translateY(4px)}}
+.ld-e-tile b{display:block;font-size:13px;color:var(--text-1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ld-e-tile .ld-bar{height:5px;margin-top:6px}
+.ld-e-tile.now{border:1px solid var(--accent);background:var(--accent-weak)}
+.ld-e-tile.done{border:1px solid var(--line);background:var(--bg-surface)}
+.ld-e-tile.done b::after{content:" ✓";color:var(--emerald-500)}
+@media(prefers-reduced-motion:reduce){.ld-bar.ind>i,.ld-pulse,.ld-e-tile{animation:none}}
+.hp-q{display:inline-grid;place-items:center;width:22px;height:22px;min-height:22px!important;padding:0!important;margin-left:8px;border-radius:var(--r-full)!important;border:1px solid var(--line-strong);background:var(--bg-surface);color:var(--text-2);font-size:12px;font-weight:800;line-height:1;vertical-align:3px;cursor:pointer}
+.hp-q:hover,.hp-q[aria-expanded=true]{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.hp-wrap{position:relative;display:inline-block}
+.hp-pop{position:absolute;z-index:40;top:30px;left:0;width:400px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--r-l);background:var(--bg-surface);box-shadow:var(--sh-3);font-size:13px;font-weight:400;line-height:1.65;color:var(--text-1);text-align:left}
+.hp-pop h5{margin:10px 0 4px;font-size:12px;color:var(--brand)}
+.hp-pop h5:first-child{margin-top:0}
+.hp-pop ul,.hp-pop ol{margin:0;padding-left:18px}
+.hp-pop kbd{display:inline-block;min-width:18px;padding:0 5px;border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:4px;background:var(--bg-sunken);font:600 11px var(--font-mono);text-align:center}
+.klm-pw .hp-q{width:30px;height:30px;min-height:30px!important;margin:0;vertical-align:0;border-color:var(--slate-700);background:var(--slate-900);color:var(--grey-100)}
+.klm-pw .hp-pop{right:0;left:auto;top:36px;color:var(--text-1)}
+.cwm-pw3 .klm-pw-msg b,.klm-pw .klm-pw-msg b{display:block;margin-bottom:4px;color:var(--grey-100);font-size:14px}

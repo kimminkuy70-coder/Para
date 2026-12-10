@@ -1,0 +1,464 @@
+[2026-08-05 11:39:44] [E999] 테스트 실패
+Traceback (most recent call last):
+  File "/home/user/Para/tests/test_errlog.py", line 40, in test_write_log_records_traceback
+    raise ValueError("망가진 값")
+ValueError: 망가진 값
+------------------------------------------------------------
+[2026-08-05 11:39:44] [E998] 두번째
+------------------------------------------------------------
+[2026-08-05 11:40:27] [E999] 테스트 실패
+Traceback (most recent call last):
+  File "/home/user/Para/tests/test_errlog.py", line 40, in test_write_log_records_traceback
+    raise ValueError("망가진 값")
+ValueError: 망가진 값
+------------------------------------------------------------
+[2026-08-05 11:40:27] [E998] 두번째
+------------------------------------------------------------
+[2026-08-06 02:59:20] [E999] 테스트 실패
+Traceback (most recent call last):
+  File "/home/user/Para/tests/test_errlog.py", line 40, in test_write_log_records_traceback
+    raise ValueError("망가진 값")
+ValueError: 망가진 값
+------------------------------------------------------------
+[2026-08-06 02:59:20] [E998] 두번째
+------------------------------------------------------------
+[2026-08-06 02:59:40] [E999] 테스트 실패
+Traceback (most recent call last):
+  File "/home/user/Para/tests/test_errlog.py", line 40, in test_write_log_records_traceback
+    raise ValueError("망가진 값")
+ValueError: 망가진 값
+------------------------------------------------------------
+[2026-08-06 02:59:40] [E998] 두번째
+------------------------------------------------------------
+[2026-08-06 03:18:47] [E999] 테스트 실패
+Traceback (most recent call last):
+  File "/home/user/Para/tests/test_errlog.py", line 40, in test_write_log_records_traceback
+    raise ValueError("망가진 값")
+ValueError: 망가진 값
+------------------------------------------------------------
+[2026-08-06 03:18:47] [E998] 두번째
+------------------------------------------------------------
+[2026-08-06 03:36:28] [E999] 테스트 실패
+Traceback (most recent call last):
+  File "/home/user/Para/tests/test_errlog.py", line 40, in test_write_log_records_traceback
+    raise ValueError("망가진 값")
+ValueError: 망가진 값
+------------------------------------------------------------
+[2026-08-06 03:36:28] [E998] 두번째
+------------------------------------------------------------
+[2026-08-06 08:37:39] [E999] 테스트 실패
+Traceback (most recent call last):
+  File "/home/user/Para/tests/test_errlog.py", line 40, in test_write_log_records_traceback
+    raise ValueError("망가진 값")
+ValueError: 망가진 값
+------------------------------------------------------------
+[2026-08-06 08:37:39] [E998] 두번째
+------------------------------------------------------------
+[2026-08-06 09:31:43] [E999] 테스트 실패
+Traceback (most recent call last):
+  File "/home/user/Para/tests/test_errlog.py", line 40, in test_write_log_records_traceback
+    raise ValueError("망가진 값")
+ValueError: 망가진 값
+------------------------------------------------------------
+[2026-08-06 09:31:43] [E998] 두번째
+------------------------------------------------------------
+[2026-08-06 09:42:53] [E999] 테스트 실패
+Traceback (most recent call last):
+  File "/home/user/Para/tests/test_errlog.py", line 40, in test_write_log_records_traceback
+    raise ValueError("망가진 값")
+ValueError: 망가진 값
+------------------------------------------------------------
+[2026-08-06 09:42:53] [E998] 두번째
+------------------------------------------------------------
+[2026-08-06 16:31:12] [E999] 테스트 실패
+Traceback (most recent call last):
+  File "/home/user/Para/tests/test_errlog.py", line 40, in test_write_log_records_traceback
+    raise ValueError("망가진 값")
+ValueError: 망가진 값
+------------------------------------------------------------
+[2026-08-06 16:31:12] [E998] 두번째
+------------------------------------------------------------
+[2026-08-06 23:13:36] [E999] 테스트 실패
+Traceback (most recent call last):
+  File "/home/user/Para/tests/test_errlog.py", line 40, in test_write_log_records_traceback
+    raise ValueError("망가진 값")
+ValueError: 망가진 값
+------------------------------------------------------------
+[2026-08-06 23:13:36] [E998] 두번째
+------------------------------------------------------------
+[2026-08-06 23:26:27] [E999] 테스트 실패
+Traceback (most recent call last):
+  File "/home/user/Para/tests/test_errlog.py", line 40, in test_write_log_records_traceback
+    raise ValueError("망가진 값")
+ValueError: 망가진 값
+------------------------------------------------------------
+[2026-08-06 23:26:27] [E998] 두번째
+------------------------------------------------------------
+[2026-08-06 23:48:29] [E999] 테스트 실패
+Traceback (most recent call last):
+  File "/home/user/Para/tests/test_errlog.py", line 40, in test_write_log_records_traceback
+    raise ValueError("망가진 값")
+ValueError: 망가진 값
+------------------------------------------------------------
+[2026-08-06 23:48:29] [E998] 두번째
+------------------------------------------------------------
+[2026-08-07 00:53:52] [E999] 테스트 실패
+Traceback (most recent call last):
+  File "/home/user/Para/tests/test_errlog.py", line 40, in test_write_log_records_traceback
+    raise ValueError("망가진 값")
+ValueError: 망가진 값
+------------------------------------------------------------
+[2026-08-07 00:53:52] [E998] 두번째
+------------------------------------------------------------
+[2026-08-07 04:32:58] [E999] 테스트 실패
+Traceback (most recent call last):
+  File "/home/user/Para/tests/test_errlog.py", line 40, in test_write_log_records_traceback
+    raise ValueError("망가진 값")
+ValueError: 망가진 값
+------------------------------------------------------------
+[2026-08-07 04:32:58] [E998] 두번째
+------------------------------------------------------------
+[2026-08-07 04:59:17] [E999] 테스트 실패
+Traceback (most recent call last):
+  File "/home/user/Para/tests/test_errlog.py", line 40, in test_write_log_records_traceback
+    raise ValueError("망가진 값")
+ValueError: 망가진 값
+------------------------------------------------------------
+[2026-08-07 04:59:17] [E998] 두번째
+------------------------------------------------------------
+[2026-08-07 11:35:28] [E999] 테스트 실패
+Traceback (most recent call last):
+  File "/home/user/Para/tests/test_errlog.py", line 40, in test_write_log_records_traceback
+    raise ValueError("망가진 값")
+ValueError: 망가진 값
+------------------------------------------------------------
+[2026-08-07 11:35:28] [E998] 두번째
+------------------------------------------------------------
+[2026-08-07 11:38:53] [E999] 테스트 실패
+Traceback (most recent call last):
+  File "/home/user/Para/tests/test_errlog.py", line 40, in test_write_log_records_traceback
+    raise ValueError("망가진 값")
+ValueError: 망가진 값
+------------------------------------------------------------
+[2026-08-07 11:38:53] [E998] 두번째
+------------------------------------------------------------
+[2026-08-07 11:39:10] [E999] 테스트 실패
+Traceback (most recent call last):
+  File "/home/user/Para/tests/test_errlog.py", line 40, in test_write_log_records_traceback
+    raise ValueError("망가진 값")
+ValueError: 망가진 값
+------------------------------------------------------------
+[2026-08-07 11:39:10] [E998] 두번째
+------------------------------------------------------------
+[2026-08-07 11:41:20] [E999] 테스트 실패
+Traceback (most recent call last):
+  File "/home/user/Para/tests/test_errlog.py", line 40, in test_write_log_records_traceback
+    raise ValueError("망가진 값")
+ValueError: 망가진 값
+------------------------------------------------------------
+[2026-08-07 11:41:20] [E998] 두번째
+------------------------------------------------------------
+[2026-08-09 23:20:30] [E999] 테스트 실패
+Traceback (most recent call last):
+  File "/home/user/Para/tests/test_errlog.py", line 40, in test_write_log_records_traceback
+    raise ValueError("망가진 값")
+ValueError: 망가진 값
+------------------------------------------------------------
+[2026-08-09 23:20:30] [E998] 두번째
+------------------------------------------------------------
+[2026-08-09 23:47:41] [E999] 테스트 실패
+Traceback (most recent call last):
+  File "/home/user/Para/tests/test_errlog.py", line 40, in test_write_log_records_traceback
+    raise ValueError("망가진 값")
+ValueError: 망가진 값
+------------------------------------------------------------
+[2026-08-09 23:47:41] [E998] 두번째
+------------------------------------------------------------
+[2026-08-10 00:02:47] [E999] 테스트 실패
+Traceback (most recent call last):
+  File "/home/user/Para/tests/test_errlog.py", line 40, in test_write_log_records_traceback
+    raise ValueError("망가진 값")
+ValueError: 망가진 값
+------------------------------------------------------------
+[2026-08-10 00:02:47] [E998] 두번째
+------------------------------------------------------------
+[2026-08-10 02:50:33] [E999] 테스트 실패
+Traceback (most recent call last):
+  File "/home/user/Para/tests/test_errlog.py", line 40, in test_write_log_records_traceback
+    raise ValueError("망가진 값")
+ValueError: 망가진 값
+------------------------------------------------------------
+[2026-08-10 02:50:33] [E998] 두번째
+------------------------------------------------------------
+[2026-08-10 02:51:31] [E999] 테스트 실패
+Traceback (most recent call last):
+  File "/home/user/Para/tests/test_errlog.py", line 40, in test_write_log_records_traceback
+    raise ValueError("망가진 값")
+ValueError: 망가진 값
+------------------------------------------------------------
+[2026-08-10 02:51:31] [E998] 두번째
+------------------------------------------------------------
+[2026-08-10 02:52:00] [E999] 테스트 실패
+Traceback (most recent call last):
+  File "/home/user/Para/tests/test_errlog.py", line 40, in test_write_log_records_traceback
+    raise ValueError("망가진 값")
+ValueError: 망가진 값
+------------------------------------------------------------
+[2026-08-10 02:52:00] [E998] 두번째
+------------------------------------------------------------
+[2026-08-10 02:52:38] [E999] 테스트 실패
+Traceback (most recent call last):
+  File "/home/user/Para/tests/test_errlog.py", line 40, in test_write_log_records_traceback
+    raise ValueError("망가진 값")
+ValueError: 망가진 값
+------------------------------------------------------------
+[2026-08-10 02:52:38] [E998] 두번째
+------------------------------------------------------------
+[2026-08-10 03:11:44] [E999] 테스트 실패
+Traceback (most recent call last):
+  File "/home/user/Para/tests/test_errlog.py", line 40, in test_write_log_records_traceback
+    raise ValueError("망가진 값")
+ValueError: 망가진 값
+------------------------------------------------------------
+[2026-08-10 03:11:44] [E998] 두번째
+------------------------------------------------------------
+[2026-09-08 08:37:30] [E999] 테스트 실패
+Traceback (most recent call last):
+  File "/home/user/Para/tests/test_errlog.py", line 40, in test_write_log_records_traceback
+    raise ValueError("망가진 값")
+ValueError: 망가진 값
+------------------------------------------------------------
+[2026-09-08 08:37:30] [E998] 두번째
+------------------------------------------------------------
+[2026-11-09 06:58:25] [WEB-document] 웹 엔진 document 실패
+Traceback (most recent call last):
+  File "/home/user/Para/param_manager/desktop_ipc.py", line 380, in work
+    value = action()
+            ^^^^^^^^
+  File "/home/user/Para/param_manager/desktop_ipc.py", line 416, in <lambda>
+    action = {'document_open': lambda: self.documents.open(params.get('kind')),
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1124, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1128, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1183, in _execute_mock_call
+    raise effect
+OSError: private-password-path
+------------------------------------------------------------
+[2026-11-10 15:56:03] [WEB-document] 웹 엔진 document 실패
+Traceback (most recent call last):
+  File "/home/user/Para/param_manager/desktop_ipc.py", line 380, in work
+    value = action()
+            ^^^^^^^^
+  File "/home/user/Para/param_manager/desktop_ipc.py", line 416, in <lambda>
+    action = {'document_open': lambda: self.documents.open(params.get('kind')),
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1124, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1128, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1183, in _execute_mock_call
+    raise effect
+OSError: private-password-path
+------------------------------------------------------------
+[2026-11-10 17:11:13] [WEB-document] 웹 엔진 document 실패
+Traceback (most recent call last):
+  File "/home/user/Para/param_manager/desktop_ipc.py", line 380, in work
+    value = action()
+            ^^^^^^^^
+  File "/home/user/Para/param_manager/desktop_ipc.py", line 416, in <lambda>
+    action = {'document_open': lambda: self.documents.open(params.get('kind')),
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1124, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1128, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1183, in _execute_mock_call
+    raise effect
+OSError: private-password-path
+------------------------------------------------------------
+[2026-11-11 00:21:29] [WEB-document] 웹 엔진 document 실패
+Traceback (most recent call last):
+  File "/home/user/Para/param_manager/desktop_ipc.py", line 380, in work
+    value = action()
+            ^^^^^^^^
+  File "/home/user/Para/param_manager/desktop_ipc.py", line 416, in <lambda>
+    action = {'document_open': lambda: self.documents.open(params.get('kind')),
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1124, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1128, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1183, in _execute_mock_call
+    raise effect
+OSError: private-password-path
+------------------------------------------------------------
+[2026-11-11 00:22:53] [WEB-document] 웹 엔진 document 실패
+Traceback (most recent call last):
+  File "/home/user/Para/param_manager/desktop_ipc.py", line 380, in work
+    value = action()
+            ^^^^^^^^
+  File "/home/user/Para/param_manager/desktop_ipc.py", line 416, in <lambda>
+    action = {'document_open': lambda: self.documents.open(params.get('kind')),
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1124, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1128, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1183, in _execute_mock_call
+    raise effect
+OSError: private-password-path
+------------------------------------------------------------
+[2026-11-11 00:39:12] [WEB-document] 웹 엔진 document 실패
+Traceback (most recent call last):
+  File "/home/user/Para/param_manager/desktop_ipc.py", line 380, in work
+    value = action()
+            ^^^^^^^^
+  File "/home/user/Para/param_manager/desktop_ipc.py", line 416, in <lambda>
+    action = {'document_open': lambda: self.documents.open(params.get('kind')),
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1124, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1128, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1183, in _execute_mock_call
+    raise effect
+OSError: private-password-path
+------------------------------------------------------------
+[2026-11-11 00:40:37] [WEB-document] 웹 엔진 document 실패
+Traceback (most recent call last):
+  File "/home/user/Para/param_manager/desktop_ipc.py", line 380, in work
+    value = action()
+            ^^^^^^^^
+  File "/home/user/Para/param_manager/desktop_ipc.py", line 416, in <lambda>
+    action = {'document_open': lambda: self.documents.open(params.get('kind')),
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1124, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1128, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1183, in _execute_mock_call
+    raise effect
+OSError: private-password-path
+------------------------------------------------------------
+[2026-11-16 00:00:33] [WEB-document] 웹 엔진 document 실패
+Traceback (most recent call last):
+  File "/home/user/Para/param_manager/desktop_ipc.py", line 380, in work
+    value = action()
+            ^^^^^^^^
+  File "/home/user/Para/param_manager/desktop_ipc.py", line 416, in <lambda>
+    action = {'document_open': lambda: self.documents.open(params.get('kind')),
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1124, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1128, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1183, in _execute_mock_call
+    raise effect
+OSError: private-password-path
+------------------------------------------------------------
+[2026-11-16 00:02:02] [WEB-document] 웹 엔진 document 실패
+Traceback (most recent call last):
+  File "/home/user/Para/param_manager/desktop_ipc.py", line 380, in work
+    value = action()
+            ^^^^^^^^
+  File "/home/user/Para/param_manager/desktop_ipc.py", line 416, in <lambda>
+    action = {'document_open': lambda: self.documents.open(params.get('kind')),
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1124, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1128, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1183, in _execute_mock_call
+    raise effect
+OSError: private-password-path
+------------------------------------------------------------
+[2026-11-16 00:40:33] [WEB-document] 웹 엔진 document 실패
+Traceback (most recent call last):
+  File "/home/user/Para/param_manager/desktop_ipc.py", line 380, in work
+    value = action()
+            ^^^^^^^^
+  File "/home/user/Para/param_manager/desktop_ipc.py", line 416, in <lambda>
+    action = {'document_open': lambda: self.documents.open(params.get('kind')),
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1124, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1128, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1183, in _execute_mock_call
+    raise effect
+OSError: private-password-path
+------------------------------------------------------------
+[2026-11-16 00:41:50] [WEB-document] 웹 엔진 document 실패
+Traceback (most recent call last):
+  File "/home/user/Para/param_manager/desktop_ipc.py", line 380, in work
+    value = action()
+            ^^^^^^^^
+  File "/home/user/Para/param_manager/desktop_ipc.py", line 416, in <lambda>
+    action = {'document_open': lambda: self.documents.open(params.get('kind')),
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1124, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1128, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1183, in _execute_mock_call
+    raise effect
+OSError: private-password-path
+------------------------------------------------------------
+[2026-11-16 14:29:50] [WEB-document] 웹 엔진 document 실패
+Traceback (most recent call last):
+  File "/home/user/Para/param_manager/desktop_ipc.py", line 380, in work
+    value = action()
+  File "/home/user/Para/param_manager/desktop_ipc.py", line 416, in <lambda>
+    action = {'document_open': lambda: self.documents.open(params.get('kind')),
+                                       ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/mock.py", line 1169, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/mock.py", line 1173, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/mock.py", line 1234, in _execute_mock_call
+    raise effect
+OSError: private-password-path
+------------------------------------------------------------
+[2026-12-02 12:24:05] [WEB-document] 웹 엔진 document 실패
+Traceback (most recent call last):
+  File "/home/user/Para/param_manager/desktop_ipc.py", line 388, in work
+    value = action()
+  File "/home/user/Para/param_manager/desktop_ipc.py", line 424, in <lambda>
+    action = {'document_open': lambda: self.documents.open(params.get('kind')),
+                                       ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/mock.py", line 1169, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/mock.py", line 1173, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/unittest/mock.py", line 1234, in _execute_mock_call
+    raise effect
+OSError: private-password-path
+------------------------------------------------------------
