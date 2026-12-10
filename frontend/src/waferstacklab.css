@@ -6,3 +6,4 @@
 .ws-lab-row .vs{display:flex;gap:4px}
 .ws-lab-row .ws-tb[aria-pressed=true]{background:var(--accent-weak);border-color:var(--emerald-600);color:var(--emerald-800)}
 .ws-lab-row input{width:100%}
+.ws-labtg.on{background:var(--accent-weak);border-color:var(--emerald-600);color:var(--emerald-800)}

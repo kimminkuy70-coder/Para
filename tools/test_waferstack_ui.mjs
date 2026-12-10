@@ -260,10 +260,7 @@ try{
 
   // ⑦-2 시험 기록(개발자 기능만): 판정 + 메모 → JSON, 결과지 모으기 = zip(JSON + 요약.csv + 읽는법.txt), 로컬 Wafer Stack 시험\
   assert.equal(await ws.locator('.ws-lab').count(),0,'개발자 기능 꺼짐 = 시험 기록 없음');
-  await page.getByRole('button',{name:'설정',exact:true}).click();
-  await page.getByRole('tab',{name:'정보'}).click();
-  await page.getByLabel('개발자 기능',{exact:true}).check();
-  await page.getByRole('button',{name:'Wafer Stack',exact:true}).click();
+  await ws.getByRole('button',{name:'🧪 시험 기록 꺼짐'}).click();   // 개발자 기능과 따로, Wafer Stack 화면 단추
   const lab=ws.locator('.ws-lab');
   const lp=lab.getByRole('listitem').first();
   await lp.getByRole('button',{name:'틀림',exact:true}).click();
@@ -279,10 +276,8 @@ try{
   assert.equal(rec.kind,'waferstack_lab');
   assert.ok(rec.pairs.some(p=>p.verdict&&p.verdict.v==='틀림'&&p.verdict.memo==='초점 확인'),'판정 + 메모(칸을 떠나기 전에도 저장)');
   assert.deepEqual([...new Set(rec.log.map(e=>e.act))].includes('사람 판정'),true);
-  await page.getByRole('button',{name:'설정',exact:true}).click();
-  await page.getByRole('tab',{name:'정보'}).click();
-  await page.getByLabel('개발자 기능',{exact:true}).uncheck();
-  await page.getByRole('button',{name:'Wafer Stack',exact:true}).click();
+  await ws.getByRole('button',{name:'🧪 시험 기록 켜짐'}).click();
+  assert.equal(await ws.locator('.ws-lab').count(),0,'단추로 끄면 시험 기록 칸 없음');
 
   assert.equal(await treeHash(lot),before,'원본 Lot 폴더는 바이트, 시각까지 그대로');
   assert.deepEqual(errors,[]);
