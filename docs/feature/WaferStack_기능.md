@@ -344,7 +344,7 @@ cd frontend && npm run build     # 화면을 고쳤으면 dist 도 커밋
 `section.ws`, `table.ws-pairs`, `table.ws-layers`, `.ws-why`, `.ws-actions`, `.ws-card`, `label.ws-cand`(글 '추천'), `figure.ws-photo img`, `svg.ws-map rect`, `.ws-pair table`, `.ws-chains h3`, `aria-label` 'Lot 폴더', '{Layer} 폴더', 'Wafer', 창 이름 '사진 매칭', 단추 이름.
 고친 뒤 `cd frontend && npm run build`(dist 커밋) + `tools/test_waferstack_ui.mjs` + `tools/test_desktop_ui.mjs`(맨 위 탭 목록).
 
-**12-11 최종 시안(`docs/feature/WaferStack_최종시안.md` 10절, 확정 뒤 앱에 옮길 것)**: '확인 필요' 하나 → **수동 보정 필요**(빨강, Layer 매칭 전체, [수동 보정] = 매칭 2개 이상 골라야 [확인], 고르지 않은 기준 사진 = 보정 값으로 판정) + **관통 판정 확인 필요**(주황, 보정 뒤 판정 경계 결함만, [관통 판정 확인], 2개 규칙 없음). 자동 보정 = 기본 값 300 µm 안 보정 초점만(Die 전체 보정 초점은 기준을 넘어도 수동 보정 필요 + 추천), 보정 못 함 = Die 전체 보정 초점(매칭 2개 이상) 근처도 후보(기본 값 안, 밖 표시 다름). 엔진 `classify` `judge` 와 상태 글(`ws-st-chk`)도 같이 바꿔야 함. 시험 기록 = schema 3.
+**12-11 최종 시안(`docs/feature/WaferStack_최종시안.md` 10절, 확정 뒤 앱에 옮길 것)**: '확인 필요' 하나 → **수동 보정 필요**(빨강, Layer 매칭 전체, [수동 보정] = 매칭 2개 이상 골라야 [확인], 고르지 않은 기준 사진 = 보정 값으로 판정) + **관통 판정 확인 필요**(주황, 보정 뒤 판정 경계 결함만, [관통 판정 확인], 2개 규칙 없음). 자동 보정 = 기본 값 300 µm 안 보정 초점만(Die 전체 보정 초점은 기준을 넘어도 수동 보정 필요 + 추천), 보정 못 함 = Die 전체 보정 초점(매칭 2개 이상) 근처도 후보(기본 값 안, 밖 표시 다름). 엔진 `classify` `judge` 와 상태 글(`ws-st-chk`)도 같이 바꿔야 함. 시험 기록 = schema 3. 12-11 셋째: 판정 설정 [↶ 되돌리기](다시 계산 전 설정 차례, 띠 + 판정 설정 창), 사람이 정하는 창 = `DESIGN.md` 창 규칙(모서리 20, 흐린 가림막, 열기 360ms, 닫기 160ms, Esc, 제목 앞 상태 표, 안내 상자, 카드 상태 표).
 
 **기능 쪽에 남은 것**(디자인 시안이 필요로 하면 기능 세션이 엔진에 더함):
 - Die 안 결함 점을 그리려면 Die 크기(µm)가 필요: 지금 엔진 결과에 없음(Camtek 스캔 = ProductInfo XDieIndex, YDieIndex, KLA = KLARF DiePitch, Camtek 리뷰만 = 없음 → 사진 숫자 가장 큰 값으로 어림).

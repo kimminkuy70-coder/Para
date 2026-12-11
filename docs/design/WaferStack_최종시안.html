@@ -587,48 +587,95 @@ button.need.ok{border-color:var(--emerald-200);background:var(--accent-weak)}
 /* Top view 범례 */
 .key i.hol{background:#fff;box-shadow:inset 0 0 0 2px var(--c)}
 .key i.dsh{background:none;border:1.5px dashed var(--c);width:12px;height:12px}
-/* 사진 매칭 창, 확인 창, 판정 설정 창 = 머리, 몸(스크롤), 발 */
-.ov.cf{z-index:80;background:rgba(38,50,56,.3)}
-.dlg2{width:min(1180px,96vw);max-height:calc(100vh - 32px);display:flex;flex-direction:column;background:#fff;border-radius:var(--r-l);box-shadow:var(--sh-3);overflow:hidden}
-.dlg2.sm{width:min(780px,96vw)}.dlg2.xs{width:min(500px,96vw)}
-.dlg2>header{display:flex;align-items:flex-start;gap:12px;padding:16px 20px 12px;border-bottom:1px solid var(--line)}
-.dlg2>header h3{margin:0;font-size:17px}
-.dlg2 .how{margin:4px 0 0;font-size:13px;color:var(--text-2)}
-.dlgb{overflow:auto;padding:6px 20px 16px;background:var(--bg-sunken)}
-.dlg2>footer{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:12px 20px;border-top:1px solid var(--line);background:#fff}
-.dlg2.xs>header{border-bottom:0}.dlg2.xs>footer{border-top:0;padding-top:4px}.dlg2.xs p{margin:0 20px;font-size:13.5px}
-.grp{margin:12px 0 6px;font-size:13px;font-weight:700;color:var(--slate-800)}.grp span{font-weight:500;color:var(--text-2);margin-left:6px}
-.pkc{background:#fff;border:1.5px solid var(--line-strong);border-radius:var(--r-m);padding:10px 12px;display:grid;gap:8px;margin-bottom:10px}
-.pkc.done{border-color:var(--emerald-600)}.pkc.no{border-color:var(--slate-700)}
-.pkh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:12.5px;color:var(--text-2)}.pkh b{color:var(--text-1)}
-.pkb{display:grid;grid-template-columns:184px minmax(0,1fr);gap:14px;align-items:start}
-.pkc figure{margin:0}.pkc .ref img{width:100%;aspect-ratio:5/4;border-radius:6px;display:block;box-shadow:0 0 0 3px var(--slate-700)}
-.pkc figcaption{font-size:11.5px;color:var(--text-2);margin-top:5px}.pkc figcaption b{color:var(--text-1)}
-.chl{margin:0 0 5px;font-size:12px;font-weight:700;color:var(--text-2)}
-.chs{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:8px}
-.tile{display:grid;gap:3px;align-content:start;justify-content:stretch;padding:5px;border:1.5px solid var(--line-strong);border-radius:8px;background:#fff;text-align:left;font-size:11.5px}
-.tile img{width:100%;aspect-ratio:5/4;border-radius:5px;display:block}
-.tile:hover{border-color:var(--grey-500);background:#fff}
-.tile[aria-pressed=true]{border-color:var(--emerald-600);box-shadow:0 0 0 2px var(--emerald-200);background:var(--accent-weak)}
+/* 사람이 정하는 창(수동 보정, 관통 판정 확인, 확인 창, 판정 설정) = DESIGN.md 10절 '창' + 8-1 움직임(12-11 셋째)
+   모서리 20, 그림자 sh-3, 안 여백 24, 제목 20/700, 닫기 = 32 투명 단추, 아래 오른쪽 [보조] [주], 가림막 회색 42% + 2px 흐림
+   열기 = 14px 아래, 97% 에서 360ms ease-out, 닫기 = 160ms 사라짐(가림막 같이), 움직임 줄이기 = 끔 */
+:root{--r-xl:20px;--scrim:rgba(31,41,55,.42)}
+.ov{background:var(--scrim);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);animation:ovIn .36s var(--ease-out)}
+.ov>.dlg,.ov>.dlg2{animation:sheet .36s var(--ease-out)}
+.ov.closing{pointer-events:none;animation:ovOut .16s var(--ease-std) forwards}
+.ov.closing>.dlg,.ov.closing>.dlg2{animation:sheetOut .16s var(--ease-std) forwards}
+@keyframes ovIn{from{opacity:0}}
+@keyframes ovOut{to{opacity:0}}
+@keyframes sheet{from{opacity:0;transform:translateY(14px) scale(.97)}}
+@keyframes sheetOut{to{opacity:0;transform:translateY(6px) scale(.98)}}
+@media (prefers-reduced-motion:reduce){.ov,.ov>.dlg,.ov>.dlg2{animation:none!important}}
+.dlg{border-radius:var(--r-xl)}
+.ov.cf{z-index:80;background:rgba(31,41,55,.24)}
+.dlg2{width:min(1180px,96vw);max-height:calc(100vh - 40px);display:flex;flex-direction:column;background:var(--bg-surface);border-radius:var(--r-xl);box-shadow:var(--sh-3);overflow:hidden}
+.dlg2.sm{width:min(800px,96vw)}.dlg2.xs{width:min(540px,96vw)}
+.dlg2>header{display:flex;align-items:flex-start;gap:12px;padding:22px 24px 16px}
+.dlg2 .hd{flex:1;min-width:0;display:grid;gap:6px}
+.dlg2 h3{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0;font-size:20px;font-weight:700;line-height:1.35;letter-spacing:-.01em}
+.dlg2 .lead{margin:0;font-size:14px;color:var(--text-2)}.dlg2 .lead b{color:var(--text-1)}
+.dlg2 .lead .qbtn{margin-left:6px;vertical-align:1px}
+.dlg2 .lead .whyp{display:block;margin-top:6px;padding:8px 12px;border-radius:var(--r-m);background:var(--slate-50);font-size:13px}.dlg2 .lead .whyp[hidden]{display:none}
+.dlg2 .x{flex:none;width:32px;height:32px;min-height:0;margin:-4px -6px 0 0;padding:0;border:0;border-radius:var(--btn-s);background:none;color:var(--text-2);font-size:15px;font-weight:400}
+.dlg2 .x:hover{background:var(--hover);color:var(--text-1)}
+.dlgb{flex:1;min-height:0;overflow:auto;padding:16px 24px 20px;border-top:1px solid var(--line);background:var(--bg-sunken)}
+.dlg2>footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px 10px;padding:14px 24px 18px;border-top:1px solid var(--line);background:var(--bg-surface)}
+.dlg2>footer button{min-height:38px;padding:0 18px;border-radius:var(--r-m);font-size:14px}
+.dlg2>footer button:not(.pri){border-color:transparent;background:var(--grey-100)}   /* 보조 = 회색 채움(DESIGN 14절 4) */
+.dlg2>footer button:not(.pri):hover:not(:disabled){background:var(--grey-200)}
+.dlg2>footer button.ln{background:none;padding:0 12px}.dlg2>footer button.ln:hover:not(:disabled){background:var(--hover)}   /* 투명 단추 */
+.dlg2>footer button.pri{min-width:96px}
+.dlg2 button:active:not(:disabled){transform:scale(.98)}
+.dlg2.xs>header{padding-bottom:6px}.dlg2.xs>footer{border-top:0;padding-top:20px}
+.dlg2.xs>p{margin:0 24px;font-size:14px;color:var(--text-2)}
+/* 안내 상자(정보 = slate-50 + 18 동그라미 아이콘, 선 없음) */
+.dhow{position:relative;display:grid;gap:3px;margin:0 0 16px;padding:10px 14px 10px 40px;list-style:none;border-radius:var(--r-m);background:var(--slate-50);font-size:13px;color:var(--slate-800)}
+.dhow::before{content:"i";position:absolute;left:12px;top:11px;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--slate-700);color:#fff;font:700 11px/1 var(--font)}
+.grp{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--text-1)}.grp span{font-size:13px;font-weight:400;color:var(--text-2);margin-left:8px}
+/* 기준 사진 카드: 흰 + 1px 선 + 모서리 14, 정함 = 머리 오른쪽 상태 표(바탕 + 글 + 점) */
+.pkc{display:grid;gap:10px;margin-bottom:12px;padding:14px 16px 16px;background:var(--bg-surface);border:1px solid var(--line);border-radius:var(--r-l);transition:border-color .2s var(--ease-std),box-shadow .2s var(--ease-std)}
+.pkc.done{border-color:var(--accent);box-shadow:inset 0 0 0 .5px var(--accent)}.pkc.no{border-color:var(--slate-700)}
+.pkh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:13px;color:var(--text-2)}
+.pkh b{color:var(--text-1);font-variant-numeric:tabular-nums}
+.pkh .pv{display:inline-flex;align-items:center;gap:6px;height:24px;margin:0 0 0 auto;padding:0 10px;border-radius:var(--r-s);font-size:12px;font-weight:700;background:var(--grey-100);color:var(--text-2)}
+.pkh .pv::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--grey-400)}
+.pkh .pv.ok{background:var(--accent-weak);color:var(--emerald-800)}.pkh .pv.ok::before{background:var(--accent)}
+.pkh .pv.no{background:var(--slate-50);color:var(--slate-800)}.pkh .pv.no::before{background:var(--slate-700)}
+.pkh .pv.wn{background:var(--amber-50);color:var(--amber-800)}.pkh .pv.wn::before{background:var(--amber-600)}
+.pkh .pv b,.pkh .pv .w{color:inherit}
+.pkb{display:grid;grid-template-columns:184px minmax(0,1fr);gap:16px;align-items:start}
+.pkc figure{margin:0}.pkc .ref img{width:100%;aspect-ratio:5/4;border-radius:var(--btn-s);display:block;box-shadow:0 0 0 2px var(--slate-700)}
+.pkc figcaption{font-size:12px;color:var(--text-2);margin-top:6px}.pkc figcaption b{color:var(--text-1)}
+.chl{margin:0 0 6px;font-size:12px;font-weight:700;color:var(--text-2)}
+.chs{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+/* 후보 사진 칸: 고른 것 = accent-weak + 1.5px accent + 체크 동그라미(DESIGN 호기 칸과 같은 고름) */
+.tile{position:relative;display:grid;gap:4px;align-content:start;justify-content:stretch;min-height:0;padding:6px 6px 8px;border:1px solid var(--line-strong);border-radius:var(--r-m);background:var(--bg-surface);text-align:left;font-size:12px;font-weight:400;color:var(--text-1);white-space:normal}
+.tile img{width:100%;aspect-ratio:5/4;border-radius:6px;display:block}
+.tile:hover{border-color:var(--grey-500);background:var(--bg-sunken)}
+.tile[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 .5px var(--accent);background:var(--accent-weak)}
 .tile .tn{display:flex;align-items:center;gap:4px;font-weight:700;color:var(--text-1)}.tile .s{color:var(--text-2)}
-.tile .rec{font-style:normal;font-size:10.5px;font-weight:700;padding:0 6px;border-radius:var(--r-full);background:var(--slate-50);color:var(--slate-800);box-shadow:inset 0 0 0 1px var(--slate-100)}
-.tile .ck{margin-left:auto;color:var(--emerald-700);font-weight:800;visibility:hidden}.tile[aria-pressed=true] .ck{visibility:visible}
-.tile.none{place-items:center;align-content:center;min-height:96px;color:var(--text-2);font-weight:700;font-size:12.5px;text-align:center}
-.tile.none[aria-pressed=true]{border-color:var(--slate-700);box-shadow:0 0 0 2px var(--slate-100);background:var(--slate-50);color:var(--slate-800)}
-.pkc .pv{font-size:12px;color:var(--text-2);margin:0}.pkc .pv b{color:var(--emerald-800)}.w{color:var(--amber-800)}
-.psum{font-size:13px;color:var(--text-2);flex:1 1 360px}.psum b{color:var(--text-1)}
-.cfr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 14px;padding:10px 12px;margin-top:8px;border:1px solid var(--line);border-radius:var(--r-m);background:#fff}
-.cfr .nm{font-weight:700;font-size:13.5px;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px;padding:0;line-height:1.4}.cfr .mean{grid-column:1;font-size:12.5px;color:var(--text-2)}.cfr .why{grid-column:1/-1;font-size:12px;color:var(--grey-500)}
+.tile .rec{font-style:normal;font-size:11px;font-weight:700;padding:0 6px;border-radius:var(--r-full);background:var(--slate-50);color:var(--slate-800);box-shadow:inset 0 0 0 1px var(--slate-100)}
+.tile .ck{position:absolute;top:11px;right:11px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--emerald-700);color:#fff;font-size:12px;font-weight:800;box-shadow:0 0 0 2px #fff;opacity:0;transform:scale(.6);transition:opacity .12s,transform .14s var(--ease-out)}
+.tile[aria-pressed=true] .ck{opacity:1;transform:none}
+.tile.none{place-items:center;align-content:center;min-height:96px;border-style:dashed;color:var(--text-2);font-weight:700;font-size:13px;text-align:center}
+.tile.none[aria-pressed=true]{border-style:solid;border-color:var(--slate-700);box-shadow:inset 0 0 0 .5px var(--slate-700);background:var(--slate-50);color:var(--slate-800)}
+.w{color:var(--amber-800)}
+.psum{flex:1 1 360px;margin-right:auto;font-size:13px;color:var(--text-2)}.psum b{color:var(--text-1)}.psum b.w{color:var(--amber-800)}
+/* 판정 설정 창: 줄 = 카드, 숫자 칸 = 입력 칸(38, bg-sunken, 초점 = 흰 + 1.5px focus, 바뀜 = 호박, 틀림 = 빨강) */
+.cfh{margin:0 0 12px;padding:10px 14px;border-radius:var(--r-m);background:var(--slate-50);font-size:13px;color:var(--slate-800)}
+.cfr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:14px 16px;margin-top:12px;border:1px solid var(--line);border-radius:var(--r-l);background:var(--bg-surface)}
+.cfh+.cfr,#cgB>.cfr:first-child{margin-top:0}
+.cfr .nm{font-weight:700;font-size:15px;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px;padding:0;line-height:1.4}.cfr .mean{grid-column:1;font-size:13px;color:var(--text-2)}.cfr .why{grid-column:1/-1;font-size:12px;color:var(--grey-500)}
 .cfr .in{grid-row:1/3;grid-column:2;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.cfr input[type=number]{width:80px;min-height:32px;border:1px solid var(--line-strong);border-radius:var(--btn-s);padding:0 8px;font:inherit;text-align:right}
-.cfr input.chg{border-color:var(--amber-600);box-shadow:0 0 0 2px var(--amber-50)}
-.cerr{color:#b42318;font-size:12.5px}
-.cfx{display:flex;gap:12px;flex-wrap:wrap;margin:12px 20px 0}.cfx[hidden]{display:none}
-.cfx button{flex-direction:column;align-items:flex-start;gap:4px;width:142px;padding:8px;white-space:normal;text-align:left}
-.cfx img{width:124px;height:100px;border-radius:6px;display:block}.cfx .s{font-size:12px;font-weight:500;color:var(--text-2)}
-.hlp{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:14px;align-items:center;margin-top:6px;padding:10px 12px;border-radius:var(--r-m);background:var(--bg-sunken)}
+.cfr input[type=number]{width:96px;height:38px;border:1px solid var(--line-strong);border-radius:var(--r-m);background:var(--bg-sunken);padding:0 10px;font:inherit;font-size:15px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;transition:background .15s,border-color .15s,box-shadow .15s}
+.cfr input[type=number]:focus{outline:0;background:#fff;border-color:var(--focus);box-shadow:0 0 0 .5px var(--focus)}
+.cfr input.chg{border-color:var(--amber-600);background:var(--amber-50)}
+.cfr input[aria-invalid=true]{border-color:var(--red-600);box-shadow:0 0 0 .5px var(--red-600)}
+.cerr{flex-basis:100%;color:var(--red-700);font-size:12px}.cerr:empty{display:none}
+.cfx{display:flex;gap:12px;flex-wrap:wrap;margin:14px 24px 0}.cfx[hidden]{display:none}
+.cfx button{flex-direction:column;align-items:flex-start;gap:4px;width:150px;padding:6px 6px 8px;border:1px solid var(--line-strong);border-radius:var(--r-m);background:var(--bg-surface);white-space:normal;text-align:left;font-size:13px}
+.cfx button:hover{border-color:var(--accent);background:var(--accent-weak)}
+.cfx img{width:100%;aspect-ratio:5/4;height:auto;border-radius:6px;display:block}.cfx .s{font-size:12px;font-weight:400;color:var(--text-2)}
+.hlp{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:14px;align-items:center;margin-top:8px;padding:10px 12px;border-radius:var(--r-m);background:var(--bg-sunken)}
 .hlp[hidden]{display:none}.hlp svg{width:100%;height:auto;display:block}
 .hlp svg text{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}.hlp p{margin:0;font-size:13px}
+/* 판정 설정 바꿈 띠(다시 계산 뒤) = 정보 색 + [↶ 되돌리기] + ✕ */
+.ban.done{border-color:var(--slate-100);background:var(--slate-50)}.ban.done b{color:var(--slate-800)}
+.ban .x{width:28px;height:28px;min-height:0;padding:0;border:0;border-radius:var(--btn-s);background:none;color:var(--text-2);font-weight:400}.ban .x:hover{background:var(--hover)}
 /* 🧪 시험 기록 칸(켜면 세 칸 아래) */
 .labc[hidden]{display:none}
 .labrows{display:grid;gap:4px}
@@ -639,7 +686,7 @@ button.need.ok{border-color:var(--emerald-200);background:var(--accent-weak)}
 .lrow .vs button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}
 .lrow input{min-height:30px;border:1px solid var(--line-strong);border-radius:var(--btn-s);padding:0 8px;font:inherit;font-size:13px}
 /* Status 파일 = 보기만 */
-body.ro #backBtn,body.ro #cfgBtn,body.ro #statBtn,body.ro #labBtn,body.ro #restart,body.ro #lotPick,body.ro .proc li:not(:last-child),body.ro [data-pk],body.ro .labc{display:none!important}
+body.ro #backBtn,body.ro #cfgBtn,body.ro #statBtn,body.ro #labBtn,body.ro #restart,body.ro #lotPick,body.ro #cfgBan,body.ro .proc li:not(:last-child),body.ro [data-pk],body.ro .labc{display:none!important}
 
 /* 12-10 넷째: 호기(Wafer 마다), Slot 근거, Top view [?] = 떠 있는 칸(지도 크기 그대로), 새 창 말풍선 사진 줄 */
 .tlb{display:block;min-height:0;padding:1px 4px;margin:1px 0 0 10px;border:0;background:none;font-size:11px;font-weight:600;color:var(--text-2);max-width:118px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:4px}
@@ -676,11 +723,11 @@ button.red:hover{background:#fbdcd5}
 .chain li.fu .node::before,.chain li.fd .node::after{background:none;width:0;border-left:2px dashed var(--fix)}
 .chain .st.fx{color:var(--red-700);font-weight:700}
 .key i.fxr{background:#fff;border:2px dashed var(--fix);width:12px;height:12px}
-/* 사진 매칭 창 두 모양: 머리 띠 색 + 이름표 */
-.dlg2.fix>header{border-top:5px solid var(--fix);background:var(--red-50)}
-.dlg2.jc>header{border-top:5px solid var(--chk);background:var(--amber-50)}
-.dlg2 .kd{display:inline-block;margin-right:10px;padding:1px 10px;border-radius:var(--r-full);font-size:12.5px;vertical-align:2px;color:#fff}
-.dlg2.fix .kd{background:var(--red-600)}.dlg2.jc .kd{background:var(--amber-800)}
+/* 사진 매칭 창 두 모양 = 제목 앞 상태 표(바탕 + 글 + 점, DESIGN 배지): 수동 보정 = 빨강, 관통 판정 확인 = 주황(12-11 셋째, 종전 머리 띠 색 대신) */
+.dlg2 .kd{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:var(--r-s);font-size:13px;font-weight:700;letter-spacing:0}
+.dlg2 .kd::before{content:"";flex:none;width:7px;height:7px;border-radius:50%}
+.dlg2.fix .kd{background:var(--red-50);color:var(--red-700)}.dlg2.fix .kd::before{background:var(--red-600)}
+.dlg2.jc .kd{background:var(--amber-50);color:var(--amber-800)}.dlg2.jc .kd::before{background:var(--amber-600)}
 .io{justify-self:start;display:inline-block;padding:0 6px;border-radius:var(--r-full);font-size:10.5px;font-weight:700;background:#fff;color:var(--text-2);box-shadow:inset 0 0 0 1px var(--line-strong)}
 .io.out{background:var(--slate-800);color:#fff;box-shadow:none}
 .tile.out{border-style:dashed}
@@ -688,6 +735,9 @@ button.red:hover{background:#fbdcd5}
 .dbar .z{position:absolute;left:0;top:0;bottom:0;border-radius:4px 0 0 4px;background:#cdeedf}
 .dbar .k{position:absolute;top:-2px;bottom:-2px;width:1.5px;background:var(--text-3)}
 .dbar b{position:absolute;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--chk);border:2px solid #fff;box-shadow:0 0 0 1px var(--amber-800)}
+/* 창이 열려 있으면 알림 = 오른쪽 위(창 아래 [확인] 을 가리지 않게, DESIGN 토스트 자리) */
+body:has(.ov:not([hidden])) .toast{top:20px;bottom:auto;z-index:90;transform:translateY(-10px)}
+body:has(.ov:not([hidden])) .toast.on{transform:none}
 </style>
 </head>
 <body data-step="1">
@@ -837,19 +887,20 @@ button.red:hover{background:#fbdcd5}
 </div>
 </div>
 </div>
-<div class="ov" id="pkOv" hidden><div class="dlg2" role="dialog" aria-modal="true" aria-labelledby="pkH">
-  <header><div style="flex:1"><h3 id="pkH"></h3><p class="how" id="pkHow"></p></div><button type="button" class="sm" data-close>닫기</button></header>
+<!-- 사람이 정하는 창 = DESIGN.md 창: 모서리 20, 그림자 sh-3, 안 여백 24, 제목 20/700, 아래 오른쪽 [보조] [주], 가림막 + 2px 흐림, 열기 360ms(12-11 셋째) -->
+<div class="ov" id="pkOv" hidden><div class="dlg2" role="dialog" aria-modal="true" aria-labelledby="pkH" aria-describedby="pkHow">
+  <header><div class="hd"><h3 id="pkH"></h3><p class="lead" id="pkHow"></p></div><button type="button" class="x" data-close aria-label="닫기" title="닫기 (Esc)">✕</button></header>
   <div class="dlgb" id="pkB"></div>
   <footer><span class="psum" id="pkSum" role="status"></span><button type="button" data-close>취소</button><button type="button" class="pri" id="pkOk">확인</button></footer>
 </div></div>
 <div class="ov cf" id="cfOv" hidden><div class="dlg2 xs" role="alertdialog" aria-modal="true" aria-labelledby="cfH" aria-describedby="cfP">
-  <header><h3 id="cfH"></h3></header><p id="cfP"></p><div class="cfx" id="cfX" hidden></div>
-  <footer><span class="sp"></span><button type="button" id="cfBack"></button><button type="button" class="pri" id="cfGo"></button></footer>
+  <header><div class="hd"><h3 id="cfH"></h3></div></header><p id="cfP"></p><div class="cfx" id="cfX" hidden></div>
+  <footer><button type="button" id="cfBack"></button><button type="button" class="pri" id="cfGo"></button></footer>
 </div></div>
 <div class="ov" id="cgOv" hidden><div class="dlg2 sm" role="dialog" aria-modal="true" aria-labelledby="cgH">
-  <header><div style="flex:1"><h3 id="cgH">⚙ 판정 설정</h3><p class="how">바꾼 뒤 [저장] → 화면 위 [다시 계산]. 사람이 고른 사진 매칭은 그대로. 줄마다 [?] = 그림 설명</p></div><button type="button" class="sm" data-cclose>닫기</button></header>
+  <header><div class="hd"><h3 id="cgH">⚙ 판정 설정</h3><p class="lead">바꾼 뒤 [저장] → 화면 위 [다시 계산]. 다시 계산한 뒤 [↶ 되돌리기] = 그 전 설정으로 다시 계산. 사람이 고른 사진 매칭은 그대로. 줄마다 [?] = 그림 설명</p></div><button type="button" class="x" data-cclose aria-label="닫기" title="닫기 (Esc)">✕</button></header>
   <div class="dlgb" id="cgB"></div>
-  <footer><span class="cerr" id="cgErr" role="alert"></span><span class="sp"></span><button type="button" id="cgDef">기본 값으로</button><button type="button" data-cclose>취소</button><button type="button" class="pri" id="cgSave">저장</button></footer>
+  <footer><span class="cerr" id="cgErr" role="alert"></span><button type="button" class="ln" id="cgDef">기본 값으로</button><button type="button" class="ln" id="cgUndo">↶ 되돌리기</button><span class="sp"></span><button type="button" data-cclose>취소</button><button type="button" class="pri" id="cgSave">저장</button></footer>
 </div></div>
 <div class="toast" role="status" aria-live="polite"></div>
 
@@ -1356,7 +1407,7 @@ function layerOf(l,w){
 
 // ===================================================================== 판정 설정(⚙ 창). 설정에서 뺀 숫자 = 안에서 고정(12-09)
 const CFG0={cand:300,judge:50,chk:300},FIX={circ:25,incl:50,minDef:3,minWaf:2,border:150};   // border = 판정 경계(4D, 엔진 BORDER)
-let CFG={...CFG0},PEND=null;
+let CFG={...CFG0},PEND=null,banOff=false;const CFGH=[];   // CFGH = 다시 계산 전 설정 차례(↶ 되돌리기 = 마지막 것부터, 12-11 셋째)
 const MSG='같은 결함 사진 2개 매칭 → 자동 보정';
 
 // ===================================================================== Layer 매칭 = 자료 있는 이웃 Layer 둘(Lot 전체에 자료 없는 Layer = 건너뜀)
@@ -2632,21 +2683,27 @@ function cardHTML(cd,k){const p=PD.p,jc=PD.kind==='jc',lo=cd.lo,cs=candsOf(p,lo,
   const where=o=>jc?`보정한 자리와 ${dtx(o.dd)}`:o.out?`보정 초점과 ${dtx(o.dd)}`:`기본 값과 ${dtx(o.dd)}`;
   const tile=(o,r)=>`<button type="button" class="tile${o.out?' out':''}" data-u="${o.u.id}" aria-pressed="false"><img alt="위 ${LAYERS[p.b]} #${o.u.id} 사진" src="${phUrl(o.u)}"><span class="tn">${r}. #${o.u.id}${o.u===cd.rec?' <em class="rec">추천</em>':''}<span class="ck">✓</span></span>`+
     `${jc?'':`<span class="io${o.out?' out':''}">기본 값 ${o.out?'밖':'안'}</span>`}<span class="s">${where(o)}</span>${jc?dbar(o.dd):''}</button>`;
-  return`<div class="pkc" data-k="${k}"><div class="pkh"><b>Slot ${two(lo.w+1)}</b><span>${WID[lo.w]}, Die (${X}, ${Y})</span></div>
+  return`<div class="pkc" data-k="${k}"><div class="pkh"><b>Slot ${two(lo.w+1)}</b><span>${WID[lo.w]}, Die (${X}, ${Y})</span><p class="pv"></p></div>
   <div class="pkb"><figure class="ref"><img alt="기준: 아래 ${LAYERS[p.a]} #${lo.id} 사진" src="${phUrl(lo,160)}"><figcaption><b>기준 사진</b>: 아래 ${LAYERS[p.a]} (${va}) #${lo.id}<br><span class="sub">${posTxt(lo,va)}</span></figcaption></figure>
-  <div><p class="chl">같은 Die 의 위 ${LAYERS[p.b]} (${vb}) 사진 ${cs.length}장${jc?`, 보정한 자리에서 ${CFG.chk} µm 안`:nOut?`(기본 값 안 ${cs.length-nOut}, 기본 값 밖 ${nOut}), 기본 값 또는 Die 전체 보정 초점에서 ${CFG.chk} µm 안`:`, 기본 값에서 ${CFG.chk} µm 안`}, 가까운 순: 같은 결함 하나 선택</p><div class="chs">${cs.map((o,r)=>tile(o,r+1)).join('')}<button type="button" class="tile none" data-u="none" aria-pressed="false">매칭 없음</button></div></div></div>
-  <p class="pv"></p></div>`;}
+  <div><p class="chl">같은 Die 의 위 ${LAYERS[p.b]} (${vb}) 사진 ${cs.length}장${jc?`, 보정한 자리에서 ${CFG.chk} µm 안`:nOut?`(기본 값 안 ${cs.length-nOut}, 기본 값 밖 ${nOut}), 기본 값 또는 Die 전체 보정 초점에서 ${CFG.chk} µm 안`:`, 기본 값에서 ${CFG.chk} µm 안`}, 가까운 순: 같은 결함 하나 선택</p><div class="chs">${cs.map((o,r)=>tile(o,r+1)).join('')}<button type="button" class="tile none" data-u="none" aria-pressed="false">매칭 없음</button></div></div></div></div>`;}
 const cv2=v=>`(${um(v[0])}, ${um(v[1])}) µm`;
+// 사람이 정하는 창 = DESIGN.md 창(열기 = 14px 아래, 97% 에서 360ms, 닫기 = 160ms 사라짐, 12-11 셋째). 닫히는 중 = 닫힌 것으로 봄
+const ovOpen=el=>!el.hidden&&!el.classList.contains('closing');
+function ovShow(el){clearTimeout(el._t);el.classList.remove('closing');el.hidden=false;}
+function ovHide(el){if(!ovOpen(el))return;if(RMQ.matches){el.hidden=true;return;}el.classList.add('closing');el._t=setTimeout(()=>{el.hidden=true;el.classList.remove('closing');},160);}
 function openPick(p,opener,kind=kOf(p)){if(!p||document.body.classList.contains('ro'))return;
   const jc=kind==='jc',old=jc?p.jpick:p.pick,G=p.cls.G;
   PD.p=p;PD.kind=kind;PD.tdrop=[];PD.opener=opener||document.activeElement;PD.cards=cardsOf(p,kind);PD.pick=new Map([...old].filter(([lo])=>PD.cards.some(c=>c.lo===lo)));
   $('pkOv').querySelector('.dlg2').className=`dlg2 ${kind}`;
   $('pkH').innerHTML=`<span class="kd">${jc?'관통 판정 확인':'수동 보정'}</span>${pname(p)}`;
-  $('pkHow').innerHTML=(jc?`<b>보정 값 ${cv2(curCorr(p))} 그대로</b>(${pstat(p).t}). 판정 경계(${CFG.judge} ~ ${FIX.border} µm) 결함만 같은 결함인지 정함. ${whyQ('why-d',whyTxt(p,'jc'),whyLab('jc'))} `
-      :`<b>${MSG}</b> ${whyQ('why-d',whyTxt(p,'fix'),whyLab('fix'))} 고른 매칭(기본 값 안, 밖 어느 쪽이든)으로 보정 값 계산, 2개 이상 골라야 [확인].${G?` <span class="io out">기본 값 밖</span> = Die 전체에서 찾은 보정 초점(기본 값과 ${dtx(hyp(...G.c))}) 근처, 추천만.`:''} `)+
-    `기준 사진(아래 ${LAYERS[p.a]})마다 같은 결함인 위 ${LAYERS[p.b]} 사진 하나 선택, 없으면 '매칭 없음'. `+(jc?'고르지 않은 기준 사진 = 매칭 없음 처리.':'고르지 않은 기준 사진 = 보정 값으로 판정(관통, 관통 판정 확인 필요, 이 Layer 에서 처음).');
-  $('pkB').innerHTML=`<p class="grp">기준 사진 ${PD.cards.length}개<span>Wafer ${new Set(PD.cards.map(c=>c.lo.w)).size}장, ${tn(p.ta)} → ${tn(p.tb)}</span></p>`+(PD.cards.map(cardHTML).join('')||'<p class="sub">기준 사진이 없습니다(후보 범위 안 매칭 없음).</p>');
-  $('pkOv').hidden=false;document.body.style.overflow='hidden';refreshPick();$('pkB').querySelector('.tile')?.focus();}
+  $('pkHow').innerHTML=jc?`<b>보정 값 ${cv2(curCorr(p))} 그대로</b>(${pstat(p).t}). 판정 경계(${CFG.judge} ~ ${FIX.border} µm) 결함만 같은 결함인지 정함.${whyQ('why-d',whyTxt(p,'jc'),whyLab('jc'))}`
+      :`<b>${MSG}</b>${whyQ('why-d',whyTxt(p,'fix'),whyLab('fix'))}`;
+  const how=[`기준 사진(아래 ${LAYERS[p.a]})마다 같은 결함인 위 ${LAYERS[p.b]} 사진 하나 선택, 없으면 '매칭 없음'.`,
+    ...(jc?['고르지 않은 기준 사진 = 매칭 없음 처리.']:['고른 매칭(기본 값 안, 밖 어느 쪽이든)으로 보정 값 계산, <b>2개 이상</b> 골라야 [확인].',
+      ...(G?[`<span class="io out">기본 값 밖</span> = Die 전체에서 찾은 보정 초점(기본 값과 ${dtx(hyp(...G.c))}) 근처, 추천만.`]:[]),
+      '고르지 않은 기준 사진 = 보정 값으로 판정(관통, 관통 판정 확인 필요, 이 Layer 에서 처음).'])];
+  $('pkB').innerHTML=`<ul class="dhow">${how.map(t=>`<li>${t}</li>`).join('')}</ul><p class="grp">기준 사진 ${PD.cards.length}개<span>Wafer ${new Set(PD.cards.map(c=>c.lo.w)).size}장, ${tn(p.ta)} → ${tn(p.tb)}</span></p>`+(PD.cards.map(cardHTML).join('')||'<p class="sub">기준 사진이 없습니다(후보 범위 안 매칭 없음).</p>');
+  ovShow($('pkOv'));$('pkB').scrollTop=0;document.body.style.overflow='hidden';refreshPick();$('pkB').querySelector('.tile')?.focus({preventScroll:true});}
 function fullPick(){const m=new Map(PD.pick);for(const c of PD.cards)if(!m.has(c.lo))m.set(c.lo,'none');return m;}
 // 이 종류의 매칭 전부: 수동 보정 = 이 창에서 고른 것만(고르지 않음 = 보정 값으로 판정), 관통 판정 확인 = 전에 정한 것 + 이 창(고르지 않음 = 매칭 없음)
 const winPick=()=>PD.kind==='fix'?new Map(PD.pick):new Map([...PD.p.jpick,...fullPick()]);
@@ -2654,7 +2711,7 @@ const yesN=()=>[...winPick().values()].filter(u=>u!=='none').length;
 function refreshPick(){const p=PD.p,man=PD.kind==='fix',un=PD.cards.filter(c=>!PD.pick.has(c.lo)).length;
   $('pkB').querySelectorAll('.pkc').forEach(el=>{const cd=PD.cards[+el.dataset.k],u=PD.pick.get(cd.lo),pv=el.querySelector('.pv');
     el.querySelectorAll('.tile').forEach(t=>t.setAttribute('aria-pressed',u!=null&&(t.dataset.u==='none'?u==='none':u!=='none'&&+t.dataset.u===u.id)));
-    el.classList.toggle('done',!!u&&u!=='none');el.classList.toggle('no',u==='none');
+    el.classList.toggle('done',!!u&&u!=='none');el.classList.toggle('no',u==='none');pv.className=`pv ${u==null?(man?'un':'wn'):u==='none'?'no':'ok'}`;
     pv.innerHTML=u==null?(man?'선택 안 함 = 보정 값으로 판정':'<span class="w">선택 안 함 = 매칭 없음 처리</span>'):u==='none'?(man?'매칭 없음':'매칭 없음 = 이 Layer 에서 처음'):`<b>선택: 위 #${u.id}</b>${man?'':' = 관통'}`;});
   const wp=winPick(),pl=man?pickPlan(wp):{mode:'keep',corr:curCorr(p)};for(const x of pl.drop||[])wp.set(x.lo,'none');
   const R=judge(p,pl.corr,man?wp:new Map([...(p.applied?p.pick:[]),...wp])),y=yesN();let t=0;for(const v of R.values())if(v.st==='t')t++;
@@ -2665,7 +2722,7 @@ function refreshPick(){const p=PD.p,man=PD.kind==='fix',un=PD.cards.filter(c=>!P
     (y>=2?` → <b>${t?`확인하면 관통 결함 ${t}개`:'확인하면 관통 없음'}</b> (Lot 전체)`:'')+(un?`<br>고르지 않은 기준 사진 ${un}개 = 보정 값으로 판정`:'');
   else{const yes=[...PD.pick.values()].filter(u=>u!=='none').length,no=PD.cards.length-yes;
     $('pkSum').innerHTML=`기준 사진 ${PD.cards.length}개: <b>관통 ${yes}</b>, 이 Layer 에서 처음 ${no}${un?`(고르지 않음 ${un}개 포함)`:''} → 확인하면 관통 결함 <b>${t}개</b> (Lot 전체), 보정 값 그대로`;}}
-function closePick(){if($('pkOv').hidden)return;$('pkOv').hidden=true;document.body.style.overflow='';if(PD.opener?.isConnected)PD.opener.focus();}
+function closePick(){if(!ovOpen($('pkOv')))return;ovHide($('pkOv'));document.body.style.overflow='';if(PD.opener?.isConnected)PD.opener.focus();}
 $('pkB').addEventListener('click',e=>{const b=e.target.closest('.tile');if(!b)return;const cd=PD.cards[+b.closest('.pkc').dataset.k],v=b.dataset.u==='none'?'none':DL(PD.p.b,cd.lo.w)[+b.dataset.u-1],cur=PD.pick.get(cd.lo);
   cur===v?PD.pick.delete(cd.lo):PD.pick.set(cd.lo,v);refreshPick();});
 const enc=m=>new Map([...m].map(([lo,u])=>[lkey(lo),u==='none'?'none':u.id]));
@@ -2680,8 +2737,8 @@ function applyPick(){const p=PD.p,man=PD.kind==='fix';let pl={};
   toast(!man?`${pname(p)}: 관통 판정 확인, 관통 ${c.t}개 (Lot 전체)`:pl.drop&&pl.drop.length?`${pname(p)}: 고른 매칭이 두 곳 → 많은 곳으로 보정, 적은 쪽 ${pl.drop.length}개 = 매칭 없음${more}`:`${pname(p)}: ${pstat(p).t}, 관통 ${c.t}개 (Lot 전체)${more}`);}
 // 확인 창 하나(사진 매칭, Status 저장이 같이 씀): back = 왼쪽 단추 글, go = 오른쪽 단추 글(없으면 숨김), onGo
 function cfShow(h,p,back,go,onGo){$('cfH').textContent=h;$('cfP').textContent=p;$('cfX').innerHTML='';$('cfX').hidden=true;PD.go=onGo||applyPick;PD.more=null;
-  $('cfBack').textContent=back;$('cfBack').disabled=false;$('cfGo').hidden=!go;if(go)$('cfGo').textContent=go;$('cfOv').hidden=false;$('cfBack').focus();}
-function closeCf(back){$('cfOv').hidden=true;if(back&&!$('pkOv').hidden)$('pkOk').focus();}
+  $('cfBack').textContent=back;$('cfBack').disabled=false;$('cfGo').hidden=!go;if(go)$('cfGo').textContent=go;ovShow($('cfOv'));$('cfBack').focus();}
+function closeCf(back){ovHide($('cfOv'));if(back&&ovOpen($('pkOv')))$('pkOk').focus();}
 // 고른 매칭이 두 곳, 같은 수(12-09): [매칭 1개 더 고르기] = 안 고른 기준 사진으로, 또는 둘 중 하나 = 다른 쪽은 매칭 없음
 // 한 곳에 1개씩뿐이면(1 대 1) 하나만 고를 수 없음 = 2개 이상 규칙(12-11), 매칭 1개 더 고르기만
 function showTie(pl){const free=PD.cards.filter(c=>!PD.pick.has(c.lo)),one=pl.n<2;
@@ -2700,6 +2757,9 @@ $('cfBack').addEventListener('click',()=>{const c=PD.more;PD.more=null;closeCf(!
   const el=$('pkB').querySelector(`.pkc[data-k="${PD.cards.indexOf(c)}"]`);el.scrollIntoView({block:'center'});el.querySelector('.tile').focus();});
 $('cfGo').addEventListener('click',()=>PD.go());
 $('pkOv').addEventListener('click',e=>{if(e.target===$('pkOv')||e.target.closest('[data-close]'))closePick();});
+// Esc = 맨 위 창 닫기(확인 창 → 사진 매칭 창 → 판정 설정 창)
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const o=['cfOv','pkOv','cgOv'].find(id=>ovOpen($(id)));if(!o)return;
+  e.preventDefault();e.stopImmediatePropagation();o==='cfOv'?closeCf(true):o==='pkOv'?closePick():closeCfg();},true);
 
 // ---------- 판정 설정 창(⚙) + [다시 계산]. 이름 = 12-09, 설정에서 뺀 숫자 = FIX
 const CFL=[
@@ -2721,29 +2781,39 @@ function figSvg(k){const cx=150,cy=104,ring=(r,col,dash,fill='none')=>`<circle c
       +tx(8,18,'원 안 = 수동 보정 전 후보, 사진 매칭 창의 후보','var(--red-700)','start',1)+tx(292,196,'관통 수에서 뺌','var(--text-3)','end');
   return`<svg viewBox="0 0 300 204" role="img" aria-label="설명 그림">${g}</svg>`;}
 let cgOpener=null;
-function openCfg(){cgOpener=document.activeElement;const v=PEND||CFG;$('cgErr').textContent='';
-  $('cgB').innerHTML=CFL.map(f=>`<div class="cfr"><span class="nm"><span id="cl-${f.k}">${f.nm}</span><button type="button" class="qbtn" data-why aria-expanded="false" aria-controls="hp-${f.k}" aria-label="${f.nm} 설명 보기">?</button></span><span class="mean">${f.mean}</span>`+
+function openCfg(){cgOpener=document.activeElement;const v=PEND||CFG,h=CFGH[CFGH.length-1];$('cgErr').textContent='';
+  $('cgUndo').disabled=!h;$('cgUndo').title=h?`되돌리면: ${cfgDiff(CFG,h.cfg).join(', ')}`:'다시 계산한 적 없음';
+  $('cgB').innerHTML=(h?`<p class="cfh">다시 계산 ${CFGH.length}번. 마지막 = ${cfgDiff(h.cfg,CFG).join(', ')} (${hm(h.at)}). [↶ 되돌리기] = 그 전 설정으로 다시 계산</p>`:'')+CFL.map(f=>`<div class="cfr"><span class="nm"><span id="cl-${f.k}">${f.nm}</span><button type="button" class="qbtn" data-why aria-expanded="false" aria-controls="hp-${f.k}" aria-label="${f.nm} 설명 보기">?</button></span><span class="mean">${f.mean}</span>`+
     `<span class="in"><input type="number" id="cf-${f.k}" aria-labelledby="cl-${f.k}" min="1" step="any" value="${v[f.k]}"><span>${f.u}</span><span class="hn">기본 ${CFG0[f.k]}</span></span><span class="why">근거: ${f.why}</span>`+
     `<div class="hlp" id="hp-${f.k}" hidden>${figSvg(f.k)}<p>${f.h}</p></div></div>`).join('');
-  markChg();$('cgOv').hidden=false;document.body.style.overflow='hidden';$('cf-'+CFL[0].k).focus();}
-function markChg(){for(const f of CFL){const el=$('cf-'+f.k);el.classList.toggle('chg',+el.value!==CFG[f.k]);}}
-function closeCfg(){$('cgOv').hidden=true;document.body.style.overflow='';if(cgOpener?.isConnected)cgOpener.focus();}
+  markChg();ovShow($('cgOv'));document.body.style.overflow='hidden';$('cf-'+CFL[0].k).focus();}
+function markChg(){for(const f of CFL){const el=$('cf-'+f.k);el.classList.toggle('chg',+el.value!==CFG[f.k]);el.removeAttribute('aria-invalid');}}
+function closeCfg(){ovHide($('cgOv'));document.body.style.overflow='';if(cgOpener?.isConnected)cgOpener.focus();}
 $('cgB').addEventListener('input',markChg);
 $('cgDef').addEventListener('click',()=>{for(const f of CFL)$('cf-'+f.k).value=CFG0[f.k];markChg();});
 $('cgOv').addEventListener('click',e=>{if(e.target===$('cgOv')||e.target.closest('[data-cclose]'))closeCfg();});
 $('cfgBtn').addEventListener('click',openCfg);
 const cfgDiff=(a,b)=>CFL.filter(f=>a[f.k]!==b[f.k]).map(f=>`${f.nm} ${a[f.k]} → ${b[f.k]} ${f.u}`);
 $('cgSave').addEventListener('click',()=>{const n={...CFG};
-  for(const f of CFL){const v=Number($('cf-'+f.k).value);if(!Number.isFinite(v)||v<=0){$('cgErr').textContent=`${f.nm}: 0 보다 큰 숫자 필요`;$('cf-'+f.k).focus();return;}n[f.k]=v;}
+  for(const f of CFL){const el=$('cf-'+f.k),v=Number(el.value);if(!Number.isFinite(v)||v<=0){$('cgErr').textContent=`${f.nm}: 0 보다 큰 숫자 필요`;el.setAttribute('aria-invalid','true');el.focus();return;}n[f.k]=v;}
   PEND=cfgDiff(CFG,n).length?n:null;closeCfg();renderBan();});
-function renderBan(){const b=$('cfgBan');if(!PEND){b.hidden=true;return;}
-  b.innerHTML=`<b>판정 설정 바뀜</b><span>${cfgDiff(CFG,PEND).join(', ')}</span><span class="sub">지금 화면 = 이전 설정 결과</span><span class="sp"></span><button type="button" class="sm amb" id="recalc">다시 계산</button><button type="button" class="sm" id="undoCfg">바꾸기 취소</button>`;b.hidden=false;}
+$('cgUndo').addEventListener('click',()=>{closeCfg();undoCfg();});
+// 띠 = 바꾼 설정(저장 뒤, 다시 계산 전 = [다시 계산] [바꾸기 취소]) 또는 마지막 다시 계산(= [↶ 되돌리기], ✕ = 띠만 닫기)
+const hm=t=>t.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+function renderBan(){const b=$('cfgBan'),h=CFGH[CFGH.length-1];
+  if(PEND){b.className='ban';b.innerHTML=`<b>판정 설정 바뀜</b><span>${cfgDiff(CFG,PEND).join(', ')}</span><span class="sub">지금 화면 = 이전 설정 결과</span><span class="sp"></span><button type="button" class="sm amb" id="recalc">다시 계산</button><button type="button" class="sm" id="undoCfg">바꾸기 취소</button>`;b.hidden=false;return;}
+  if(!h||banOff){b.hidden=true;return;}
+  b.className='ban done';b.innerHTML=`<b>판정 설정 바꿈</b><span>${cfgDiff(h.cfg,CFG).join(', ')}, 다시 계산함 (${hm(h.at)})</span><span class="sp"></span><button type="button" class="sm" id="undoRecalc">↶ 되돌리기</button><button type="button" class="x" id="banX" aria-label="띠 닫기">✕</button>`;b.hidden=false;}
 const totals=()=>{let t=0,f=0,c=0;for(const p of PR){const k=counts(p);t+=k.t;f+=k.f;c+=k.c;}return{t,f,c,qf:fixes().length,qj:jcs().length};};
-function recalc(){const a=totals();CFG=PEND;PEND=null;
+// 다시 계산, 되돌리기 = 같은 계산(설정만 다름). 사람이 고른 사진 매칭은 그대로라 되돌리면 그 전 결과와 같음
+function applyCfg(n,act){const a=totals(),d=cfgDiff(CFG,n);CFG=n;PEND=null;
   for(const p of PR){p.cls=classify(p);if(p.applied&&isMan(p)){const pl=pickPlan(p.pick);p.corr=pl.corr;p.mode=pl.mode;}}
-  rejudge();relot();labLog('다시 계산',{cfg:{...CFG}});const b=totals();
-  toast(`다시 계산 완료: 관통 결함 ${a.t} → ${b.t}개, 수동 보정 필요 Layer 매칭 ${a.qf} → ${b.qf}개(후보 ${a.f} → ${b.f}), 관통 판정 확인 필요 ${a.qj} → ${b.qj}개(결함 ${a.c} → ${b.c}). 사람이 고른 사진 매칭 = 그대로`);$('cfgBtn').focus();}
-$('cfgBan').addEventListener('click',e=>{if(e.target.id==='recalc')recalc();else if(e.target.id==='undoCfg'){PEND=null;renderBan();$('cfgBtn').focus();}});
+  rejudge();relot();labLog(act,{cfg:{...CFG}});const b=totals();renderBan();
+  toast(`${act} 완료(${d.join(', ')}): 관통 결함 ${a.t} → ${b.t}개, 수동 보정 필요 Layer 매칭 ${a.qf} → ${b.qf}개(후보 ${a.f} → ${b.f}), 관통 판정 확인 필요 ${a.qj} → ${b.qj}개(결함 ${a.c} → ${b.c}). 사람이 고른 사진 매칭 = 그대로`);}
+function recalc(){if(!PEND)return;CFGH.push({cfg:{...CFG},at:new Date()});banOff=false;applyCfg(PEND,'다시 계산');$('cfgBtn').focus();}
+function undoCfg(){const h=CFGH.pop();if(!h)return;banOff=false;applyCfg(h.cfg,'되돌리기');$('cfgBtn').focus();}
+$('cfgBan').addEventListener('click',e=>{const id=e.target.closest('button')?.id;if(id==='recalc')recalc();else if(id==='undoRecalc')undoCfg();
+  else if(id==='undoCfg'||id==='banX'){if(id==='banX')banOff=true;else PEND=null;renderBan();$('cfgBtn').focus();}});
 
 // ---------- Status 저장 = 프로그램 화면과 같은 HTML(보기만). 수동 보정 필요, 관통 판정 확인 필요가 남아도 저장(알림), 사진 = 관통, 후보만
 const leftTxt=()=>[fixes().length?`수동 보정 필요 ${fixes().length}개`:'',jcs().length?`관통 판정 확인 필요 ${jcs().length}개`:''].filter(Boolean).join(', ');

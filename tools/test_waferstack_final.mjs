@@ -70,14 +70,16 @@ async function run(W,H,first){
 
   // ---------- [수동 보정] 창(보정 못 함): 기본 값 안 기준 사진 3개(같은 결함 2 + 같은 결함이 아닌 매칭 1) + 기본 값 밖 2개(Die 전체 보정 초점 근처, 추천만)
   await p.click('#stripFix [data-kind="fix"][data-pk="3"]');assert.ok(!(await p.isHidden('#pkOv')),'수동 보정 창');
-  assert.ok(await p.evaluate(()=>$('pkOv').querySelector('.dlg2').classList.contains('fix')&&/수동 보정/.test($('pkH').textContent)),'빨강 머리 = 수동 보정');
+  assert.ok(await p.evaluate(()=>$('pkOv').querySelector('.dlg2').classList.contains('fix')&&/수동 보정/.test($('pkH').textContent)),'빨강 상태 표 = 수동 보정');
+  assert.deepEqual(await p.evaluate(()=>{const d=$('pkOv').querySelector('.dlg2'),h=d.querySelector('header');return[getComputedStyle(d).borderTopLeftRadius,getComputedStyle(h).borderTopWidth,getComputedStyle($('pkH').querySelector('.kd')).backgroundColor,!!$('pkB').querySelector('.dhow'),getComputedStyle($('pkOv')).backdropFilter];}),
+    ['20px','0px','rgb(253, 236, 234)',true,'blur(2px)'],'창 = DESIGN.md(모서리 20, 머리 띠 없음, 상태 표 = 빨강 바탕, 안내 상자, 가림막 흐림)');
   const cards=await p.evaluate(()=>PD.cards.map(c=>({id:c.rec.id,same:c.rec.pid===c.lo.pid,out:candsOf(PD.p,c.lo,'fix').find(o=>o.u===c.rec).out})));
   assert.deepEqual([cards.filter(c=>!c.out).map(c=>c.same).sort(),cards.filter(c=>c.out).length],[[false,true,true],2],'기본 값 안 = 같은 결함 2 + 같은 결함이 아닌 매칭 1, 기본 값 밖 2');
   assert.equal(await p.locator('#pkB .tile.out .io.out').count(),2,'기본 값 밖 사진 = 표시 다름');
   const A=cards.map((c,k)=>[k,c]).filter(([,c])=>c.same).map(([k])=>k),B=cards.findIndex(c=>!c.same&&!c.out);
   const tile=k=>p.click(`.pkc[data-k="${k}"] .tile[data-u="${cards[k].id}"]`);
   assert.ok(await p.isDisabled('#pkOk'),'0개 = [확인] 잠김');
-  await tile(A[0]);await shot(p,'4_pick');
+  await tile(A[0]);assert.equal(await p.getAttribute(`.pkc[data-k="${A[0]}"] .pv`,'class'),'pv ok','고른 카드 = 머리 오른쪽 상태 표');await shot(p,'4_pick');
   assert.ok(await p.isDisabled('#pkOk'),'1개 = [확인] 잠김(2개 이상, 12-11)');assert.match(await p.textContent('#pkSum'),/2개 이상 골라야 확인/);
   await tile(B);assert.ok(!(await p.isDisabled('#pkOk')),'2개 = [확인]');
   await p.click('#pkOk');assert.match(await p.textContent('#cfH'),/두 곳/,'1 대 1 = 매칭 1개 더 고르기');assert.ok(await p.isHidden('#cfX'),'1개씩이라 하나 선택 없음');
@@ -91,14 +93,25 @@ async function run(W,H,first){
   for(const k of [0,1])await p.click(`.pkc[data-k="${k}"] .tile:has(em.rec)`);await p.click('#pkOk');await p.waitForTimeout(300);
   assert.ok(await p.evaluate(()=>pstat(PR[4]).k==='conf'&&dist(PR[4].corr,PR[4].cls.G.c)<30&&counts(PR[4]).t>=25&&fixes().length===1),'기본 값 밖 매칭 2개 = Die 전체 보정 초점 근처로 보정');
 
-  // ---------- 판정 설정 창 → 다시 계산
-  await p.click('#cfgBtn');await p.click('[aria-controls="hp-judge"]');assert.ok(!(await p.isHidden('#hp-judge')),'[?] = 그림 설명');
+  // ---------- 판정 설정 창 → 다시 계산 → 되돌리기(12-11 셋째)
+  await p.click('#cfgBtn');assert.ok(await p.isDisabled('#cgUndo'),'다시 계산 전 = 되돌리기 잠김');await p.click('[aria-controls="hp-judge"]');assert.ok(!(await p.isHidden('#hp-judge')),'[?] = 그림 설명');
   if(first)await shot(p,'5_cfg');
-  await p.fill('#cf-judge','0');await p.click('#cgSave');assert.match(await p.textContent('#cgErr'),/0 보다 큰 숫자/);
+  await p.fill('#cf-judge','0');await p.click('#cgSave');assert.match(await p.textContent('#cgErr'),/0 보다 큰 숫자/);assert.equal(await p.getAttribute('#cf-judge','aria-invalid'),'true','틀린 칸 표시');
   await p.fill('#cf-judge','30');await p.click('#cgSave');assert.ok(!(await p.isHidden('#cfgBan')),'바뀜 띠');
   assert.equal(await p.evaluate(()=>CFG.judge),50,'저장만 = 아직 이전 설정');
+  const res=()=>p.evaluate(()=>JSON.stringify([totals(),PR.map(q=>pstat(q).k),PR.map(q=>curCorr(q))])),r0=await res();
   await p.click('#recalc');assert.equal(await p.textContent('#tolBadge'),'관통 판정 범위 30 µm','다시 계산');
-  await p.click('#cfgBtn');await p.click('#cgDef');await p.click('#cgSave');await p.click('#recalc');assert.equal(await p.evaluate(()=>CFG.judge),50,'기본 값으로');
+  assert.match(await p.textContent('#cfgBan'),/관통 판정 범위 50 → 30 µm, 다시 계산함/,'다시 계산 뒤 띠 = 바꾼 것 + 되돌리기');
+  await p.click('#undoRecalc');assert.equal(await p.textContent('#tolBadge'),'관통 판정 범위 50 µm','띠 [↶ 되돌리기] = 그 전 설정');
+  assert.equal(await res(),r0,'되돌리기 = 그 전 결과(사람이 고른 사진 매칭 그대로)');assert.ok(await p.isHidden('#cfgBan'),'되돌릴 것 없음 = 띠 없음');
+  await p.click('#cfgBtn');await p.fill('#cf-cand','200');await p.click('#cgSave');await p.click('#recalc');assert.equal(await p.evaluate(()=>CFG.cand),200);
+  await p.click('#banX');assert.ok(await p.isHidden('#cfgBan'),'✕ = 띠만 닫기');
+  await p.click('#cfgBtn');assert.ok(!(await p.isDisabled('#cgUndo')),'다시 계산 뒤 = 창 안 되돌리기');assert.match(await p.textContent('#cgB'),/다시 계산 1번/);
+  await p.click('#cgUndo');await p.waitForTimeout(250);assert.ok(await p.isHidden('#cgOv'),'되돌리면 창 닫힘');assert.equal(await p.evaluate(()=>CFG.cand),300,'창 [↶ 되돌리기] = 그 전 설정');assert.equal(await res(),r0,'그 전 결과');
+  await p.click('#cfgBtn');await p.keyboard.press('Escape');await p.waitForTimeout(250);assert.ok(await p.isHidden('#cgOv'),'Esc = 창 닫기');
+  assert.ok(await p.evaluate(()=>LAB.log.filter(x=>x.act==='되돌리기').length===2),'시험 기록에 되돌리기');
+  await p.click('#cfgBtn');await p.fill('#cf-judge','30');await p.click('#cgSave');await p.click('#recalc');
+  await p.click('#cfgBtn');await p.click('#cgDef');await p.click('#cgSave');await p.click('#recalc');assert.equal(await p.evaluate(()=>CFG.judge),50,'기본 값으로');assert.equal(await res(),r0);
 
   // ---------- 오른쪽 칸: Layer 매칭 탭, 결함 고르기 = 관통 사슬
   await p.click('[data-stab="pair"]');assert.equal(await p.locator('.lp[data-pl]').count(),9,'Layer 매칭 9개(호기가 다르면 따로)');
