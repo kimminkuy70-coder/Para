@@ -108,9 +108,18 @@ A 에 자리가 없는 부품은 B 모양을 A 토큰으로 옮김. 12-11 다섯
    정리 문서 '피드백 때 볼 곳' 답 받기: ~~① 같은 결함 0 ~ 1개인 Layer 매칭(Lot 2 RDL1 ↔ FS UBM)은 2개를 못 골라 수동 보정 필요로 남음 = '관통 없음으로 정하기' 길이 필요한지~~(12-11 넷째 답 = 매칭 1개로 보정 + 따로 표시) ② 기본 값 밖 추천이 틀릴 수 있음(Die 전체 보정 초점 = 매칭 2개면 찾음, Lot 1 PIDS5 ↔ RDL2 = 11.4 mm, Wafer 1장) = 기본 값 밖 후보에 기준(Wafer 2장 등)을 둘지 ③ 사이 Layer 보정 값 없어 판정 못 한 Wafer 의 이유 글 없음. 시안을 고치면 정리 문서도 다시 만듦(`tools/waferstack_cases.mjs` → `tools/waferstack_cases.py`).
    전에 고칠 것 받는 법 = 3-2절 확인 + 고칠 것 받아 고침 → 확정. 고치는 법 = 시안 HTML 을 바로 고침(7절 코드 지도), 고친 뒤 시험 다시.
 5. ~~시안 확정~~(12-11 다섯째): ② = A, ③ 판정 못 함 이유 글 넣음, 정리 문서 '피드백 때 볼 곳' → '남은 한계'(실제 자료로 볼 것 하나).
-6. **지금 여기 = 시험판(11절)**: 시작 전 11절 '물을 것' 다섯 개를 소유자에게 묻고(그림 필요 없음, 대화 질문), 답을 11절에 적은 뒤 11절 차례대로. 시험 기록 schema 3 도 이때 앱에 옮김(종전 '지금 고칠지' 질문 = 시안 확정 뒤 같이, 11절 차례 4).
+6. **지금 여기 = 시험판(11절)**: ~~11절 '물을 것' 다섯 개~~(12-11 답, 11절 '답'). 11절 차례대로: ~~1 엔진 판정(+ 답 4 판정 설정 저장, 중단 되살리기 엔진 쪽)~~(12-11 여섯째 끝) → **2 엔진 읽기(다음)** → 3 화면 → 4 시험 기록 → 5 전부 시험.
+   화면(`WaferStack.tsx`)은 아직 옛 요청 꼴이라 `tools/test_waferstack_ui.mjs` 가 실패함(차례 3 에서 화면을 시안대로 옮기며 같이 고침). 시험 기록 schema 3 도 이때 앱에 옮김(종전 '지금 고칠지' 질문 = 시안 확정 뒤 같이, 11절 차례 4).
 
 ## 5. 기록
+
+- 12-11 여섯째(시험판 차례 1): 11절 '물을 것' 답 받음(11절 '답'). 엔진 판정을 시안대로 바꿈(`param_manager/waferstack.py`): `far_cls`, `reason` 없앰, `classify`(자동 보정 = F 만, G = 늘 수동 보정 필요 + 추천, few 에 G 근처 후보 `Q`), `is_man` `q_dist` `status`(시안 `pstat` 여섯 상태), `judge`(st t f c p a n, `y` 고른 매칭, `out` 기본 값 밖 후보),
+  `analyze(layers, cfg, picks, order)`(Layer 매칭 = 호기 짝, picks = {fix, jc, done}, Wafer 마다 보정 값 누적 `base`, 건너뛴 비교 `gap`, 판정 못 함 `nj`), `plan_preview(…, kind, sel)`(막는 까닭 few, out1, tie + 확인하면 관통 수 `t` + 저장할 매칭 `win`).
+  시험 = 시안 세 Lot 의 결함 좌표와 정답을 뽑는 `tools/waferstack_draft_dump.mjs` → `tests/waferstack_draft_lots.json`(가짜 자료) → `DraftTest`(Layer 매칭 상태, 관통 수, F, G, 보정 값, 사진 매칭 창 기준 사진, 결함마다 판정 글자, 사슬, 건너뛴 비교, 판정 못 함, 기본 값 밖, base 가 시안과 같음, 수동 보정 세 경우 포함).
+  어댑터(`desktop_waferstack.py`) = 새 결과 꼴(`res` = st 글자 줄 + lo, ll, dd + 드문 x{y, gap, nj, out}, Layer 매칭 picks, jpicks, drop = 번호), `ws_plan`, `ws_apply` 에 `kind`(fix, jc), 엔진이 막는 까닭을 다시 확인, `ws_judge` 에 `act`(다시 계산, 되돌리기; 되돌리기 차례는 화면이 쥠).
+  답 4: 고른 사진 매칭 저절로 기억 없앰, `ws_keep(save)` = 그 Lot 에 숫자 3개 + 고른 사진 매칭 저장 / 저장 안 함 = 연 때 설정으로, `ws_recover(act)` = 중단 되살리기(get, load, drop; 판정 설정이 바뀔 때마다 기억 파일 `recover` 에 적고 저장, 저장 안 함이면 지움), 결과마다 `keep{saved, dirty(바꾼 것 글), loaded(저장한 것을 불러옴, 첫 읽기만)}`.
+  정한 것 하나(시안에 없음): 저장한 Lot 에서 바꾸고 [저장 안 함] = 저장한 설정 그대로(처음 설정으로 지우지 않음). 창 글은 화면 차례 때 '저장 안 하면 다음에 저장한 판정 설정으로 엽니다.'(`keep.saved`)로 나눔.
+  시안과 다른 곳(작게): 사진 매칭 창 '확인하면 관통 n개' = 건너뛴 비교까지 센 Lot 판정(시안 = 그 Layer 매칭 판정만), 건너뛴 비교 = 같은 Die 끼리만(코드 `shortcut:` 글). 시험 `tests/test_waferstack.py` 21개 통과(새 `test_keep_recover`), `test_no_middle_dot.py` 통과, `test_waferstack_ui.mjs` = 옛 화면이라 실패(차례 3).
 
 - 12-11 다섯째: ② = A: 사진 매칭 창 안내 상자(`#pkB .dhow`)에 기본 값 밖 줄 = Die 전체 보정 초점 `G` 의 매칭 수, Wafer 수 + '기본 값 밖 사진 1개만으로는 매칭 1개로 보정 안 됨'. `oneOut()` = 고른 매칭이 1개이고 그것이 기본 값 밖(`CFG.chk` 밖)이면 [확인] 잠김 + 아래 줄 '기본 값 밖 사진 1개만으로는 보정 안 됨: 같은 결함 1개 더 고르기, 또는 모두 매칭 없음'.
   ③ = `rejudge` 가 바로 아래 Layer 에 그 Wafer 자료가 없어 건너뛸 때 사이 Layer 매칭에 보정 값이 없으면 결함 판정에 `nj`(이유 글)를 붙이고 판정 안 함. `jName` = '판정 못 함'(위 Layer 와 사슬이면 '관통'), 오른쪽 결함 칸 판정 줄 아래 이유 글, 숫자 = 이 Layer 에서 처음과 같이 셈. 사이 Layer 매칭을 보정하면 이유 글 없어짐.
@@ -271,7 +280,7 @@ Lot 1 에 있는 경우 = 맵이 다름(PIDS7 ↔ RDL1, 호기 둘), 호기가 �
 
 **바탕**
 - 앱 파일은 이 브랜치에 있는 마지막 시험판(`8dcb8bb`, #92 시험 기록 + #94 관통 한눈에 보기 + 디자인 2 차) 그대로. 기능 세션 브랜치 `claude/focused-heisenberg-s8f00a`(`251a4b4`, 12-09)는 그보다 옛것이라 쓰지 않음. 그쪽 기능 문서 4-1절 '디자인에 넘길 것'은 이 시안이 대신함.
-- 지금 앱 파일: 엔진 `param_manager/waferstack.py`(판정 = `focus` `classify` `far_cls` `judge` `pick_plan` `chains` `analyze` `plan_preview`), `desktop_waferstack.py`(`ws_open` `ws_choose` `ws_load` `ws_layer` `ws_judge` `ws_plan` `ws_apply` `ws_photo` `ws_save` `ws_stop` `ws_verdict`), `desktop_waferstack_lab.py`(`ws_lab_save` `ws_lab_pack`, schema 1), 화면 `frontend/src/WaferStack.tsx` `WaferStackStack.tsx` `WaferStackLab.tsx` `waferstack.css` `waferstacklab.css`, 시험 `tests/test_waferstack.py` `tools/test_waferstack_ui.mjs`.
+- 지금 앱 파일: 엔진 `param_manager/waferstack.py`(판정 = `focus` `classify` `is_man` `q_dist` `judge` `pick_plan` `status` `chains` `analyze` `plan_preview`, 12-11 여섯째 시안대로), `desktop_waferstack.py`(`ws_open` `ws_choose` `ws_load` `ws_layer` `ws_judge` `ws_plan` `ws_apply` `ws_keep` `ws_recover` `ws_photo` `ws_save` `ws_stop` `ws_verdict`), `desktop_waferstack_lab.py`(`ws_lab_save` `ws_lab_pack`, schema 1), 화면 `frontend/src/WaferStack.tsx` `WaferStackStack.tsx` `WaferStackLab.tsx` `waferstack.css` `waferstacklab.css`, 시험 `tests/test_waferstack.py` `tools/test_waferstack_ui.mjs`.
 
 **옮길 것: 엔진(판정, 읽기)**
 1. 자동 보정 = 기본 값 300 µm 안 보정 초점만. 지금 `far_cls` 는 Die 전체 보정 초점이 기준을 넘으면 자동 보정(`st='auto', far=True`) → 시안 = 늘 수동 보정 필요 + 추천(Die 전체 보정 초점 `G`). 보정 못 함에 `G`(매칭 2개 이상) 근처 후보도 더함, 후보마다 기본 값 안, 밖(`out`). 시안 = `classify` `qIn` `qDist`.
@@ -288,7 +297,7 @@ Lot 1 에 있는 경우 = 맵이 다름(PIDS7 ↔ RDL1, 호기 둘), 호기가 �
 10. 시안에만 있는 것은 옮기지 않음: 시안 막대(Lot 1, 2, 3, `?lot=`), `selfTest`, 가짜 TB500 `TB`, 가짜 자료 `SPEC` `OFF` `XO`.
 
 **차례 (한 단계씩 시험, 커밋, push)**
-1. 엔진 판정(1 ~ 4, 6) + `tests/test_waferstack.py` 에 시안과 같은 매칭 목록을 넣어 같은 상태가 나오는지(시안 Lot 1, 2 Layer 매칭마다 상태 = 8절 표, 정리 문서 네 묶음).
+1. ~~엔진 판정(1 ~ 4, 6) + `tests/test_waferstack.py` 에 시안과 같은 매칭 목록을 넣어 같은 상태가 나오는지~~(12-11 여섯째 끝, 5절 기록. 시안 세 Lot 정답 = `tests/waferstack_draft_lots.json`, 시안을 고치면 `node tools/waferstack_draft_dump.mjs` 로 다시 뽑음). 답 4(판정 설정 저장, 중단 되살리기) 엔진 쪽도 끝(`ws_keep`, `ws_recover`).
 2. 엔진 읽기(5) + 시험(가짜 폴더: 사진 없는 결함, 한 Layer 에 호기 둘, FS UBM, Camtek 만, Conder Scan Lot 폴더).
 3. 화면 1 단계 → 2 단계 → 사람이 정하는 창 → 자세히 보기 → Status 저장. 단계마다 `tools/test_waferstack_ui.mjs` 를 시안 시험 `tools/test_waferstack_final.mjs` 흐름(같은 단추, 같은 글 검사)에 맞춰 고침.
 4. 시험 기록 schema 3 + 결과지 zip(`읽는법.txt` = 시안 `LAB_GUIDE`).
@@ -303,5 +312,15 @@ Lot 1 에 있는 경우 = 맵이 다름(PIDS7 ↔ RDL1, 호기 둘), 호기가 �
 4. 판정 설정 되돌리기 기억: 그 Lot 을 열어 둔 동안만(추천) / 이 PC 에 남김(다시 열어도 되돌리기).
 5. 시험판 zip 만드는 때: 다 옮긴 뒤 한 번(추천) / 엔진 판정만 바꾼 중간 판 먼저.
 
-**답**: (아직)
+**답(12-11, 소유자)**
+1. 작업 브랜치 = 이 브랜치(첫 메시지에서 정해 줌).
+2. 판정 = 엔진이 계속(추천).
+3. 호기 = TB500 조회 로컬 캐시를 그대로 읽음(추천) + **TB500 조회처럼 캐시 업데이트 기능**(= TB500 조회의 [OneDrive 에서 최신 캐시 받기], `tb500_cache_update` 를 같이 씀). 단추 자리 = 시안에 없음 → 화면 차례 때 그림으로 물음.
+4. 되돌리기 차례 = Lot 을 열어 둔 동안만(추천). 더해서(소유자 지시):
+   - **판정 설정은 사람이 저장하지 않으면 처음 설정으로 돌아감.** 지금 앱이 같은 Lot 을 열면 저절로 전 것을 불러오는 것(고른 사진 매칭 이 PC 기억, 12-09) 없앰.
+   - 저장 범위 = ⚙ 판정 설정 숫자 3개 + 사람이 고른 사진 매칭(수동 보정, 관통 판정 확인). 저장 단위 = 그 Lot 만(다른 Lot = 처음 설정). 저장한 Lot 을 다시 열면 그것을 불러오고 알림 '저장한 판정 설정을 불러왔습니다'.
+   - 묻는 때 = 바꾼 것이 있을 때 [← 폴더 고치기], 다른 Lot 폴더 넣기. 창 '판정 설정을 저장할까요?'(Lot, 바꾼 것: 숫자 전 → 후, 수동 보정 n개, 관통 판정 확인 n개, '저장 안 하면 다음에 처음 설정으로 엽니다.') [저장 안 함] [저장].
+   - 갑자기 꺼짐 = 작업 중 판정 설정을 이 PC 에 계속 적어 둠(저장과 별개, [저장], [저장 안 함]을 고르면 지움). 다음 실행에 Wafer Stack 탭을 처음 열 때 창 '중단된 판정 설정이 있습니다'(Lot, 시각, 바꾼 것) [버리기] [불러오기]. 불러오기 = 그 Lot 을 같은 폴더로 다시 읽고 그 판정 설정으로. 프로그램 창을 닫는 것도 여기로(브라우저가 우리 창을 못 띄움).
+   - Layer 마다 고른 폴더 기억(1 단계)은 그대로.
+5. 시험판 zip = 다 옮긴 뒤 한 번(추천), 만드는 것은 소유자가 말할 때만.
 

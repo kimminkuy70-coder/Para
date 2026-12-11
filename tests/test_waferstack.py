@@ -3,6 +3,7 @@
 판정 시험은 docs/feature/WaferStack_자동보정.html 화면 시안의 자체 시험(farCls 세 경우, 고른 매칭 가르기)과 같은 경우를 본다.
 """
 import base64
+import json
 import math
 import os
 import re
@@ -129,12 +130,16 @@ def far_pair(w, die, d):
 
 
 class JudgeTest(unittest.TestCase):
-    def test_far_cls(self):
+    def test_far(self):
         far = [far_pair(0, 0, (900, 900)), far_pair(1, 1, (905, 896)), far_pair(2, 2, (898, 903)), far_pair(3, 3, (-2000, 40))]
-        self.assertEqual(ws.classify(far, CFG)['st'], 'auto')                  # 300 µm 밖, 3개, Wafer 3장 = 자동 보정
-        self.assertTrue(ws.classify(far, CFG)['far'])
-        self.assertEqual(ws.far_cls(far[1:], CFG)['st'], 'far')               # 2개 = 알림 + 사진 매칭
-        self.assertEqual(ws.far_cls(far[3:], CFG)['st'], 'none')              # 1개 = 관통 없음
+        C = ws.classify(far, CFG)                                              # 300 µm 밖, 3개, Wafer 3장 = 기준을 넘어도 수동 보정 필요 + 추천(12-11)
+        self.assertEqual((C['st'], ws.enough(C['G']), len(C['Q'])), ('far', True, 3))
+        self.assertEqual(ws.classify(far[1:], CFG)['st'], 'far')              # 2개 = 수동 보정 필요
+        self.assertEqual(ws.classify(far[3:], CFG)['st'], 'none')             # 1개 = 관통 없음
+        few = ws.classify([far_pair(0, 0, (10, 10)), far_pair(1, 1, (900, 900)), far_pair(2, 2, (903, 897))], CFG)
+        self.assertEqual((few['st'], len(few['Q'])), ('few', 3))               # 보정 못 함 + Die 전체 보정 초점(2개) 근처도 후보(12-11 둘째 A)
+        j = ws.judge(few, [(k, D('W', 0, (0, 0), str(k))) for k in (0, 11, 22)], None, None, CFG)
+        self.assertEqual([(j[k]['st'], j[k]['out']) for k in (0, 11, 22)], [('f', False), ('f', True), ('f', True)])   # 기본 값 밖 후보
         self.assertEqual(ws.classify([], CFG)['st'], 'none')
         self.assertEqual(ws.classify(far, CFG, map_diff=True)['st'], 'map')
 
@@ -195,15 +200,15 @@ class AnalyzeTest(unittest.TestCase):
         self.assertEqual((a['st'], a['text']), ('auto', '자동 보정'))
         self.assertLess(math.dist(a['corr'], (-20, 25)), 2)
         r = out['res']['PIDS3']
-        st = {L[1]['defects'][j]['key']: v[0] for j, v in r.items()}
+        st = {L[1]['defects'][j]['key']: v['st'] for j, v in r.items()}
         self.assertEqual([st[f'up{k}'] for k in range(4)], ['t'] * 4)
         self.assertEqual((st['twin'], st['border'], st['new'], st['nopos']), ('t', 'c', 'n', 'p'))
-        self.assertTrue(a['need'] and [c['lo'] for c in a['cards']] == [4])  # 판정 경계 결함의 기준 사진 = loB
+        self.assertEqual((a['need'], [c['lo'] for c in a['cards']['jc']]), ({'fix': False, 'jc': True}, [4]))  # 판정 경계 결함의 기준 사진 = loB
         b = P['RDL4|PIDS3|K2|Cam']
-        self.assertEqual((b['st'], b['status'], st['upK2']), ('few', 'chk', 'c'))
-        self.assertIn('보정 못 함', b['why'])
+        self.assertEqual((b['st'], b['status'], b['text'], st['upK2']), ('few', 'fix', '수동 보정 필요', 'f'))
+        self.assertEqual((b['need'], len(b['cards']['fix'])), ({'fix': True, 'jc': False}, 1))
         self.assertEqual(P['PIDS3|RDL3|Cam|K3']['st'], 'map')                     # W1 맵이 다름 = 판정 안 함
-        self.assertEqual({v[0] for v in out['res']['RDL3'].values()}, {'a'})
+        self.assertEqual({v['st'] for v in out['res']['RDL3'].values()}, {'a'})
         # 맨 아래 기준 + 보정 값 더하기(3A): RDL3 = PIDS3 의 보정 + 0
         self.assertLess(math.dist(out['base']['PIDS3']['W1'], (-20, 25)), 2)
         self.assertEqual(out['base']['RDL3']['W1'], out['base']['PIDS3']['W1'])
@@ -216,25 +221,101 @@ class AnalyzeTest(unittest.TestCase):
     def test_picks(self):
         L = lot()
         pid = 'RDL4|PIDS3|K2|Cam'
-        pv = ws.plan_preview(L, pid, {'loK2': 'upK2'})
-        self.assertEqual((pv['mode'], pv['n']), ('one', 1))
-        out = ws.analyze(L, None, {pid: {'loK2': 'upK2'}})
+        pv = ws.plan_preview(L, None, {}, pid, 'fix', {'loK2': 'upK2'})
+        self.assertEqual((pv['mode'], pv['n'], pv['ok'], pv['t']), ('one', 1, True, 1))    # 기준 사진 1개 다 정함 = 매칭 1개로 보정
+        self.assertEqual(ws.plan_preview(L, None, {}, pid, 'fix', {})['block'], 'few')       # 다 정하기 전 = 막음
+        out = ws.analyze(L, None, {pid: {'fix': {'loK2': 'upK2'}, 'done': True}})
         b = next(p for p in out['pairs'] if p['id'] == pid)
-        self.assertEqual((b['status'], b['applied'], b['corr'], b['need']), ('conf', True, [40, -30], False))
-        none = ws.analyze(L, None, {pid: {'loK2': None}})
+        self.assertEqual((b['status'], b['text'], b['applied'], b['corr'], b['need']['fix']), ('one', '수동 보정 (매칭 1개)', True, [40, -30], False))
+        none = ws.analyze(L, None, {pid: {'fix': {'loK2': None}, 'done': True}})
         self.assertEqual(next(p for p in none['pairs'] if p['id'] == pid)['status'], 'none')   # 모두 매칭 없음 = 관통 없음
-        stale = ws.analyze(L, None, {pid: {'gone': 'upK2'}})                                     # 자료 바뀌어 없는 결함 = 버림
+        stale = ws.analyze(L, None, {pid: {'fix': {'gone': 'upK2'}, 'done': True}})              # 자료 바뀌어 없는 결함 = 버림
         self.assertEqual(next(p for p in stale['pairs'] if p['id'] == pid)['picks'], {})
         self.assertEqual(ws.analyze(L, {'judge': 100})['cfg']['judge'], 100.0)
         wide = ws.analyze(L, {'judge': 100})
-        st = {L[1]['defects'][j]['key']: v[0] for j, v in wide['res']['PIDS3'].items()}
+        st = {L[1]['defects'][j]['key']: v['st'] for j, v in wide['res']['PIDS3'].items()}
         self.assertEqual(st['border'], 't')                                          # 관통 판정 범위를 넓히면 관통
+
+    def test_out1_blocked(self):
+        """기본 값 밖 사진 1개만 = 매칭 1개로 보정 안 됨(소유자 12-11 다섯째 A)."""
+        lo = [D('W1', (0, 0), (1000, 1000), 'a'), D('W2', (0, 0), (1000, 1000), 'b')]
+        up = [D('W1', (0, 0), (1900, 1900), 'A'), D('W2', (0, 0), (1903, 1897), 'B')]
+        L = [dict(key='L1', defects=lo, maps={}), dict(key='L2', defects=up, maps={})]
+        p = ws.analyze(L, None)['pairs'][0]
+        self.assertEqual((p['st'], p['G']['n'], [c[2] for c in p['cards']['fix'][0]['cands']]), ('far', 2, [True]))
+        pv = ws.plan_preview(L, None, {}, p['id'], 'fix', {'a': 'A', 'b': None})
+        self.assertEqual((pv['ok'], pv['block']), (False, 'out1'))
+        self.assertTrue(ws.plan_preview(L, None, {}, p['id'], 'fix', {'a': 'A', 'b': 'B'})['ok'])   # 2개 = 수동 보정
 
     def test_read_only_source(self):
         src = (Path(__file__).resolve().parents[1] / 'param_manager' / 'waferstack.py').read_text(encoding='utf-8')
         for bad in [r"open\([^)]*['\"][wax+]", r'\.write_(text|bytes)', r'os\.(remove|unlink|rename|replace|makedirs|mkdir)',
                     r'shutil\.', r'\.unlink\(', r'\.rename\(']:
             self.assertIsNone(re.search(bad, src), bad)
+
+
+def draft_layers(L):
+    """tests/waferstack_draft_lots.json 의 Lot 하나 → 엔진 Layer(결함 key = 'Wafer|번호', has = 그 Layer 폴더에 자료 있는 Wafer → 호기)."""
+    out = []
+    for l in L['layers']:
+        defs, has = [], {}
+        for w, x in zip(L['order'], l['wafers']):
+            if x is None:
+                continue
+            has[w] = x['tool']
+            for i, X, Y, px, py in x['D']:
+                defs.append(dict(w=w, die=(X, Y), pos=None if px is None else (px, py), key=f'{w}|{i}', tool=x['tool']))
+        out.append(dict(key=l['key'], defects=defs, maps={w: l['map'] for w in has}, has=has))
+    return out
+
+
+class DraftTest(unittest.TestCase):
+    """최종 시안(docs/design/WaferStack_최종시안.html) 가짜 Lot 1, 2, 3 = 시안 판정과 같은지(tools/waferstack_draft_dump.mjs 가 뽑은 것).
+
+    Layer 매칭마다 상태, 수, 보정 초점(F, G), 보정 값, 후보 수, 기준 사진, 결함마다 판정 글자, 이은 아래 결함, 건너뛴 비교, 판정 못 함, 기본 값 밖, 보정 값 누적."""
+
+    def test_same_as_draft(self):
+        data = json.loads((Path(__file__).resolve().parent / 'waferstack_draft_lots.json').read_text(encoding='utf-8'))
+        near = lambda a, b, t: (a is None and b is None) or (a is not None and b is not None and math.dist(a, b) <= t)
+        seen = set()
+        for L in data['lots']:
+            layers, picks = draft_layers(L), {}
+            first = ws.analyze(layers, None, {}, L['order'])
+            for r in L['runs']:
+                for pk in r['picks']:
+                    pid, m = first['pairs'][pk['pair']]['id'], dict(map(tuple, pk['picks']))
+                    picks[pid] = dict(fix=m, done=True) if pk['kind'] == 'fix' else {**picks.get(pid, {}), 'jc': m}
+                out, E, by = ws.analyze(layers, None, picks, L['order']), r['expect'], {x['key']: x for x in layers}
+                with self.subTest(lot=L['lot'], run=r['name']):
+                    self.assertEqual(len(out['pairs']), len(E['pairs']))
+                    for p, e in zip(out['pairs'], E['pairs']):
+                        seen.add(p['status'])
+                        self.assertEqual((p['lo'], p['up'], p['loTool'], p['upTool'], p['wafers'], p['st'], p['status']),
+                                         (e['lo'], e['up'], e['loTool'], e['upTool'], e['wafers'], e['st'], e['k']), p['id'])
+                        self.assertEqual({k: p['count'][k] for k in e['count']}, e['count'], p['id'])
+                        self.assertEqual(p['nQ'], e['Q'] or 0, p['id'])
+                        for k in ('F', 'G'):
+                            self.assertTrue(near(p[k] and p[k]['c'], e[k] and e[k]['c'], 0.2), (p['id'], k))
+                        if e['G']:
+                            self.assertEqual(p['G']['n'], e['G']['n'], p['id'])
+                        self.assertTrue(near(p['corr'], e['corr'], 0.2), p['id'])
+                        lo, up = by[p['lo']]['defects'], by[p['up']]['defects']
+                        for kind in ('fix', 'jc'):
+                            got = sorted([lo[c['lo']]['key'], up[c['rec']]['key']] for c in p['cards'][kind])
+                            self.assertEqual(got, sorted(e[kind] or []), (p['id'], kind))
+                    for rl in E['res']:
+                        R = out['res'][rl['key']]
+                        self.assertEqual(''.join(R[i]['st'] for i in range(len(R))), rl['s'], rl['key'])
+                        marked = {i for i, x in R.items() if x.get('lo') is not None or x.get('gap') or 'nj' in x or x.get('out')}
+                        self.assertEqual(marked, {int(i) for i in rl['x']}, rl['key'])
+                        for i, (ll, lok, gap, nj, o) in rl['x'].items():
+                            x = R[int(i)]
+                            self.assertEqual((x.get('ll'), by[x['ll']]['defects'][x['lo']]['key'] if x.get('lo') is not None else None,
+                                              int(bool(x.get('gap'))), int('nj' in x), int(bool(x.get('out')))), (ll, lok, gap, nj, o), (rl['key'], i))
+                    for l, row in zip(L['layers'], E['base']):
+                        for w, v in zip(L['order'], row):
+                            self.assertTrue(v is None or near(out['base'][l['key']][w], v, 0.5), (l['key'], w))
+        self.assertEqual(seen, {'auto', 'fix', 'conf', 'one', 'map', 'none'})     # 상태 여섯 가지 모두 나옴
 
 
 class FakeConfig:
@@ -292,6 +373,74 @@ class AdapterTest(unittest.TestCase):
         self.assertEqual(last['event'], 'completed', last)
         return last['waferstack']
 
+    def ipc_error(self, method, params):
+        self.rid += 1
+        self.s.handle(dict(version=1, id=self.rid, method=method, params=params))
+        for worker in list(self.s.workers):
+            worker.join(20)
+        ev = [json.loads(x) for x in self.out.getvalue().splitlines()]
+        return [e for e in ev if e['id'] == self.rid][-1]['event']
+
+    def test_keep_recover(self):
+        """판정 설정(12-11 답 4): 사람이 저장하지 않으면 처음 설정. 저장 = 그 Lot 만. 저장도 저장 안 함도 안 하고 끝나면 다음에 되살릴지 물음."""
+        from param_manager.desktop_waferstack import DesktopWaferStack
+        import shutil
+        pid = 'RDL4|PIDS3|K1|Cam'
+        fix = {'pair': pid, 'kind': 'fix', 'picks': [[0, 0], [1, 1], [2, 2], [3, 4]]}
+        self.run_ipc('ws_open', {'path': str(self.lot)})
+        self.run_ipc('ws_load', {})
+        self.assertIsNone(self.run_ipc('ws_recover', {'act': 'get'})['recover'])
+        self.run_ipc('ws_judge', {'cfg': {'cand': 10}})
+        self.run_ipc('ws_apply', fix)
+        # 갑자기 끝남(창 닫기 포함) = 새 엔진이 같은 로컬 기억을 봄
+        self.s.waferstack = DesktopWaferStack(FakeConfig(str(self.local)))
+        g = self.run_ipc('ws_recover', {'act': 'get'})['recover']
+        self.assertEqual((g['name'], g['dirty']), ('LOT (S-M)', ['사진 매칭 후보 범위 300 → 10 µm', '수동 보정 1개 Layer 매칭']))
+        o = self.run_ipc('ws_recover', {'act': 'load'})
+        self.assertEqual((o['choice'], o['keep']['dirty'][0]), ({'RDL4': '1. RDL4', 'PIDS3': '2. PIDS3'}, '사진 매칭 후보 범위 300 → 10 µm'))
+        r = self.run_ipc('ws_load', {})
+        self.assertEqual((r['pairs'][0]['status'], r['cfg']['cand'], r['keep']['loaded']), ('conf', 10.0, False))
+        # [← 폴더 고치기] → 저장 안 함 = 연 때 설정(처음 설정), 되살리기 지움
+        self.assertEqual(self.run_ipc('ws_keep', {'save': False}), {'saved': False, 'dirty': []})
+        self.assertIsNone(self.run_ipc('ws_recover', {'act': 'get'})['recover'])
+        self.assertEqual(self.run_ipc('ws_load', {})['pairs'][0]['status'], 'auto')
+        # 저장 = 그 Lot 만: 다시 열면 저장한 설정 + 알림(loaded), 다른 Lot = 처음 설정
+        self.run_ipc('ws_judge', {'cfg': {'cand': 10}})
+        self.run_ipc('ws_apply', fix)
+        self.assertEqual(self.run_ipc('ws_keep', {'save': True}), {'saved': True, 'dirty': []})
+        self.assertIsNone(self.run_ipc('ws_recover', {'act': 'get'})['recover'])
+        o = self.run_ipc('ws_open', {'path': str(self.lot)})
+        self.assertEqual(o['keep'], {'saved': True, 'dirty': [], 'loaded': False})
+        r = self.run_ipc('ws_load', {})
+        self.assertEqual((r['pairs'][0]['status'], r['keep']['loaded'], r['keep']['dirty']), ('conf', True, []))
+        touch(self.lot / '2. PIDS3' / 'W1' / 'R_TB500_LIVE_PI4_KXT-PIDS3_W1_2_2_1.000_1.000_New.jpg')
+        r = self.run_ipc('ws_load', {})
+        self.assertEqual((r['pairs'][0]['picks'][0], r['keep']['loaded']), ([0, 1], False))   # 새 사진이 앞에 들어와도 같은 사진(key)을 따라감
+        other = Path(self.t.name) / 'LOT2'
+        shutil.copytree(self.lot, other)
+        o = self.run_ipc('ws_open', {'path': str(other)})
+        self.assertEqual(o['keep']['saved'], False)
+        self.assertEqual(self.run_ipc('ws_load', {})['cfg'], {'cand': 300.0, 'judge': 50.0, 'chk': 300.0})
+        # 처음 설정으로 되돌려 저장 = 저장 지움
+        self.run_ipc('ws_judge', {'cfg': {'cand': 10}})
+        self.assertTrue(self.run_ipc('ws_keep', {'save': True})['saved'])
+        self.run_ipc('ws_judge', {'cfg': {}, 'act': '되돌리기'})
+        self.assertFalse(self.run_ipc('ws_keep', {'save': True})['saved'])
+        # 저장한 Lot 에서 바꾸고 저장 안 함 = 저장한 설정 그대로
+        self.run_ipc('ws_open', {'path': str(self.lot)})
+        self.run_ipc('ws_load', {})
+        self.run_ipc('ws_judge', {'cfg': {'judge': 40}})
+        self.assertEqual(self.run_ipc('ws_keep', {'save': False})['saved'], True)
+        self.assertEqual(self.run_ipc('ws_load', {})['cfg']['judge'], 50.0)
+        # 버리기
+        self.run_ipc('ws_judge', {'cfg': {'judge': 40}})
+        self.assertIsNotNone(self.run_ipc('ws_recover', {'act': 'get'})['recover'])
+        self.assertIsNone(self.run_ipc('ws_recover', {'act': 'drop'})['recover'])
+        self.assertIsNone(self.run_ipc('ws_recover', {'act': 'get'})['recover'])
+        for bad in [('ws_keep', {'save': 1}), ('ws_recover', {'act': 'x'}), ('ws_judge', {'cfg': {}, 'act': 'x'}),
+                    ('ws_plan', {'pair': pid, 'kind': 'x', 'picks': []})]:
+            self.assertEqual(self.ipc_error(*bad), 'error', bad)
+
     def test_flow(self):
         o = self.run_ipc('ws_open', {'path': str(self.lot)})
         self.assertEqual(o['choice'], {'RDL4': '1. RDL4', 'PIDS3': '2. PIDS3'})
@@ -310,26 +459,38 @@ class AdapterTest(unittest.TestCase):
         self.assertTrue(rows['rows'][0][6].endswith('.jpg'))                    # 사진 파일 이름(Status 저장 = 관통, 확인 필요 밖은 이름만, 6E)
         ph = self.run_ipc('ws_photo', {'layer': 'RDL4', 'i': 0})
         self.assertEqual(__import__('base64').b64decode(ph['data']), b'kla photo')
-        j = self.run_ipc('ws_judge', {'cfg': {'cand': 10}})                     # 기본 값 10 µm 안 매칭 없음 → Die 전체에서 찾아 자동 보정(4B)
-        self.assertTrue(j['pairs'][0]['far'])
-        self.assertEqual((j['res']['PIDS3']['st'].count('t'), j['cfg']['cand']), (4, 10.0))
-        # 사진 매칭: 보정 못 함 Layer 매칭을 만들려고 같은 결함 하나만 남김 → 고른 매칭 기억
-        self.run_ipc('ws_judge', {'cfg': {}})
-        pv = self.run_ipc('ws_plan', {'pair': 'RDL4|PIDS3|K1|Cam', 'picks': [[0, 0], [1, 1]]})
-        self.assertEqual(pv['mode'], 'one')
-        tie = self.run_ipc('ws_plan', {'pair': 'RDL4|PIDS3|K1|Cam', 'picks': [[0, 0], [1, 0]]})   # 맞는 매칭 1 + 엉뚱한 매칭 1 = 두 곳 같은 수
-        self.assertEqual((tie['mode'], sorted(tie['tie'])), ('tie', [[0], [1]]))
-        a = self.run_ipc('ws_apply', {'pair': 'RDL4|PIDS3|K1|Cam', 'picks': [[0, 0], [2, None]]})
-        self.assertEqual(a['pairs'][0]['picks'], [[0, 0], [2, None]])
-        # 다시 열면: 고른 폴더, 고른 매칭 그대로(2D, 6D). 자료가 바뀌면 changed
+        j = self.run_ipc('ws_judge', {'cfg': {'cand': 10}})                     # 기본 값 10 µm 안 매칭 없음 → Die 전체 보정 초점 = 추천만, 수동 보정 필요
+        p = j['pairs'][0]
+        self.assertEqual((p['st'], p['status'], p['nQ'], j['cfg']['cand']), ('far', 'fix', 4, 10.0))
+        self.assertEqual([(c['lo'], c['rec']) for c in p['cards']['fix']], [(0, 0), (1, 1), (2, 2), (3, 4)])
+        self.assertEqual(j['res']['PIDS3']['st'], 'fffnf')                        # 수동 보정 전 후보 = 관통 수에서 뺌
+        self.assertEqual(j['keep']['dirty'], ['사진 매칭 후보 범위 300 → 10 µm'])
+        # 사진 매칭 창: 2개 이상, 두 곳, 기본 값 밖 1개(12-11)
+        pid = 'RDL4|PIDS3|K1|Cam'
+        pv = self.run_ipc('ws_plan', {'pair': pid, 'kind': 'fix', 'picks': [[0, 0], [1, 1]]})
+        self.assertEqual((pv['mode'], pv['ok'], pv['un'], pv['t']), ('one', True, 2, 4))
+        self.assertLess(math.dist(pv['corr'], (-21.5, 26.25)), 1)
+        tie = self.run_ipc('ws_plan', {'pair': pid, 'kind': 'fix', 'picks': [[0, 0], [1, 0]]})   # 맞는 매칭 1 + 엉뚱한 매칭 1 = 두 곳 같은 수
+        self.assertEqual((tie['mode'], tie['block'], sorted(tie['tie'])), ('tie', 'tie', [[0], [1]]))
+        self.assertEqual(self.ipc_error('ws_apply', {'pair': pid, 'kind': 'fix', 'picks': [[0, 0], [1, 0]]}), 'error')
+        few = self.run_ipc('ws_plan', {'pair': pid, 'kind': 'fix', 'picks': [[0, 0], [2, None]]})
+        self.assertEqual((few['block'], few['ok']), ('few', False))
+        self.assertEqual(self.ipc_error('ws_apply', {'pair': pid, 'kind': 'fix', 'picks': [[0, 0], [2, None]]}), 'error')   # 화면 단추가 잠겨도 엔진이 막음
+        one = self.run_ipc('ws_apply', {'pair': pid, 'kind': 'fix', 'picks': [[0, 0], [1, None], [2, None], [3, None]]})   # 기준 사진을 모두 정함 = 매칭 1개로 보정
+        p = one['pairs'][0]
+        self.assertEqual((p['status'], p['text'], p['applied']), ('one', '수동 보정 (매칭 1개)', True))
+        self.assertEqual(p['picks'], [[0, 0], [1, None], [2, None], [3, None]])
+        a = self.run_ipc('ws_apply', {'pair': pid, 'kind': 'fix', 'picks': [[0, 0], [1, 1], [2, 2], [3, 4]]})
+        self.assertEqual((a['pairs'][0]['status'], a['res']['PIDS3']['st'], a['res']['PIDS3']['x']['0']), ('conf', 'tttnt', {'y': True}))
+        self.assertEqual(a['keep']['dirty'], ['사진 매칭 후보 범위 300 → 10 µm', '수동 보정 1개 Layer 매칭'])
+        # 다시 열면: 고른 폴더 그대로(2D), 판정 설정 = 처음 설정(저장 안 함, 12-11 답 4). 자료가 바뀌면 changed
         self.run_ipc('ws_choose', {'layer': 'PIDS3', 'folder': '2. PIDS3_재리뷰'})
         self.run_ipc('ws_choose', {'layer': 'PIDS3', 'folder': '2. PIDS3'})
         o2 = self.run_ipc('ws_open', {'path': str(self.lot)})
-        self.assertTrue(o2['remembered'])
+        self.assertEqual((o2['remembered'], o2['keep']), (True, {'saved': False, 'dirty': [], 'loaded': False}))
         touch(self.lot / '2. PIDS3' / 'W1' / 'R_TB500_LIVE_PI4_KXT-PIDS3_W1_2_2_1.000_1.000_New.jpg')
         r2 = self.run_ipc('ws_load', {})
-        self.assertEqual(r2['changed'], ['PIDS3'])
-        self.assertEqual(r2['pairs'][0]['picks'], [[0, 1], [2, None]])            # 새 사진이 앞에 들어와도 같은 사진(key)을 따라감
+        self.assertEqual((r2['changed'], r2['cfg']['cand'], r2['pairs'][0]['status']), (['PIDS3'], 300.0, 'auto'))
         # 저장: 로컬 결과 폴더, 덮어쓰기 없음, 조각 이어 쓰기
         b64 = lambda t: __import__('base64').b64encode(t.encode()).decode()
         s1 = self.run_ipc('ws_save', {'name': 'LOT_Status', 'data': b64('<!DOCTYPE html><p>a')})
@@ -350,8 +511,8 @@ class AdapterTest(unittest.TestCase):
         pid = 'RDL4|PIDS3|K1|Cam'
         self.run_ipc('ws_open', {'path': str(self.lot)})
         self.run_ipc('ws_load', {})
-        self.run_ipc('ws_judge', {'cfg': {'judge': 40}})
-        self.run_ipc('ws_apply', {'pair': pid, 'picks': [[0, 0], [1, 1]]})
+        self.run_ipc('ws_judge', {'cfg': {'judge': 40, 'cand': 10}})
+        self.run_ipc('ws_apply', {'pair': pid, 'kind': 'fix', 'picks': [[0, 0], [1, 1]]})
         v = self.run_ipc('ws_verdict', {'pair': pid, 'v': '틀림', 'memo': '초점이 한 Die 어긋남'})
         self.assertEqual(v['verdicts'][pid]['v'], '틀림')
         a = self.run_ipc('ws_lab_save', {})
@@ -360,7 +521,7 @@ class AdapterTest(unittest.TestCase):
         self.assertTrue(Path(a['path']).is_relative_to(self.local) and Path(a['folder']).name == 'Wafer Stack 시험')
         rec = json.loads(Path(a['path']).read_text(encoding='utf-8'))
         self.assertEqual((rec['kind'], rec['schema'], rec['cfg']['judge']), ('waferstack_lab', 1, 40.0))
-        self.assertEqual([e['act'] for e in rec['log']], ['읽기', '다시 계산', '사진 매칭', '사람 판정'])
+        self.assertEqual([e['act'] for e in rec['log']], ['읽기', '다시 계산', '수동 보정', '사람 판정'])
         self.assertEqual(rec['log'][0]['pairs'][0][0], pid)
         self.assertEqual(len(rec['defects']['RDL4']), 4)
         self.assertEqual(len(rec['row_cols']), len(rec['defects']['RDL4'][0]))

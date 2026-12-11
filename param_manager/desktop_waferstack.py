@@ -1,12 +1,15 @@
 """Web UI adapter for 맨 위 탭 'Wafer Stack'(TB500, 화면 frontend/src/WaferStack.tsx). 계산 = waferstack.py.
 
-  ws_open(path)              → Lot 폴더(Conder Scan 폴더 안) 바로 아래 폴더 + Layer 마다 고른 폴더(이 PC 기억 2D, 없으면 기본 규칙)
+  ws_open(path)              → Lot 폴더(Conder Scan 폴더 안) 바로 아래 폴더 + Layer 마다 고른 폴더(이 PC 기억 2D, 없으면 기본 규칙).
+                               판정 설정 = 그 Lot 에 사람이 저장한 것, 없으면 처음 설정(12-11 답 4)
   ws_choose(layer, folder)   → 그 Layer 폴더 바꾸기: Lot 폴더 안 폴더 이름, 다른 폴더 전체 경로(장비 스캔 폴더), None = 뺌. 이 PC 에 기억
   ws_load()                  → 고른 폴더를 모두 읽고 판정(작업 스레드, [멈춤] = ws_stop). 결과 = 요약 + 판정, 결함 줄은 ws_layer
   ws_layer(key)              → 그 Layer 결함 줄(4 MB IPC 안에 나눠 받음)
-  ws_judge(cfg)              → 판정 설정 3줄을 바꿔 다시 계산([다시 계산], 사람이 고른 사진 매칭은 그대로)
-  ws_plan(pair, picks)       → 사진 매칭 창 [확인] 전: 고른 매칭으로 보정 값, 두 곳(tie), 적은 쪽(drop)
-  ws_apply(pair, picks)      → 고른 사진 매칭 저장(이 PC 에 Lot 마다 기억, 6D) + 다시 판정
+  ws_judge(cfg, act)         → 판정 설정 3줄로 다시 계산(act = 다시 계산, 되돌리기. 되돌리기 차례는 화면이 쥠, 사람이 고른 사진 매칭은 그대로)
+  ws_plan(pair, kind, picks) → 사진 매칭 창 [확인] 전(kind = fix 수동 보정, jc 관통 판정 확인): 보정 값, 두 곳(tie), 적은 쪽(drop), 막는 까닭
+  ws_apply(pair, kind, picks)→ 고른 사진 매칭으로 다시 판정(엔진이 2개 이상 규칙, 두 곳, 기본 값 밖 1개를 다시 확인)
+  ws_keep(save)              → 판정 설정(숫자 3개 + 고른 사진 매칭) 그 Lot 에 저장 또는 저장 안 함(= 연 때 설정으로). [← 폴더 고치기], 다른 Lot 전에
+  ws_recover(act)            → 중단된 판정 설정(저장도, 저장 안 함도 안 하고 끝난 것): get = 있는지, load = 그 Lot 을 그 폴더로 다시 열고 그 설정, drop = 버림
   ws_photo(layer, i)         → 그 결함 사진 바이트(base64), 고른 Layer 폴더 안 파일만
   ws_verdict(pair, v, memo)  → 시험(개발자 기능): Layer 매칭 사람 판정 맞음, 틀림, 모름(None = 지움) + 메모
   ws_lab_save()              → 시험 결과지 JSON(Lot 하나 = 파일 하나, 읽기 뒤 한 일 기록 포함) → 로컬 `Wafer Stack 시험\\`(desktop_waferstack_lab)
@@ -14,12 +17,13 @@
   ws_save(name, kind, data, append) → Status HTML, ☑ 결함 xlsx, 사진 zip, Top view png + csv(화면이 만든 파일을 조각으로) → 로컬 결과 폴더 `Wafer Stack\\`, 덮어쓰기 없음(6A, 6B, Q4)
 
 안전: 원본(Lot 폴더, 장비 스캔 폴더, 사진)은 **읽기만**(waferstack.py, 여기서는 open 'rb' 만).
-쓰기 = 이 PC 로컬 Cache 의 기억 파일 하나(waferstack.json: 고른 폴더, 고른 사진 매칭, 자료 서명) + 로컬 결과 폴더의 HTML 뿐.
+쓰기 = 이 PC 로컬 Cache 의 기억 파일 하나(waferstack.json: 고른 폴더, 자료 서명, 사람이 저장한 판정 설정, 중단 되살리기) + 로컬 결과 폴더의 파일 뿐.
 """
 from __future__ import annotations
 
 import base64
 import binascii
+import copy
 import json
 import os
 import threading
@@ -37,6 +41,10 @@ MAX_LOTS = 300                 # 기억하는 Lot 수(오래된 것부터 지움
 MAX_PHOTO = 2_800_000          # 사진 한 장(base64 로 4 MB IPC 안)
 MAX_PART = 3_000_000           # 저장 조각 글자 수
 MAX_ROWS = 40_000              # ws_layer 한 번에 결함 줄 수
+CFG_NAME = {'cand': '사진 매칭 후보 범위', 'judge': '관통 판정 범위', 'chk': '수동 보정시 사진 매칭 후보 범위'}
+BLOCK = {'few': '수동 보정 = 매칭 2개 이상. 못 고르면 기준 사진을 모두 정하세요(매칭, 매칭 없음)',
+         'out1': '기본 값 밖 사진 1개만으로는 보정하지 않습니다. 매칭을 더 고르거나 매칭 없음으로 정하세요',
+         'tie': '고른 매칭이 두 곳(같은 수)입니다. 매칭을 하나 더 고르거나 둘 중 하나를 고르세요'}
 
 
 def _key(p):
@@ -56,6 +64,19 @@ def _rows(defects):
     return out
 
 
+def _picks_ok(picks):
+    """기억 파일의 고른 사진 매칭 꼴: {Layer 매칭 id: {fix: {key: key | None}, jc: {…}, done: bool}}. 꼴이 다르면 버림(원본에는 영향 없음)."""
+    if not isinstance(picks, dict):
+        return {}
+    out = {}
+    for pid, v in picks.items():
+        if isinstance(pid, str) and isinstance(v, dict):
+            m = {k: {a: b for a, b in (v.get(k) or {}).items() if isinstance(a, str) and (b is None or isinstance(b, str))}
+                 for k in ('fix', 'jc') if isinstance(v.get(k) or {}, dict)}
+            out[pid] = dict(fix=m.get('fix', {}), jc=m.get('jc', {}), done=v.get('done') is True)
+    return out
+
+
 def _brief(p):
     """기록 한 줄의 Layer 매칭 요약: [id, status, 보정 값, 보정 초점, 관통 수 등]."""
     return [p['id'], p['status'], p['corr'], p['F']['c'] if p['F'] else None, p['count']]
@@ -69,6 +90,9 @@ class DesktopWaferStack:
         self.choice = {}           # Layer → 폴더 이름 또는 전체 경로
         self.layers = []           # 읽은 Layer(아래 → 위): {key, folder, path, kind, eq, defects, maps, sig, files, bad}
         self.cfg = dict(ws.CFG0)
+        self.picks = {}            # 고른 사진 매칭(위 _picks_ok 꼴)
+        self.start = (dict(ws.CFG0), {})   # 연 때 판정 설정 = 저장한 것 또는 처음 설정(바꾼 것 = 이것과 다른 것)
+        self.saved_loaded = False  # 저장한 판정 설정으로 열었음(첫 읽기 뒤 화면 알림)
         self.out = None
         self.cancel = threading.Event()
         self._memo = None
@@ -96,9 +120,11 @@ class DesktopWaferStack:
         lots = self.memo['lots']
         k = _key(self.lot) if self.lot else None
         if k and create and k not in lots:
-            lots[k] = {'choice': {}, 'picks': {}, 'sigs': {}}
+            lots[k] = {'choice': {}, 'sigs': {}}
             while len(lots) > MAX_LOTS:
                 lots.pop(next(iter(lots)))
+        if k and create:
+            lots[k].pop('picks', None)     # 예전 판(고른 매칭 저절로 기억)의 것 = 버림(12-11 답 4: 사람이 저장한 것만)
         return lots.get(k) if k else None
 
     def _write_memo(self):
@@ -123,12 +149,98 @@ class DesktopWaferStack:
             remembered = True
         else:
             self.choice, remembered = ws.default_choice(self.folders), False
+        saved = (m or {}).get('saved') or {}
+        try:
+            cfg = ws.check_cfg(saved.get('cfg') or {})
+        except ValueError:
+            cfg = dict(ws.CFG0)
+        self.cfg, self.picks = cfg, _picks_ok(saved.get('picks'))
+        self.start = (dict(self.cfg), copy.deepcopy(self.picks))
+        self.saved_loaded = bool(saved)
         self.layers, self.out, self.lab_log, self.verdicts = [], None, [], {}
         return self._folder_state(remembered)
 
     def _folder_state(self, remembered=None):
         return dict(lot=self.lot, name=os.path.basename(self.lot or ''), folders=self.folders, choice=self.choice,
-                    stages=[s['key'] for s in STAGES], remembered=remembered)
+                    stages=[s['key'] for s in STAGES], remembered=remembered, keep=self._keep())
+
+    # ------------------------------------------------------------ 판정 설정 저장(12-11 답 4: 사람이 저장하지 않으면 처음 설정)
+    def _saved(self):
+        return bool((self._lot_memo() or {}).get('saved'))
+
+    def dirty(self, cfg=None, picks=None, start=None):
+        """연 때 설정과 바꾼 것(창에 보이는 글)."""
+        cfg, picks = cfg or self.cfg, self.picks if picks is None else picks
+        c0, p0 = start or self.start
+        out = [f'{CFG_NAME[k]} {c0[k]:g} → {cfg[k]:g} µm' for k in ws.CFG0 if cfg[k] != c0[k]]
+        for kind, nm in (('fix', '수동 보정'), ('jc', '관통 판정 확인')):
+            n = sum(1 for pid in set(picks) | set(p0)
+                    if ((picks.get(pid) or {}).get(kind) or {}) != ((p0.get(pid) or {}).get(kind) or {})
+                    or (kind == 'fix' and bool((picks.get(pid) or {}).get('done')) != bool((p0.get(pid) or {}).get('done'))))
+            if n:
+                out.append(f'{nm} {n}개 Layer 매칭')
+        return out
+
+    def _keep(self):
+        return dict(saved=self._saved(), dirty=self.dirty() if self.lot else [], loaded=False)
+
+    def _changed(self):
+        """판정 설정이 바뀔 때마다: 바꾼 것이 있으면 중단 되살리기 기억(갑자기 끝나도 다음에 물음), 없으면 지움."""
+        d = self.dirty()
+        if d:
+            self.memo['recover'] = dict(lot=self.lot, choice=dict(self.choice), cfg=dict(self.cfg), picks=copy.deepcopy(self.picks),
+                                        dirty=d, at=datetime.now().isoformat(timespec='seconds'))
+        elif self.memo.pop('recover', None) is None:
+            return
+        self._write_memo()
+
+    def keep(self, params):
+        """[저장] = 숫자 3개 + 고른 사진 매칭을 그 Lot 에 저장(처음 설정과 같으면 지움). [저장 안 함] = 연 때 설정으로 되돌림."""
+        if not self.lot:
+            raise ValueError('Lot 폴더를 먼저 고르세요')
+        save = params.get('save')
+        if type(save) is not bool:
+            raise ValueError('저장할지 고르세요')
+        d = self.dirty()
+        if save:
+            m = self._lot_memo(create=True)
+            if self.cfg == ws.CFG0 and not self.picks:
+                m.pop('saved', None)
+            else:
+                m['saved'] = dict(cfg=dict(self.cfg), picks=copy.deepcopy(self.picks), at=datetime.now().isoformat(timespec='seconds'))
+            self.start = (dict(self.cfg), copy.deepcopy(self.picks))
+        else:
+            self.cfg, self.picks = dict(self.start[0]), copy.deepcopy(self.start[1])
+        self.memo.pop('recover', None)
+        self._write_memo()
+        if self.layers:
+            self._log('판정 설정 저장' if save else '판정 설정 저장 안 함', dirty=d)
+        return dict(saved=self._saved(), dirty=[])
+
+    def recover(self, params):
+        """중단된 판정 설정: get = {lot, name, at, dirty} 또는 None, load = 그 Lot 을 그 폴더로 열고 그 설정(화면이 이어서 ws_load), drop = 버림."""
+        act, r = params.get('act'), self.memo.get('recover')
+        if act not in ('get', 'load', 'drop'):
+            raise ValueError('act = get, load, drop')
+        if not isinstance(r, dict) or not isinstance(r.get('lot'), str):
+            r = None
+        if act == 'get':
+            return dict(recover=r and dict(lot=r['lot'], name=os.path.basename(r['lot']), at=r.get('at'), dirty=r.get('dirty') or []))
+        if act == 'drop' or r is None:
+            if self.memo.pop('recover', None) is not None:
+                self._write_memo()
+            return dict(recover=None)
+        st = self.open(dict(path=r['lot']))
+        names = {f['name'] for f in self.folders}
+        ch = r.get('choice') if isinstance(r.get('choice'), dict) else {}
+        self.choice = {k: v for k, v in ch.items() if k in ORDER and isinstance(v, str) and (v in names or (os.path.isabs(v) and os.path.isdir(v)))} or self.choice
+        try:
+            self.cfg = ws.check_cfg(r.get('cfg') or {})
+        except ValueError:
+            pass
+        self.picks, self.saved_loaded = _picks_ok(r.get('picks')), False
+        st.update(choice=self.choice, keep=self._keep())
+        return st
 
     def choose(self, params):
         if not self.lot:
@@ -180,27 +292,32 @@ class DesktopWaferStack:
         self.layers = layers
         self.skipped = [k for k in keys if k not in {L['key'] for L in layers}]
         r = self._result(changed=changed)
-        self._log('읽기', folders=dict(self.choice), changed=changed)
+        r['keep']['loaded'], self.saved_loaded = self.saved_loaded, False
+        self._log('읽기', folders=dict(self.choice), changed=changed, cfg=dict(self.cfg), dirty=r['keep']['dirty'])
         return r
 
+    def _ix(self):
+        return {L['key']: {d['key']: i for i, d in enumerate(L['defects'])} for L in self.layers}
+
     def _result(self, changed=None):
-        m = self._lot_memo() or {}
-        self.out = ws.analyze(self.layers, self.cfg, m.get('picks') or {})
-        idx = {L['key']: {d['key']: i for i, d in enumerate(L['defects'])} for L in self.layers}
+        self.out = ws.analyze(self.layers, self.cfg, self.picks)
+        idx = self._ix()
         pairs = []
         for p in self.out['pairs']:
-            q = dict(p)
-            q['picks'] = [[idx[p['lo']][a], idx[p['up']][b] if b is not None else None] for a, b in p['picks'].items()]
+            lo, up = idx[p['lo']], idx[p['up']]
+            two = lambda m: [[lo[a], up[b] if b is not None else None] for a, b in m.items()]
+            q = dict(p, picks=two(p['picks']), jpicks=two(p['jpicks']), drop=[lo[a] for a in p['drop']])
+            for f in ('F', 'G'):
+                if p[f]:
+                    q[f] = dict(p[f], members=[[lo[a], up[b]] for a, b in p[f]['members']])
             pairs.append(q)
         res = {}
         for k, R in self.out['res'].items():
-            n = len(next(L for L in self.layers if L['key'] == k)['defects'])
-            st, lo, dd = ['n'] * n, [None] * n, [None] * n
-            for j, (s, i, d) in R.items():
-                st[j], lo[j], dd[j] = s, i, None if d is None else round(d, 1)
-            if k == self.layers[0]['key']:
-                st = ['p' if d['pos'] is None else 'n' for d in self.layers[0]['defects']]
-            res[k] = dict(st=''.join(st), lo=lo, dd=dd)
+            n = len(R)
+            res[k] = dict(st=''.join(R[i]['st'] for i in range(n)), lo=[R[i].get('lo') for i in range(n)], ll=[R[i].get('ll') for i in range(n)],
+                          dd=[None if R[i].get('dd') is None else round(R[i]['dd'], 1) for i in range(n)],
+                          x={i: {f: R[i][f] for f in ('y', 'gap', 'nj', 'out') if R[i].get(f)} for i in range(n)
+                             if any(R[i].get(f) for f in ('y', 'gap', 'nj', 'out'))})   # y 고른 매칭, gap 건너뛴 비교, nj 판정 못 함(그 Layer 매칭 id), out 기본 값 밖 후보
         known = next((L['pitch'] for L in self.layers if L.get('pitch')), None)
         # 어림 = 모든 Layer 의 Die 안 좌표 가장 큰 값 하나(Layer 마다 따로 어림하면 Die 크기가 달라 Top view, Stack 에서 위아래 점이 어긋남)
         ps = [d['pos'] for L in self.layers for d in L['defects'] if d['pos'] is not None]
@@ -222,7 +339,7 @@ class DesktopWaferStack:
         return dict(lot=self.lot, name=os.path.basename(self.lot), layers=layers, skipped=getattr(self, 'skipped', []), pairs=pairs, res=res,
                     base=base, chains=[dict(root=list(c['root']), steps=c['steps']) for c in self.out['chains']], cfg=self.out['cfg'],
                     cfg0=ws.CFG0, fixed=dict(circ=ws.CIRC, incl=ws.INCL, minDef=ws.MIN_DEF, minWaf=ws.MIN_WAF, border=ws.BORDER),
-                    msg=ws.MSG, changed=changed or [], k2c=list(ws.KLA_TO_CAM))   # k2c = 화면이 KLA, Cam 좌표를 둘 다 보임
+                    msg=ws.MSG, changed=changed or [], k2c=list(ws.KLA_TO_CAM), keep=self._keep())   # k2c = 화면이 KLA, Camtek 좌표를 둘 다 보임
 
     def _need_layers(self):
         if not self.layers:
@@ -242,16 +359,21 @@ class DesktopWaferStack:
 
     def judge(self, params):
         self._need_layers()
+        act = params.get('act', '다시 계산')
+        if act not in ('다시 계산', '되돌리기'):
+            raise ValueError('act = 다시 계산, 되돌리기')
         self.cfg = ws.check_cfg(params.get('cfg') or {})
         r = self._result()
-        self._log('다시 계산', cfg=dict(self.cfg))
+        self._changed()
+        self._log(act, cfg=dict(self.cfg))
         return r
 
     def _picks(self, params):
+        """[[아래 번호, 위 번호 | None]] → {아래 key: 위 key | None}."""
         self._need_layers()
-        pid, picks = params.get('pair'), params.get('picks')
+        pid, kind, picks = params.get('pair'), params.get('kind'), params.get('picks')
         p = next((x for x in self.out['pairs'] if x['id'] == pid), None) if self.out else None
-        if p is None or not isinstance(picks, list):
+        if p is None or kind not in ('fix', 'jc') or not isinstance(picks, list):
             raise ValueError('Layer 매칭을 확인하세요')
         lo = next(L for L in self.layers if L['key'] == p['lo'])['defects']
         up = next(L for L in self.layers if L['key'] == p['up'])['defects']
@@ -261,28 +383,36 @@ class DesktopWaferStack:
                     and (item[1] is None or (type(item[1]) is int and 0 <= item[1] < len(up)))):
                 raise ValueError('고른 매칭을 확인하세요')
             out[lo[item[0]]['key']] = up[item[1]]['key'] if item[1] is not None else None
-        return pid, out, lo
+        return p, kind, out
+
+    def _plan(self, params):
+        p, kind, sel = self._picks(params)
+        return p, kind, ws.plan_preview(self.layers, self.cfg, self.picks, p['id'], kind, sel)
 
     def plan(self, params):
-        pid, picks, lo = self._picks(params)
-        r = ws.plan_preview(self.layers, pid, picks)
-        ix = {d['key']: i for i, d in enumerate(lo)}
+        p, kind, r = self._plan(params)
+        ix = self._ix()
+        lo, up = ix[p['lo']], ix[p['up']]
+        r['win'] = [[lo[a], up[b] if b is not None else None] for a, b in r['win'].items()]
         if 'tie' in r:
-            r['tie'] = [[ix[x] for x in g] for g in r['tie']]       # 곳마다 아래 결함 번호(같은 수, 화면이 한 곳을 고름)
+            r['tie'] = [[lo[x] for x in g] for g in r['tie']]       # 곳마다 아래 결함 번호(같은 수, 화면이 한 곳을 고르거나 1개 더)
         if 'drop' in r:
-            r['drop'] = [ix[x] for x in r['drop']]
+            r['drop'] = [lo[x] for x in r['drop']]
         return r
 
     def apply(self, params):
-        pid, picks, _ = self._picks(params)
-        if ws.plan_preview(self.layers, pid, picks)['mode'] == 'tie':
-            raise ValueError('고른 매칭이 두 곳(같은 수)입니다. 매칭을 하나 더 고르거나 둘 중 하나를 고르세요')
-        m = self._lot_memo(create=True)
-        m['picks'][pid] = picks
-        self._write_memo()
-        r = self._result()
-        self._log('사진 매칭', pair=pid, picks=params['picks'])
-        return r
+        p, kind, r = self._plan(params)
+        if r['block'] or r['mode'] == 'tie':
+            raise ValueError(BLOCK[r['block'] or 'tie'])          # 화면 단추가 잠겨도 엔진이 다시 막음(2개 이상, 두 곳, 기본 값 밖 1개)
+        pid = p['id']
+        if kind == 'fix':
+            self.picks[pid] = dict(fix=r['win'], jc={}, done=True)   # 보정 값이 바뀌면 전에 정한 관통 판정 확인은 버림(시안)
+        else:
+            self.picks[pid] = dict(self.picks.get(pid) or dict(fix={}, done=False), jc=r['win'])
+        out = self._result()
+        self._changed()
+        self._log('수동 보정' if kind == 'fix' else '관통 판정 확인', pair=pid, picks=params['picks'], drop=r.get('drop') or [])
+        return out
 
     # ------------------------------------------------------------ 시험 결과지(개발자 기능, 12-10)
     def _log(self, act, **kw):

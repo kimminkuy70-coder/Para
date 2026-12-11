@@ -354,7 +354,7 @@ def _kla(folder, rel, n, here):
 
 
 # ---------------------------------------------------------------------------
-#  3 Layer 매칭 + 보정 초점 (화면 시안 pairsOf, focus, farCls, classify 그대로)
+#  3 Layer 매칭 + 보정 초점 (최종 시안 docs/design/WaferStack_최종시안.html 의 pairsOf, focusOf, classify 그대로)
 # ---------------------------------------------------------------------------
 def dist(a, b):
     return math.hypot(a[0] - b[0], a[1] - b[1])
@@ -381,7 +381,7 @@ def _spot(x):
 
 
 def focus(R):
-    """보정 초점: 25 µm 원 안 결함 자리가 가장 많은 매칭 → 50 µm 안 가운데 값 두 번. 없으면 None."""
+    """보정 초점: 25 µm 원 안 결함 자리가 가장 많은 매칭 → 50 µm 안 가운데 값 두 번. 없으면 None. m = 보정 초점에 모인 매칭."""
     if not R:
         return None
     grid = {}
@@ -390,11 +390,8 @@ def focus(R):
 
     def near(c, r):
         gx, gy, n = math.floor(c[0] / CIRC), math.floor(c[1] / CIRC), math.ceil(r / CIRC)
-        for i in range(gx - n, gx + n + 1):
-            for j in range(gy - n, gy + n + 1):
-                for k in grid.get((i, j), ()):
-                    if dist(R[k]['d'], c) <= r:
-                        yield R[k]
+        ks = [k for i in range(gx - n, gx + n + 1) for j in range(gy - n, gy + n + 1) for k in grid.get((i, j), ())]
+        return [R[k] for k in sorted(ks) if dist(R[k]['d'], c) <= r]     # 차례 = R 차례(시안과 같은 가운데 값, 같은 동점)
     best, bn = None, 0
     for a in R:
         n = len({_spot(b) for b in near(a['d'], CIRC)})
@@ -402,54 +399,47 @@ def focus(R):
             bn, best = n, a['d']
     c = best
     for _ in range(2):
-        m = list(near(c, INCL))
+        m = near(c, INCL)
         if not m:
             break
         c = (median(b['d'][0] for b in m), median(b['d'][1] for b in m))
-    m = list(near(c, INCL))
-    return dict(c=c, spots=len({_spot(b) for b in m}), wafers=len({b['w'] for b in m}), defs=len({b['up'] for b in m}))
+    m = near(c, INCL)
+    return dict(c=c, m=m, spots=len({_spot(b) for b in m}), wafers=len({b['w'] for b in m}), defs=len({b['up'] for b in m}), n=len(m))
 
 
 def enough(F):
     return bool(F) and F['spots'] >= MIN_DEF and F['wafers'] >= MIN_WAF
 
 
-def far_cls(all_, cfg):
-    """300 µm 안 매칭 없음(4B): Die 전체에서 모인 곳이 기준을 넘으면 자동 보정, 매칭 2개 이상 모였으면 알림 + 사진 매칭, 아니면 관통 없음."""
-    F = focus(all_)
-    if enough(F):
-        return dict(st='auto', far=True, F=F, R=all_, all=all_)
-    if F and F['spots'] >= 2:
-        return dict(st='far', F=F, R=[], all=all_, Q=[x for x in all_ if dist(x['d'], F['c']) <= cfg['chk']])
-    return dict(st='none', why=f"기본 값 {cfg['cand']:g} µm 안 매칭 없음", all=all_)
-
-
 def classify(all_, cfg, map_diff=False):
+    """auto = 기본 값에서 사진 매칭 후보 범위(cand) 안 보정 초점이 자동 보정 기준을 넘음. 그 밖 = 수동 보정 필요(소유자 12-11):
+    few(보정 못 함), far(기본 값과 많이 다름) + 후보 Q = 기본 값에서 chk 안(기본 값 안) + Die 전체에서 찾은 기본 값 밖 보정 초점 G(매칭 2개 이상) 근처.
+    G 는 기준을 넘어도 자동 보정 안 함(추천만). map = 맵이 다름, none = 관통 없음(why)."""
     if map_diff:
         return dict(st='map', all=[])
     if not all_:
-        return dict(st='none', why='같은 Die 에 위아래 결함 없음', all=all_)
+        return dict(st='none', why='같은 Die 에 위아래 결함 매칭 없음', all=all_)
     R = [x for x in all_ if math.hypot(*x['d']) <= cfg['cand']]
-    if not R:
-        return far_cls(all_, cfg)
-    F = focus(R)
-    if not enough(F):
-        Q = [x for x in R if math.hypot(*x['d']) <= cfg['chk']]
-        if Q:
-            return dict(st='few', F=F, R=R, all=all_, Q=Q)
-        return dict(st='none', why=f"관통 결함 부족, 기본 값 {cfg['chk']:g} µm 안 매칭 없음", all=all_)
-    return dict(st='auto', F=F, R=R, all=all_)
+    F = focus(R) if R else None
+    if enough(F):
+        return dict(st='auto', F=F, all=all_)
+    G0 = focus([x for x in all_ if math.hypot(*x['d']) > cfg['cand']])
+    G = G0 if G0 and G0['spots'] >= 2 else None
+    Q = [x for x in all_ if math.hypot(*x['d']) <= cfg['chk'] or (G and dist(x['d'], G['c']) <= cfg['chk'])]
+    if R:
+        return dict(st='few', F=F, G=G, all=all_, Q=Q) if Q else dict(st='none', why=f"관통 결함 부족, 기본 값 {cfg['chk']:g} µm 안 매칭 없음", all=all_)
+    if G:
+        return dict(st='far', F=G, G=G, all=all_, Q=Q)
+    return dict(st='none', why=f"기본 값 {cfg['cand']:g} µm 안 매칭 없음, Die 전체에서도 매칭 2개 이상인 보정 초점 없음", all=all_)
 
 
-def reason(C, cfg):
-    """자동 보정 안 된 이유([?] 안 글, 12-08)."""
-    F = C.get('F')
-    if C['st'] == 'few':
-        return f"보정 못 함: 관통 결함 {F['spots']}개, Wafer {F['wafers']}장 → 자동 보정 기준({MIN_DEF}개, Wafer {MIN_WAF}장) 미달"
-    if C['st'] == 'far':
-        return (f"기본 값과 많이 다름: 기본 값 {cfg['cand']:g} µm 안 매칭 없음. Die 전체에서 모인 곳(기본 값과 {math.hypot(*F['c']):,.0f} µm): "
-                f"관통 결함 {F['spots']}개, Wafer {F['wafers']}장 → 자동 보정 기준({MIN_DEF}개, Wafer {MIN_WAF}장) 미달")
-    return C.get('why', '')
+def is_man(C):
+    return C['st'] in ('few', 'far')      # 수동 보정 필요(사진 매칭으로 보정 값을 구하는 Layer 매칭)
+
+
+def q_dist(C, d):
+    """수동 보정 전 후보의 거리 = 기본 값에서, 또는 Die 전체에서 찾은 보정 초점에서(가까운 쪽)."""
+    return min(math.hypot(*d), dist(d, C['G']['c']) if C.get('G') else math.inf)
 
 
 # ---------------------------------------------------------------------------
@@ -458,7 +448,7 @@ def reason(C, cfg):
 def pick_plan(v):
     """고른 매칭 v = [{lo, up, w, d}] → 보정 값. 보정 초점 범위(50 µm)로 묶어 많은 곳 하나(Wafer 관계없이, 12-09 넷째).
 
-    {'mode': 'none'} | {'mode': 'one', 'corr', 'drop': [적은 쪽 매칭]} | {'mode': 'tie', 'tie': [곳마다 첫 매칭], 'groups': [곳마다 매칭 목록]}.
+    {'mode': 'none'} | {'mode': 'one', 'corr', 'drop': [적은 쪽 매칭]} | {'mode': 'tie', 'n': 곳마다 수, 'tie': [곳마다 첫 매칭], 'groups': [곳마다 매칭 목록]}.
     """
     if not v:
         return dict(mode='none', corr=None)
@@ -475,41 +465,47 @@ def pick_plan(v):
     G.sort(key=len, reverse=True)
     if len(G) > 1 and len(G[0]) == len(G[1]):
         top = [g for g in G if len(g) == len(G[0])]
-        return dict(mode='tie', corr=None, tie=[g[0] for g in top], groups=top)
+        return dict(mode='tie', corr=None, n=len(G[0]), tie=[g[0] for g in top], groups=top)
     return dict(mode='one', corr=mc(G[0]), drop=[x for g in G[1:] for x in g])
 
 
 def judge(C, ups, corr, picks, cfg):
-    """위 결함마다 (st, 아래 번호, 거리). picks = {아래 번호: 위 번호 | None(매칭 없음)}, 고른 매칭 = 늘 관통."""
-    res = {j: ('p' if u['pos'] is None else 'a' if C['st'] == 'map' else 'n', None, None) for j, u in ups}
+    """위 결함마다 {st, lo, dd, …}. st: t 관통, f 수동 보정 전 후보, c 관통 판정 확인 필요, p 위치 없음, a 맵이 다름, n 이 Layer 에서 처음.
+
+    picks = {아래 번호: 위 번호 | None(매칭 없음)} = 고른 매칭(늘 관통, y), 매칭 없음 = 그 기준 결함은 판정 안 함, 고르지 않은 기준 결함 = 보정 값으로 판정.
+    보정 값 있음: 가장 가까운 아래 결함이 관통 판정 범위 안 = t, 그 밖 ~ 판정 경계 = c(그 결함만 사진 매칭).
+    보정 값 없음(수동 보정 필요): 후보 Q 의 위 결함 = f(관통 수에서 뺌), out = 기본 값 밖 후보.
+    """
+    res = {j: dict(st='p' if u['pos'] is None else 'a' if C['st'] == 'map' else 'n') for j, u in ups}
     if C['st'] == 'map':
         return res
-    done, forced = set(), set()
+    dof = {(x['lo'], x['up']): x['d'] for x in C['all']}
+    done = set()
     for lo, up in (picks or {}).items():
         done.add(lo)
-        if up is not None and up in res:
-            res[up] = ('t', lo, None)
-            forced.add(up)
+        if up is not None and up in res and (lo, up) in dof:
+            res[up] = dict(st='t', lo=lo, dd=dist(dof[(lo, up)], corr or (0.0, 0.0)), y=True)
     if corr is not None:
         best, edge = {}, max(BORDER, cfg['judge'])
         for x in C['all']:
-            if x['lo'] in done or x['up'] in forced:
+            if x['lo'] in done or res[x['up']].get('y'):
                 continue
             dd = dist(x['d'], corr)
             o = best.get(x['up'])
             if dd <= edge and (o is None or dd < o[1]):
                 best[x['up']] = (x['lo'], dd)
         for j, (lo, dd) in best.items():
-            res[j] = ('t' if dd <= cfg['judge'] else 'c', lo, dd)   # 관통, 판정 경계 = 확인 필요(4D)
+            res[j] = dict(st='t' if dd <= cfg['judge'] else 'c', lo=lo, dd=dd)
         return res
-    Q = C.get('Q') if C['st'] != 'far' else None
-    for x in Q or ():
+    for x in C.get('Q') or ():
         if x['lo'] in done:
             continue
-        st, _, od = res[x['up']]
-        h = math.hypot(*x['d'])
-        if st == 'n' or (st == 'c' and h < od):
-            res[x['up']] = ('c', x['lo'], h)
+        o = res[x['up']]
+        if o['st'] == 't':
+            continue
+        h = q_dist(C, x['d'])
+        if o['st'] == 'n' or (o['st'] == 'f' and h < o['dd']):
+            res[x['up']] = dict(st='f', lo=x['lo'], dd=h, out=math.hypot(*x['d']) > cfg['chk'])
     return res
 
 
@@ -555,127 +551,286 @@ def pair_id(lo, up, lt, ut):
     return f'{lo}|{up}|{lt}|{ut}'
 
 
-def status(C, applied, picked):
+def status(C, applied, nyes):
+    """화면 상태(시안 pstat): conf 수동 보정, one 수동 보정 (매칭 1개), auto, fix 수동 보정 필요, map, none."""
     if C['st'] == 'map':
         return 'map', '맵이 다름'
-    if applied and C['st'] in ('few', 'far'):
-        return ('conf', '사진 매칭 보정') if picked else ('none', '관통 없음')
+    if applied and is_man(C):
+        return ('conf', '수동 보정') if nyes > 1 else ('one', '수동 보정 (매칭 1개)') if nyes else ('none', '관통 없음')
     if C['st'] == 'auto':
         return 'auto', '자동 보정'
-    if C['st'] in ('few', 'far'):
-        return 'chk', '확인 필요'
+    if is_man(C):
+        return 'fix', '수동 보정 필요'
     return 'none', '관통 없음'
-
-
-def analyze(layers, cfg, picks=None):
-    """Lot 하나 판정. layers = [{key, defects, maps}](아래 → 위, 결함 목록이 있는 Layer 만 = 자료 없는 Layer 는 건너뜀, 5B).
-
-    picks = {Layer 매칭 id: {아래 결함 key: 위 결함 key | None}}(사람이 고른 사진 매칭, 6D 로 기억).
-    → {pairs: [...], res: {Layer: {번호: (st, 아래 번호, 거리)}}, base: {Layer: {Wafer: (x, y)}}, chains: [...]}
-    base = 맨 아래 Layer 기준까지 더한 보정 값(3A: 보정 값 없는 Layer 매칭 = 0 더함).
-    """
-    cfg, picks = check_cfg(cfg), picks or {}
-    keys = [L['key'] for L in layers]
-    res = {L['key']: {} for L in layers}
-    base = {keys[0]: {}} if keys else {}
-    out, links = [], {}
-    for k in range(len(layers) - 1):
-        lo, up = layers[k], layers[k + 1]
-        lmain = _tool(lo['defects'])
-        groups = {}
-        for w in sorted({d['w'] for d in up['defects']}):
-            groups.setdefault((_tool(lo['defects'], w) or lmain or '-', _tool(up['defects'], w)), []).append(w)
-        base[up['key']] = {}
-        lkey = {d['key']: i for i, d in enumerate(lo['defects'])}
-        ukey = {d['key']: j for j, d in enumerate(up['defects'])}
-        for (lt, ut), wl in sorted(groups.items()):
-            ws = set(wl)
-            pid = pair_id(lo['key'], up['key'], lt, ut)
-            mdiff = any(w in lo['maps'] and w in up['maps'] and lo['maps'][w] != up['maps'][w] for w in ws)
-            C = classify(pairs_of(lo['defects'], up['defects'], ws), cfg, mdiff)
-            got = picks.get(pid)
-            applied = got is not None and C['st'] != 'map'
-            pk = {}
-            for lk, uk in (got or {}).items():
-                if lk in lkey and (uk is None or uk in ukey) and lo['defects'][lkey[lk]]['w'] in ws:
-                    pk[lkey[lk]] = ukey[uk] if uk is not None else None
-            corr, mode = None, None
-            if C['st'] == 'auto':
-                corr, mode = C['F']['c'], 'auto'
-            elif applied and C['st'] in ('few', 'far'):
-                v = [dict(lo=i, up=j, w=lo['defects'][i]['w'], d=_d(lo['defects'][i], up['defects'][j])) for i, j in pk.items() if j is not None]
-                plan = pick_plan(v)
-                mode = plan['mode']
-                if mode == 'one':
-                    corr = plan['corr']
-                    for x in plan['drop']:
-                        pk[x['lo']] = None
-            ups = [(j, u) for j, u in enumerate(up['defects']) if u['w'] in ws]
-            R = judge(C, ups, corr, pk if applied else None, cfg)
-            res[up['key']].update(R)
-            for w in ws:
-                b = base[lo['key']].get(w, (0.0, 0.0))
-                base[up['key']][w] = (b[0] + corr[0], b[1] + corr[1]) if corr is not None else b
-            for j, (st, i, _) in R.items():
-                if st in ('t', 'c') and i is not None:
-                    links[(up['key'], j)] = (lo['key'], i, st == 'c')
-            spot = corr if corr is not None else C['F']['c'] if C['st'] == 'far' else (0.0, 0.0)
-            if not applied and C['st'] in ('few', 'far'):
-                los = sorted({x['lo'] for x in C['Q']})
-            else:
-                los = sorted({i for st, i, _ in R.values() if st == 'c' and i is not None})
-            cards = [dict(lo=i, cands=_cands(lo['defects'][i], up['defects'], ws, spot, cfg)) for i in los]
-            cnt = {'N': len(ups), 't': 0, 'c': 0, 'p': 0, 'a': 0, 'n': 0}
-            for st, _, _ in R.values():
-                cnt[st] += 1
-            sk, st_txt = status(C, applied, any(j is not None for j in pk.values()))
-            F = C.get('F')
-            out.append(dict(id=pid, lo=lo['key'], up=up['key'], loTool=lt, upTool=ut, wafers=sorted(ws), st=C['st'], far=bool(C.get('far')),
-                            status=sk, text=st_txt, why=reason(C, cfg) if C['st'] in ('few', 'far', 'none') else '',
-                            F=dict(c=list(F['c']), spots=F['spots'], wafers=F['wafers'], defs=F['defs']) if F else None,
-                            corr=list(corr) if corr is not None else None, mode=mode, applied=applied,
-                            picks={lo['defects'][i]['key']: (up['defects'][j]['key'] if j is not None else None) for i, j in pk.items()},
-                            spot=list(spot), cards=cards, count=cnt, need=bool(cards) and (cnt['c'] > 0 or not applied)))
-    return dict(pairs=out, res=res, base=base, chains=chains(keys, links), cfg=cfg)
 
 
 def _d(lo, up):
     return (up['pos'][0] - lo['pos'][0], up['pos'][1] - lo['pos'][1])
 
 
-def _cands(lo, ups, ws, spot, cfg):
-    """사진 매칭 창 후보: 같은 Wafer, 같은 Die 위 결함 중 예상 자리에서 수동 보정시 사진 매칭 후보 범위 안, 가까운 순(4C)."""
-    if lo['pos'] is None:
-        return []
+def _has(L):
+    """그 Layer 폴더에 자료가 있는 Wafer → 호기. 읽기가 주면(has) 그것, 아니면 결함이 있는 Wafer 와 결함의 호기."""
+    if L.get('has') is not None:
+        return dict(L['has'])
+    return {w: _tool(L['defects'], w) for w in sorted({d['w'] for d in L['defects']})}
+
+
+def analyze(layers, cfg, picks=None, order=None):
+    """Lot 하나 판정(시안 buildLot + rejudge). layers = [{key, defects, maps, has?}](아래 → 위, 자료 있는 Layer 만 = Lot 전체에 자료 없는 Layer 는 건너뜀).
+
+    picks = {Layer 매칭 id: {'fix': {아래 결함 key: 위 결함 key | None}, 'jc': {…}, 'done': 수동 보정 [확인] 함}}.
+    order = Wafer 차례(Slot 차례), 없으면 이름 차례.
+    Layer 매칭 = 자료 있는 이웃 Layer 둘 × 호기 짝(12-09: 같은 호기 = 보정 초점 하나, 호기가 다르면 짝마다 따로).
+    → {pairs, res: {Layer: {번호: {st, lo, ll, dd, bd?, out?, y?, gap?, nj?}}}, base: {Layer: {Wafer: (x, y)}}, chains, cfg}
+    base = 맨 아래 Layer 기준까지 더한 보정 값(Wafer 마다, 보정 값 없는 Layer 매칭 = 0 더함).
+    """
+    cfg, picks = check_cfg(cfg), picks or {}
+    keys = [L['key'] for L in layers]
+    has = [_has(L) for L in layers]
+    order = list(order) if order else sorted(set().union(*has)) if has else []
+    oi = {w: k for k, w in enumerate(order)}
+    byw = []
+    for L in layers:
+        m = {}
+        for i, d in enumerate(L['defects']):
+            m.setdefault(d['w'], []).append(i)
+        byw.append(m)
+    PR = []
+    for a in range(len(layers) - 1):
+        b = a + 1
+        G = {}
+        for w in order:
+            if w in has[a] and w in has[b]:
+                G.setdefault((has[a][w] or '', has[b][w] or ''), []).append(w)
+        for w in order:
+            if w not in has[a] and w in has[b]:
+                tb = has[b][w] or ''
+                ks = sorted((q for q in G if q[1] == tb), key=lambda q: -len(G[q])) or sorted(G, key=lambda q: -len(G[q]))
+                G.setdefault(ks[0] if ks else ('', tb), []).append(w)
+        if not G:
+            G[(_tool(layers[a]['defects']) or '', _tool(layers[b]['defects']) or '')] = []
+        for (ta, tb), ws in sorted(G.items(), key=lambda kv: min((oi.get(w, 1e9) for w in kv[1]), default=math.inf)):
+            PR.append(dict(a=a, b=b, ta=ta, tb=tb, ws=set(ws), many=len(G) > 1))
+    lk = [{d['key']: i for i, d in enumerate(L['defects'])} for L in layers]
+    for p in PR:
+        lo, up = layers[p['a']], layers[p['b']]
+        p['id'] = pair_id(lo['key'], up['key'], p['ta'], p['tb'])
+        p['map'] = any(w in lo['maps'] and w in up['maps'] and lo['maps'][w] != up['maps'][w] for w in p['ws'])
+        C = p['C'] = classify(pairs_of(lo['defects'], up['defects'], p['ws']), cfg, p['map'])
+        got = picks.get(p['id']) or {}
+
+        def idx(m):
+            out = {}
+            for a_, b_ in (m or {}).items():
+                i = lk[p['a']].get(a_)
+                if i is not None and lo['defects'][i]['w'] in p['ws'] and (b_ is None or b_ in lk[p['b']]):
+                    out[i] = lk[p['b']][b_] if b_ is not None else None
+            return out
+        p['pick'], p['jpick'] = idx(got.get('fix')), idx(got.get('jc'))
+        p['applied'] = bool(got.get('done'))           # 수동 보정 [확인] 함(시안 DONE). 보정 값은 수동 보정 필요일 때만
+        p['corr'], p['mode'], p['drop'] = None, None, []
+        if p['applied'] and is_man(C):
+            dof = {(x['lo'], x['up']): x for x in C['all']}
+            plan = pick_plan([dof[(i, j)] for i, j in p['pick'].items() if j is not None and (i, j) in dof])
+            p['mode'], p['corr'] = plan['mode'], plan['corr']
+            for x in plan.get('drop') or ():
+                p['pick'][x['lo']] = None
+                p['drop'].append(x['lo'])
+        p['cur'] = C['F']['c'] if C['st'] == 'auto' else p['corr'] if p['applied'] and is_man(C) else None
+    # 판정: Layer 매칭마다 → 여러 Layer 한 자리(맨 아래 Layer 기준 + 보정 값 더하기) → 건너뛴 비교, 판정 못 함
+    res = {L['key']: {i: dict(st='p' if d['pos'] is None else 'n') for i, d in enumerate(L['defects'])} for L in layers}
+    for p in PR:
+        up = layers[p['b']]
+        ups = [(j, up['defects'][j]) for w in p['ws'] for j in byw[p['b']].get(w, ())]
+        pk = {**p['pick'], **p['jpick']} if p['applied'] else p['jpick']
+        R = judge(p['C'], ups, p['cur'], pk or None, cfg)
+        for j, r in R.items():
+            if 'lo' in r:
+                r['ll'] = keys[p['a']]
+        res[keys[p['b']]].update(R)
+
+    def grp(b, w):
+        Gs = [p for p in PR if p['b'] == b]
+        if not Gs:
+            return None
+        g = next((p for p in Gs if w in p['ws']), None)
+        if g:
+            return g
+        a = Gs[0]['a']
+        m = [p for p in Gs if (w not in has[a] or p['ta'] == (has[a][w] or '')) and (w not in has[b] or p['tb'] == (has[b][w] or ''))]
+        return max(m or Gs, key=lambda p: len(p['ws']))
+    base = {k: {} for k in keys}
+    for w in order:
+        c = [0.0, 0.0]
+        for k in range(len(keys)):
+            if k:
+                g = grp(k, w)
+                v = g['cur'] if g else None
+                if v is not None:
+                    c[0] += v[0]
+                    c[1] += v[1]
+            base[keys[k]][w] = (c[0], c[1])
+    # 바로 아래 Layer 에 이 Wafer 결함이 없음 = 그 아래 결함 있는 Layer 와 한 자리 좌표로 비교(사이 Layer 매칭이 모두 보정 값 있을 때만)
+    # shortcut: 같은 Die 끼리만 비교(시안 = Die 칸 자리로 옆 Die 도), Die 경계 50 µm 안 결함이 실제로 나오면 Die 크기로 한 자리 좌표를 만들 것
+    for p in PR:
+        a, b = p['a'], p['b']
+        for w in sorted(p['ws'], key=lambda w: oi.get(w, 1e9)):
+            if byw[a].get(w) or not byw[b].get(w):
+                continue
+            k, miss = a, (None if p['cur'] is not None else p)
+            while not miss and k > 0 and not byw[k].get(w):
+                q = grp(k, w)
+                if q is None or q['cur'] is None:
+                    miss = q or p
+                k -= 1
+            if miss or not byw[k].get(w):
+                for j in byw[b][w]:
+                    r = res[keys[b]][j]
+                    if layers[b]['defects'][j]['pos'] is not None and r['st'] == 'n':
+                        r['nj'] = miss['id'] if miss else '-'     # '-' = 아래 Layer 에 이 Wafer 자료 없음
+                continue
+
+            def B(L, d):
+                c = base[keys[L]][w]
+                return (d['pos'][0] - c[0], d['pos'][1] - c[1])
+            for j in byw[b][w]:
+                u = layers[b]['defects'][j]
+                if u['pos'] is None:
+                    continue
+                best, bd = None, cfg['judge']
+                for i in byw[k][w]:
+                    d = layers[k]['defects'][i]
+                    if d['pos'] is None or d['die'] != u['die']:
+                        continue
+                    q = dist(B(b, u), B(k, d))
+                    if q <= bd:
+                        bd, best = q, i
+                if best is not None:
+                    res[keys[b]][j] = dict(st='t', lo=best, ll=keys[k], dd=bd, gap=True)
+    links = {}
+    for b, k in enumerate(keys):
+        for j, r in res[k].items():
+            if r['st'] in ('t', 'f', 'c') and r.get('lo') is not None:
+                links[(k, j)] = (r['ll'], r['lo'], r['st'] != 't')
+    out = [_pair_out(p, layers, res, cfg, oi) for p in PR]
+    return dict(pairs=out, res=res, base=base, chains=chains(keys, links), cfg=cfg)
+
+
+def _focus_out(F, lo, up):
+    if not F:
+        return None
+    return dict(c=list(F['c']), spots=F['spots'], wafers=F['wafers'], defs=F['defs'], n=F['n'],
+                members=[[lo[x['lo']]['key'], up[x['up']]['key']] for x in F['m']])
+
+
+def _cards(p, layers, res, cfg, kind):
+    """사진 매칭 창 기준 사진: fix = 후보 Q 의 아래 결함(추천 = 가장 가까운 위 결함), jc = 관통 판정 확인 필요 결함의 아래 결함.
+    후보 = 같은 Wafer, 같은 Die 위 결함 중 수동 보정시 사진 매칭 후보 범위 안, 가까운 순(fix = 기본 값 또는 보정 초점에서, jc = 보정한 자리에서)."""
+    C, lo, up = p['C'], layers[p['a']]['defects'], layers[p['b']]['defects']
+    by = {}
+    if kind == 'fix':
+        for x in C.get('Q') or ():
+            o = by.get(x['lo'])
+            if o is None or q_dist(C, x['d']) < q_dist(C, _d(lo[o[0]], up[o[1]])):
+                by[x['lo']] = (x['lo'], x['up'])
+    else:
+        ll = layers[p['a']]['key']
+        for j, r in res[layers[p['b']]['key']].items():
+            if up[j]['w'] in p['ws'] and r['st'] == 'c' and r.get('ll') == ll and r.get('lo') is not None and r['lo'] not in by:
+                by[r['lo']] = (r['lo'], j)
     out = []
-    for j, u in enumerate(ups):
-        if u['w'] == lo['w'] and u['die'] == lo['die'] and u['pos'] is not None and u['w'] in ws:
-            dd = dist(_d(lo, u), spot)
+    for i, rec in by.values():
+        L = lo[i]
+        cs = []
+        for j, u in enumerate(up):
+            if u['w'] != L['w'] or u['die'] != L['die'] or u['pos'] is None or L['pos'] is None:
+                continue
+            d = _d(L, u)
+            dd = dist(d, p['cur']) if kind == 'jc' else q_dist(C, d)
             if dd <= cfg['chk']:
-                out.append((dd, j))
-    return [[j, round(dd, 1)] for dd, j in sorted(out)]
+                cs.append((dd, j, kind != 'jc' and math.hypot(*d) > cfg['chk']))
+        cs.sort(key=lambda t: t[0])
+        out.append(dict(lo=i, rec=rec, cands=[[j, round(dd, 1), out_] for dd, j, out_ in cs]))
+    return out
 
 
-def plan_preview(layers, pid, picks):
-    """사진 매칭 창 [확인] 전: 고른 매칭(키) → pick_plan 결과(mode, corr, tie = 곳마다 아래 key 목록, drop = 아래 key 목록)."""
-    lo_key, up_key = pid.split('|')[:2]
+def _pair_out(p, layers, res, cfg, oi):
+    C, lo, up = p['C'], layers[p['a']], layers[p['b']]
+    cnt = {'N': 0, 't': 0, 'f': 0, 'c': 0, 'p': 0, 'a': 0, 'n': 0}
+    for j, d in enumerate(up['defects']):
+        if d['w'] in p['ws']:
+            cnt['N'] += 1
+            cnt[res[up['key']][j]['st']] += 1
+    nyes = sum(1 for j in p['pick'].values() if j is not None)
+    man = is_man(C)
+    sk, st_txt = status(C, p['applied'], nyes)
+    cards = dict(fix=_cards(p, layers, res, cfg, 'fix') if man else [], jc=_cards(p, layers, res, cfg, 'jc') if p['cur'] is not None else [])
+    L, U = lo['defects'], up['defects']
+    keyed = lambda m: {L[i]['key']: (U[j]['key'] if j is not None else None) for i, j in m.items()}
+    return dict(id=p['id'], lo=lo['key'], up=up['key'], loTool=p['ta'], upTool=p['tb'], wafers=sorted(p['ws'], key=lambda w: oi.get(w, 1e9)), many=p['many'],
+                map=p['map'], st=C['st'], status=sk, text=st_txt, why=C.get('why', ''),
+                F=_focus_out(C.get('F'), L, U), G=_focus_out(C.get('G'), L, U), nQ=len(C.get('Q') or ()),
+                corr=list(p['cur']) if p['cur'] is not None else None, mode='auto' if C['st'] == 'auto' else p['mode'],
+                applied=p['applied'], picks=keyed(p['pick']), jpicks=keyed(p['jpick']), drop=[L[i]['key'] for i in p['drop']],
+                count=cnt, cards=cards, need=dict(fix=man and not p['applied'], jc=p['cur'] is not None and cnt['c'] > 0))
+
+
+def plan_preview(layers, cfg, picks, pid, kind, sel):
+    """사진 매칭 창 [확인] 전(시안 refreshPick): 이 창에서 고른 것 sel = {아래 key: 위 key | None} → 보정 값, 두 곳, 적은 쪽, 확인하면 관통 수, 막는 까닭.
+
+    fix: 2개 이상 = [확인]. 못 고르면 기준 사진을 모두 정했을 때만 1개 = 매칭 1개로 보정, 0개 = 관통 없음. 기본 값 밖 사진 1개만 = 막음(12-11 다섯째).
+    jc: 보정 값 그대로, 고르지 않은 기준 사진 = 매칭 없음.
+    → {mode, corr, n(고른 매칭 수), tie(곳마다 아래 key), drop(아래 key), t(확인하면 관통 수, 이 Layer 매칭), un(고르지 않은 기준 사진 수), ok, block(막는 까닭: 'few' | 'out1' | 'tie' | ''),
+       win(확인하면 저장할 매칭 {아래 key: 위 key | None}, 적은 쪽 = None)}
+    """
+    cfg = check_cfg(cfg)
+    cur = analyze(layers, cfg, picks)
+    p = next((x for x in cur['pairs'] if x['id'] == pid), None)
+    if p is None or kind not in ('fix', 'jc') or (kind == 'fix' and p['st'] not in ('few', 'far')) or (kind == 'jc' and p['corr'] is None):
+        raise ValueError('Layer 매칭을 확인하세요')
     L = {x['key']: x for x in layers}
-    if lo_key not in L or up_key not in L:
-        raise ValueError('Layer 매칭을 찾지 못했습니다')
-    lo, up = L[lo_key]['defects'], L[up_key]['defects']
+    lo, up = L[p['lo']]['defects'], L[p['up']]['defects']
     lk = {d['key']: i for i, d in enumerate(lo)}
     uk = {d['key']: j for j, d in enumerate(up)}
-    v = []
-    for a, b in (picks or {}).items():
-        if a in lk and b is not None and b in uk and lo[lk[a]]['pos'] is not None and up[uk[b]]['pos'] is not None:
-            v.append(dict(lo=lk[a], up=uk[b], w=lo[lk[a]]['w'], d=_d(lo[lk[a]], up[uk[b]])))
-    p = pick_plan(v)
-    keyed = dict(mode=p['mode'], corr=list(p['corr']) if p.get('corr') else None, n=len(v))
-    if p['mode'] == 'tie':
-        keyed['tie'] = [[lo[x['lo']]['key'] for x in g] for g in p['groups']]
-    if p['mode'] == 'one':
-        keyed['drop'] = [lo[x['lo']]['key'] for x in p['drop']]
-    return keyed
+    card_keys = {lo[c['lo']]['key'] for c in p['cards'][kind]}
+    sel = {a: b for a, b in (sel or {}).items() if a in card_keys and (b is None or b in uk)}
+    un = len(card_keys - set(sel))
+    if kind == 'fix':
+        win = dict(sel)
+    else:
+        win = {**(p['jpicks'] or {}), **{k: None for k in card_keys}, **sel}
+    v = [dict(lo=lk[a], up=uk[b], w=lo[lk[a]]['w'], d=_d(lo[lk[a]], up[uk[b]])) for a, b in win.items()
+         if b is not None and lo[lk[a]]['pos'] is not None and up[uk[b]]['pos'] is not None]
+    yes = len(v)
+    block = ''
+    if kind == 'fix':
+        pl = pick_plan(v)
+        out1 = yes == 1 and math.hypot(*v[0]['d']) > cfg['chk']
+        if yes < 2 and un:
+            block = 'few'
+        elif out1:
+            block = 'out1'
+        elif pl['mode'] == 'tie':
+            block = 'tie'
+        trial = {**picks, pid: dict(fix=dict(win), done=True)}
+    else:
+        pl = dict(mode='keep', corr=p['corr'])
+        old = picks.get(pid) or {}
+        trial = {**picks, pid: {**old, 'jc': win}}
+    for x in pl.get('drop') or ():
+        win[lo[x['lo']]['key']] = None
+    t = None
+    if block in ('', 'tie') and pl['mode'] != 'tie':
+        after = analyze(layers, cfg, trial)
+        q = next(x for x in after['pairs'] if x['id'] == pid)
+        t = q['count']['t']
+    r = dict(mode=pl['mode'], corr=list(pl['corr']) if pl.get('corr') is not None else None, n=yes, un=un, ok=not block, block=block, t=t, win=win)
+    if pl['mode'] == 'tie':
+        r['tie'] = [[lo[x['lo']]['key'] for x in g] for g in pl['groups']]
+        r['tn'] = pl['n']
+    if pl.get('drop'):
+        r['drop'] = [lo[x['lo']]['key'] for x in pl['drop']]
+    return r
 
 
 def check_cfg(cfg):
@@ -690,5 +845,5 @@ def check_cfg(cfg):
 
 
 __all__ = ['CFG0', 'MSG', 'STAGES', 'lot_folders', 'default_choice', 'camtek_photo', 'read_layer', 'pairs_of', 'focus', 'enough',
-           'far_cls', 'classify', 'reason', 'pick_plan', 'judge', 'chains', 'check_cfg', 'kla_to_cam', 'cam_to_kla', 'analyze',
+           'classify', 'is_man', 'q_dist', 'pick_plan', 'judge', 'chains', 'status', 'check_cfg', 'kla_to_cam', 'cam_to_kla', 'analyze',
            'plan_preview']
