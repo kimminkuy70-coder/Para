@@ -1,9 +1,0 @@
-/* Wafer Stack 시험 기록(개발자 기능). 토큰만. */
-.ws-lab{display:flex;flex-direction:column;gap:8px}
-.ws-lab-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.ws-lab-rows{display:flex;flex-direction:column;gap:4px}
-.ws-lab-row{display:grid;grid-template-columns:minmax(220px,1fr) auto minmax(200px,1.2fr);align-items:center;gap:8px;padding:4px 0;border-top:1px solid var(--line)}
-.ws-lab-row .vs{display:flex;gap:4px}
-.ws-lab-row .ws-tb[aria-pressed=true]{background:var(--accent-weak);border-color:var(--emerald-600);color:var(--emerald-800)}
-.ws-lab-row input{width:100%}
-.ws-labtg.on{background:var(--accent-weak);border-color:var(--emerald-600);color:var(--emerald-800)}

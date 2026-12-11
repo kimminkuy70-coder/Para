@@ -108,11 +108,17 @@ A 에 자리가 없는 부품은 B 모양을 A 토큰으로 옮김. 12-11 다섯
    정리 문서 '피드백 때 볼 곳' 답 받기: ~~① 같은 결함 0 ~ 1개인 Layer 매칭(Lot 2 RDL1 ↔ FS UBM)은 2개를 못 골라 수동 보정 필요로 남음 = '관통 없음으로 정하기' 길이 필요한지~~(12-11 넷째 답 = 매칭 1개로 보정 + 따로 표시) ② 기본 값 밖 추천이 틀릴 수 있음(Die 전체 보정 초점 = 매칭 2개면 찾음, Lot 1 PIDS5 ↔ RDL2 = 11.4 mm, Wafer 1장) = 기본 값 밖 후보에 기준(Wafer 2장 등)을 둘지 ③ 사이 Layer 보정 값 없어 판정 못 한 Wafer 의 이유 글 없음. 시안을 고치면 정리 문서도 다시 만듦(`tools/waferstack_cases.mjs` → `tools/waferstack_cases.py`).
    전에 고칠 것 받는 법 = 3-2절 확인 + 고칠 것 받아 고침 → 확정. 고치는 법 = 시안 HTML 을 바로 고침(7절 코드 지도), 고친 뒤 시험 다시.
 5. ~~시안 확정~~(12-11 다섯째): ② = A, ③ 판정 못 함 이유 글 넣음, 정리 문서 '피드백 때 볼 곳' → '남은 한계'(실제 자료로 볼 것 하나).
-6. **지금 여기 = 시험판(11절)**: ~~11절 '물을 것' 다섯 개~~(12-11 답, 11절 '답'). 11절 차례대로: ~~1 엔진 판정(+ 답 4 판정 설정 저장, 중단 되살리기 엔진 쪽)~~(12-11 여섯째 끝) → ~~2 엔진 읽기~~(12-11 일곱째 끝) → **3 화면(지금, 단추 자리 답 = C 머리 줄, 1 단계 엔진 요청 끝)** → 4 시험 기록 → 5 전부 시험.
-   화면(`WaferStack.tsx`)은 아직 옛 요청 꼴이라 `tools/test_waferstack_ui.mjs` 가 실패함(차례 3 에서 화면을 시안대로 옮기며 같이 고침). 시험 기록 schema 3 도 이때 앱에 옮김(종전 '지금 고칠지' 질문 = 시안 확정 뒤 같이, 11절 차례 4).
+6. **지금 여기 = 시험판(11절)**: ~~11절 '물을 것' 다섯 개~~(12-11 답, 11절 '답'). 11절 차례대로: ~~1 엔진 판정(+ 답 4 판정 설정 저장, 중단 되살리기 엔진 쪽)~~(12-11 여섯째 끝) → ~~2 엔진 읽기~~(12-11 일곱째 끝) → **3 화면(지금: 1 단계 끝, 다음 = 2 단계 세 칸, 띠, 창, 판정 설정 저장 창, 중단 되살리기 창)** → 4 시험 기록 → 5 전부 시험.
+   화면 = `frontend/src/wsf/view.ts`(시안 스크립트를 그대로 옮김, Shadow DOM), 2 단계는 아직 '읽음' 요약 한 줄(`show2`, 다음에 시안 2 단계 스크립트로 바꿈). 시험 기록 schema 3 = 11절 차례 4.
 
 ## 5. 기록
 
+- 12-11 아홉째(시험판 차례 3, 화면 1 단계): 시안 1 단계를 앱으로 옮김. `frontend/src/wsf/` = `markup.ts`(시안 body 그대로, 시안 막대와 가짜 안내 뺌, main = `.wsm`), `wsf.css`(생성 파일 = `node tools/wsf_css.mjs`, 시안 `<style>` 을 `.wsf` 안으로, @keyframes 이름 앞 `wsf-`, @font-face 뺌), `view.ts`(시안 스크립트, 가짜 ROOTS U0 TB 자리 = `ws_add` 결과, 호기 = 시안 `autoTool` 을 엔진 `scans` 로).
+  화면을 Shadow DOM 안에 그림(앱 `styles.css` 의 button, input, h3, th 같은 전역 규칙이 시안 모양을 바꾸지 않게, Playwright 선택자는 그대로 들어감). `WaferStack.tsx` = 붙이는 껍데기 하나, 옛 화면(`WaferStackStack.tsx` `WaferStackLab.tsx` `waferstack.css` `waferstacklab.css`) 지움.
+  1 단계 동작: 📁 폴더 추가 = 고르기 창 → `ws_add`(진행 = 엔진 글 '(i/N)'), 넣은 폴더 목록 = 탐색기로 열기(`open_path`, Conder Scan 안만), 빼기 = `ws_drop`, 다시 넣기 = 같은 경로로 `ws_add`, 머리 줄 `⟳ TB500 캐시 받기`(답 3 C) = `tb500_cache_update` → `ws_rescan` → 알림 'Camtek: … / KLA: …',
+  [Wafer Stack 열기] = `ws_load`(진행 창 = 엔진 글 '{Layer} 읽는 중 (n / N)', ■ 멈춤 = `ws_stop`), 이 PC 기억 = 그 Lot 폴더를 다시 넣으면 알림 '이 PC 기억'.
+  시안과 다른 곳(작게): 처음 화면의 시안 예시 폴더 목록 없음(고르기 창만), 경로 구분 = 넣은 경로 그대로(시험 = Linux), 뺀 폴더를 쓰던 Layer = 그 폴더를 기억(다시 넣으면 다시 씀, 시안 = 비워서 [이대로] 한 Layer 가 빈 채로 남음), 결함 수 모름 = '-', 장비 결과 파일 없는 폴더 = 장비 '-'.
+  시험 `tools/test_waferstack_ui.mjs` 를 새로(처음, 폴더 추가, 번호 폴더, ★ 제외, 확인할 것, 확인 창, [이대로], 두 번 누르기, Slot 칸 메뉴, 호기 메뉴, 빼기, 다시 넣기, 캐시 받기, 열기, 폴더 고치기, 이 PC 기억, Mini, 원본 그대로) 통과.
 - 12-11 여덟째(시험판 차례 3 시작, 1 단계 엔진 요청): 시안 1 단계 자료 꼴대로 엔진 요청을 바꿈. `ws_add(path)` = 폴더 하나 넣기(Lot 폴더 = 그 아래 결과 폴더 전부, 그 밖 = 그 폴더 하나), 결과 = 시안 `ROOTS` `U0` 꼴(roots, folders{ev 근거, auto 추천 Layer, conf, ex 제외 까닭, def 결함 수, slots, at}, wid, slotHow, scans = Layer 마다 TB500 스캔 목록, mem = 그 Lot 의 1 단계 기억), `ws_drop(root)`, `ws_rescan()` = 캐시를 받은 뒤 스캔 목록 다시.
   `ws_load(use, tools, mem)` = Layer 마다 폴더 하나 + 화면이 정한 호기(시안 `autoTool` 은 화면이 함, 사람이 고친 호기도 같이 보냄) + 1 단계 기억. 근거 = `waferstack.evidence`(폴더 이름 공정 이름, 공정번호, 종류, ★), 추천 = `layer_guess`, 결함 수 = `defect_count`(Camtek 스캔 = Surface.flt 크기, KLA = KLARF 끝 16 KB). 없앤 요청 = `ws_open` `ws_choose` `ws_tool` `ws_retool`.
   화면 옮기는 법 정함(11절 9 와 다름, 작게): 시안 스크립트를 React 로 다시 짜지 않고 `frontend/src/wsf/` 에 그대로 옮겨(가짜 자료 자리만 엔진 요청으로) 탭 안에 붙임, CSS = 시안 CSS 를 `.wsf` 안으로 가둠. 까닭 = 글, 모양, 동작이 시안과 같게(다시 짜면 어긋남). 시험 `tests/test_waferstack.py` 25개 통과.
@@ -290,7 +296,7 @@ Lot 1 에 있는 경우 = 맵이 다름(PIDS7 ↔ RDL1, 호기 둘), 호기가 �
 
 **바탕**
 - 앱 파일은 이 브랜치에 있는 마지막 시험판(`8dcb8bb`, #92 시험 기록 + #94 관통 한눈에 보기 + 디자인 2 차) 그대로. 기능 세션 브랜치 `claude/focused-heisenberg-s8f00a`(`251a4b4`, 12-09)는 그보다 옛것이라 쓰지 않음. 그쪽 기능 문서 4-1절 '디자인에 넘길 것'은 이 시안이 대신함.
-- 지금 앱 파일: 엔진 `param_manager/waferstack.py`(판정 = `focus` `classify` `is_man` `q_dist` `judge` `pick_plan` `status` `chains` `analyze` `plan_preview`, 12-11 여섯째 시안대로), `desktop_waferstack.py`(`ws_add` `ws_drop` `ws_rescan` `ws_load` `ws_layer` `ws_judge` `ws_plan` `ws_apply` `ws_keep` `ws_recover` `ws_photo` `ws_save` `ws_stop` `ws_verdict`, 호기 = `desktop_tb500.layer_scans`), `desktop_waferstack_lab.py`(`ws_lab_save` `ws_lab_pack`, schema 1), 화면 `frontend/src/WaferStack.tsx` `WaferStackStack.tsx` `WaferStackLab.tsx` `waferstack.css` `waferstacklab.css`, 시험 `tests/test_waferstack.py` `tools/test_waferstack_ui.mjs`.
+- 지금 앱 파일: 엔진 `param_manager/waferstack.py`(판정 = `focus` `classify` `is_man` `q_dist` `judge` `pick_plan` `status` `chains` `analyze` `plan_preview`, 12-11 여섯째 시안대로), `desktop_waferstack.py`(`ws_add` `ws_drop` `ws_rescan` `ws_load` `ws_layer` `ws_judge` `ws_plan` `ws_apply` `ws_keep` `ws_recover` `ws_photo` `ws_save` `ws_stop` `ws_verdict`, 호기 = `desktop_tb500.layer_scans`), `desktop_waferstack_lab.py`(`ws_lab_save` `ws_lab_pack`, schema 1), 화면 `frontend/src/WaferStack.tsx`(껍데기) + `frontend/src/wsf/`(`view.ts` 시안 스크립트, `markup.ts`, `wsf.css` = `tools/wsf_css.mjs` 생성), 시험 `tests/test_waferstack.py` `tools/test_waferstack_ui.mjs`.
 
 **옮길 것: 엔진(판정, 읽기)**
 1. 자동 보정 = 기본 값 300 µm 안 보정 초점만. 지금 `far_cls` 는 Die 전체 보정 초점이 기준을 넘으면 자동 보정(`st='auto', far=True`) → 시안 = 늘 수동 보정 필요 + 추천(Die 전체 보정 초점 `G`). 보정 못 함에 `G`(매칭 2개 이상) 근처 후보도 더함, 후보마다 기본 값 안, 밖(`out`). 시안 = `classify` `qIn` `qDist`.
@@ -303,13 +309,13 @@ Lot 1 에 있는 경우 = 맵이 다름(PIDS7 ↔ RDL1, 호기 둘), 호기가 �
 
 **옮길 것: 화면**
 8. 3절 표(시험판이 시안 A 와 다른 곳) 전부 시안대로 + 3-2절 표 + 10절: 1 단계(폴더 끌어 넣기, Layer 줄 폴더 칩 하나, Slot 칸, 호기 ▾, 확인할 것), 2 단계 세 칸(Layer Stack, Top view, 정보 칸 [Layer | Layer 매칭] 탭), 두 띠, 보정 띠, 칩, 지도 점과 범례, 사진 매칭 창 두 모양, 판정 설정 창 + 띠 되돌리기, 확인 창, 자세히 보기 새 창(결함 표, ☑ 엑셀, 사진 zip, 💾), Status 저장 = 같은 HTML, 🧪 시험 기록 칸.
-9. 옮기는 법 = 시안 마크업, 클래스, 글을 React 로 그대로(새로 짜지 않음). CSS = 시안 끝 층(`button.amb` ~ `body.ro`)과 A 층 가운데 쓰는 것만 `waferstack.css` 로, 색 = `styles.css` 맨 위 토큰(앱에 같은 이름이 없으면 그 값 그대로 쓰고 기록), 창 = `DESIGN.md` 10절(앱 다른 창과 같음).
+9. 옮기는 법 = 시안 마크업, 클래스, 글을 그대로(새로 짜지 않음). 12-11 아홉째 = React 로 다시 짜지 않고 시안 스크립트를 `frontend/src/wsf/view.ts` 로 옮김(Shadow DOM, 아래 CSS 대신 시안 CSS 전부를 `wsf.css` 로). CSS = 시안 끝 층(`button.amb` ~ `body.ro`)과 A 층 가운데 쓰는 것만 `waferstack.css` 로, 색 = `styles.css` 맨 위 토큰(앱에 같은 이름이 없으면 그 값 그대로 쓰고 기록), 창 = `DESIGN.md` 10절(앱 다른 창과 같음).
 10. 시안에만 있는 것은 옮기지 않음: 시안 막대(Lot 1, 2, 3, `?lot=`), `selfTest`, 가짜 TB500 `TB`, 가짜 자료 `SPEC` `OFF` `XO`.
 
 **차례 (한 단계씩 시험, 커밋, push)**
 1. ~~엔진 판정(1 ~ 4, 6) + `tests/test_waferstack.py` 에 시안과 같은 매칭 목록을 넣어 같은 상태가 나오는지~~(12-11 여섯째 끝, 5절 기록. 시안 세 Lot 정답 = `tests/waferstack_draft_lots.json`, 시안을 고치면 `node tools/waferstack_draft_dump.mjs` 로 다시 뽑음). 답 4(판정 설정 저장, 중단 되살리기) 엔진 쪽도 끝(`ws_keep`, `ws_recover`).
 2. ~~엔진 읽기(5) + 시험(가짜 폴더: 사진 없는 결함, 한 Layer 에 호기 둘, FS UBM, Camtek 만, Conder Scan Lot 폴더)~~(12-11 일곱째 끝, 5절 기록).
-3. 화면 1 단계 → 2 단계 → 사람이 정하는 창 → 자세히 보기 → Status 저장. 단계마다 `tools/test_waferstack_ui.mjs` 를 시안 시험 `tools/test_waferstack_final.mjs` 흐름(같은 단추, 같은 글 검사)에 맞춰 고침.
+3. 화면 ~~1 단계~~(12-11 아홉째 끝) → 2 단계 → 사람이 정하는 창 → 자세히 보기 → Status 저장. 단계마다 `tools/test_waferstack_ui.mjs` 를 시안 시험 `tools/test_waferstack_final.mjs` 흐름(같은 단추, 같은 글 검사)에 맞춰 고침.
 4. 시험 기록 schema 3 + 결과지 zip(`읽는법.txt` = 시안 `LAB_GUIDE`).
 5. 전부 시험: `tests/test_waferstack.py`, `tools/test_waferstack_ui.mjs`, `tools/test_desktop_ui.mjs`(맨 위 탭, Mini), `tests/test_no_middle_dot.py`, `cd frontend && npm run build`(dist 커밋). 화면 사진 1440, 1680, 1920 을 시안 사진과 나란히 → 소유자 확인.
 6. 시험판 zip(소유자가 말할 때만) = 워크플로 `v14.yml` 을 이 브랜치로 수동 실행(`gh api -X POST repos/kimminkuy70-coder/para/actions/workflows/v14.yml/dispatches -f ref=claude/pensive-lovelace-auvaje`). `version_v14` 가 아닌 브랜치라 zip 이름, 설정 > 정보 = '디자인시험판_월일', 판 번호 그대로(다른 사람 업데이트에 안 나옴), 릴리스 안 만듦. 받는 곳 = 그 실행의 아티팩트 `AOI_Manager_v14.x.y_디자인시험판_MMDD_install`.
