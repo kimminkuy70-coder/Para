@@ -104,9 +104,29 @@ try{
   assert.match(await page.locator('.wsf .menu').innerText(),/RDL3 호기, WAFER 마다/);
   await page.keyboard.press('Escape');
 
+  // ②-2 TB500 조회(폴더 화면 아래, 소유자 12-11 시험판 피드백 8): Lot 폴더 이름 '번호. Lot (S/M)' = 자동, 모르면 사람이 넣음.
+  //   호기 = Layer 마다 고르기(스캔한 호기 전부) + ＋ 직접 넣기. Wafer 마다 호기가 다르면 Slot 칸 색이 다름(피드백 9)
+  const tbr=page.locator('.wsf .tbres');
+  assert.match(await tbr.innerText(),/Lot A2417K\s*S\/M KXT, 폴더 이름에서 \(A2417K\(KXT\)\)/);
+  assert.match(await tbr.locator('tr',{hasText:'PIDS3'}).innerText(),/TB500 에 이 Layer 스캔 없음/);
+  await tbr.locator('[data-loted]').click();
+  await tbr.locator('[data-lotin]').fill('A2417K (KXT)');await tbr.locator('[data-lotgo]').click();
+  await toast('Lot A2417K (S/M KXT): 호기를 다시 채웠습니다.');
+  assert.match(await tbr.innerText(),/S\/M KXT, 사람이 넣음/);
+  await tbr.locator('[data-tadd="PIDS3"]').click();await tbr.locator('[data-taddin="PIDS3"]').fill('AOI-99');await tbr.locator('[data-taddok="PIDS3"]').click();
+  await toast('PIDS3 모든 Wafer: 호기 = AOI-99');
+  assert.equal(await tbr.locator('[data-tsel="PIDS3"]').inputValue(),'AOI-99');
+  assert.equal(await page.locator('.wsf .r.ly[data-k="PIDS3"] .cel.tc').count(),0,'호기 하나 = 색 없음');
+  const s1=await page.locator('.wsf .r.ly[data-k="PIDS3"] .cel[data-s]').first().getAttribute('data-s');
+  await page.locator(`.wsf .r.ly[data-k="PIDS3"] .cel[data-s="${s1}"]`).click();await page.locator(`.wsf .menu [data-tset="PIDS3||${s1}"]`).click();
+  assert.equal(await page.locator('.wsf .r.ly[data-k="PIDS3"] .cel.tc').count(),1,'다른 호기 Wafer = 다른 색');
+  assert.equal(await tbr.locator('[data-tsel="PIDS3"]').inputValue(),'*','Wafer 마다 다름');
+  await page.locator('.wsf [data-tools="PIDS3"]').click();await page.locator('.wsf .menu [data-tset="PIDS3|@|"]').click();
+  assert.equal(await page.locator('.wsf .r.ly[data-k="PIDS3"] .cel.tc').count(),0,'되돌리기');
+
   // ③ 넣은 폴더 목록: 빼기 → 처음, 다시 넣기 = 같은 폴더(이 PC 기억은 [열기] 때 남김)
   await page.locator('.wsf #rootsBtn').click();
-  assert.match(await page.locator('.wsf .menu .roots').innerText(),/Lot 폴더 \(Conder Scan 밖\), 결과 폴더 6, 호기 조회 안 함/);
+  assert.match(await page.locator('.wsf .menu .roots').innerText(),/Lot 폴더 \(Conder Scan 밖\), 결과 폴더 6, TB500 조회 Lot A2417K/);
   await page.locator('.wsf .menu [data-root]').click();
   await page.locator('.wsf .start h2').waitFor();
   await page.locator('.wsf .menu [data-readd]').click();
@@ -168,6 +188,10 @@ try{
   await sp.waitForFunction(()=>window.__ph>0,null,{timeout:15000});   // 오른쪽 칸 사진 = 파일 안 사진
   // Status 파일 사진 새 창 = 앱과 같은 창(소유자 12-11 답), 사진 = 파일 안 사진, 창 모양 = 앱 CSS
   const [sph]=await Promise.all([sp.context().waitForEvent('page'),sw.locator('.side [data-act="win"]').click()]);
+  // 관통 양상 = Layer 별 사진을 이어서 한 화면(소유자 12-11 시험판 피드백 6), [한 장씩] = 공통 창
+  await sph.locator('.ws-chain-p.now').waitFor();assert.ok(await sph.locator('.ws-chain-p').count()>1,'관통 양상 칸 Layer 2개 이상');
+  await sph.waitForFunction(()=>[...document.querySelectorAll('.ws-chain-img img')].length===document.querySelectorAll('.ws-chain-p').length,null,{timeout:15000});
+  await sph.locator('.klm-pw-b',{hasText:'한 장씩'}).click();
   await sph.locator('.klm-pw-hd',{hasText:/^RDL4 #\d+ W1/}).waitFor();await sph.locator('.klm-pw-msg').waitFor({state:'detached'});
   assert.equal(await sph.locator('.klm-pw-tb').evaluate(e=>getComputedStyle(e).display),'flex','사진 새 창 CSS');
   await sph.close();
@@ -179,7 +203,11 @@ try{
   const blobs=()=>page.waitForFunction(()=>[...document.querySelector('#main').querySelectorAll('*')].some(e=>e.shadowRoot&&[...e.shadowRoot.querySelectorAll('#pkB img')].every(i=>i.src.startsWith('blob:'))),null,{timeout:15000});
 
   // ⑦ 관통 판정 확인 창(주황): 보정 값 그대로, 판정 경계 결함만, 2개 규칙 없음, 창 = DESIGN.md(모서리 20, 머리 띠 없음, 상태 표, 안내 상자, 가림막 흐림)
+  assert.equal(await page.locator('.wsf #stripJc [data-jc1]').innerText(),'모두 첫 번째 사진으로','띠 줄마다 단추');
   await pickOpen('#stripJc','RDL4 ↔ PIDS3','jc');
+  // 사진을 다 받은 뒤 창을 엶(소유자 12-11 시험판 피드백 4): 열리면 바로 모든 사진 = 작은 그림(blob)
+  assert.ok(await page.locator('.wsf #pkB img').evaluateAll(a=>a.length>0&&a.every(i=>i.src.startsWith('blob:'))),'창 열림 = 사진 다 받음');
+  assert.equal(await page.locator('.wsf #pkB .pkmore').count(),0,'기준 사진 5개 이하 = 접기 없음');
   assert.equal(await page.locator('.wsf #pkOv .dlg2').getAttribute('class'),'dlg2 jc');
   assert.equal(await txt('#pkH .kd'),'관통 판정 확인');
   assert.match(await txt('#pkHow'),/보정 값 .+ 그대로[\s\S]*판정 경계\(50 ~ 150 µm\) 결함만/);
@@ -263,7 +291,8 @@ try{
   await page.locator('.wsf .side .tracks li[data-t]').first().click();
   assert.match(await txt('.side .say'),/^RDL4 → PIDS5 에서 detect$/);
   assert.match(await txt('.side .badge.ven'),/KLA/);
-  assert.match(await page.locator('.wsf .side dl .w2 dd').innerHTML(),/<b>Die<\/b>.*<br><b>Camtek<\/b> 기준.*<br><b>KLA<\/b> 기준/,'위치 = 줄마다');
+  assert.match(await page.locator('.wsf .side dl .w2 dd').innerHTML(),/class="pgr"><span class="pl"><b>Die<\/b>.*<span class="pl"><b>Camtek<\/b> 기준.*<span class="pl"><b>KLA<\/b> 기준/,'위치 = 줄마다');
+  assert.equal(await page.locator('.wsf .side dl .w2 dd .pgr').evaluate(g=>new Set([...g.children].filter(e=>!e.classList.contains('pl')&&!e.classList.contains('fl')).map(e=>Math.round(e.getBoundingClientRect().left))).size),1,'값 시작 자리 같음(소유자 12-11 시험판 피드백 7)');
   assert.equal(await page.locator('.wsf .side .ltab [data-tl]').count(),4,'관통 Layer 넷');
   await page.locator('.wsf .side .ltab [data-tl="1"]').click();
   await page.locator('.wsf .side [aria-controls="why-j"]').click();
@@ -272,6 +301,12 @@ try{
   // ⑩-2 사진 새 창 = 앱 KLA, Camtek 공통 창(원래 창 옆, 시안 2224). 오른쪽 칸 = 'Layer 별 연결' 줄 차례(위 = 나중 공정, 소유자 12-11 답), ↓ = 아래 Layer(원래 창도 그 Layer),
   //   결함 없는 줄도 건너뛰지 않고 '사진 없음' + 그 줄 글, Space = ☑(자세히 보기 저장 목록)
   const [phw]=await Promise.all([page.context().waitForEvent('page'),page.locator('.wsf .side [data-act="win"]').click()]);
+  await phw.locator('.klm-pw-hd',{hasText:/^PIDS3 #\d+ W1, Die \(\d+, \d+\) .+, 관통, 관통 양상 Layer \d개$/}).waitFor();
+  const chainN=await phw.locator('.ws-chain-p').count();
+  assert.ok(chainN>1,'관통 양상 = Layer 별 사진 한 화면');assert.match(await phw.locator('.ws-chain-p.now figcaption').innerText(),/^PIDS3 #\d+ Die/);
+  assert.match(await phw.locator('.ws-chain-p figcaption').first().innerText(),/처음$/,'맨 아래 Layer 부터');
+  await phw.waitForFunction(n=>document.querySelectorAll('.ws-chain-img img').length===n,chainN,{timeout:15000});
+  await phw.locator('.klm-pw-b',{hasText:'한 장씩'}).click();
   await phw.locator('.klm-pw-hd',{hasText:/^PIDS3 #\d+ W1, Die \(\d+, \d+\) .+, 관통$/}).waitFor();
   assert.equal(await phw.locator('.klm-pw-nav b').innerText(),'7 / 8','Layer 별 연결 8줄 중 PIDS3');
   await phw.locator('.klm-pw-msg').waitFor({state:'detached'});
@@ -367,6 +402,11 @@ try{
   await phd.keyboard.press('ArrowDown');await phd.locator('.klm-pw-nav b',{hasText:`2 / ${nDv}`}).waitFor();
   await dw.locator('#dvTb tr.sel').nth(0).waitFor();assert.equal(await dw.locator('#dvTb tr').nth(1).getAttribute('class'),'sel','원래 리스트도 다음 줄');
   await phd.close();
+  // 사진 정보: 사진 이름, 사진을 두 번 누르기 = 사진 새 창(따로 있던 [⧉ 새 창] 없앰, 소유자 12-11 시험판 피드백 5)
+  assert.equal(await dw.locator('[data-act="win"]').count(),0,'자세히 보기 [⧉ 새 창] 없음');
+  await page.waitForTimeout(800);   // 닫힌 창 알기 = 0.4초마다(PopWin)
+  const [phn]=await Promise.all([page.context().waitForEvent('page'),dw.locator('.pwn[data-pw]').dblclick()]);
+  await phn.locator('.klm-pw-nav b',{hasText:`2 / ${nDv}`}).waitFor();await phn.close();
   const dvSaved=async re=>{const m=dw.locator('#dvMsg').filter({hasText:re});await m.waitFor({timeout:20000});const t=await m.innerText(),f=/폴더 (.+)$/.exec(t)[1];return{t,f,stem:/저장: ([^,]+?)\.(png|xlsx|zip)/.exec(t)[1]};};
   await dw.locator('#dvSave').click();
   let sv=await dvSaved(/저장: .+\.png, .+\.csv \(Defect \d+개\), 폴더 /);
@@ -426,7 +466,10 @@ try{
   await page.locator('.wsf #openStack').click();
   if(await page.locator('.wsf #ask').isVisible())await page.locator('.wsf #askGo').click();
   await toast(READ);
-  await jcAll();
+  // 관통 판정 확인 띠 [모두 첫 번째 사진으로] = 창 없이 기준 사진마다 첫 번째 사진(가까운 순)으로 확인(소유자 12-11 시험판 피드백 2)
+  await page.locator('.wsf #stripJc [data-jc1]').click();
+  await toast(/^RDL4 ↔ PIDS3: 기준 사진 2개 모두 첫 번째 사진으로 관통 판정 확인, 관통 \d개 \(Lot 전체\)$/);
+  [sf,sj]=await strips();assert.equal(sj,'','[모두 첫 번째 사진으로] = 주황 띠 없어짐');
   await page.locator('.wsf #backBtn').click();
   await page.locator('.wsf #cfOv:not([hidden])').waitFor();
   assert.equal(await txt('#cfH'),'판정 설정을 저장할까요?');

@@ -56,13 +56,14 @@ function takeS1(s) {
 
 // 호기(시안 980): Wafer 마다. Conder Scan Lot 폴더 = TB500 조회 스캔(엔진 scans = 넣은 폴더마다 Layer 마다), Wafer ID 가 맞는 최신 → Slot 이 맞는 최신
 const TOOLSET = {};   // 사람이 정한 호기 {폴더: {Slot: 호기}}, '' = 모름
-const tbOf = u => {const k = isL(A[u.id]) ? A[u.id] : u.auto; return ROOT[u.root]?.conder ? ((S1.scans[u.root] || {})[k] || []).filter(x => x.vendor === u.ven) : [];};
+const tbOf = u => {const k = isL(A[u.id]) ? A[u.id] : u.auto; return ROOT[u.root]?.tb ? ((S1.scans[u.root] || {})[k] || []).filter(x => x.vendor === u.ven) : [];};
+const latest = u => tbOf(u).slice().sort((a, b) => a.at < b.at ? 1 : -1)[0];   // 이 Layer 가장 최근 스캔(소유자 12-11 시험판 피드백 8)
 function autoTool(u, s) {
   const all = tbOf(u), wid = WID[s - 1], byW = wid ? all.filter(x => x.wids.includes(wid)) : [];
   const h = (byW.length ? byW : all.filter(x => x.slots.includes(s))).sort((a, b) => a.at < b.at ? 1 : -1);
   if (h.length) return {t: h[0].machine, src: `TB500 ${shortAt(h[0].at)}` + (h.length > 1 ? `, 같은 Wafer ${h.slice(1).map(x => shortAt(x.at) + ' ' + x.machine).join(', ')} 스캔도 있음 = 최신` : '')};
-  const ms = [...new Set(all.map(x => x.machine))];
-  return ms.length === 1 ? {t: ms[0], src: 'TB500, 이 Wafer 없음 = 폴더 호기 하나'} : {t: '', src: ROOT[u.root]?.conder ? 'TB500 에 없음' : 'TB500 조회 안 함 (Conder Scan Lot 폴더 아님)'};
+  const n = latest(u);
+  return n ? {t: n.machine, src: `TB500, 이 Wafer 없음 = 이 Layer 가장 최근 스캔 ${shortAt(n.at)}`} : {t: '', src: ROOT[u.root]?.tb ? 'TB500 에 이 Layer 스캔 없음' : 'TB500 조회 안 함 (Lot 이름 모름)'};
 }
 const toolOf = (u, s) => {const o = TOOLSET[u.id]; return o && s in o ? o[s] : autoTool(u, s).t;};
 const toolSrc = (u, s) => {const o = TOOLSET[u.id]; return o && s in o ? '사람이 정함' : autoTool(u, s).src;};
@@ -74,7 +75,8 @@ function toolCols(u) {const n = new Map(); for (const s of u.slots) {const t = t
   const ts = [...n].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(x => x[0]);
   return new Map(ts.map((t, i) => [t, i ? TOOL_PAL[(i - 1) % TOOL_PAL.length] : '']));}
 const toolSumHtml = (u, tc) => [...tc].map(([t, c]) => `<span class="tsw"><i style="background:${c || 'var(--slate-700)'}"></i>${esc(tn(t))}</span>`).join('');
-const toolChoices = u => [...new Set(U0.filter(x => x.ven === u.ven).flatMap(x => tbOf(x).map(h => h.machine)).concat(u.slots.map(s => toolOf(u, s))).filter(Boolean))].sort().concat(['']);
+const TOOLX = new Set();   // 사람이 [＋] 로 넣은 호기
+const toolChoices = u => [...new Set(U0.filter(x => x.ven === u.ven).flatMap(x => tbOf(x).map(h => h.machine)).concat(u.slots.map(s => toolOf(u, s)), [...TOOLX]).filter(Boolean))].sort().concat(['']);
 const rangeTxt = a => {const o = []; for (const v of a) {const l = o[o.length - 1]; l && v === l[1] + 1 ? l[1] = v : o.push([v, v]);} return o.map(([a, b]) => a === b ? two(a) : `${two(a)} ~ ${two(b)}`).join(', ');};
 // ws_load 에 보낼 호기 {Layer: {Wafer ID: 호기}}: Slot 있는 Wafer = 화면 값(사람이 고친 것 포함), Slot 없는 Wafer = Wafer ID 로 TB500
 function toolsFor(k, u) {
@@ -82,7 +84,7 @@ function toolsFor(k, u) {
   for (const w of u.wafers) {
     const s = slot[w];
     if (s) out[w] = toolOf(u, s);
-    else {const h = tbOf(u).filter(x => x.wids.includes(w)).sort((a, b) => a.at < b.at ? 1 : -1); out[w] = h[0]?.machine || '';}
+    else {const h = tbOf(u).filter(x => x.wids.includes(w)).sort((a, b) => a.at < b.at ? 1 : -1); out[w] = (h[0] || latest(u))?.machine || '';}
   }
   return out;
 }
@@ -172,7 +174,7 @@ function gridHtml(cs, need) {
       ${(tc => f.cov.map((x, i) => {const tl = x.has ? toolOf(f.u, x.s) : null, pv = i && f.cov[i - 1].has ? toolOf(f.u, x.s - 1) : tl, col = x.has && tc.get(tl);
         return `<span class="cel ${cellK(x, f.u)}${hvS === x.s ? ' hv' : ''}${x.has && pv !== tl ? ' tb' : ''}${col ? ' tc' : ''}"${col ? ` style="--tc:${col}"` : ''} data-s="${x.s}" role="button" tabindex="${cf.k === l.k && cf.s === x.s ? 0 : -1}" aria-haspopup="menu" aria-label="${l.k} Slot ${two(x.s)}, ${esc(cellTxt(x, f))}${x.has ? ', ' + tn(tl) : ''}"></span>`;}).join(''))(f.u ? toolCols(f.u) : new Map())}
       <span class="stt ${c}">${t}${f.u ? `<button type="button" class="tlb${f.u.slots.some(s => !toolOf(f.u, s)) ? ' unk' : ''}" data-tools="${l.k}" aria-haspopup="menu" title="Wafer 마다 호기 (옵션): ${esc(toolSum(f.u))}">${toolSumHtml(f.u, toolCols(f.u))} ▾</button>` : ''}</span></div>`;}).join('');
-  return `<div class="mgrid" id="grid">${hd}${rows}</div><p class="slsrc">${SLOTSRC}. 호기 = ${ROOTS.some(r => r.conder) ? 'Conder Scan Lot 폴더 → TB500 조회로 Wafer 마다 채움(같은 Wafer 두 번 = 최신)' : '정하지 않음'}, 상태 칸 아래 ▾ = 고치기(옵션), 모름 = 폴더 하나 = 호기 하나</p>`;
+  return `<div class="mgrid" id="grid">${hd}${rows}</div><p class="slsrc">${SLOTSRC}. 호기 = ${ROOTS.some(r => r.tb) ? 'Lot 폴더 이름 → TB500 조회로 Wafer 마다 채움(같은 Wafer 두 번 = 최신, 이 Wafer 스캔 없음 = 이 Layer 가장 최근 스캔)' : '정하지 않음'}, 아래 TB500 조회 또는 상태 칸 아래 ▾ = 고치기(옵션), 모름 = 폴더 하나 = 호기 하나</p>`;
 }
 function footHtml() {
   return `<div class="foot"><span class="hvl" id="hvl">${hvLine()}</span>
@@ -205,11 +207,11 @@ function toolMenu(k) {const u = info(k).u, G = [];
   for (const s of u.slots) {const t = toolOf(u, s), src = toolSrc(u, s), g = G.find(g => g.t === t && g.src === src); g ? g.s.push(s) : G.push({t, src, s: [s]});}
   const tc = toolCols(u);
   return `<p class="cap">${k} 호기, WAFER 마다 (${esc(u.name)})</p><div class="tgs">${G.map(g => `<div class="tg"><b>${toolSumHtml(u, new Map([[g.t, tc.get(g.t)]]))}</b><span>Slot ${rangeTxt(g.s)} (${g.s.length}장)</span><small>${esc(g.src)}</small></div>`).join('')}</div>` +
-    `<p class="cap">이 Layer 모두</p>${toolBtns(u, k, 0)}` + (TOOLSET[u.id] ? `<div class="mf"><button type="button" class="sm" data-tset="${k}|@|">${ROOT[u.root].conder ? 'TB500 조회 값으로 되돌리기' : '사람이 정한 호기 지우기'}</button></div>` : '') +
+    `<p class="cap">이 Layer 모두</p>${toolBtns(u, k, 0)}` + (TOOLSET[u.id] ? `<div class="mf"><button type="button" class="sm" data-tset="${k}|@|">${ROOT[u.root].tb ? 'TB500 조회 값으로 되돌리기' : '사람이 정한 호기 지우기'}</button></div>` : '') +
     `<p class="sub tsrc">Wafer 하나만 = Slot 칸 누르기. 모름 = 이 폴더 = 호기 하나로 봄. 자동 보정 = 호기가 다르면 따로</p>`;}
 function setTool(k, t, s) {const u = info(k).u; if (!u) return;
   if (t === '@') delete TOOLSET[u.id]; else {const o = TOOLSET[u.id] || (TOOLSET[u.id] = {}); for (const x of s ? [s] : u.slots) o[x] = t;}
-  render(); toast(t === '@' ? `${k}: 호기 = ${ROOT[u.root].conder ? 'TB500 조회 값' : '모름'}` : `${k}${s ? ` Slot ${two(s)}` : ' 모든 Wafer'}: 호기 = ${tn(t)}`);}
+  render(); toast(t === '@' ? `${k}: 호기 = ${ROOT[u.root].tb ? 'TB500 조회 값' : '모름'}` : `${k}${s ? ` Slot ${two(s)}` : ' 모든 Wafer'}: 호기 = ${tn(t)}`);}
 function trayHtml(need) {
   const none = live().filter(u => A[u.id] === ''), ex = live().filter(u => A[u.id] === 'x');
   return `<div class="tray"><div class="zone none" data-z="" aria-label="정하지 않음"><span class="lab">정하지 않음 ${none.length}</span>${none.map(u => chip(u, need)).join('') || '<span class="empty">없음</span>'}</div>
@@ -223,13 +225,45 @@ function render() {
   $('need').className = 'need s1-only' + (cs.length ? '' : ' ok'); $('need').textContent = !has ? '' : cs.length ? `확인할 것 ${cs.length}개` : '✓ 확인 끝';
   $('openStack').disabled = !has; lotLine();
   work.classList.toggle('busy', !!loading);
-  work.innerHTML = (loading ? loadHtml() : '') + (has ? stripHtml(cs, need) + gridHtml(cs, need) + footHtml() + trayHtml(need) : startHtml());
+  work.innerHTML = (loading ? loadHtml() : '') + (has ? stripHtml(cs, need) + gridHtml(cs, need) + footHtml() + trayHtml(need) + tbHtml() : startHtml());
   if (loading) showLoad();
   if (!has) return;
   fitNames(); markUse(hvS);
   if (f) work.querySelector(`.r.ly [data-f="${f}"],.zone [data-f="${f}"]`)?.focus({preventScroll: true});
   if (fc) work.querySelector(`.r.ly[data-k="${cf.k}"] .cel[data-s="${cf.s}"]`)?.focus({preventScroll: true});
+  if (tbFocus) {work.querySelector(tbFocus)?.focus({preventScroll: true}); tbFocus = '';}
 }
+// TB500 조회 결과(소유자 12-11 시험판 피드백 8, TB500 Review 조회와 같은 방법 = Lot 이름 + S/M 으로 로컬 캐시): 넣은 Lot 폴더 이름 '번호. Lot (S/M)' 에서 Lot,
+// 모르면 사람이 넣음. Layer 마다 스캔 = 최근 순, 호기 = Wafer 마다 가장 최근 스캔(autoTool), 고르기(스캔한 호기 전부) + [＋] 직접 넣기
+let ADDK = '', LOTED = '', tbFocus = '';
+const LOTIN = {};   // 적는 중인 Lot 이름(다시 그려도 남게)
+function tbHtml() {
+  const how = {folder: '폴더 이름에서', parent: '위 폴더 이름에서', user: '사람이 넣음'};
+  const lots = ROOTS.map(r => {const t = r.tb, nm = esc(parts(r.p).pop());
+    if (t && LOTED !== r.id) return `<div class="tbl"><b>Lot ${esc(t.lot)}</b><span>S/M ${esc(t.sm || '모름')}, ${how[t.how]} (${nm})</span><button type="button" class="sm" data-loted="${r.id}">Lot 이름 바꾸기</button></div>`;
+    return `<div class="tbl ask"><b>${t ? 'Lot 이름 바꾸기' : 'Lot 이름을 모릅니다'}</b><span>${nm}${t ? '' : `: 폴더 이름이 '번호. Lot (S/M)' 꼴이 아님`}</span>
+      <input type="text" data-lotin="${r.id}" value="${esc(LOTIN[r.id] ?? (t ? `${t.lot}${t.sm ? ` (${t.sm})` : ''}` : ''))}" placeholder="Lot 이름 (S/M), 예: TB500.INT052 (KXM)" aria-label="${nm} Lot 이름" maxlength="200">
+      <button type="button" class="sm pri" data-lotgo="${r.id}">조회</button>${t ? `<button type="button" class="sm" data-lotno="${r.id}">취소</button>` : ''}</div>`;}).join('');
+  const rows = TOP.map(l => {const u = info(l.k).u;
+    if (!u) return `<tr><th>${l.k}</th><td colspan="3" class="na">쓰는 폴더 없음</td></tr>`;
+    const sc = tbOf(u).slice().sort((a, b) => a.at < b.at ? 1 : -1), ts = [...new Set(u.slots.map(s => toolOf(u, s)))], one = ts.length === 1 ? ts[0] : null;
+    const scans = sc.length ? sc.map((x, i) => `<span class="tsc${i ? '' : ' new'}"><b>${esc(x.machine)}</b> ${shortAt(x.at)}, Wafer ${x.wids.length || x.slots.length}</span>`).join('')
+      : `<span class="na">${ROOT[u.root]?.tb ? 'TB500 에 이 Layer 스캔 없음' : 'Lot 이름 모름 = 조회 안 함'}</span>`;
+    const pick = `<select data-tsel="${l.k}" aria-label="${l.k} 호기">${one == null ? `<option value="*" selected>Wafer 마다 다름 (${esc(ts.map(tn).join(', '))})</option>` : ''}${toolChoices(u).map(t => `<option value="${esc(t)}"${t === one ? ' selected' : ''}>${esc(tn(t))}</option>`).join('')}</select>`;
+    const add = ADDK === l.k ? `<input type="text" class="tadd" data-taddin="${l.k}" placeholder="호기 이름" aria-label="${l.k} 호기 직접 넣기" maxlength="40"><button type="button" class="sm pri" data-taddok="${l.k}">넣기</button>`
+      : `<button type="button" class="sm" data-tadd="${l.k}" title="호기 직접 넣기" aria-label="${l.k} 호기 직접 넣기">＋</button>`;
+    return `<tr><th>${l.k}</th><td>${u.ven} ${kindT(u)}</td><td class="scs">${scans}</td><td class="tpk">${pick}${add}</td></tr>`;}).join('');
+  return `<section class="tbres" aria-label="TB500 조회"><h3>TB500 조회 <small>Lot 이름, S/M 으로 Camtek, KLA 캐시를 봄 (TB500 Review 조회와 같음). 호기 = Wafer 마다 가장 최근 스캔</small></h3>${lots}
+    <table class="tbt"><thead><tr><th>Layer</th><th>쓰는 폴더</th><th>TB500 스캔 (최근 순)</th><th>호기 (이 Layer 모든 Wafer)</th></tr></thead><tbody>${rows}</tbody></table></section>`;
+}
+async function lotGo(id) {const v = (LOTIN[id] ?? work.querySelector(`[data-lotin="${id}"]`)?.value ?? '').trim();
+  if (!v) {toast('Lot 이름을 넣으세요. 예: TB500.INT052 (KXM)'); return;}
+  try {takeS1(await call('ws_lot', {root: id, lot: v})); delete LOTIN[id]; LOTED = ''; render();
+    const t = ROOT[id]?.tb; toast(t ? `Lot ${t.lot}${t.sm ? ` (S/M ${t.sm})` : ', S/M 모름 = Camtek 조회 안 함'}: 호기를 다시 채웠습니다.` : 'Lot 이름을 지웠습니다.');}
+  catch (e) {fail(e);}}
+function toolAdd(k) {const el = work.querySelector(`[data-taddin="${k}"]`), v = el?.value.trim() || '';
+  if (!v) {ADDK = ''; render(); return;}
+  TOOLX.add(v); ADDK = ''; tbFocus = `[data-tsel="${k}"]`; setTool(k, v, 0);}
 // 이름 = 칸 폭에 맞춰 가운데를 줄임(앞 45 %, 뒤 55 %). 전체 이름은 마우스 정보 창에.
 const MC = document.createElement('canvas').getContext('2d');
 function fitName(s, px, font) {MC.font = font; if (MC.measureText(s).width <= px) return s;
@@ -313,7 +347,17 @@ on(work, 'click', e => {let b;
   if ((b = e.target.closest('[data-ok]'))) {TOUCH.add(b.dataset.ok); render(); flash(b.dataset.ok); return;}
   if ((b = e.target.closest('.r.ly .cel'))) {openMenu(b, slotMenu(b.closest('.r.ly').dataset.k, +b.dataset.s)); return;}
   if ((b = e.target.closest('[data-tools]'))) {openMenu(b, toolMenu(b.dataset.tools)); return;}
+  if ((b = e.target.closest('[data-lotgo]'))) {void lotGo(b.dataset.lotgo); return;}
+  if ((b = e.target.closest('[data-loted]'))) {LOTED = b.dataset.loted; tbFocus = `[data-lotin="${LOTED}"]`; render(); return;}
+  if ((b = e.target.closest('[data-lotno]'))) {delete LOTIN[b.dataset.lotno]; LOTED = ''; render(); return;}
+  if ((b = e.target.closest('[data-tadd]'))) {ADDK = b.dataset.tadd; tbFocus = `[data-taddin="${ADDK}"]`; render(); return;}
+  if ((b = e.target.closest('[data-taddok]'))) {toolAdd(b.dataset.taddok); return;}
 });
+on(work, 'input', e => {const el = e.target.closest?.('[data-lotin]'); if (el) LOTIN[el.dataset.lotin] = el.value;});
+on(work, 'change', e => {const el = e.target.closest?.('[data-tsel]'); if (el && el.value !== '*') {tbFocus = `[data-tsel="${el.dataset.tsel}"]`; setTool(el.dataset.tsel, el.value, 0);}});
+on(work, 'keydown', e => {const el = e.target.closest?.('[data-lotin],[data-taddin]'); if (!el) return;
+  if (e.key === 'Enter') {e.preventDefault(); el.dataset.lotin ? void lotGo(el.dataset.lotin) : toolAdd(el.dataset.taddin);}
+  else if (e.key === 'Escape' && el.dataset.taddin) {e.preventDefault(); e.stopPropagation(); ADDK = ''; render();}});
 on(work, 'keydown', e => {const c = e.target.closest?.('.r.ly .cel'); if (!c) return;
   const ks = TOP.map(l => l.k), k = c.closest('.r.ly').dataset.k, s = +c.dataset.s, mv = {ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0]}[e.key];
   if (mv) {e.preventDefault(); const nk = ks[Math.min(ks.length - 1, Math.max(0, ks.indexOf(k) + mv[0]))], ns = Math.min(25, Math.max(1, s + mv[1]));
@@ -361,7 +405,7 @@ on(window, 'scroll', hideTip, true);
 const menu = $('menu'); let menuAt = null;
 function rootsMenu() {
   const rows = [...ROOTS.map(r => ({...r, n: U0.filter(u => u.root === r.id).length, off: false})), ...GONE.map(g => ({...g, off: true}))];
-  return `<p class="cap">넣은 폴더 (누르면 탐색기로 열기)</p><div class="roots">${rows.map(r => `<div class="rt${r.off ? ' off' : ''}"><div><button type="button" class="p" data-open="${esc(r.p)}">📂 ${esc(r.p)}</button><span class="sub">${esc(r.say)}, 결과 폴더 ${r.n}, ${r.conder ? 'Conder Scan Lot 폴더 = TB500 조회로 호기' : '호기 조회 안 함'}</span></div>
+  return `<p class="cap">넣은 폴더 (누르면 탐색기로 열기)</p><div class="roots">${rows.map(r => `<div class="rt${r.off ? ' off' : ''}"><div><button type="button" class="p" data-open="${esc(r.p)}">📂 ${esc(r.p)}</button><span class="sub">${esc(r.say)}, 결과 폴더 ${r.n}, ${r.tb ? `TB500 조회 Lot ${esc(r.tb.lot)}` : 'Lot 이름 모름 = 호기 조회 안 함'}</span></div>
   <button type="button" class="sm" ${r.off ? `data-readd="${esc(r.p)}"` : `data-root="${r.id}"`}>${r.off ? '다시 넣기' : '빼기'}</button></div>`).join('') || '<p class="sub" style="margin:4px 2px">넣은 폴더가 없습니다.</p>'}</div>
   <div class="mf"><button type="button" class="sm" data-addroot>＋ 폴더 추가</button></div>`;
 }
@@ -1523,10 +1567,14 @@ function pwItem(o){const {d,l,w}=o,x=LOT.wafers[w].layers[l],f=FM[x.fm],wid=LOT.
     checked:DV.chk.has(pwKey(d)),why:!nm?(f.noPh||'사진 파일 없음'):!phOk(d)?'Status 파일: 관통, 후보 사진만':undefined,load:()=>phGet(d).then(v=>v?v.url:null)};}
 function pwShow(){
   if(!PWIN){io.photo(null);return;}
-  io.photo({n:PWIN.list.length,k:PWIN.k,item:pwItem(PWIN.list[PWIN.k]),nChk:DV.chk.size,focus:pwFocus,
+  io.photo({n:PWIN.list.length,k:PWIN.k,item:pwItem(PWIN.list[PWIN.k]),chain:pwChain(PWIN.list[PWIN.k]),nChk:DV.chk.size,focus:pwFocus,
     go:k=>{if(!PWIN||k<0||k>=PWIN.list.length)return;PWIN.k=k;const o=PWIN.list[k];if(o.d&&o.w===wafer&&(PWIN.at==='side'||o.l===layer))select(o.l,o.d.i);pwShow();},
     check:()=>{const d=PWIN&&PWIN.list[PWIN.k].d;if(!d)return;const k=pwKey(d);DV.chk.has(k)?DV.chk.delete(k):DV.chk.add(k);if(DV.open&&d.w===wafer&&d.l===layer)renderDvData();pwShow();},
     close:pwClose});}
+// 관통 양상(사슬 Layer 2개 이상) = Layer 별 사진을 아래 Layer 부터 이어서 한 화면(소유자 12-11 시험판 피드백 6), 칸 누름 = 그 사진(연 리스트에 있을 때)
+function pwChain(o){const d=o.d;if(!d)return undefined;const t=T[d.w],id=t?.tid[d.l]?.[d.i],tr=id>=0?t.tracks[id]:null;if(!tr||tr.ls.length<2)return undefined;
+  return tr.ls.map((l,n)=>{const v=LOT.wafers[d.w].layers[l].D[tr.idx[n]],it=pwItem({d:v,l,w:d.w}),k=PWIN.list.findIndex(x=>x.d===v);
+    return{key:it.key,b:it.b,t:`Die (${v.X}, ${v.Y}), ${n?JT[tr.lk[n-1]]||'':'처음'}`,why:it.why,now:v===d,k,load:it.load};});}
 function pwOpen(list,k,at){if(!list.length)return;PWIN={list,k:Math.max(0,k),at};pwFocus++;pwShow();}
 function pwClose(){if(!PWIN)return;PWIN=null;pwShow();}
 // 자세히 보기 = 보이는 Defect 리스트 차례(필터, 검색 뒤 DVL)
