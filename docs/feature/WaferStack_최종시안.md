@@ -21,6 +21,10 @@
 
 12-11: "판정 경계(50 ~ 150 µm)는 보정 못 했을 때 사진 매칭과 구분지어 봐야 할 것 같은데 그에 맞게 디자인도 다르게. 지금은 자동 보정을 못 한 건지 한 건지 구분이 안 돼. 계획 세워봐" → 10절(이름, 색, 띠 = 소유자 정함).
 
+12-11 둘째: "지금까지 내용 반영해서 WaferStack_자동보정안됨_정리.html 반영하고 최종 시안 html 만들어서 나한테 줘. 크게 자동보정, 수동보정, 보정 이후 매칭 이렇게 사람이 정하는 케이스가 3가지인거 같은데 맞는지 확인하고 애매한 부분 질문부터해"
+→ 질문 답(10절 '12-11 둘째 정함'): 기본 값과 많이 다름 = 늘 수동 보정 필요 + 추천, 보정 못 함 = Die 전체 후보도(기본 값 안, 밖 구분 표시, 어느 쪽을 골라도 보정 값), 정리 문서 = 네 묶음, 단추 [수동 보정],
+고르지 않은 기준 사진 = 보정 값으로 판정, 수동 보정은 매칭 2개 이상 골라야 [확인]. 시안, 정리 문서(제목 '자동 보정, 수동 보정, 관통 판정 확인 정리') 고침.
+
 **지킬 것**
 - 시안(디자인 기준)에 있는 것은 그대로 옮긴다. 시안과 다르게 하고 싶으면 먼저 그림을 넣어 묻는다(혼자 정하고 '정함'이라 적지 않는다).
 - 질문 = HTML 그림 페이지(`docs/design/WaferStack_최종시안_질문*.html`) + 대화 질문(그림 미리보기). 답은 이 문서 2절에 적는다.
@@ -91,15 +95,19 @@ A 에 자리가 없는 부품은 B 모양을 A 토큰으로 옮김. 아래는 '�
    - 정한 기능(질문 페이지 '질문 없이 넣을 것' 목록 전부)을 화면 글과 동작으로 넣음. 계산은 B 의 `focus`, `classify`, `judge`, `pickPlan` 을 옮김(시안 A 의 mm 좌표 `track`, `klaToMm` 은 안 씀).
    - 🧪 시험 기록 칸 = 기능 그대로(#92 화면: 단추로 켬, Layer 매칭마다 맞음, 틀림, 모름 + 메모, 저장, 모으기).
 3. ~~시험~~(12-10 끝, 통과) = `tools/test_waferstack_final.mjs`(시안 시험과 같은 방식: 처음부터 끝까지 눌러 봄, 오류 0, `PARA_WS_SHOTS=폴더` 화면 사진 1440 × 900, 1680 × 1000, 1920 × 1080) + `python3 tests/test_no_middle_dot.py`.
-4. **지금 여기(12-11)**: 10절 계획대로 시안 고치기(소유자 '진행' 기다림). 그 전 상태 = 12-10 넷째 18가지 넣음 + 자동 보정 안 되는 경우 정리(`docs/design/WaferStack_자동보정안됨_정리.html`) 보냄. 소유자가 시안을 직접 눌러 보고 피드백 → 고침 → 확정.
-   정리 문서 8절 '피드백 때 볼 곳'(사이 Layer 보정 값 없어 판정 못 한 Wafer 의 이유 글 없음 등)도 답 받기. 시안을 고치면 정리 문서도 다시 만듦(`tools/waferstack_cases.mjs` → `tools/waferstack_cases.py`).
+4. **지금 여기(12-11 둘째 끝)**: 10절 계획 + 12-11 둘째 답을 시안에 넣음, 정리 문서를 네 묶음으로 다시 만듦(`docs/design/WaferStack_자동보정안됨_정리.html`). 소유자가 시안을 직접 눌러 보고 피드백 → 고침 → 확정.
+   정리 문서 '피드백 때 볼 곳' 답 받기: ① 같은 결함 0 ~ 1개인 Layer 매칭(Lot 2 RDL1 ↔ FS UBM)은 2개를 못 골라 수동 보정 필요로 남음 = '관통 없음으로 정하기' 길이 필요한지 ② 기본 값 밖 추천이 틀릴 수 있음(Die 전체 보정 초점 = 매칭 2개면 찾음, Lot 1 PIDS5 ↔ RDL2 = 11.4 mm, Wafer 1장) = 기본 값 밖 후보에 기준(Wafer 2장 등)을 둘지 ③ 사이 Layer 보정 값 없어 판정 못 한 Wafer 의 이유 글 없음. 시안을 고치면 정리 문서도 다시 만듦(`tools/waferstack_cases.mjs` → `tools/waferstack_cases.py`).
    전에 고칠 것 받는 법 = 3-2절 확인 + 고칠 것 받아 고침 → 확정. 고치는 법 = 시안 HTML 을 바로 고침(7절 코드 지도), 고친 뒤 시험 다시.
 5. 확정 뒤에만 앱을 시안대로 다시 짬(엔진 `ws_*` 판정은 그대로 쓰고, 화면 파일을 시안 그대로). 이 단계 계획은 확정 뒤 이 문서 5절에 적음.
    시험 기록은 앱도 schema 2 로(9절): 앱을 지금 바로 고칠지, 시안 확정 뒤에 같이 할지 = 소유자 답 기다림(12-10 둘째 보고에서 물음).
 
 ## 5. 기록
 
-- 12-11: 소유자 질문 '판정 경계 = 사람이 사진 매칭?' 답(그렇다, 그 결함만, 보정 값 그대로, 2개 규칙 없음) → 소유자 지적 '자동 보정을 한 건지 못 한 건지 구분 안 됨' → 10절 계획, 이름, 색, 띠 정함.
+- 12-11 둘째: 소유자 질문 4개 답(10절 '12-11 둘째 정함') + 새 질문(고르지 않은 기준 사진) 답 → 시안 고침: `classify` = 자동 보정은 기본 값 300 µm 안 보정 초점 F 만(Die 전체 보정 초점 G 는 기준을 넘어도 far = 수동 보정 필요 + 추천),
+  few 에 G(매칭 2개 이상) 근처 후보 더함(`Q`, `qIn`, `qDist`), judge 에서 보정 값 없는 Q = 수동 보정 전 후보(c, bd 없음, `stK` = 'f'). 화면 = 두 띠 `#stripFix`(빨강, [수동 보정]) `#stripJc`(주황, [관통 판정 확인]), 보정 띠 첫 말, 오른쪽 칸 칩, 지도 빨강 점선 원, 사진 매칭 창 두 모양(`.dlg2.fix`, `.dlg2.jc`, 기본 값 안, 밖 표 `.io`, 거리 막대 `.dbar`),
+  수동 보정 = 2개 이상 골라야 [확인](0, 1개 = 잠김, 1개 경고 창 없앰), 고르지 않은 기준 사진 = 보정 값으로 판정, 두 곳 1 대 1 = [매칭 1개 더 고르기]만(더 고를 것 없으면 [돌아가기]), 관통 판정 확인 고른 것 = `p.jpick`(따로 기억 `PICKS` 키 + '|jc', 수동 보정을 다시 하면 버림), 이 쪽 선택으로 버린 매칭도 `DROP`.
+  시험 기록 schema 3(9절). 시안 `selfTest` 세 Lot 통과, `test_waferstack_final.mjs` 고쳐 통과(1440, 1680, 1920), `test_no_middle_dot.py` 통과. 정리 문서 = 네 묶음(자동 보정, 수동 보정 필요, 관통 판정 확인 필요, 사람 할 일 없음) + 0절 답, 만든 말('모인 곳', '짝', '우연한 매칭', '기본 값 자리', '둘레') 없앰.
+  가짜 자료에 '수동 보정 뒤 관통 판정 확인 필요' 예는 없음(글로만 설명).- 12-11: 소유자 질문 '판정 경계 = 사람이 사진 매칭?' 답(그렇다, 그 결함만, 보정 값 그대로, 2개 규칙 없음) → 소유자 지적 '자동 보정을 한 건지 못 한 건지 구분 안 됨' → 10절 계획, 이름, 색, 띠 정함.
 
 - 12-10: 바탕을 마지막 시험판 브랜치(`yo6nfo` `8dcb8bb`)로 맞춤. 시안 A, B, 시험판 화면 사진을 찍어 다른 곳을 정리하고 질문 페이지 + Q1 ~ Q4(답 기다림). 시험: `test_waferstack_draft.mjs` 통과, `test_waferstack_ui.mjs` 통과(바탕 그대로).
 - 12-10: Q1 ~ Q4 답 = 넷 다 추천(A 기준, A 겉모습 + Layer 마다 폴더 하나, A 세 칸 그대로 + 정보 칸 [Layer | Layer 매칭] 탭, 세 칸 아래 비움). 다음 = 4절 2(최종 시안 만들기).
@@ -129,16 +137,16 @@ Para 저장소 Wafer Stack 최종 시안 작업을 이어서 해.
 
 ## 7. 최종 시안 코드 지도 (`docs/design/WaferStack_최종시안.html`, 한 파일, 라이브러리 없음)
 
-- CSS = A 그대로 + 끝에 최종 시안 층(`button.amb` 부터 `body.ro` 까지: 확인 필요 띠 `.strip`, 보정 띠 `.tvs .stl`, 상태 칩 `.stc`, 탭 `.stab .ltab`, 사진 매칭 창 `.dlg2 .pkc .tile`, 판정 설정 `.cfr .hlp`, 시험 기록 `.labc .lrow`, 보기만 `body.ro`). A 의 `.pk`(Slot 메뉴), `.nm`(Layer 이름), `.chip`, `.dlg` 와 이름이 겹치지 않게 함.
+- CSS = A 그대로 + 끝에 최종 시안 층(`button.amb` 부터 `body.ro` 까지: 두 띠 `.strip.fix`(빨강) `.strip.jc`(주황), 보정 띠 `.tvs .stl`, 상태 칩 `.stc`, 탭 `.stab .ltab`, 사진 매칭 창 `.dlg2 .pkc .tile`, 판정 설정 `.cfr .hlp`, 시험 기록 `.labc .lrow`, 보기만 `body.ro`). A 의 `.pk`(Slot 메뉴), `.nm`(Layer 이름), `.chip`, `.dlg` 와 이름이 겹치지 않게 함.
 - 예시 Lot = `SC`(주소 `?lot=2`, `?lot=3`, Status 파일 = 저장한 때 Lot), `LOTNAME`(A2417K, B1093M, C5502P). Lot 3 = Camtek 만(f2, f4 리뷰, f6 스캔, seed 5).
 - 호기 = `TB`(가짜 TB500 조회, Conder 뿌리만) `autoTool` `TOOLSET` `toolOf` `toolSrc` `toolSum` `tn` `toolMenu` `setTool`, Slot = `slotOrder` `SLOTSRC`(Camtek 만), 반전 = `FLIP` `MIR` `mir`, 가짜 호기 어긋남 `XO`. Lot 2 = 폴더 f3(RDL3) 없음, `OFF` `MAPS` `KEEP` `BAD` 와 넣는 결함이 `SC` 마다 다름(`if(SC===1){…}else{…}`), seed = Lot 1 `20261211`, Lot 2 `3`(바꾸면 `selfTest` 로 확인).
 - 스크립트 첫 줄 `PAGE0` = 처음 HTML(Status 저장이 씀).
 - '1 폴더 불러오기' 절 = Layer `L`, 가짜 폴더 `ROOTS` `U0`(f1 ~ f8 번호 폴더, g1 재리뷰, g2 ★, g3 Skip, x1 근거 없음), 상태 `A` `USE` `TOUCH` `gone` `MEM`, `autoUse` `useOf` `checks` `info(k)` = {us, u, cov}.
 - '2 Wafer Stack' 절 = `TB500`(Die 37.248 × 44.905 mm), 맵 Die 칸 `DIE`, 좌표 `K2C` `dieXY` `posHtml`, 가짜 결함 `TRUE`(`seeded(20261211)`, 바꾸면 `selfTest` 로 확인), `fmtD`(KLA, Cam 스캔, Cam 리뷰 줄), `layerOf`(사진 없는 결함 = `X` 로 빼고 `D` = 사진 있는 결함만, Q5).
-  판정 = `CFG0` `FIX`(border = 판정 경계 150 µm) `CFG` `PEND` `MSG`, `PR`(호기 짝마다 `ws`, `many`) `grpOf` `pairOf` `pairsOf` `focusOf` `classify`(auto, few, far, map, none) `judge`(t, c, n, p, a, 보정 값이 있으면 judge 밖 ~ border 안 = c `bd`) `pickPlan`(one, tie, none) `isMan`(few, far = 사진 매칭으로 보정 값) `curCorr` `pstat` `needs` `counts` `reason` `qTitle`, `buildLot` `rejudge`(맨 아래 Layer 기준 + 보정 값 더하기 `CUM`) `trackW`(사슬 `{ls, idx, lk, same}`) `groupOf` `selfTest`.
+  판정 = `CFG0` `FIX`(border = 판정 경계 150 µm) `CFG` `PEND` `MSG`, `PR`(호기 짝마다 `ws`, `many`) `grpOf` `pairOf` `pairsOf` `focusOf` `classify`(auto = 기본 값 300 µm 안 보정 초점 F 만, few, far = 수동 보정 필요, 후보 `Q`, Die 전체 보정 초점 `G`, map, none) `judge`(t, c, n, p, a, 보정 값 없음 = Q 가 c(수동 보정 전 후보, `stK` 'f'), 보정 값이 있으면 judge 밖 ~ border 안 = c `bd`) `pickPlan`(one, tie, none) `isMan`(few, far = 수동 보정으로 보정 값) `curCorr` `pstat`(auto, conf = 수동 보정, fix = 수동 보정 필요) `fixes` `jcs` `needs` `jpOf` `counts`(f, c) `reason` `qTitle`, `buildLot` `rejudge`(맨 아래 Layer 기준 + 보정 값 더하기 `CUM`) `trackW`(사슬 `{ls, idx, lk, same}`) `groupOf` `selfTest`.
 - 스택, Top view, 움직임, 사진, 자세히 보기 = A 그대로(사슬, 점 색만 판정으로: `stOf` `ptPaths` `drawWafer` `drawSel`).
 - '오른쪽 칸' 절 = `renderSide`(고른 결함 없음 = Wafer 요약 + [Layer | Layer 매칭] 탭 `sideTab`, 고름 = 위치, 판정, 사진, 관통 Layer 탭 + 사슬 목록).
-- '판정 화면' 절 = 확인 필요 띠 `renderJudge`, 보정 띠 `renderState`, 사진 매칭 창 `openPick` `cardsOf`(Q 매칭 + 판정 경계 카드 `bd`) `cardHTML` `mergedPick`(전에 고른 것 + 이 창) `applyPick`(이 PC 기억 `PICKS` `DONE`, 버린 매칭 `DROP`), 확인 창 `cfShow` `showTie`, 판정 설정 `CFL` `figSvg` `openCfg` `recalc`, Status 저장 `statusSave`(파일 안 `window.__STATUS` → '처음' 절이 보기만으로 엶), 시험 기록 `LAB` `renderLab` `labRecord`(schema 2, `DEF_COLS` `MATCH_COLS`) `LAB_GUIDE`(읽는법.txt) `labSave` `labPack`(JSON + 요약.csv + 결함.csv + 읽는법.txt), 예시 Lot 고르기 `#lotPick`.
+- '판정 화면' 절 = 두 띠 `renderJudge`(`#stripFix` `#stripJc`), 보정 띠 `renderState`, 사진 매칭 창 두 모양 `openPick(p, opener, kind)`(kind = fix 수동 보정, jc 관통 판정 확인) `cardsOf`(fix = Q, jc = 판정 경계 `bd`) `candsOf`(기본 값 안, 밖 `out`) `cardHTML` `winPick`(fix = 이 창만, jc = 전에 정한 것 + 이 창) `applyPick`(이 PC 기억 `PICKS` `DONE`, 버린 매칭 `DROP`), 확인 창 `cfShow` `showTie`, 판정 설정 `CFL` `figSvg` `openCfg` `recalc`, Status 저장 `statusSave`(파일 안 `window.__STATUS` → '처음' 절이 보기만으로 엶), 시험 기록 `LAB` `renderLab` `labRecord`(schema 3, `DEF_COLS` `MATCH_COLS`) `LAB_GUIDE`(읽는법.txt) `labSave` `labPack`(JSON + 요약.csv + 결함.csv + 읽는법.txt), 예시 Lot 고르기 `#lotPick`.
 
 
 ## 8. 예시 Lot 2 = 자동 보정 안 되는 경우 (12-10 둘째, 시안 막대 [Lot 2])
@@ -147,22 +155,23 @@ Para 저장소 Wafer Stack 최종 시안 작업을 이어서 해.
 
 | Layer 매칭 | 경우 | 화면 | 사진 매칭 |
 |---|---|---|---|
-| RDL4 ↔ PIDS3 | 보정 못 함: 같은 결함 3개, 모두 Wafer 1장(기준 = Wafer 2장) | 확인 필요 | 기준 사진 = 기본 값 자리에서 300 µm 안, 2개 이상 고르면 사진 매칭 보정 |
+| RDL4 ↔ PIDS3 | 보정 못 함: 같은 결함 3개, 모두 Wafer 1장(기준 = Wafer 2장) | 수동 보정 필요 | 기준 사진 = 기본 값에서 300 µm 안, 2개 이상 고르면 수동 보정 |
 | RDL3 | 폴더 없음 = Lot 전체에 자료 없음 | 건너뜀(PIDS3 ↔ PIDS5 로 이음) | - |
-| PIDS3 ↔ PIDS5 | 기본 값과 많이 다름: 300 µm 안 매칭 없음, Die 전체에서 모인 곳(약 0.75 mm) = 2개, Wafer 2장(기준 미달) | 확인 필요, 안 하면 관통 없음 | 기준 사진 = 모인 곳 자리에서 300 µm 안 |
-| PIDS5 ↔ RDL2 | 보정 못 함 + 고른 매칭이 두 곳, 같은 수(같은 결함 2 + 다른 결함끼리 같은 차이 2) | 확인 필요 | 다 고르면 '고른 매칭이 두 곳' 창 = [매칭 1개 더 고르기] 또는 하나 선택 |
-| RDL2 ↔ PIDS7 | 자동 보정 + 판정 경계 2개(보정 뒤 약 90 µm) | 확인 필요(판정 경계 2개 = 사진으로 확인) | 그 결함만, 2개 규칙 없음, 고르지 않음 = 매칭 없음 알림 |
+| PIDS3 ↔ PIDS5 | 기본 값과 많이 다름: 300 µm 안 매칭 없음, Die 전체 보정 초점(약 0.75 mm) = 2개, Wafer 2장 | 수동 보정 필요(추천 = 기본 값 밖) | 기준 사진 = Die 전체 보정 초점에서 300 µm 안 |
+| PIDS5 ↔ RDL2 | 보정 못 함 + 고른 매칭이 두 곳, 같은 수(같은 결함 2 + 다른 결함끼리 같은 차이 2) | 수동 보정 필요 | 다 고르면 '고른 매칭이 두 곳' 창 = [매칭 1개 더 고르기] 또는 이 쪽 선택 |
+| RDL2 ↔ PIDS7 | 자동 보정 + 판정 경계 2개(보정 뒤 약 90 µm, 둘 다 다른 결함) | 자동 보정 + 관통 판정 확인 필요 | 그 결함만, 2개 규칙 없음, 고르지 않음 = 매칭 없음 알림 |
 | PIDS7 ↔ RDL1 | 같은 Die 에 같은 결함 없음 | 관통 없음 | - |
-| RDL1 ↔ FS UBM | 보정 못 함: 같은 결함 1개 | 확인 필요 | 1개 = 경고 뒤 진행 |
+| RDL1 ↔ FS UBM | 보정 못 함: 같은 결함 1개 | 수동 보정 필요 | 2개를 못 골라 [확인] 잠김, 남음(피드백 때 볼 곳) |
 | PIDS3, PIDS5 | 위치 없음(사진 이름에 Die 안 숫자 없음) | 판정에서 뺌 | - |
 
 예시 Lot 3(12-10 넷째, `?lot=3`) = Camtek 만: PIDS3 리뷰, PIDS5 리뷰(Slot 13 없음), PIDS7 스캔(Slot 20 없음) → Slot = 폴더 생성 차례, 빈칸 자리 맞춤, Layer 매칭 둘 다 자동 보정.
 
 경우마다 화면, 원리 그림, 왜 사진 매칭인지 = `docs/design/WaferStack_자동보정안됨_정리.html`(12-10 넷째).
 
-Lot 1 에 있는 경우 = 맵이 다름(PIDS7 ↔ RDL1, 호기 짝 둘), 호기 짝이 나뉨(RDL2 ↔ PIDS7 = AOI-21, AOI-16 따로 자동 보정), 기본 값과 많이 다름 + 기준 넘음 = 자동 보정(RDL2 ↔ PIDS7), 보정 못 함 + 우연한 매칭 1(PIDS5 ↔ RDL2).
+Lot 1 에 있는 경우 = 맵이 다름(PIDS7 ↔ RDL1, 호기 둘), 호기가 나뉨(RDL2 ↔ PIDS7 = AOI-21, AOI-16 따로), 기본 값과 많이 다름 + 기준 넘음 = 12-11 둘째부터 수동 보정 필요 + 추천(RDL2 ↔ PIDS7 두 줄, 종전 자동 보정),
+보정 못 함 + 같은 결함이 아닌 매칭 1 + 기본 값 밖 후보 2(PIDS5 ↔ RDL2, Die 전체 보정 초점 11.4 mm = 다른 결함 2개가 마침 한 자리).
 
-## 9. 시험 기록 schema 2 (12-10 둘째, 앱에도 옮길 것)
+## 9. 시험 기록 schema 3 (12-10 둘째 schema 2, 12-11 둘째 schema 3, 앱에도 옮길 것)
 
 - 내용 = 시안 `LAB_GUIDE`(결과지 zip 의 `읽는법.txt`)가 정본. 한 줄 요약:
   defects = 쓴 결함(사진 있음)만, excluded = 사진 없어 뺀 결함(Q5, 좌표와 원래 줄 번호 row), 결함마다 좌표 전부(적힌 값 `raw`, KLA, Cam, 한 자리 `one` = 맨 아래 Layer 기준) + 판정(st, 아래 결함, 거리 dd, 판정 경계 bd, 건너뛴 비교 gap, 사람이 고름, 사슬),
@@ -170,6 +179,7 @@ Lot 1 에 있는 경우 = 맵이 다름(PIDS7 ↔ RDL1, 호기 짝 둘), 호기 
   얼만큼 보정했나 `moved`(관통 매칭의 차이 크기 보정 전 = |d|, 보정 뒤 = |d - corr| 의 n, mean, med, p90, max), 사진 매칭 기준 사진과 후보 `cards`, 고른 것 `picks`, 버린 것 `drop`,
   Wafer 마다 수 `perWafer` `wstats`, 사슬 `chains`, 확인 필요 `needs`, 한 일 `log`.
   12-10 넷째 더함: 결함 `flip`(좌우 반전해 본 Layer, raw = 장비가 적은 값), Layer `tool`(요약) `tools`(Wafer 마다) `flip`, `cum` = Wafer 마다 배열, Layer 매칭 `loTool` `upTool` `wafers`(그 호기 짝 Wafer ID), `raw_eq` = 'Camtek'. zip = JSON + 요약.csv(열 추가: 보정 값 크기, 보정 전후 중앙값, 최대, 매칭 수) + 결함.csv + 읽는법.txt.
+  12-11 둘째(schema 3): 결함 `ck`(c 의 종류: fix = 수동 보정 전 후보, jc = 관통 판정 확인 필요) `out`(기본 값 밖 후보), `wstat_cols` 에 f, Layer 매칭 `G`(Die 전체 보정 초점) `need{fix, jc}` `reason{fix, jc}` `cards{fix, jc}`(후보에 out) `jpicks`(관통 판정 확인에서 정한 것), `far` 없앰, `count` `perWafer` 에 f, `needs{fix, jc}`, 요약.csv 열 추가(수동 보정 전 후보, 관통 판정 확인 필요, 남음 둘, 관통 판정 확인 매칭 수, Die 전체 보정 초점 x, y, 결함 수).
 - 앱 = `param_manager/desktop_waferstack_lab.py`(schema 1, `GUIDE`, `CSV_COLS`, `summary_rows`) + 어댑터가 만드는 record. schema 2 로 바꿀 때: 앱에만 있는 값(`maps`, `pitch`, `raw_cols`, 원래 값 열)은 그대로 두고 위 값을 더함, `pid`(시안 정답)는 없음.
 
 ## 10. 수동 보정 필요, 관통 판정 확인 필요 나누기 (12-11 계획)
@@ -201,5 +211,15 @@ Lot 1 에 있는 경우 = 맵이 다름(PIDS7 ↔ RDL1, 호기 짝 둘), 호기 
 7. 시험 기록(9절): `needs` 를 종류로(`fix` = 수동 보정 필요, `jc` = 관통 판정 확인 필요), 결함 판정 c 에 종류, 요약.csv '확인 필요' 열 둘로, 읽는법 글.
 8. 시험 `tools/test_waferstack_final.mjs`, 정리 문서 다시 만듦(5-1 ~ 5-5 글과 그림 범례), 이 문서 3-2, 7, 8, 9절, 기능 문서 4-1절(앱에 넘길 것) 한 줄.
 
-**확인 받을 것(제안)**: 단추 글 [사진으로 보정], [관통 판정 확인], 지도 점 모양(빨강 점선 원, 주황 원).
+**확인 받을 것(제안)**: 단추 글 [사진으로 보정], [관통 판정 확인], 지도 점 모양(빨강 점선 원, 주황 원). → 12-11 둘째 답 = 제안대로, 단 빨강 띠 단추 = **[수동 보정]**.
+
+**12-11 둘째 정함(소유자 답, 시안에 넣음)**
+- 사람이 정하는 것 = 두 단계: ① 보정(자동 보정 또는 수동 보정 필요 → [수동 보정]) ② 관통 판정(자동, 판정 경계가 남으면 관통 판정 확인 필요 → [관통 판정 확인]). ②는 자동 보정 뒤에도 수동 보정 뒤에도. + 사람 할 일 없음(관통 없음, 맵이 다름, 위치 없음, 호기가 나뉨, 바로 아래 Layer 자료 없음).
+- **기본 값과 많이 다름(Die 전체 보정 초점) = 늘 수동 보정 필요 + 추천**: 자동 보정 기준을 넘어도 자동 보정 안 함. 자동 보정 = 기본 값 300 µm 안 보정 초점만.
+- **보정 못 함 = Die 전체 후보도(소유자 A)**: Die 전체에서 매칭 2개 이상인 보정 초점이 있으면 그 300 µm 안도 후보. 기본 값 안, 밖은 표시를 다르게('기본 값 안' 흰 표 / '기본 값 밖' 진한 표 + 점선 칸, 거리 글 '기본 값과' / '보정 초점과'). 어느 쪽을 골라도 고른 매칭으로 보정 값(확인 = 시안 `selfTest`: 기본 값 밖 2개만 = Die 전체 보정 초점 근처로 보정, 안 2 + 밖 1 = 많은 곳, 밖 1 = 매칭 없음).
+- **수동 보정 = 2개 이상 골라야 [확인]**(소유자 A + "최소 2개"): 0, 1개 = 단추 잠김, 종전 1개 경고 창 없앰. 두 곳 1 대 1 = [매칭 1개 더 고르기]만.
+- **고르지 않은 기준 사진 = 보정 값으로 판정**(소유자 A): 기본 값과 많이 다름은 기준 사진이 수십 개(Lot 1 = 32, 50)라 모두 고를 수 없음. '매칭 없음'을 직접 고른 것만 매칭 없음. 관통 판정 확인 창은 종전대로(고르지 않음 = 알림 뒤 매칭 없음).
+- 지도 점: 수동 보정 전 후보 = 빨강 점선 원, 관통 판정 확인 필요 = 주황 원. 칩: 자동 보정(초록), 수동 보정(회색 남색, 사람이 정한 뒤), 수동 보정 필요(빨강) + 주황 '관통 판정 확인 n'.
+- 정리 문서 = 네 묶음, 제목 '자동 보정, 수동 보정, 관통 판정 확인 정리'(파일 이름 그대로).
+- 표의 '2개 규칙: 있음(1개 = 경고 창)' → 있음(2개 이상 골라야 [확인]). '기본 값과 많이 다름(모인 곳 기준 미달)' → 기본 값과 많이 다름(Die 전체 보정 초점, 기준과 관계없이).
 
