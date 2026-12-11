@@ -177,13 +177,14 @@ A 에 자리가 없는 부품은 B 모양을 A 토큰으로 옮김. 12-11 다섯
 ## 6. 다른 세션에서 이어서 하기 (이 글을 새 세션 첫 메시지로)
 
 ```
-Para 저장소 Wafer Stack 시험판 작업을 이어서 해. 최종 시안은 12-11 다섯째에 확정됐고, 이제 시안을 앱으로 옮겨 시험판을 만드는 단계야.
+Para 저장소 Wafer Stack 시험판 작업을 이어서 해. 최종 시안(12-11 확정)을 앱으로 옮기는 중이고, 11절 '물을 것' 다섯 개는 이미 답을 받았어(11절 '답').
 브랜치: claude/pensive-lovelace-auvaje (git fetch origin claude/pensive-lovelace-auvaje && git checkout -B claude/pensive-lovelace-auvaje origin/claude/pensive-lovelace-auvaje, 그다음 cd frontend && npm ci)
-먼저 읽을 것: CLAUDE.md 맨 위 줄, docs/feature/WaferStack_최종시안.md 전부(0절 지킬 것, 3절과 3-2절, 4절 다음 할 일, 7절 코드 지도, 9절 시험 기록, 10절, 11절 시험판 계획), 그다음 docs/design/WaferStack_최종시안.html 을 브라우저로 열어 눌러 봄(시안 막대 Lot 1, 2, 3).
-첫 할 일: 11절 '물을 것'을 나에게 먼저 물어봐(추천 표시). 답을 11절에 적고 11절 차례대로 진행.
-규칙: 시안에 있는 것은 그대로 옮기고(글, 모양, 동작), 다르게 하고 싶거나 애매하면 그림을 넣어 먼저 물어봐. 시험 기록(🧪) 기능은 유지. 실제 자료는 저장소에 넣지 않음. 보이는 글, 문서, 커밋 글에 중간점 금지.
-시험: python3 tests/test_waferstack.py, PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules node tools/test_waferstack_ui.mjs, 시안 시험 node tools/test_waferstack_final.mjs, python3 tests/test_no_middle_dot.py, 화면을 고치면 cd frontend && npm run build(dist 커밋).
-작업이 끝날 때마다 이 문서 4절(차례), 5절(기록), 11절을 고치고 커밋, push(이 브랜치만). 시험판 zip 만들기, 다른 브랜치 합치기, 판 올림, 릴리스 = 내가 말할 때만.
+먼저 읽을 것: CLAUDE.md 맨 위 줄, docs/feature/WaferStack_최종시안.md 0절(지킬 것), 3-2절, 4절 6번, 11절(차례와 답), 그다음 docs/feature/WaferStack_시험판_2단계_이식.md 전부(어디까지 했나, 시안 줄 범위, 엔진 연결 설계, 남은 차례).
+지금 상태: 화면 1 단계, 2 단계(세 칸, 두 띠, 사진 매칭 창, 판정 설정 창, 자세히 보기, 시험 기록, 판정 설정 저장 창, 중단 되살리기 창)를 frontend/src/wsf/view.ts 에 옮김. 앱 시험에 2 단계 기본 흐름 통과.
+첫 할 일: 이식 문서 5절 차례대로. ① 1절 '아직 시험 안 한 것'(관통 판정 확인 창, 두 곳 창, 매칭 1개로 보정, 자세히 보기 새 창과 저장, 스택 새 창, 중단 되살리기 창, [저장 안 함], KLA 자료)을 tools/test_waferstack_ui.mjs 에 시안 시험 tools/test_waferstack_final.mjs 흐름(같은 단추, 같은 글)으로 넣고, 틀린 곳은 view.ts 를 고침 ② Status 저장 HTML ③ 사진 새 창 ④ 11절 차례 4 시험 기록 schema 3 ⑤ 차례 5 전부 시험.
+규칙: 시안에 있는 것은 그대로 옮기고(글, 모양, 동작), 다르게 하고 싶거나 애매하면 그림을 넣어 먼저 물어봐. 판정은 엔진이 함(화면은 엔진 결과를 그림). 시험 기록(🧪) 기능은 유지. 실제 자료는 저장소에 넣지 않음. 보이는 글, 문서, 커밋 글에 중간점 금지.
+시험: python3 tests/test_waferstack.py, python3 tests/test_desktop_ipc.py, PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON=python3 node tools/test_waferstack_ui.mjs, 시안 시험 node tools/test_waferstack_final.mjs, python3 tests/test_no_middle_dot.py, 화면을 고치면 cd frontend && npm run build(dist 커밋).
+작업이 끝날 때마다 최종시안.md 4절(차례), 5절(기록), 11절과 이식 문서 1절, 5절을 고치고 커밋, push(이 브랜치만). 세션이 길어지면 끊기기 전에 같은 방식으로 정리하고 이 6절 글도 지금 상태에 맞게 고쳐 둠. 시험판 zip 만들기, 다른 브랜치 합치기, 판 올림, 릴리스 = 내가 말할 때만.
 ```
 
 ## 7. 최종 시안 코드 지도 (`docs/design/WaferStack_최종시안.html`, 한 파일, 라이브러리 없음)
