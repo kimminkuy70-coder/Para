@@ -731,3 +731,11 @@
 /* 창이 열려 있으면 알림 = 오른쪽 위(창 아래 [확인] 을 가리지 않게, DESIGN 토스트 자리) */
 .wsf:has(.ov:not([hidden])) .toast{top:20px;bottom:auto;z-index:90;transform:translateY(-10px)}
 .wsf:has(.ov:not([hidden])) .toast.on{transform:none}
+
+/* 위치 = 이름 칸 + 값 칸, 값 시작 자리 맞춤(소유자 12-11 시험판 피드백 7) */
+.wsf .pgr{display:inline-grid;grid-template-columns:max-content auto;column-gap:8px;row-gap:1px;align-items:baseline;vertical-align:top}
+.wsf .pgr>.pl{white-space:nowrap}.wsf .pgr>.fl{grid-column:1/-1}
+.wsf [data-pw]{cursor:zoom-in}.wsf .pwn{font:12px var(--font-mono);word-break:break-all}
+/* Layer 안 다른 호기 = 다른 색(소유자 12-11 시험판 피드백 9) */
+.wsf .cel.s.tc{background:var(--tc)}.wsf .cel.r.tc{background:#fff;box-shadow:inset 0 0 0 2px var(--tc)}.wsf .cel.sr.tc{background:linear-gradient(135deg,var(--tc) 50%,#fff 50%);box-shadow:inset 0 0 0 1.5px var(--tc)}
+.wsf .tsw{white-space:nowrap}.wsf .tsw+.tsw{margin-left:6px}.wsf .tsw i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:3px;vertical-align:0}

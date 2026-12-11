@@ -601,12 +601,32 @@ class AdapterTest(unittest.TestCase):
         _CACHE.clear()
         st = self.run_ipc('ws_rescan', {})
         self.assertEqual([x['machine'] for x in st['scans'][st['roots'][0]['id']]['PIDS3']], ['AOI-21'])
-        # Conder Scan 밖 Lot 폴더 = 조회 안 함
+        # Conder Scan 밖 Lot 폴더도 폴더 이름(번호. Lot (S/M))으로 조회(12-11 시험판 피드백 8)
         import shutil
-        other = Path(self.t.name) / 'elsewhere' / 'LOT1 (KXT)'
+        other = Path(self.t.name) / 'elsewhere' / '49. LOT1 (KXT)'
         shutil.copytree(self.lot, other)
         st = self.run_ipc('ws_add', {'path': str(other)})
-        self.assertEqual((st['roots'][1]['conder'], st['roots'][1]['say'], st['roots'][1]['id'] in st['scans']), (False, 'Lot 폴더 (Conder Scan 밖)', False))
+        r1 = st['roots'][1]
+        self.assertEqual((r1['conder'], r1['say'], r1['tb']), (False, 'Lot 폴더 (Conder Scan 밖)', {'lot': 'LOT1', 'sm': 'KXT', 'how': 'folder'}))
+        self.assertEqual(([x['machine'] for x in st['scans'][r1['id']]['PIDS3']], [x['machine'] for x in st['scans'][r1['id']]['RDL4']]), (['AOI-21'], ['AOI-K6']))
+        st = self.run_ipc('ws_add', {'path': str(other / '2. PIDS3')})      # 결과 폴더 하나 = 위 폴더 이름
+        self.assertEqual(st['roots'][2]['tb'], {'lot': 'LOT1', 'sm': 'KXT', 'how': 'parent'})
+        # 이름으로 모름 = 사람이 넣은 Lot 이름(ws_lot): Lot (S/M), Lot 만 = Conder Scan 의 Lot 폴더 이름에서 S/M, 빈 글 = 지움
+        odd = Path(self.t.name) / 'elsewhere' / 'copy'
+        shutil.copytree(self.lot, odd)
+        st = self.run_ipc('ws_add', {'path': str(odd)})
+        r3 = st['roots'][3]
+        self.assertEqual((r3['tb'], r3['id'] in st['scans']), (None, False))
+        st = self.run_ipc('ws_lot', {'root': r3['id'], 'lot': ' LOT1 (KXT) '})
+        self.assertEqual((st['roots'][3]['tb'], [x['machine'] for x in st['scans'][r3['id']]['PIDS3']]), ({'lot': 'LOT1', 'sm': 'KXT', 'how': 'user'}, ['AOI-21']))
+        self.assertEqual(self.run_ipc('ws_lot', {'root': r3['id'], 'lot': 'LOT1'})['roots'][3]['tb'], {'lot': 'LOT1', 'sm': 'KXT', 'how': 'user'})
+        self.assertEqual(self.run_ipc('ws_add', {'path': str(odd)})['roots'][3]['tb']['how'], 'user')   # 다시 넣어도 그대로
+        st = self.run_ipc('ws_lot', {'root': r3['id'], 'lot': ''})
+        self.assertEqual((st['roots'][3]['tb'], r3['id'] in st['scans']), (None, False))
+        self.assertEqual(self.ipc_error('ws_lot', {'root': 'x', 'lot': 'LOT1'}), 'error')
+        from param_manager.desktop_tb500 import lot_of_folder
+        self.assertEqual([lot_of_folder(n) for n in ('49. TB500.INT052 (KXM)', 'A2417K(KXT)', '2. PIDS3 (재리뷰)', '1. RDL4', 'TB500.INT052')],
+                         [('TB500.INT052', 'KXM'), ('A2417K', 'KXT'), None, None, None])
 
     def test_flow(self):
         st, r = self.open_lot()

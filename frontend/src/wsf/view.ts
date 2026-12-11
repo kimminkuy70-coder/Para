@@ -68,6 +68,12 @@ const toolOf = (u, s) => {const o = TOOLSET[u.id]; return o && s in o ? o[s] : a
 const toolSrc = (u, s) => {const o = TOOLSET[u.id]; return o && s in o ? '사람이 정함' : autoTool(u, s).src;};
 const tn = t => t || '호기 모름';
 function toolSum(u) {const ts = [...new Set(u.slots.map(s => toolOf(u, s)))]; return ts.map(tn).join(', ');}
+// Layer 안 호기 색(소유자 12-11 시험판 피드백 9): Wafer 가 가장 많은 호기 = 기본 색, 다른 호기 = 다른 색(칸, ▾ 단추에 같은 색)
+const TOOL_PAL = ['#e07b39', '#7b5ea7', '#2a9d8f', '#c44e7a', '#1f77b4', '#b8860b'];
+function toolCols(u) {const n = new Map(); for (const s of u.slots) {const t = toolOf(u, s); n.set(t, (n.get(t) || 0) + 1);}
+  const ts = [...n].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(x => x[0]);
+  return new Map(ts.map((t, i) => [t, i ? TOOL_PAL[(i - 1) % TOOL_PAL.length] : '']));}
+const toolSumHtml = (u, tc) => [...tc].map(([t, c]) => `<span class="tsw"><i style="background:${c || 'var(--slate-700)'}"></i>${esc(tn(t))}</span>`).join('');
 const toolChoices = u => [...new Set(U0.filter(x => x.ven === u.ven).flatMap(x => tbOf(x).map(h => h.machine)).concat(u.slots.map(s => toolOf(u, s))).filter(Boolean))].sort().concat(['']);
 const rangeTxt = a => {const o = []; for (const v of a) {const l = o[o.length - 1]; l && v === l[1] + 1 ? l[1] = v : o.push([v, v]);} return o.map(([a, b]) => a === b ? two(a) : `${two(a)} ~ ${two(b)}`).join(', ');};
 // ws_load 에 보낼 호기 {Layer: {Wafer ID: 호기}}: Slot 있는 Wafer = 화면 값(사람이 고친 것 포함), Slot 없는 Wafer = Wafer ID 로 TB500
@@ -163,9 +169,9 @@ function gridHtml(cs, need) {
   const rows = TOP.map(l => {const f = info(l.k), [c, t] = lstate(l.k, cs);
     return `<div class="r ly${c === 'chk' ? ' chk' : ''}" data-k="${l.k}"><div class="nm"><b>${l.k}</b><small>${f.u ? f.u.ven : '-'}${FLIP.has(l.k) ? '<br>좌우 반전' : ''}</small></div>
       <div class="fg">${f.us.map(u => chip(u, need)).join('') || '<span class="empty">폴더를 여기로 끌어 놓기</span>'}</div>
-      ${f.cov.map((x, i) => {const tl = x.has ? toolOf(f.u, x.s) : null, pv = i && f.cov[i - 1].has ? toolOf(f.u, x.s - 1) : tl;
-        return `<span class="cel ${cellK(x, f.u)}${hvS === x.s ? ' hv' : ''}${x.has && pv !== tl ? ' tb' : ''}" data-s="${x.s}" role="button" tabindex="${cf.k === l.k && cf.s === x.s ? 0 : -1}" aria-haspopup="menu" aria-label="${l.k} Slot ${two(x.s)}, ${esc(cellTxt(x, f))}${x.has ? ', ' + tn(tl) : ''}"></span>`;}).join('')}
-      <span class="stt ${c}">${t}${f.u ? `<button type="button" class="tlb${f.u.slots.some(s => !toolOf(f.u, s)) ? ' unk' : ''}" data-tools="${l.k}" aria-haspopup="menu" title="Wafer 마다 호기 (옵션)">${esc(toolSum(f.u))} ▾</button>` : ''}</span></div>`;}).join('');
+      ${(tc => f.cov.map((x, i) => {const tl = x.has ? toolOf(f.u, x.s) : null, pv = i && f.cov[i - 1].has ? toolOf(f.u, x.s - 1) : tl, col = x.has && tc.get(tl);
+        return `<span class="cel ${cellK(x, f.u)}${hvS === x.s ? ' hv' : ''}${x.has && pv !== tl ? ' tb' : ''}${col ? ' tc' : ''}"${col ? ` style="--tc:${col}"` : ''} data-s="${x.s}" role="button" tabindex="${cf.k === l.k && cf.s === x.s ? 0 : -1}" aria-haspopup="menu" aria-label="${l.k} Slot ${two(x.s)}, ${esc(cellTxt(x, f))}${x.has ? ', ' + tn(tl) : ''}"></span>`;}).join(''))(f.u ? toolCols(f.u) : new Map())}
+      <span class="stt ${c}">${t}${f.u ? `<button type="button" class="tlb${f.u.slots.some(s => !toolOf(f.u, s)) ? ' unk' : ''}" data-tools="${l.k}" aria-haspopup="menu" title="Wafer 마다 호기 (옵션): ${esc(toolSum(f.u))}">${toolSumHtml(f.u, toolCols(f.u))} ▾</button>` : ''}</span></div>`;}).join('');
   return `<div class="mgrid" id="grid">${hd}${rows}</div><p class="slsrc">${SLOTSRC}. 호기 = ${ROOTS.some(r => r.conder) ? 'Conder Scan Lot 폴더 → TB500 조회로 Wafer 마다 채움(같은 Wafer 두 번 = 최신)' : '정하지 않음'}, 상태 칸 아래 ▾ = 고치기(옵션), 모름 = 폴더 하나 = 호기 하나</p>`;
 }
 function footHtml() {
@@ -197,7 +203,8 @@ const toolBtns = (u, k, s) => {const cur = s ? toolOf(u, s) : null; return `<div
 // 상태 칸 아래 ▾ = 이 Layer 호기(Wafer 마다 묶어 보임) + 모두 바꾸기
 function toolMenu(k) {const u = info(k).u, G = [];
   for (const s of u.slots) {const t = toolOf(u, s), src = toolSrc(u, s), g = G.find(g => g.t === t && g.src === src); g ? g.s.push(s) : G.push({t, src, s: [s]});}
-  return `<p class="cap">${k} 호기, WAFER 마다 (${esc(u.name)})</p><div class="tgs">${G.map(g => `<div class="tg"><b>${esc(tn(g.t))}</b><span>Slot ${rangeTxt(g.s)} (${g.s.length}장)</span><small>${esc(g.src)}</small></div>`).join('')}</div>` +
+  const tc = toolCols(u);
+  return `<p class="cap">${k} 호기, WAFER 마다 (${esc(u.name)})</p><div class="tgs">${G.map(g => `<div class="tg"><b>${toolSumHtml(u, new Map([[g.t, tc.get(g.t)]]))}</b><span>Slot ${rangeTxt(g.s)} (${g.s.length}장)</span><small>${esc(g.src)}</small></div>`).join('')}</div>` +
     `<p class="cap">이 Layer 모두</p>${toolBtns(u, k, 0)}` + (TOOLSET[u.id] ? `<div class="mf"><button type="button" class="sm" data-tset="${k}|@|">${ROOT[u.root].conder ? 'TB500 조회 값으로 되돌리기' : '사람이 정한 호기 지우기'}</button></div>` : '') +
     `<p class="sub tsrc">Wafer 하나만 = Slot 칸 누르기. 모름 = 이 폴더 = 호기 하나로 봄. 자동 보정 = 호기가 다르면 따로</p>`;}
 function setTool(k, t, s) {const u = info(k).u; if (!u) return;
@@ -373,7 +380,7 @@ on(menu, 'click', e => {const b = e.target.closest('button'); if (!b) return;
 on(document, 'pointerdown', e => {const t = tgt(e); if (!menu.hidden && !menu.contains(t) && !menuAt?.contains(t)) closeMenu();});
 on(sr, 'keydown', e => {if (e.key !== 'Escape') return;
   const done = () => e.stopImmediatePropagation();   // 2 단계 키(선택 해제 등)까지 가지 않게
-  if (reading) {stopRead(); done();} else if (!$('ask').hidden) {closeAsk(); done();}
+  if (pkLoad) {stopPkLoad(); done();} else if (reading) {stopRead(); done();} else if (!$('ask').hidden) {closeAsk(); done();}
   else if (!$('help').hidden) {$('help').hidden = true; $('helpBtn').focus(); done();} else if (!menu.hidden) {const a = menuAt; closeMenu(); a.focus(); done();} else hideTip();});
 on($('helpBtn'), 'click', () => {$('help').hidden = false; $('help').querySelector('[data-close]').focus();});
 on($('help'), 'click', e => {if (e.target === $('help') || e.target.closest('[data-close]')) {$('help').hidden = true; $('helpBtn').focus();}});
@@ -413,10 +420,11 @@ const FONT=ST?'':`@font-face{font-family:'Pretendard';src:url('${location.origin
 const popHead=()=>`<meta charset="utf-8"><style>${FONT}${css}</style>`;   // 새 창 = 같은 CSS(body = .wsf)
 const um=v=>(Math.round(v*10)/10).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1});
 // 위치 = 줄마다 Die, Camtek 기준, KLA 기준(소유자 12-10 넷째 12). 둘 다 보정 전: 적은 장비 값 그대로, 다른 장비 = 기본 값으로 바꾼 값(흐리게)
-function posHtml(d,ven,br=' '){if(!d)return'';const [X,Y]=dieXY(d),fl=d.raw?`${br}<span class="cv">지도 = 좌우 반전해 봄 (Notch 아래 기준)</span>`:'';
-  if(d.noPos)return`<b>Die</b> (${X}, ${Y})${br}<span class="na">위치 없음 (사진 이름에 Die 안 숫자 없음)</span>`;
+// 줄 = 이름 칸 + 값 칸(값이 시작하는 자리를 맞춤, 소유자 12-11 시험판 피드백 7)
+function posHtml(d,ven){if(!d)return'';const [X,Y]=dieXY(d),r=(a,b)=>`<span class="pl">${a}</span><span>${b}</span>`,fl=d.raw?`<span class="cv fl">지도 = 좌우 반전해 봄 (Notch 아래 기준)</span>`:'';
+  if(d.noPos)return`<span class="pgr">${r('<b>Die</b>',`(${X}, ${Y})`)}<span class="na fl">위치 없음 (사진 이름에 Die 안 숫자 없음)</span></span>`;
   const k=(d.raw||d).pos,me=ven==='KLA',v=(a,on)=>on?`<span class="nw">${um(a[0])}, ${um(a[1])} µm</span>`:`<span class="cv nw" title="기본 값으로 바꾼 값, 보정 전">${um(a[0])}, ${um(a[1])} µm</span>`;
-  return`<b>Die</b> (${X}, ${Y})${br}<b>Camtek</b> 기준 ${v(K2C(k),!me)}${br}<b>KLA</b> 기준 ${v(k,me)}${fl}`;}
+  return`<span class="pgr">${r('<b>Die</b>',`(${X}, ${Y})`)}${r('<b>Camtek</b> 기준',v(K2C(k),!me))}${r('<b>KLA</b> 기준',v(k,me))}${fl}</span>`;}
 const posTxt=(d,ven)=>{if(!d)return'';const [X,Y]=dieXY(d);if(d.noPos)return`Die (${X}, ${Y}), 위치 없음`;const k=(d.raw||d).pos,p=ven==='KLA'?k:K2C(k);return`Die (${X}, ${Y}), ${ven==='KLA'?'KLA':'Camtek'} 기준 ${um(p[0])}, ${um(p[1])} µm`;};
 
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),hyp=(x,y)=>Math.hypot(x,y);
@@ -618,7 +626,9 @@ DISK.arc(0,0,SR-.5,Math.PI/2+NA,Math.PI/2-NA+2*Math.PI);DISK.lineTo(0,SR-ND);DIS
 for(let i=0;i<=72;i++){const a=Math.PI/2+NA+(2*Math.PI-2*NA)*i/72;RIM.push([SR*Math.cos(a),SR*Math.sin(a)]);}
 RIM.push([0,SR-ND]);
 const PTS=[[C.nw,'n',1.3],[C.fix,'f',1.8],[C.chk,'c',1.8],[C.carry,'t',2.1]];
-const stOf=d=>{const k=stK(d.j);return k==='t'||k==='c'||k==='f'?k:'n';};   // f = 수동 보정 전 후보, c = 관통 판정 확인 필요
+// 관통 사슬 맨 아래 결함 = 바로 위와 관통으로 이어지면 관통 색(소유자 12-11 시험판 피드백 1)
+const chainLo=d=>{const t=T[d.w],id=t?.tid[d.l]?.[d.i];return id>=0&&t.tracks[id].from===d.l&&t.tracks[id].idx[0]===d.i&&t.tracks[id].lk[0]==='t';};
+const stOf=d=>{const k=stK(d.j);return k==='t'||k==='c'||k==='f'?k:chainLo(d)?'t':'n';};   // f = 수동 보정 전 후보, c = 관통 판정 확인 필요
 // s = 점, 선을 가늘게(확대해도 점이 화면에서 너무 커지지 않게)
 const ptPaths=(l,s)=>PTS.map(([col,st,r])=>{r/=s;const p=new Path2D();
   Wf().layers[l].D.forEach(d=>{if(!d.noPos&&stOf(d)===st){p.moveTo(d.x*MM+r,-d.y*MM);p.arc(d.x*MM,-d.y*MM,r,0,7);}});return[col,p];});
@@ -714,7 +724,7 @@ const coSame=h=>!co.hidden&&!!sel&&h.l===sel.l&&h.k===sel.k;   // 말풍선이 �
 function coHtml(){
   const w=Wf(),x=w.layers[sel.l],d=x.D[sel.k],t=Tr().tracks[sel.t],f=FM[x.fm],row=(a,b)=>`<dt>${a}</dt><dd>${b}</dd>`;
   return`<div class="co-h"><b>Defect #${d.id}</b><span class="badge">${LAYERS[sel.l]}</span><span class="badge ven">${kindShort(x)}</span><span class="sp"></span><button type="button" class="co-x" aria-label="말풍선 닫기, 선택 해제">✕</button></div>
-    <div class="co-m">${d.photo?'<span class="co-ph"></span>':''}<dl>${row('위치',posHtml(d,x.vendor,'<br>'))}${x.fm!=='CR'?row('크기',f.sz(d)):''}${row('분류',esc(f.kn(f.cls(d))))}
+    <div class="co-m">${d.photo?'<span class="co-ph"></span>':''}<dl>${row('위치',posHtml(d,x.vendor))}${x.fm!=='CR'?row('크기',f.sz(d)):''}${row('분류',esc(f.kn(f.cls(d))))}
       ${chainTxt(t,d)?row('관통',chainTxt(t,d)):''}</dl></div>${t.ls.length>1?`<div class="co-ch" role="group" aria-label="관통 Layer 사진, 누르면 그 Layer 결함">${t.ls.map((l,n)=>`<button type="button" class="co-t${l===sel.l?' on':''}" data-ctl="${n}" aria-pressed="${l===sel.l}"><span data-cth="${l}"></span><span>${LAYERS[l]}</span></button>`).join('')}</div>`:''}
     <p class="co-f">${esc(d.src)}${d.rv?', 리뷰 '+esc(d.rv.join(', ')):''}</p>`;
 }
@@ -754,7 +764,7 @@ function defAtStack(e,rad){
   return best;
 }
 const tipHtml=(l,k,withL)=>{const x=Wf().layers[l],d=x.D[k],t=Tr().tracks[Tr().tid[l][k]],g=groupOf(d);
-  return `<b>#${d.id}</b> ${withL?LAYERS[l]+', ':''}${kindShort(x)}<br>${posHtml(d,x.vendor,'<br>')}<br>`+
+  return `<b>#${d.id}</b> ${withL?LAYERS[l]+', ':''}${kindShort(x)}<br>${posHtml(d,x.vendor)}<br>`+
     `${[d.j?.st==='n'&&t.ls.length<2?'':jName(d,t),t.ls.length>1?`${LAYERS[t.from]} → ${LAYERS[t.to]} ${t.ls.length}개 Layer`:''].filter(Boolean).join(', ')}${g?`<br>같은 위치 ${g.length}개`:''}`+(withL?'<br>두 번 누르기 = Top view 에서 이 결함과 사진':'');};
 function placeTip(el,box,e,html){
   const r=box.getBoundingClientRect();el.innerHTML=html;
@@ -1088,7 +1098,17 @@ const FLY={5:fly5,6:fly6,7:fly7,8:fly8,9:fly9,10:fly10};
 const PH=new Map(),PQ=[],PW=360,PHH=313;let phGen=0,phBusy=false;
 const b64u8=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;};
 function phDrop(k){const e=PH.get(k);PH.delete(k);e?.p.then(v=>{if(v)URL.revokeObjectURL(v.url);});}
-function phReset(){phGen++;PQ.length=0;for(const k of [...PH.keys()])phDrop(k);}
+function phReset(){phGen++;PQ.length=0;for(const k of [...PH.keys()])phDrop(k);thReset();}
+// 사진 매칭 창 사진 = 작게 만든 그림(큰 사진을 창마다 다시 풀지 않아 렉 없게, 소유자 12-11 시험판 피드백 4). 2000장까지 기억
+const TH=new Map();
+function thReset(){for(const e of TH.values())e.then(u=>{if(u)URL.revokeObjectURL(u);});TH.clear();}
+function thumb(d,W){const k=`${d.l}:${d.ei}:${W}`;let e=TH.get(k);if(e){TH.delete(k);TH.set(k,e);return e;}
+  e=phGet(d).then(async v=>{if(!v)return null;try{const b=await createImageBitmap(v.blob),s=Math.min(1,W*2.5/b.width),c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(b.width*s));c.height=Math.max(1,Math.round(b.height*s));c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close();
+    const o=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));return o?URL.createObjectURL(o):null;}catch{return null;}});
+  e.then(u=>{if(!u&&TH.get(k)===e)TH.delete(k);});   // 못 읽음 = 다음에 다시
+  TH.set(k,e);if(TH.size>2000){const [k0,e0]=TH.entries().next().value;TH.delete(k0);e0.then(u=>{if(u)URL.revokeObjectURL(u);});}
+  return e;}
 // → {url(blob:), blob, mime, name} | null(못 읽음 = 다음에 다시)
 function phGet(d){const k=d.l+':'+d.ei;let e=PH.get(k);
   if(e){PH.delete(k);PH.set(k,e);return e.p;}
@@ -1178,7 +1198,7 @@ function renderSide(){
   const jt=d&&j?jName(d,t)+(jw?qPop('why-j',jw,'판정 거리 보기'):''):'';
   side.innerHTML=`<div class="dhead" style="--i:0"><h3>${d?'Defect #'+d.id:'이 자리'}</h3><span class="badge">${LAYERS[sel.l]}</span><span class="badge ven">${kindTxt(x)}</span><span class="sp"></span><button type="button" data-act="clear">선택 해제</button></div>`+
     `<p class="say" style="--i:1">${say}</p>`+
-    `<dl style="--i:2">`+(d?`<div class="w2"><dt>위치</dt><dd>${posHtml(d,x.vendor,'<br>')}</dd></div>`+row('판정',jt+(j?.nj?`<br><span class="hn">${j.nj}</span>`:''))+(g?row('같은 위치',`${g.length}개 (${g.map(v=>'#'+v.id).join(', ')}), 점선 원`):'')+
+    `<dl style="--i:2">`+(d?`<div class="w2"><dt>위치</dt><dd>${posHtml(d,x.vendor)}</dd></div>`+row('판정',jt+(j?.nj?`<br><span class="hn">${j.nj}</span>`:''))+(g?row('같은 위치',`${g.length}개 (${g.map(v=>'#'+v.id).join(', ')}), 점선 원`):'')+
       (fm==='K'?row('크기',FM.K.sz(d))+row('분류',`${d.cls} ${KCN[d.cls]}`)+row('파일',`<span style="font:12px var(--font-mono)">${esc(d.file)}</span>`)
       :fm==='CS'?row('Recipe',`Recipe ${d.rec}`)+row('크기',`${d.wd} × ${d.ln} µm, ${fmt(d.ar)} µm²`)+row('분류 (장비 스캔)',d.cls)
       :row('분류 (사진 이름)',esc(d.cls))+row('크기','없음, Camtek 리뷰 결과에 없음',1))+row('폴더',esc(d.src)):'')+`</dl>`+
@@ -1392,12 +1412,11 @@ function renderDvInfo(){
   const w=Wf(),x=w.layers[layer],fm=x.fm,el=$('dvInfo'),d=sel&&sel.k>=0?x.D[sel.k]:null;
   if(!d){el.innerHTML=`<h4>사진, 사진 정보</h4><p class="sub">${!fm?'이 Wafer 의 이 Layer 는 자료가 없습니다.':sel?`${LAYERS[layer]} 에는 고른 자리에 결함이 없습니다(지도의 점선 고리).`:'점이나 리스트 줄을 누르세요.'}</p>`;return;}
   const pr=(a,b,na,w2)=>`<dt>${a}</dt><dd class="${na?'na ':''}${w2?'w2':''}">${b}</dd>`,tr=trackTxt(layer,sel.k)||'이 Layer 에만 있음';
-  const win=`<button type="button" data-act="win">⧉ 새 창</button>`;
-  const body=pr('위치',posHtml(d,x.vendor,'<br>'),0,1)+(fm==='K'?pr('크기',FM.K.sz(d))+pr('INTENSITY',d.it)+pr('채널',d.ch)+pr('분류',`${d.cls} ${KCN[d.cls]}`)+pr('클러스터',d.clu||'없음',!d.clu)
+  const body=pr('위치',posHtml(d,x.vendor),0,1)+(fm==='K'?pr('크기',FM.K.sz(d))+pr('INTENSITY',d.it)+pr('채널',d.ch)+pr('분류',`${d.cls} ${KCN[d.cls]}`)+pr('클러스터',d.clu||'없음',!d.clu)
     :fm==='CS'?pr('Recipe',d.rec)+pr('분류 (장비 스캔)',d.cls)+pr('크기',FM.CS.sz(d))+pr('Area',`${fmt(d.ar)} µm²`)
     :pr('분류 (사진 이름)',esc(d.cls))+pr('크기, INTENSITY','없음, Camtek 리뷰 결과에 없음',1,1));
-  el.innerHTML=`<h4>${fm==='K'?'DEFECTID':'Defect'} ${d.id}<em>${w.id}, ${LAYERS[layer]}</em></h4><div class="in"><div class="ph${d.photo?' has':''}" id="dvPh">${d.photo?'':FM[fm].noPh}</div><dl>`+
-    pr('Lot',LOT.lot)+pr('Wafer',`${w.id}, Slot ${sl(w.slot)}`)+pr('Layer',`${LAYERS[layer]}, 공정 ${TB500.layers[layer][1]}, ${kindTxt(x)}`,0,1)+pr('사진',d.photo?`${d.img[d.img.length-1]} ${win}`:'없음',!d.photo,1)+
+  el.innerHTML=`<h4>${fm==='K'?'DEFECTID':'Defect'} ${d.id}<em>${w.id}, ${LAYERS[layer]}</em></h4><div class="in"><div class="ph${d.photo?' has':''}" id="dvPh"${d.photo?' data-pw title="두 번 누르면 사진 새 창"':''}>${d.photo?'':FM[fm].noPh}</div><dl>`+
+    pr('Lot',LOT.lot)+pr('Wafer',`${w.id}, Slot ${sl(w.slot)}`)+pr('Layer',`${LAYERS[layer]}, 공정 ${TB500.layers[layer][1]}, ${kindTxt(x)}`,0,1)+pr('사진',d.photo?`<span class="pwn" data-pw title="두 번 누르면 사진 새 창">${esc(d.img[d.img.length-1])}</span>`:'없음',!d.photo,1)+
     body+pr('폴더',esc(d.src),0,1)+(d.rv?pr('리뷰 결과',esc(d.rv.join(', ')),0,1):'')+pr('관통',tr,0,1)+`</dl></div>`;
   if(d.photo)$('dvPh').append(photoCanvas(FM[fm].ph,d,layer,220));
 }
@@ -1443,6 +1462,8 @@ dcv.addEventListener('wheel',e=>{e.preventDefault();const r=dcv.getBoundingClien
 let dvRO=null;
 function dvObserve(w){dvRO?.disconnect();dvRO=new w.ResizeObserver(()=>paintDv());dvRO.observe(dmap);}   // 창마다 자기 ResizeObserver
 dvObserve(window);offs.push(()=>dvRO?.disconnect());
+// 자세히 보기 사진, 사진 이름 두 번 누르기 = 사진 새 창(따로 둔 [⧉ 새 창] 대신, 소유자 12-11 시험판 피드백 5)
+dvb.addEventListener('dblclick',e=>{if(e.target.closest('[data-pw]')){e.preventDefault();e.target.ownerDocument.getSelection()?.removeAllRanges();pwDv();}});
 dv.addEventListener('click',e=>{if(e.target===dv)closeDv();});   // 새 창이 막혀 이 화면 위에 열었을 때 바깥 누르기
 dvb.addEventListener('click',e=>{
   if(e.target.closest('[data-x]')){closeDv();return;}
@@ -1655,7 +1676,7 @@ function renderJudge(){
     a.className='strip fix';a.innerHTML=`<div class="h">수동 보정 필요<br>${F.length}개</div>`+F.map(p=>{const f=counts(p).f;
       return`<div class="qk"><div class="q">${pname(p)} ${hn(p)}</div><div class="w"><b>${qTitle(p,'fix')}</b>: ${MSG}</div><div class="bs"><button type="button" class="sm red" data-pk="${p.i}" data-kind="fix">수동 보정</button>${whyQ('why-s'+p.i,whyTxt(p,'fix'),whyLab('fix'))}<span class="hn">${f?`안 하면 후보 ${f}개 = 관통 수에서 뺌`:'안 하면 관통 없음'}</span></div></div>`;}).join('');
     b.className='strip jc';b.innerHTML=`<div class="h">관통 판정 확인 필요<br>${J.length}개</div>`+J.map(p=>{const c=counts(p).c;
-      return`<div class="qk"><div class="q">${pname(p)} ${hn(p)}</div><div class="w">${pstat(p).t} 됨, 판정 경계(${CFG.judge} ~ ${FIX.border} µm) 결함 ${c}개</div><div class="bs"><button type="button" class="sm amb" data-pk="${p.i}" data-kind="jc">관통 판정 확인</button>${whyQ('why-j'+p.i,whyTxt(p,'jc'),whyLab('jc'))}<span class="hn">안 하면 ${c}개 = 관통 수에서 뺌</span></div></div>`;}).join('');}
+      return`<div class="qk"><div class="q">${pname(p)} ${hn(p)}</div><div class="w">${pstat(p).t} 됨, 판정 경계(${CFG.judge} ~ ${FIX.border} µm) 결함 ${c}개</div><div class="bs"><button type="button" class="sm amb" data-pk="${p.i}" data-kind="jc">관통 판정 확인</button><button type="button" class="sm" data-jc1="${p.i}" title="기준 사진마다 창의 첫 번째 사진(가장 가까운 위 결함)을 골라 바로 확인">모두 첫 번째 사진으로</button>${whyQ('why-j'+p.i,whyTxt(p,'jc'),whyLab('jc'))}<span class="hn">안 하면 ${c}개 = 관통 수에서 뺌</span></div></div>`;}).join('');}
   renderBan();renderLab();
 }
 // Top view 보정 띠 = 지금 Layer 와 바로 아래 Layer 의 Layer 매칭
@@ -1674,7 +1695,14 @@ function renderState(){
     :`<div class="stl none"><b>관통 없음</b><span>${eq}. ${p.applied?'사람이 사진으로 정함: 모두 매칭 없음':esc(C.why||'')}</span>${p.applied?`<span class="sp"></span>${redo}`:''}</div>`;
 }
 on(sr,'click',e=>{const b=e.target.closest('[data-why]');if(!b)return;const p=$(b.getAttribute('aria-controls')),open=p.hidden;p.hidden=!open;b.setAttribute('aria-expanded',String(open));});
-on(sr,'click',e=>{const b=e.target.closest('[data-pk]');if(b&&LOT)openPick(PR[+b.dataset.pk],b,b.dataset.kind);});
+on(sr,'click',e=>{const b=e.target.closest('[data-pk]');if(b&&LOT)void openPickLoaded(PR[+b.dataset.pk],b,b.dataset.kind);});
+on(sr,'click',e=>{const b=e.target.closest('[data-jc1]');if(b&&LOT)void jcFirst(PR[+b.dataset.jc1],b);});
+// 관통 판정 확인 알림마다 [모두 첫 번째 사진으로] = 기준 사진마다 창의 첫 사진(보정한 자리에서 가장 가까운 위 결함)을 골라 바로 확인(소유자 12-11 시험판 피드백 2)
+async function jcFirst(p,b){if(applying||!p)return;applying=true;b.disabled=true;
+  const picks=p.cards.jc.map(c=>[c.lo.ei,c.cs[0]?c.cs[0].u.ei:null]);let r;
+  try{r=await call('ws_apply',{pair:p.id,kind:'jc',picks});}catch(e){fail(e);return;}finally{applying=false;if(b.isConnected)b.disabled=false;}
+  judgeLot(r);relot();const np=PR.find(q=>q.id===p.id)||p;setLayer(np.b);
+  toast(`${pname(np)}: 기준 사진 ${picks.length}개 모두 첫 번째 사진으로 관통 판정 확인, 관통 ${counts(np).t}개 (Lot 전체)`);}
 // 판정을 바꾼 뒤(사진 매칭, 다시 계산): 사슬, 지도, 숫자를 다시
 function relot(){sel=null;hiTrack=-1;hovS=null;buildSlots();if(maps.ready)drawMaps();refresh();}
 
@@ -1689,7 +1717,7 @@ function diePic(d,W){const H=Math.round(W*.8),c=document.createElement('canvas')
 const BLANK='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 const phSrc=(d,W)=>`src="${BLANK}" data-pi="${d.l}:${d.ei}:${W}"`;
 function fillImgs(root){root.querySelectorAll('img[data-pi]').forEach(im=>{const [l,ei,W]=im.dataset.pi.split(':').map(Number),d=EIX[l]?.[ei];im.removeAttribute('data-pi');if(!d)return;
-  phGet(d).then(v=>{im.src=v?v.url:diePic(d,W);});});}
+  thumb(d,W).then(u=>{im.src=u||diePic(d,W);});});}
 // 관통 판정 확인: 거리 막대(0, 관통 판정 범위, 판정 경계 자리 표시, 끝 = 판정 경계 + 50 µm)
 const dbar=dd=>{const E=FIX.border+50,x=v=>Math.min(100,v/E*100).toFixed(1);
   return`<span class="dbar" aria-hidden="true"><i class="z" style="width:${x(CFG.judge)}%"></i><i class="k" style="left:${x(CFG.judge)}%"></i><i class="k" style="left:${x(FIX.border)}%"></i><b style="left:${x(dd)}%"></b></span>`;};
@@ -1705,6 +1733,19 @@ const cv2=v=>`(${um(v[0])}, ${um(v[1])}) µm`;
 const ovOpen=el=>!el.hidden&&!el.classList.contains('closing');
 function ovShow(el){clearTimeout(el._t);el.classList.remove('closing');el.hidden=false;}
 function ovHide(el){if(!ovOpen(el))return;if(RMQ.matches){el.hidden=true;return;}el.classList.add('closing');el._t=setTimeout(()=>{el.hidden=true;el.classList.remove('closing');},160);}
+const PK_TOP=5;   // 관통 판정 확인 창 = 기준 사진 위 5개만 펼침, 나머지는 접음(소유자 12-11 시험판 피드백 3)
+// 창을 열기 전에 기준 사진, 위 사진을 모두 받아 작게 만듦(진행 창, ■ 멈춤 = 창 안 엶). 다 받은 뒤 엶(소유자 12-11 시험판 피드백 4)
+let pkLoad=null;
+async function openPickLoaded(p,opener,kind=kOf(p)){if(!p||pkLoad)return;
+  const need=[];for(const c of p.cards[kind]||[]){need.push([c.lo,160]);for(const o of c.cs)need.push([o.u,124]);}
+  const ps=need.filter(([d])=>phOk(d)).map(([d,W])=>thumb(d,W)),N=ps.length,me={stop:false};let n=0;
+  const slow=setTimeout(()=>{if(pkLoad!==me)return;$('hProg').textContent=`${jcLab(kind)} 사진 받는 중`;$('progSay').textContent=`${pname(p)}: 기준 사진, 위 사진을 모두 받은 뒤 창을 엽니다.`;
+    $('progList').innerHTML='';$('progBar').style.width=n/N*100+'%';$('progTxt').textContent=`사진 ${n} / ${N}`;$('prog').hidden=false;$('progStop').focus();},150);
+  pkLoad=me;ps.forEach(q=>q.then(()=>{n++;if(pkLoad===me&&!$('prog').hidden){$('progBar').style.width=n/N*100+'%';$('progTxt').textContent=`사진 ${n} / ${N}`;}}));
+  await Promise.all(ps);clearTimeout(slow);if(pkLoad!==me)return;pkLoad=null;$('prog').hidden=true;$('hProg').textContent='Wafer Stack 여는 중';$('progSay').textContent='';
+  if(!me.stop&&LOT)openPick(p,opener,kind);}
+const jcLab=k=>k==='jc'?'관통 판정 확인':'수동 보정';
+function stopPkLoad(){if(!pkLoad)return;pkLoad.stop=true;pkLoad=null;$('prog').hidden=true;$('hProg').textContent='Wafer Stack 여는 중';$('progSay').textContent='';toast('사진 받기를 멈췄습니다. 창을 열지 않았습니다.');}
 function openPick(p,opener,kind=kOf(p)){if(!p)return;
   const jc=kind==='jc',old=jc?p.jpick:p.pick,G=p.cls.G;
   PD.p=p;PD.kind=kind;PD.tdrop=[];PD.plan=null;PD.last=null;PD.opener=opener||sr.activeElement;PD.cards=p.cards[kind];PD.pick=new Map([...old].filter(([lo])=>PD.cards.some(c=>c.lo===lo)));
@@ -1717,7 +1758,8 @@ function openPick(p,opener,kind=kOf(p)){if(!p)return;
       '2개를 못 고르면 기준 사진을 모두 정한 뒤: 1개 = <b>매칭 1개로 보정</b>(정확하지 않은 보정, Top view 에 따로 표시), 0개 = <b>관통 없음으로 정하기</b>.',
       ...(G?[`<span class="io out">기본 값 밖</span> = Die 전체에서 찾은 보정 초점(기본 값과 ${dtx(hyp(...G.c))}, <b>매칭 ${G.m.length}개, Wafer ${G.wafers}장</b>) 근처, 추천만. 기본 값 밖 사진 1개만으로는 매칭 1개로 보정 안 됨.`]:[]),
       '고르지 않은 기준 사진 = 보정 값으로 판정(관통, 관통 판정 확인 필요, 이 Layer 에서 처음).'])];
-  $('pkB').innerHTML=`<ul class="dhow">${how.map(t=>`<li>${t}</li>`).join('')}</ul><p class="grp">기준 사진 ${PD.cards.length}개<span>Wafer ${new Set(PD.cards.map(c=>c.lo.w)).size}장, ${tn(p.ta)} → ${tn(p.tb)}</span></p>`+(PD.cards.map(cardHTML).join('')||'<p class="sub">기준 사진이 없습니다(후보 범위 안 매칭 없음).</p>');
+  $('pkB').innerHTML=`<ul class="dhow">${how.map(t=>`<li>${t}</li>`).join('')}</ul><p class="grp">기준 사진 ${PD.cards.length}개<span>Wafer ${new Set(PD.cards.map(c=>c.lo.w)).size}장, ${tn(p.ta)} → ${tn(p.tb)}</span></p>`+(jc&&PD.cards.length>PK_TOP?PD.cards.slice(0,PK_TOP).map(cardHTML).join('')+`<button type="button" class="sm pkmore" aria-expanded="false">나머지 기준 사진 ${PD.cards.length-PK_TOP}개 펼치기 ▾</button><div class="pkrest" hidden>${PD.cards.slice(PK_TOP).map((c,i)=>cardHTML(c,i+PK_TOP)).join('')}</div>`
+    :PD.cards.map(cardHTML).join('')||'<p class="sub">기준 사진이 없습니다(후보 범위 안 매칭 없음).</p>');
   fillImgs($('pkB'));ovShow($('pkOv'));$('pkB').scrollTop=0;document.body.style.overflow='hidden';refreshPick();$('pkB').querySelector('.tile')?.focus({preventScroll:true});}
 // 고를 때마다 엔진이 보정 값, 두 곳, 적은 쪽, 확인하면 관통 수를 계산(ws_plan). 글, 단추 = 시안 refreshPick
 let pkSeq=0;
@@ -1741,7 +1783,9 @@ function showPlan(r,un){const man=PD.kind==='fix',y=r.n,few=man&&y<2,out1=man&&r
   else{const yes=[...PD.pick.values()].filter(u=>u!=='none').length,no=PD.cards.length-yes;
     $('pkSum').innerHTML=`기준 사진 ${PD.cards.length}개: <b>관통 ${yes}</b>, 이 Layer 에서 처음 ${no}${un?`(고르지 않음 ${un}개 포함)`:''} → 확인하면 관통 결함 <b>${t??0}개</b> (Lot 전체), 보정 값 그대로`;}}
 function closePick(){if(!ovOpen($('pkOv')))return;ovHide($('pkOv'));document.body.style.overflow='';if(PD.opener?.isConnected)PD.opener.focus();}
-$('pkB').addEventListener('click',e=>{const b=e.target.closest('.tile');if(!b)return;const cd=PD.cards[+b.closest('.pkc').dataset.k],v=b.dataset.u==='none'?'none':DL(PD.p.b,cd.lo.w)[+b.dataset.u-1],cur=PD.pick.get(cd.lo);
+$('pkB').addEventListener('click',e=>{const mo=e.target.closest('.pkmore');if(mo){const r=$('pkB').querySelector('.pkrest'),open=r.hidden;r.hidden=!open;mo.setAttribute('aria-expanded',String(open));
+    mo.textContent=open?'나머지 기준 사진 접기 ▴':`나머지 기준 사진 ${PD.cards.length-PK_TOP}개 펼치기 ▾`;return;}
+  const b=e.target.closest('.tile');if(!b)return;const cd=PD.cards[+b.closest('.pkc').dataset.k],v=b.dataset.u==='none'?'none':DL(PD.p.b,cd.lo.w)[+b.dataset.u-1],cur=PD.pick.get(cd.lo);
   cur===v?PD.pick.delete(cd.lo):PD.pick.set(cd.lo,v);refreshPick();});
 // 확인 = 엔진 ws_apply(2개 이상 규칙, 두 곳, 기본 값 밖 1개를 엔진이 다시 확인) → 엔진 판정으로 다시 그림. 알림 = 시안 applyPick
 let applying=false;
@@ -2057,7 +2101,7 @@ async function recoverLoad() {
 }
 
 function stopRead() {reading = null; $('prog').hidden = true; void desktop.request('ws_stop', {}).promise.catch(() => {}); $('openStack').focus(); toast('읽기를 멈췄습니다. 1 폴더 불러오기 그대로입니다.');}
-on($('progStop'), 'click', stopRead);
+on($('progStop'), 'click', () => pkLoad ? stopPkLoad() : stopRead());
 on(sr.querySelector('.proc'), 'click', e => {const b = e.target.closest('[data-go]'); if (b) +b.dataset.go === 1 ? (step === 2 ? askKeep(() => show(1)) : show(1)) : openStack();});
 on($('backBtn'), 'click', () => askKeep(() => show(1)));
 on($('openStack'), 'click', () => openStack());

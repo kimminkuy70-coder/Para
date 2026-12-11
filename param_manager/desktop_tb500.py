@@ -161,6 +161,20 @@ def find_lot(lot, names):
     return None
 
 
+LOT_FOLDER = re.compile(r"^\s*(?:\d+\s*\.\s*)?(.+?)\s*\(([^()]*)\)\s*$")
+
+
+def lot_of_folder(name):
+    """Lot 폴더 이름 → (Lot, S/M): `49. TB500.INT052 (KXM)` = 번호. Lot (S/M), 번호 없어도 됨. 모르면 None(Layer 폴더 이름 `2. PIDS3 (재리뷰)` 도 None)."""
+    m = LOT_FOLDER.match(str(name or ""))
+    if not m:
+        return None
+    lot, sm = m.group(1).strip(), m.group(2).strip()
+    if not lot or not sm or stage_of(lot) or is_star(lot):
+        return None
+    return lot, sm
+
+
 def sm_of_folder(folder):
     m = re.search(r"\(([^()]*)\)\s*$", folder)
     return m.group(1).strip() if m else ""
@@ -664,11 +678,16 @@ class DesktopTb500:
         Camtek = S/M Lot 코드 + Job 의 Layer 표기(Batch Report 의 Wafer ID, 슬롯), KLA = `{Lot}@{스캔 공정번호}` 슬롯 폴더 번호. Conder Scan 밖 = None(조회 안 함)."""
         if not self.allows(lot_path):
             return None
+        folder = os.path.basename(os.path.normpath(lot_path))
+        lot, sm = lot_of_folder(folder) or (folder.split("(")[0].strip(), sm_of_folder(folder))
+        return self.scans_of(lot, sm, layer)
+
+    def scans_of(self, lot, sm, layer):
+        """Lot 이름 + S/M 으로 그 Layer 스캔(Wafer Stack 12-11 시험판 피드백 8: 넣은 Lot 폴더 이름으로 조회, Conder Scan 밖도). 로컬 캐시만."""
         st = next((x for x in STAGES if x["key"] == layer), None)
         if st is None:
             return []
-        folder = os.path.basename(os.path.normpath(lot_path))
-        lot, code = folder.split("(")[0].strip(), lotmodel.lot_code(sm_of_folder(folder)) or ""
+        code = lotmodel.lot_code(sm or "") or ""
         out = []
         if code:
             camtek = _camtek_index(self._local())
@@ -687,6 +706,18 @@ class DesktopTb500:
             if k["proc"] == st["aoi"]:
                 out.append(dict(vendor="KLA", machine=k["machine"], at=k["at"], wids=set(), slots=set(k["nos"])))
         return out
+
+    def lot_sm(self, lot):
+        """사람이 넣은 Lot 이름 → (Lot, S/M): `Lot (S/M)` 이면 그대로, Lot 만이면 TB500 조회처럼 Conder Scan 의 Lot 폴더 이름에서 S/M(못 읽으면 '')."""
+        p = lot_of_folder(lot)
+        if p:
+            return p
+        lot = lot.strip()
+        try:
+            folder = find_lot(lot, _dirs(self.conder()))
+        except OSError:
+            folder = None
+        return lot, sm_of_folder(folder) if folder else ""
 
     # ---- Lot History · Batch Report 보기 -------------------------------------
     def _result(self, params):

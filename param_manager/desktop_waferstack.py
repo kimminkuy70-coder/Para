@@ -5,6 +5,7 @@
                                Conder Scan Lot 폴더 = Layer 마다 TB500 조회 로컬 캐시의 스캔(화면이 Wafer 마다 호기를 채움). 그 Lot 1 단계 기억(mem)이 있으면 같이
   ws_drop(root)              → 넣은 폴더 빼기
   ws_rescan()                → TB500 캐시를 받은 뒤(tb500_cache_update) 스캔 다시 읽음
+  ws_lot(root, lot)          → 폴더 이름으로 Lot 을 모를 때 사람이 넣은 Lot 이름으로 TB500 조회(12-11 시험판 피드백 8)
   ws_load(use, tools, mem)   → Layer 마다 쓰는 결과 폴더 하나를 읽고 판정(작업 스레드, [멈춤] = ws_stop). 판정 설정 = 그 Lot 에 저장한 것, 없으면 처음 설정(12-11 답 4)
                                tools = Wafer 마다 호기(화면이 정함), mem = 1 단계 기억(놓을 곳, 쓰는 폴더, 호기 고침, 그 Lot 에 이 PC 기억). 결과 = 요약 + 판정, 결함 줄은 ws_layer
   ws_layer(key)              → 그 Layer 결함 줄(4 MB IPC 안에 나눠 받음)
@@ -39,7 +40,7 @@ from pathlib import Path
 from . import atomicfile, batchreport_store, desktop_progress, localdirs, waferstack as ws
 from . import desktop_waferstack_lab as lab
 from datetime import datetime
-from .desktop_tb500 import ORDER, STAGES
+from .desktop_tb500 import ORDER, STAGES, lot_of_folder
 from .desktop_wafermap import clean_name
 
 OUT_DIR = 'Wafer Stack'
@@ -126,9 +127,10 @@ class DesktopWaferStack:
         self.config = config
         self.tb500 = tb500         # TB500 조회(desktop_tb500): Conder Scan 폴더, 로컬 캐시의 스캔마다 호기
         self.surveys = {}          # 폴더 경로 키 → waferstack.survey
-        self.roots = []            # 넣은 폴더(차례): {id, p, lot, conder, say, kids}
+        self.roots = []            # 넣은 폴더(차례): {id, p, lot, conder, say, kids, tb}(tb = TB500 조회 Lot {lot, sm, how} | None)
+        self.lot_names = {}        # 사람이 넣은 Lot 이름(폴더 경로 키 → tb), 같은 폴더를 다시 넣으면 그대로
         self.found = {}            # 결과 폴더 id → {id, root, path, rel, name, ev, auto, conf, ex, def_}
-        self.scans = {}            # 넣은 폴더 id → {Layer: TB500 스캔 목록}(Conder Scan Lot 폴더만)
+        self.scans = {}            # 넣은 폴더 id → {Layer: TB500 스캔 목록}(Lot 이름을 아는 폴더만)
         self.slots, self.slot_how = {}, ''
         self.lot, self.lot_conder = None, False   # 읽은 Lot(판정 설정 저장 단위) = 쓰는 폴더가 든 첫 Lot 폴더
         self.use = {}              # 읽은 Layer → 결과 폴더 경로
@@ -211,7 +213,7 @@ class DesktopWaferStack:
         for f in (old or {}).get('kids', []):
             if f not in kids:
                 self.found.pop(f, None)
-        root = dict(id=rid, p=path, lot=lot, conder=conder, say=say, kids=kids)
+        root = dict(id=rid, p=path, lot=lot, conder=conder, say=say, kids=kids, tb=self._tb(path, lot))
         self.roots = [root if r['id'] == rid else r for r in self.roots] if old else self.roots + [root]
         self._scans(root)
         m = self.memo['lots'].get(_key(path)) if lot else None
@@ -235,14 +237,41 @@ class DesktopWaferStack:
             self._scans(r)
         return self._step1()
 
+    def _tb(self, path, lot):
+        """TB500 조회 Lot(12-11 시험판 피드백 8): 사람이 넣은 것 → 넣은 폴더 이름(Lot 폴더) → 위 폴더 이름(결과 폴더 하나). `49. TB500.INT052 (KXM)` = 번호. Lot (S/M)."""
+        if _key(path) in self.lot_names:
+            return self.lot_names[_key(path)]
+        for how, p in (('folder', path),) if lot else (('folder', path), ('parent', os.path.dirname(path))):
+            got = lot_of_folder(os.path.basename(os.path.normpath(p)))
+            if got:
+                return dict(lot=got[0], sm=got[1], how=how)
+        return None
+
+    def set_lot(self, params):
+        """사람이 넣은 Lot 이름(폴더 이름으로 모를 때): `Lot (S/M)` 또는 Lot 만(S/M = Conder Scan 의 Lot 폴더 이름에서). 빈 글 = 지움."""
+        rid, lot = params.get('root'), params.get('lot')
+        root = next((r for r in self.roots if r['id'] == rid), None)
+        if root is None or not isinstance(lot, str) or len(lot) > 200 or '\0' in lot:
+            raise ValueError('넣은 폴더와 Lot 이름을 확인하세요')
+        k = _key(root['p'])
+        if lot.strip():
+            name, sm = self.tb500.lot_sm(lot) if self.tb500 else (lot.strip(), '')
+            self.lot_names[k] = dict(lot=name, sm=sm, how='user')
+        else:
+            self.lot_names.pop(k, None)
+        root['tb'] = self._tb(root['p'], root['lot'])
+        self._scans(root)
+        return self._step1()
+
     def _scans(self, root):
-        """Conder Scan Lot 폴더 = Layer 마다 TB500 조회 스캔 [{vendor, machine, at, wids, slots}](화면이 Wafer 마다 호기를 채움, 시안 autoTool)."""
+        """Lot 이름을 아는 폴더 = Layer 마다 TB500 조회 스캔 [{vendor, machine, at, wids, slots}](화면이 Wafer 마다 호기를 채움, 시안 autoTool). Conder Scan 밖도(12-11 시험판 피드백 8)."""
         self.scans.pop(root['id'], None)
-        if root['conder']:
+        tb = root.get('tb')
+        if tb and self.tb500:
             out = {}
             for s in STAGES:
                 try:
-                    out[s['key']] = [dict(x, wids=sorted(x['wids']), slots=sorted(x['slots'])) for x in self.tb500.layer_scans(root['p'], s['key']) or []]
+                    out[s['key']] = [dict(x, wids=sorted(x['wids']), slots=sorted(x['slots'])) for x in self.tb500.scans_of(tb['lot'], tb['sm'], s['key'])]
                 except (OSError, ValueError):
                     out[s['key']] = []
             self.scans[root['id']] = out
@@ -272,7 +301,7 @@ class DesktopWaferStack:
             folders.append(dict(id=u['id'], root=u['root'], rel=u['rel'], name=u['name'], ev=u['ev'], auto=u['auto'], conf=u['conf'], ex=u['ex'],
                                 ven=v['eq'], kind=v['sk'], kd=kd, wafers=sorted(v['wafers']), slots=sorted({self.slots.get(w) for w in v['wafers']} - {None}),
                                 at=_at(v['at']), atx=v['at'] or 0, files=v['files'], err=v.get('err', ''), **{'def': u['def_']}))
-        return dict(roots=[{k: r[k] for k in ('id', 'p', 'lot', 'conder', 'say')} for r in self.roots], folders=folders,
+        return dict(roots=[{k: r.get(k) for k in ('id', 'p', 'lot', 'conder', 'say', 'tb')} for r in self.roots], folders=folders,
                     wid={str(s): w for w, s in self.slots.items() if s}, slotHow=self.slot_how, scans=self.scans, mem=mem,
                     stages=[dict(k=s['key'], aoi=s['aoi'], rev=s['rev']) for s in STAGES], flip=sorted(ws.FLIP), keep=self._keep())
 
@@ -346,6 +375,9 @@ class DesktopWaferStack:
                 self._write_memo()
             return dict(recover=None)
         self.roots, self.found, self.scans = [], {}, {}
+        for p, tb in (r.get('names') or {}).items():          # 사람이 넣은 Lot 이름도 되살림
+            if isinstance(p, str) and isinstance(tb, dict) and isinstance(tb.get('lot'), str) and isinstance(tb.get('sm'), str):
+                self.lot_names[_key(p)] = dict(lot=tb['lot'], sm=tb['sm'], how='user')
         for p in r.get('roots') or []:
             if isinstance(p, str) and os.path.isdir(p):
                 self.add(dict(path=p))
@@ -393,7 +425,8 @@ class DesktopWaferStack:
         self.start = (ws.check_cfg(saved.get('cfg') or {}) if saved.get('cfg') else dict(ws.CFG0), _picks_ok(saved.get('picks')))
         self.saved_loaded = bool(saved) and not pend
         self.use = {k: self.found[f]['path'] for k, f in use.items()}
-        self.recover_mem = dict(roots=[r['p'] for r in self.roots], tools=tools, mem=mem)
+        self.recover_mem = dict(roots=[r['p'] for r in self.roots], tools=tools, mem=mem,
+                                names={r['p']: self.lot_names[_key(r['p'])] for r in self.roots if _key(r['p']) in self.lot_names})
         keys = sorted(self.use, key=ORDER.get)
         layers, changed = [], []
         for n, k in enumerate(keys):
