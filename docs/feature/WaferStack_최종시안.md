@@ -108,7 +108,7 @@ A 에 자리가 없는 부품은 B 모양을 A 토큰으로 옮김. 12-11 다섯
    정리 문서 '피드백 때 볼 곳' 답 받기: ~~① 같은 결함 0 ~ 1개인 Layer 매칭(Lot 2 RDL1 ↔ FS UBM)은 2개를 못 골라 수동 보정 필요로 남음 = '관통 없음으로 정하기' 길이 필요한지~~(12-11 넷째 답 = 매칭 1개로 보정 + 따로 표시) ② 기본 값 밖 추천이 틀릴 수 있음(Die 전체 보정 초점 = 매칭 2개면 찾음, Lot 1 PIDS5 ↔ RDL2 = 11.4 mm, Wafer 1장) = 기본 값 밖 후보에 기준(Wafer 2장 등)을 둘지 ③ 사이 Layer 보정 값 없어 판정 못 한 Wafer 의 이유 글 없음. 시안을 고치면 정리 문서도 다시 만듦(`tools/waferstack_cases.mjs` → `tools/waferstack_cases.py`).
    전에 고칠 것 받는 법 = 3-2절 확인 + 고칠 것 받아 고침 → 확정. 고치는 법 = 시안 HTML 을 바로 고침(7절 코드 지도), 고친 뒤 시험 다시.
 5. ~~시안 확정~~(12-11 다섯째): ② = A, ③ 판정 못 함 이유 글 넣음, 정리 문서 '피드백 때 볼 곳' → '남은 한계'(실제 자료로 볼 것 하나).
-6. **지금 여기 = 시험판(11절)**: ~~11절 '물을 것' 다섯 개~~(12-11 답, 11절 '답'). 11절 차례대로: ~~1 엔진 판정(+ 답 4 판정 설정 저장, 중단 되살리기 엔진 쪽)~~(12-11 여섯째 끝) → ~~2 엔진 읽기~~(12-11 일곱째 끝) → **3 화면(지금: 1 단계 끝, 2 단계 옮김 끝 + 남은 창 시험 끝(12-11 열한째), 다음 = Status 저장 → 사진 새 창. 이어서 하기 = `docs/feature/WaferStack_시험판_2단계_이식.md` 1절, 5절)** → 4 시험 기록 → 5 전부 시험.
+6. **지금 여기 = 시험판(11절)**: ~~11절 '물을 것' 다섯 개~~(12-11 답, 11절 '답'). 11절 차례대로: ~~1 엔진 판정(+ 답 4 판정 설정 저장, 중단 되살리기 엔진 쪽)~~(12-11 여섯째 끝) → ~~2 엔진 읽기~~(12-11 일곱째 끝) → **3 화면(지금: 1 단계 끝, 2 단계 옮김 끝 + 남은 창 시험 끝(12-11 열한째) + Status 저장 끝(12-11 열두째), 다음 = 사진 새 창. 이어서 하기 = `docs/feature/WaferStack_시험판_2단계_이식.md` 1절, 5절)** → 4 시험 기록 → 5 전부 시험.
    화면 = `frontend/src/wsf/view.ts`(시안 스크립트를 그대로 옮김, Shadow DOM, 1 단계 + 2 단계). 시험 기록 schema 3 = 11절 차례 4.
 
 ## 5. 기록
@@ -177,6 +177,8 @@ A 에 자리가 없는 부품은 B 모양을 A 토큰으로 옮김. 12-11 다섯
 - 12-11 열한째(시험판 차례 3, 남은 창 시험): 앱 시험 가짜 Lot = `tests/waferstack_ui_lot.py`(Layer 넷: KLA 리뷰 RDL4 + Camtek 리뷰 PIDS3, RDL3, PIDS5, Wafer 2장, 사진 없는 KLA 결함 1개). Layer 매칭 셋 = 자동 보정 + 판정 경계 2개(관통 판정 확인), 보정 못 함 4장(두 곳 1 대 1, 2 대 2), 같은 결함 1개(관통 없음으로 정하기, 매칭 1개로 보정).
   `tools/test_waferstack_ui.mjs` 에 시안 시험과 같은 단추, 같은 글로 넣고 통과: 관통 판정 확인 창(주황, 창 모양 DESIGN.md), 두 곳 창, 매칭 1개로 보정, 오른쪽 칸 KLA 위치 줄과 관통 [?], 스택 새 창 말풍선 사진, 자세히 보기 새 창(KLA 열, PNG + CSV, 엑셀, zip = 로컬 결과 폴더), [저장 안 함], 중단 되살리기([불러오기], [버리기]), 저장한 판정 설정 불러옴.
   고친 것(view.ts): 새 창(스택, 자세히 보기)을 닫을 때 글꼴 받기가 끊겨 화면 오류 'A network error occurred.' → 끊김은 할 일 없음으로 받음. 다음 = Status 저장 HTML(이식 문서 5절 3).
+- 12-11 열두째(시험판 차례 3, Status 저장 HTML): 시안처럼 남은 것 알림 → [그대로 저장] → 같은 화면 HTML(보기만) 하나 = 로컬 TB500 WaferStack 폴더(덮어쓰기 없음). 파일 = 앱 화면 코드(`frontend/src/wsf/status.ts` → 빌드 둘째 `dist/wsf-status.js`) + 엔진 판정 + 결함 줄 + 사진(관통, 사슬 맨 아래, 후보만, 시안 1442 규칙).
+  파일을 열면 시안 Status 파일과 같게: 2 단계, 고치는 단추 숨김(`.wsf.ro`), 맨 위 'Status 파일 (보기만), {시각}', 글꼴 파일 없이 글꼴 순서만, 밖 요청 없음, 자세히 보기 저장 = 브라우저 다운로드. view.ts = `mount(host, io)`(엔진 연결을 밖에서 받음). 앱 시험에 넣고 통과(파일 안 사진 = 계산한 관통, 후보 목록과 같은지까지). 다음 = 사진 새 창.
 
 ## 6. 다른 세션에서 이어서 하기 (이 글을 새 세션 첫 메시지로)
 
@@ -184,8 +186,8 @@ A 에 자리가 없는 부품은 B 모양을 A 토큰으로 옮김. 12-11 다섯
 Para 저장소 Wafer Stack 시험판 작업을 이어서 해. 최종 시안(12-11 확정)을 앱으로 옮기는 중이고, 11절 '물을 것' 다섯 개는 이미 답을 받았어(11절 '답').
 브랜치: claude/pensive-lovelace-auvaje (git fetch origin claude/pensive-lovelace-auvaje && git checkout -B claude/pensive-lovelace-auvaje origin/claude/pensive-lovelace-auvaje, 그다음 cd frontend && npm ci)
 먼저 읽을 것: CLAUDE.md 맨 위 줄, docs/feature/WaferStack_최종시안.md 0절(지킬 것), 3-2절, 4절 6번, 11절(차례와 답), 그다음 docs/feature/WaferStack_시험판_2단계_이식.md 전부(어디까지 했나, 시안 줄 범위, 엔진 연결 설계, 남은 차례).
-지금 상태: 화면 1 단계, 2 단계(세 칸, 두 띠, 사진 매칭 창, 판정 설정 창, 자세히 보기, 시험 기록, 판정 설정 저장 창, 중단 되살리기 창)를 frontend/src/wsf/view.ts 에 옮김. 앱 시험에 2 단계 기본 흐름 통과.
-첫 할 일: 이식 문서 5절 차례대로. ① 1절 '아직 시험 안 한 것'(관통 판정 확인 창, 두 곳 창, 매칭 1개로 보정, 자세히 보기 새 창과 저장, 스택 새 창, 중단 되살리기 창, [저장 안 함], KLA 자료)을 tools/test_waferstack_ui.mjs 에 시안 시험 tools/test_waferstack_final.mjs 흐름(같은 단추, 같은 글)으로 넣고, 틀린 곳은 view.ts 를 고침 ② Status 저장 HTML ③ 사진 새 창 ④ 11절 차례 4 시험 기록 schema 3 ⑤ 차례 5 전부 시험.
+지금 상태: 화면 1 단계, 2 단계(세 칸, 두 띠, 사람이 정하는 창, 자세히 보기, 시험 기록, 판정 설정 저장 창, 중단 되살리기 창)와 Status 저장 HTML 을 frontend/src/wsf/view.ts 에 옮기고 앱 시험(tools/test_waferstack_ui.mjs, 가짜 Lot = tests/waferstack_ui_lot.py)에 전부 넣어 통과.
+첫 할 일: 이식 문서 5절 차례대로. ① 사진 새 창(지금 = 알림 '사진 새 창은 시험판 다음 차례에 옮깁니다.', 시안 사진 새 창 줄을 그대로 옮기고 Status 파일에서도 파일 안 사진으로, 앱 시험에 시안 시험과 같은 단추, 같은 글로 넣음) ② 11절 차례 4 시험 기록 schema 3 ③ 차례 5 전부 시험.
 규칙: 시안에 있는 것은 그대로 옮기고(글, 모양, 동작), 다르게 하고 싶거나 애매하면 그림을 넣어 먼저 물어봐. 판정은 엔진이 함(화면은 엔진 결과를 그림). 시험 기록(🧪) 기능은 유지. 실제 자료는 저장소에 넣지 않음. 보이는 글, 문서, 커밋 글에 중간점 금지.
 시험: python3 tests/test_waferstack.py, python3 tests/test_desktop_ipc.py, PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON=python3 node tools/test_waferstack_ui.mjs, 시안 시험 node tools/test_waferstack_final.mjs, python3 tests/test_no_middle_dot.py, 화면을 고치면 cd frontend && npm run build(dist 커밋).
 작업이 끝날 때마다 최종시안.md 4절(차례), 5절(기록), 11절과 이식 문서 1절, 5절을 고치고 커밋, push(이 브랜치만). 세션이 길어지면 끊기기 전에 같은 방식으로 정리하고 이 6절 글도 지금 상태에 맞게 고쳐 둠. 시험판 zip 만들기, 다른 브랜치 합치기, 판 올림, 릴리스 = 내가 말할 때만.
@@ -324,7 +326,7 @@ Lot 1 에 있는 경우 = 맵이 다름(PIDS7 ↔ RDL1, 호기 둘), 호기가 �
 **차례 (한 단계씩 시험, 커밋, push)**
 1. ~~엔진 판정(1 ~ 4, 6) + `tests/test_waferstack.py` 에 시안과 같은 매칭 목록을 넣어 같은 상태가 나오는지~~(12-11 여섯째 끝, 5절 기록. 시안 세 Lot 정답 = `tests/waferstack_draft_lots.json`, 시안을 고치면 `node tools/waferstack_draft_dump.mjs` 로 다시 뽑음). 답 4(판정 설정 저장, 중단 되살리기) 엔진 쪽도 끝(`ws_keep`, `ws_recover`).
 2. ~~엔진 읽기(5) + 시험(가짜 폴더: 사진 없는 결함, 한 Layer 에 호기 둘, FS UBM, Camtek 만, Conder Scan Lot 폴더)~~(12-11 일곱째 끝, 5절 기록).
-3. 화면 ~~1 단계~~(12-11 아홉째 끝) → ~~2 단계, 사람이 정하는 창, 자세히 보기 옮기기~~(12-11 열째, 남은 창 시험 = 이식 문서 5절) → Status 저장 → 사진 새 창. 단계마다 `tools/test_waferstack_ui.mjs` 를 시안 시험 `tools/test_waferstack_final.mjs` 흐름(같은 단추, 같은 글 검사)에 맞춰 고침.
+3. 화면 ~~1 단계~~(12-11 아홉째 끝) → ~~2 단계, 사람이 정하는 창, 자세히 보기 옮기기~~(12-11 열째, 남은 창 시험 = 이식 문서 5절) → ~~Status 저장~~(12-11 열두째) → 사진 새 창. 단계마다 `tools/test_waferstack_ui.mjs` 를 시안 시험 `tools/test_waferstack_final.mjs` 흐름(같은 단추, 같은 글 검사)에 맞춰 고침.
 4. 시험 기록 schema 3 + 결과지 zip(`읽는법.txt` = 시안 `LAB_GUIDE`).
 5. 전부 시험: `tests/test_waferstack.py`, `tools/test_waferstack_ui.mjs`, `tools/test_desktop_ui.mjs`(맨 위 탭, Mini), `tests/test_no_middle_dot.py`, `cd frontend && npm run build`(dist 커밋). 화면 사진 1440, 1680, 1920 을 시안 사진과 나란히 → 소유자 확인.
 6. 시험판 zip(소유자가 말할 때만) = 워크플로 `v14.yml` 을 이 브랜치로 수동 실행(`gh api -X POST repos/kimminkuy70-coder/para/actions/workflows/v14.yml/dispatches -f ref=claude/pensive-lovelace-auvaje`). `version_v14` 가 아닌 브랜치라 zip 이름, 설정 > 정보 = '디자인시험판_월일', 판 번호 그대로(다른 사람 업데이트에 안 나옴), 릴리스 안 만듦. 받는 곳 = 그 실행의 아티팩트 `AOI_Manager_v14.x.y_디자인시험판_MMDD_install`.

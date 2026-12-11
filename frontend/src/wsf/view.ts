@@ -2,12 +2,12 @@
 // Wafer Stack 시험판 화면 = 최종 시안(docs/design/WaferStack_최종시안.html) 스크립트를 그대로 옮김(글, 모양, 동작 = 시안).
 // 다른 곳 = 가짜 자료 자리만 엔진 요청(desktop_waferstack.py ws_*), 시안 막대와 selfTest 없음. 시안 줄 번호 = 주석 '시안 nnnn'.
 // 그림 = Shadow DOM 안(앱 CSS 가 안 번짐, 시안 CSS = wsf.css 생성 파일). 시안을 고치면 여기도 같이.
-import {desktop, errorText, pickFolder} from '../desktop';
-import {openPath} from '../OpenPath';
 import css from './wsf.css?inline';
 import {MARKUP} from './markup';
 
-export function mount(host: HTMLElement): () => void {
+// io = 엔진 연결(앱 = WaferStack.tsx 의 desktop, Status 파일 = status.ts 가 안에 넣은 자료). io.st = Status 파일 자료(보기만)
+export function mount(host: HTMLElement, io): () => void {
+const {desktop, errorText, pickFolder, openPath, st: ST} = io;
 const sr = host.shadowRoot || host.attachShadow({mode: 'open'});
 sr.innerHTML = `<style>${css}</style><div class="wsf" data-step="1">${MARKUP}</div>`;
 const W = sr.querySelector('.wsf');
@@ -409,7 +409,7 @@ const chList=()=>[...new Set(Wf().layers[layer].D.map(d=>d.ch).filter(c=>c!=null
 const chCol=c=>{const n=MACH_PAL.length;return MACH_PAL[(((c-1)%n)+n)%n];};
 const KCN={};   // KLA 분류 번호 → 이름(CLASSLOOKUP, 없으면 빈칸)
 let EIX={},WIX={},KEYS={K:[],CS:[],CR:[]};   // EIX[Layer 번호][엔진 결함 번호] = 결함, WIX[Wafer ID] = 화면 Wafer 번호, KEYS = 분류 차례(색)
-const FONT=`@font-face{font-family:'Pretendard';src:url('${location.origin}/fonts/PretendardVariable.woff2') format('woff2');font-weight:45 920;font-display:swap}`;
+const FONT=ST?'':`@font-face{font-family:'Pretendard';src:url('${location.origin}/fonts/PretendardVariable.woff2') format('woff2');font-weight:45 920;font-display:swap}`;
 const popHead=()=>`<meta charset="utf-8"><style>${FONT}${css}</style>`;   // 새 창 = 같은 CSS(body = .wsf)
 const um=v=>(Math.round(v*10)/10).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1});
 // 위치 = 줄마다 Die, Camtek 기준, KLA 기준(소유자 12-10 넷째 12). 둘 다 보정 전: 적은 장비 값 그대로, 다른 장비 = 기본 값으로 바꾼 값(흐리게)
@@ -431,7 +431,9 @@ let MSG='같은 결함 사진 2개 매칭 → 자동 보정';
 let T=[],LP=[],PR=[],CUM=[];
 const DL=(l,w)=>LOT.wafers[w].layers[l].D;
 const KEY=d=>d.w+':'+d.die;
-const RO=false,phOk=()=>true;   // 시안 Status 파일 보기(관통, 후보 사진만) = 앱은 Status 저장 차례에
+// Status 파일 = 관통(사슬 맨 아래 포함), 수동 보정 전 후보, 관통 판정 확인 필요 사진만(시안 1442)
+const phKeep=d=>d.j?.st==='t'||d.j?.st==='c'||(t=>t&&t.tracks[t.tid[d.l][d.i]]?.ls.length>1)(T[d.w]);
+const RO=!!ST,phOk=d=>!RO||phKeep(d);
 const dOf=(lo,u)=>[u.pos[0]-lo.pos[0],u.pos[1]-lo.pos[1]];
 const isMan=p=>p.cls.st==='few'||p.cls.st==='far';   // 수동 보정 필요(사진 매칭으로 보정 값을 구하는 Layer 매칭)
 const curCorr=p=>p?p.corr:null;   // 지금 보정 값 = 엔진(자동 보정 = 보정 초점, 수동 보정 = 고른 매칭)
@@ -506,7 +508,7 @@ function buildLot(r,R){
     for(const D of per.values())D.forEach((d,k)=>{d.i=k;d.id=k+1;});
     for(const [wid,tool] of Object.entries(x.has||{})){const w=WIX[wid];if(w!=null)wafers[w].layers[l]={vendor:x.eq,fm,kind:x.sk,units:[u],D:per.get(w)||[],X:(x.nxw||{})[wid]||0,u,tool,flip:!!x.flip};}});
   FM.K.keys=KEYS.K=[...ks.K].sort((a,b)=>a-b);FM.CS.keys=KEYS.CS=[...ks.CS].sort();FM.CR.keys=KEYS.CR=[...ks.CR].sort();
-  LOT={lot:r.name,device:'TB500',wafers,r};
+  LOT={lot:r.name,device:'TB500',wafers,r,R};
   LP=LAYERS.map((_,l)=>l).filter(l=>wafers.some(x=>x.layers[l].fm));
   CFGH.length=0;PEND=null;banOff=false;LAB.vd={};LAB.key='';phReset();
   wafer=Math.max(0,Math.min(wafer,wafers.length-1));if(!LP.includes(layer))layer=LP.length?LP[LP.length-1]:NL-1;   // 자료 없는 Layer 로 열지 않음(시안 = 모든 Layer 자료 있음)
@@ -1503,7 +1505,9 @@ const stamp=()=>{const d=new Date();return`${d.getFullYear()}${two(d.getMonth()+
 const baseName=()=>`WaferStack_${LOT.lot}_${Wf().id}_${LAYERS[layer]}_${stamp()}`.replace(/[\\/:*?"<>|\s]/g,'_');
 // 저장 = 엔진 ws_save(로컬 결과 폴더 TB500 WaferStack 에만, 덮어쓰기 없음, 원본 폴더에는 쓰지 않음). 2 MB 조각으로 이어 씀 → {stem, path, folder}
 const u8b64=u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s);};
-async function saveOut(blob,name,kind){const u=new Uint8Array(await blob.arrayBuffer()),N=2000000;let r=null;
+async function saveOut(blob,name,kind){
+  if(RO){const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=`${name}.${kind}`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return{stem:name,folder:'다운로드 폴더'};}   // Status 파일 = 브라우저 다운로드(시안과 같음)
+  const u=new Uint8Array(await blob.arrayBuffer()),N=2000000;let r=null;
   for(let i=0;i===0||i<u.length;i+=N){const q=await call('ws_save',{name:r?r.stem:name,kind,data:u8b64(u.subarray(i,i+N)),append:!!r});if(!r)r=q;}
   return r;}
 // 엑셀 사진: 원본 = 사진 파일 그대로(jpeg, png 밖 = 같은 픽셀 PNG), 끔 = 240 폭 JPEG(Wafer Map 탭과 같음). 못 읽음 = null
@@ -1814,7 +1818,20 @@ const leftTxt=()=>[fixes().length?`수동 보정 필요 ${fixes().length}개`:''
 function statusSave(force){
   const n=needs();
   if(n.length&&!force){cfShow(`${leftTxt()}가 남았습니다`,`${n.map(pname).join(', ')}: 그대로 저장하면 그 결함 = 관통 수에서 뺀 채로 저장됩니다(수동 보정 전 후보, 관통 판정 확인 필요). 사진 매칭으로 정한 뒤 다시 저장할 수 있습니다.`,'돌아가기','그대로 저장',()=>{closeCf();statusSave(true);});return;}
-  toast(`Status 저장은 시험판 다음 차례에 옮깁니다.${n.length?` ${leftTxt()} 남음.`:''}`);}
+  void statusWrite(n);}
+// 파일 = 화면 코드(빌드가 만든 wsf-status.js, 엔진 연결 대신 안에 넣은 자료) + 엔진 판정(LOT.r) + 결함 줄(LOT.R) + 사진(관통, 후보만). 앱 = 로컬 TB500 WaferStack 폴더(덮어쓰기 없음)
+let svBusy=false;
+async function statusWrite(n){if(svBusy)return;svBusy=true;
+  try{const ds=[];for(const w of LOT.wafers)for(const x of w.layers)for(const d of x.D)if(d.photo&&phKeep(d))ds.push(d);
+    const ph={};let k=0;
+    for(const d of ds){toast(`Status 저장 중: 사진 ${fmt(++k)} / ${fmt(ds.length)}`);const v=await phGet(d);if(v)ph[LAYERS[d.l]+':'+d.ei]={data:u8b64(new Uint8Array(await v.blob.arrayBuffer())),mime:v.mime,name:v.name};}
+    const js=await fetch('/wsf-status.js',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('화면 파일(wsf-status.js)을 읽지 못했습니다');return r.text();}).then(t=>t.replace(/<(!--|\/?script)/gi,'\\x3C$1'));   // 화면 코드 안 글(그림 틀 주석, 이 줄) = HTML 을 끊지 않게(글 안 \x3C = <)
+    const st={r:LOT.r,R:LOT.R,ph,wafer,layer,at:new Date().toLocaleString('ko-KR')};
+    const html=`<!DOCTYPE html>\n<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wafer Stack Status ${esc(LOT.lot)}</title>`+
+      `<style>html,body{margin:0}</style></head><body><div id="wsf"></div><script>window.__WSF=${JSON.stringify(st).replace(/</g,'\\u003c')};<\/script>\n<script>${js}<\/script></body></html>`;
+    const r=await saveOut(new Blob([html]),`WaferStack_Status_${LOT.lot}_${stamp()}`.replace(/[\\/:*?"<>|\s]/g,'_'),'html');
+    toast(`Status 저장: ${r.stem}.html${n.length?`, ${leftTxt()} 남음`:''}. 폴더 ${r.folder}`);}
+  catch(e){fail(e);}finally{svBusy=false;}}
 $('statBtn').addEventListener('click',()=>statusSave(false));
 
 // ---------- 🧪 시험 기록(#92, 시험 기록 기능 유지): Layer 매칭마다 사람 판정 + 메모 → 엔진(ws_verdict), [🧪 시험 기록 저장] = ws_lab_save(Lot JSON), [결과지 모으기] = ws_lab_pack. 시안 2841
@@ -1983,8 +2000,11 @@ on(window, 'para:tab', () => requestAnimationFrame(fitNames));
 
 // ===================================================================== 처음 (시안 3081)
 reset();
-show(1);
-void recoverAsk();
+if (ST) {   // Status 파일(보기만) = 저장한 때 그대로 2 단계(시안 3089)
+  W.classList.add('ro'); W.style.minHeight = '100vh'; W.querySelector('.wsm').style.cssText = 'max-width:1880px;margin:0 auto;padding:12px 24px 8px';   // 앱 main 여백 대신 시안 main 여백
+  W.querySelector('.wsm').insertAdjacentHTML('afterbegin', `<div class="draft" role="note"><span class="lab big" id="draftLab">Status 파일 (보기만), ${esc(ST.at)}</span></div>`);
+  wafer = ST.wafer; layer = ST.layer; buildLot(ST.r, ST.R); show(2); setWafer(wafer);
+} else {show(1); void recoverAsk();}
 return () => {offs.forEach(f => f()); clearTimeout(toastT); clearTimeout(tipT); clearTimeout(rzT); if (raf) rafWin.cancelAnimationFrame(raf); raf = 0;
   if (pop && !pop.closed) pop.close(); if (dvw && !dvw.closed) dvw.close(); phReset();};
 }

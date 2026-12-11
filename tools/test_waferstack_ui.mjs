@@ -2,7 +2,7 @@
 // 화면 = Shadow DOM 안(Playwright 선택자는 그대로 들어감). 흐름:
 //   1 단계: 처음 = 폴더 없음, 열기 잠김 → 📁 폴더 추가(고르기 창 = 가짜 pick_folder.txt) → '{번호}. {Layer}' 폴더로 Layer 마다 하나, 다른 폴더 = 확인할 것 → [이대로]
 //   → 두 번 누르기 = 쓰기 → Slot 칸 = 폴더, 호기 메뉴 → 넣은 폴더 목록(빼기, 다시 넣기) → TB500 캐시 받기 → [Wafer Stack 열기]
-//   2 단계: 두 띠 → 관통 판정 확인 창(주황) → 수동 보정 창 + 두 곳 창(1 대 1, 2 대 2) → 관통 없음으로 정하기, 매칭 1개로 보정 → 오른쪽 칸(KLA 위치 줄, 관통 [?])
+//   2 단계: 두 띠 → Status 저장(남은 것 알림, 파일만 열어 보기만, 사진 = 관통, 후보만) → 관통 판정 확인 창(주황) → 수동 보정 창 + 두 곳 창(1 대 1, 2 대 2) → 관통 없음으로 정하기, 매칭 1개로 보정 → 오른쪽 칸(KLA 위치 줄, 관통 [?])
 //   → 스택 새 창(말풍선 사진) → 판정 설정(다시 계산, 되돌리기) → 🧪 시험 기록 → 자세히 보기 새 창(PNG + CSV, 엑셀, zip) → [저장 안 함]
 //   → 중단 되살리기 창([불러오기], [버리기]) → [저장] → 저장한 판정 설정 불러옴, 이 PC 기억 → Mini 에도 같은 탭. 원본 Lot 폴더는 끝까지 바이트 그대로.
 // 화면 사진: PARA_WS_SHOTS=폴더 = 단계마다 1440 px 스크린샷.
@@ -15,6 +15,7 @@ import {spawn, execFileSync} from 'node:child_process';
 import {createInterface} from 'node:readline';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
+import {pathToFileURL} from 'node:url';
 
 const require=createRequire(import.meta.url);
 const {chromium}=require(require.resolve('playwright',{paths:[process.env.PARA_TEST_NODE_MODULES||process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES||process.cwd()]}));
@@ -126,6 +127,37 @@ try{
   assert.match(sf,/수동 보정 필요\s*2개[\s\S]*PIDS3 ↔ RDL3[\s\S]*보정 못 함[\s\S]*RDL3 ↔ PIDS5/);
   assert.match(sj,/관통 판정 확인 필요\s*1개[\s\S]*RDL4 ↔ PIDS3[\s\S]*자동 보정 됨, 판정 경계\(50 ~ 150 µm\) 결함 2개/);
   assert.match(await txt('#tvState'),/수동 보정 필요/,'Top view = 자료 있는 맨 위 Layer(PIDS5)');
+  // ⑥-2 Status 저장(시안 2830): 수동 보정 필요, 관통 판정 확인 필요 남음 = 알림 → [그대로 저장] → 로컬 TB500 WaferStack 폴더에 HTML(덮어쓰기 없음)
+  await page.locator('.wsf #statBtn').click();
+  assert.equal(await txt('#cfH'),'수동 보정 필요 2개, 관통 판정 확인 필요 1개가 남았습니다');
+  assert.deepEqual([await txt('#cfBack'),await txt('#cfGo')],['돌아가기','그대로 저장']);
+  await page.locator('.wsf #cfGo').click();
+  const stT=await page.locator('.wsf .toast.on').filter({hasText:/^Status 저장: .+\.html, 수동 보정 필요 2개, 관통 판정 확인 필요 1개 남음\. 폴더 /}).innerText({timeout:30000});
+  const stF=join(/폴더 (.+)$/.exec(stT)[1],/^Status 저장: (.+?\.html),/.exec(stT)[1]);
+  assert.match(stF,/WaferStack_Status_A2417K_\d{8}_\d{6}\.html$/);assert.ok(!stF.startsWith(fixture+'/conder'),'원본 폴더에는 쓰지 않음');
+  const stH=await readFile(stF,'utf8');
+  assert.ok(stH.startsWith('<!DOCTYPE html>'));
+  // 파일만 열기(엔진 없음, 밖 요청 없음): 보기만(고치는 단추 숨김), 같은 판정, 사진 = 관통(사슬 맨 아래 포함), 후보만
+  const sp=await browser.newPage({viewport:{width:1440,height:1000}}),spErr=[],spReq=[];
+  sp.on('pageerror',e=>spErr.push(e.message));sp.on('console',m=>{if(m.type()==='error')spErr.push(m.text());});sp.on('request',r=>spReq.push(r.url()));
+  await sp.addInitScript(()=>{const f=CanvasRenderingContext2D.prototype.drawImage;window.__ph=0;CanvasRenderingContext2D.prototype.drawImage=function(im,...a){if(im instanceof HTMLImageElement)window.__ph++;return f.call(this,im,...a);};});   // 사진 그림 수
+  await sp.goto(pathToFileURL(stF).href);
+  const sw=sp.locator('.wsf');await sw.locator('#stripFix .qk').first().waitFor();
+  assert.equal(await sw.getAttribute('data-step'),'2');assert.match(await sw.getAttribute('class'),/\bro\b/);
+  assert.match(await sw.locator('#draftLab').innerText(),/^Status 파일 \(보기만\), /);
+  assert.deepEqual(await sw.evaluate(w=>['statBtn','cfgBtn','backBtn','labBtn'].map(id=>getComputedStyle(w.querySelector('#'+id)).display)),['none','none','none','none'],'고치는 단추 숨김');
+  assert.ok(await sw.evaluate(w=>[...w.querySelectorAll('[data-pk]')].every(b=>getComputedStyle(b).display==='none')),'[수동 보정], [관통 판정 확인] 숨김');
+  assert.match(await sw.locator('#stripFix').innerText(),/수동 보정 필요\s*2개/);assert.match(await sw.locator('#stripJc').innerText(),/관통 판정 확인 필요\s*1개/);
+  const phSet=await sp.evaluate(()=>{const S=window.__WSF,r=S.r,want=new Set(),low=Object.fromEntries(r.pairs.map(q=>[q.up,q.lo]));
+    for(const [k,R] of Object.entries(r.res))[...R.st].forEach((s,i)=>{if(s==='t'||s==='c'||s==='f'){want.add(k+':'+i);if(R.lo[i]!=null)want.add((R.ll[i]??low[k])+':'+R.lo[i]);}});
+    return{want:[...want].sort(),got:Object.keys(S.ph).sort(),all:r.layers.reduce((s,x)=>s+r.res[x.key].st.length,0)};});
+  assert.deepEqual(phSet.got,phSet.want,'사진 = 관통(사슬 맨 아래 포함), 수동 보정 전 후보, 관통 판정 확인 필요만');
+  assert.ok(phSet.got.length>0&&phSet.got.length<phSet.all,`사진 ${phSet.got.length} / 결함 ${phSet.all}`);
+  await sw.locator('.side .tracks li[data-t]').first().click();
+  await sp.waitForFunction(()=>window.__ph>0,null,{timeout:15000});   // 오른쪽 칸 사진 = 파일 안 사진
+  assert.ok(spReq.every(u=>/^(file|data|blob):/.test(u)),'Status 파일 = 밖 요청 없음(글꼴 파일 없이 글꼴 순서만) '+spReq.filter(u=>!/^(file|data|blob):/.test(u)));
+  if(process.env.PARA_WS_SHOTS)await sp.screenshot({path:join(process.env.PARA_WS_SHOTS,'2b_status.png'),fullPage:true});
+  assert.deepEqual(spErr,[]);await sp.close();
   const pickOpen=async(strip,name,kind)=>{await page.locator(`.wsf ${strip} .qk`).filter({hasText:name}).locator(`[data-kind="${kind}"]`).click();await page.locator('.wsf #pkOv:not([hidden])').waitFor();};
   const okOn=()=>page.locator('.wsf #pkOk:not([disabled])').waitFor();
   const blobs=()=>page.waitForFunction(()=>[...document.querySelector('#main').querySelectorAll('*')].some(e=>e.shadowRoot&&[...e.shadowRoot.querySelectorAll('#pkB img')].every(i=>i.src.startsWith('blob:'))),null,{timeout:15000});

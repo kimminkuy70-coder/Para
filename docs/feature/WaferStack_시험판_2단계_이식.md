@@ -11,6 +11,7 @@
 - **남은 창 시험 끝(12-11 열한째)**: 앱 시험 가짜 Lot = `tests/waferstack_ui_lot.py`(KLA 리뷰 RDL4, Camtek 리뷰 PIDS3, RDL3, PIDS5). 관통 판정 확인 창, 두 곳 창(1 대 1, 2 대 2), 관통 없음으로 정하기, 매칭 1개로 보정, 오른쪽 칸(KLA 위치 줄, 관통 [?]),
   스택 새 창(말풍선 사진), 자세히 보기 새 창(PNG + CSV, 엑셀, zip 파일 확인), [저장 안 함], 중단 되살리기([불러오기], [버리기]), 저장한 판정 설정 불러옴 = `tools/test_waferstack_ui.mjs` 통과. 고친 것 = 새 창을 닫을 때 글꼴 받기 끊김 오류.
   `#popBtn` 은 스택과 같이 새 창으로 감(시안과 같음), 원래 창에는 `.pop-ph`.
+- **Status 저장 HTML 끝(12-11 열두째)**: 3절 'Status 파일' 설계대로. 앱 시험 = 남은 것 알림 → [그대로 저장] → 로컬 TB500 WaferStack 폴더 HTML → 파일만 열기(보기만, 고치는 단추 숨김, 같은 띠, 사진 = 관통(사슬 맨 아래 포함), 후보만, 밖 요청 없음, 오류 없음) 통과.
 - 이제 고칠 곳 = `view.ts` 를 바로 고침(시안 줄 = 주석 '시안 nnnn').
 
 ## 2. 시안 줄 범위 (`docs/design/WaferStack_최종시안.html`)
@@ -42,7 +43,7 @@
 | 2750 ~ 2774 | 확인 창, Esc | 그대로 + pkOk = h_ok |
 | 2776 ~ 2819 | 판정 설정 창, 띠 | 그대로 |
 | 2820 ~ 2826 | applyCfg, recalc, undoCfg | i_cfg(엔진 ws_judge) |
-| 2830 ~ 2839 | Status 저장 | 남은 것 확인 창까지 그대로, 저장 = 다음 차례 알림(j_status) |
+| 2830 ~ 2839 | Status 저장 | 남은 것 확인 창까지 그대로, 저장 = statusWrite(3절 Status 파일) |
 | 2841 ~ 2984 | 시험 기록 | k_lab(엔진 ws_verdict, ws_lab_save, ws_lab_pack) |
 | 2985 ~ 2990 | 시안 Lot 막대 | 뺌 |
 | 2991 ~ 3009 | 키 | 그대로 + 다른 탭이면 안 받음 |
@@ -62,7 +63,11 @@
 - 사진 매칭 창: 기준 사진 = 엔진 `cards[kind]`(lo, rec = 추천 위 번호, cands = [위, 거리, 기본 값 밖]). 고를 때마다 `ws_plan {pair,kind,picks:[[아래 번호, 위 번호|null]]}` → 시안과 같은 글(`r.n`, `r.block` few/out1/tie, `r.t`, `r.drop`, `KCW(r.corr)`). [확인] = 마지막 plan 을 기다림 → tie = `r.tie` 로 showTie → `ws_apply` → `judgeLot` → 시안처럼 닫고 relot, setLayer, 알림.
 - 판정 설정: [다시 계산], [↶ 되돌리기] = `ws_judge {cfg,act}`, 성공했을 때만 CFGH 넣고 뺌.
 - 저장(자세히 보기): `ws_save` 2,000,000 byte 조각(첫 조각 append false, 다음 = 받은 stem 으로 append true). PNG + CSV, 엑셀(원본 체크 = 사진 파일 그대로, jpeg/png 밖 = PNG, 끔 = 240 폭 JPEG), zip(사진 파일 그대로, 이름 겹치면 `_2`). 알림 = 저장한 이름 + 로컬 폴더.
-- 아직 다음 차례 = 사진 새 창, Status 저장 HTML → 그 자리 알림 '… 시험판 다음 차례에 옮깁니다.'
+- Status 파일(12-11 열두째): `mount(host, io)` = 엔진 연결을 밖에서 받음(앱 = `WaferStack.tsx` 가 desktop, pickFolder, openPath, errorText). 화면 코드 하나 = `frontend/src/wsf/status.ts` → 빌드 둘째(`vite.status.config.ts`, `npm run build` 안) `dist/wsf-status.js`.
+  [💾 Status 저장] = 남은 것 알림(시안) → 사진(관통, 사슬 맨 아래, 후보 = `phKeep`, 시안 1442 규칙)을 `ws_photo` 로 받아 base64 → `/wsf-status.js` 를 읽어(`<!--`, `<script` = `\x3C`) HTML 하나
+  (`window.__WSF = {r: 엔진 판정, R: 결함 줄, ph, wafer, layer, at}`) → `ws_save` kind html(로컬 TB500 WaferStack, 덮어쓰기 없음) → 알림 'Status 저장: {이름}.html[, 남은 것 남음]. 폴더 {폴더}'.
+  파일을 열면 status.ts 가 `io.st` 로 mount: 엔진 = ws_photo 만(파일 안 사진), 시안처럼 `.wsf.ro`(고치는 단추 숨김), 맨 위 `.draft` 'Status 파일 (보기만), {시각}'(시안 3091), main 여백 = 시안 main, 글꼴 파일 없이 글꼴 순서만, 자세히 보기 저장 = 브라우저 다운로드(시안과 같음), 중단 되살리기 안 물음.
+- 아직 다음 차례 = 사진 새 창 → 그 자리 알림 '사진 새 창은 시험판 다음 차례에 옮깁니다.'
 - 시험 기록: `LAB.vd` = 화면, 바꿀 때 `ws_verdict`(메모 600 ms 뒤), [🧪 시험 기록 저장] = 밀린 메모 보낸 뒤 `ws_lab_save`, [결과지 모으기] = `ws_lab_pack`. schema 3 + 읽는법 = 차례 4.
 - 판정 설정 저장 창(답 4): [← 폴더 고치기], 과정 1 단추, 폴더 목록 '1 폴더 불러오기에서 고치기' 전에 `r.keep.dirty` 가 있으면 cfShow('판정 설정을 저장할까요?', 'Lot {이름}: {바꾼 것}. 저장 안 하면 다음에 처음 설정으로 엽니다.', '저장 안 함', '저장'). 왼쪽 단추 = `PD.back`. `ws_keep` 뒤 result 가 오면 judgeLot.
 - 중단 되살리기(답 4): mount 끝에 `ws_recover get` → 있으면 cfShow('중단된 판정 설정이 있습니다', 'Lot {이름}, {시각}: {바꾼 것}.', '버리기', '불러오기'). 불러오기 = 진행 창 + `ws_recover load` → takeS1 → finishRead.
@@ -81,4 +86,5 @@
 
 1. ~~옮기기, 모르는 이름 확인, 빌드, 앱 시험 2 단계 기본 흐름~~(12-11 열째).
 2. ~~1절 '아직 시험 안 한 것'을 앱 시험에 넣고 고침~~(12-11 열한째). 모르는 이름 다시 볼 때 = `@ts-nocheck` 를 잠깐 빼고 `npx tsc --noEmit -p .` 에서 TS2304, TS2448 만 봄.
-3. 다음 단위 = Status 저장 HTML, 사진 새 창(지금 = 알림 '… 시험판 다음 차례에 옮깁니다.') → 차례 4 시험 기록 schema 3 → 차례 5.
+3. ~~Status 저장 HTML~~(12-11 열두째).
+4. 다음 단위 = 사진 새 창(지금 = 알림 '사진 새 창은 시험판 다음 차례에 옮깁니다.', 시안 사진 새 창 줄을 옮기고 Status 파일에서도 파일 안 사진으로) → 차례 4 시험 기록 schema 3 → 차례 5.
