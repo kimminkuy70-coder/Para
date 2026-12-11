@@ -2,7 +2,10 @@
 
   ws_open(path)              → Lot 폴더(Conder Scan 폴더 안) 바로 아래 폴더 + Layer 마다 고른 폴더(이 PC 기억 2D, 없으면 기본 규칙).
                                판정 설정 = 그 Lot 에 사람이 저장한 것, 없으면 처음 설정(12-11 답 4)
+                               폴더마다 둘러보기(waferstack.survey: 장비, 스캔 결과, 리뷰 결과, Wafer, Slot), Wafer 마다 호기(Conder Scan Lot 폴더 = TB500 조회 로컬 캐시)
   ws_choose(layer, folder)   → 그 Layer 폴더 바꾸기: Lot 폴더 안 폴더 이름, 다른 폴더 전체 경로(장비 스캔 폴더), None = 뺌. 이 PC 에 기억
+  ws_tool(layer, wafer, tool)→ 사람이 정한 호기(옵션, wafer None = 그 Layer 모두, tool None = 지움(자동), '' = 모름). Lot 을 열어 둔 동안만
+  ws_retool()                → TB500 캐시를 받은 뒤(tb500_cache_update) 호기 다시 채움
   ws_load()                  → 고른 폴더를 모두 읽고 판정(작업 스레드, [멈춤] = ws_stop). 결과 = 요약 + 판정, 결함 줄은 ws_layer
   ws_layer(key)              → 그 Layer 결함 줄(4 MB IPC 안에 나눠 받음)
   ws_judge(cfg, act)         → 판정 설정 3줄로 다시 계산(act = 다시 계산, 되돌리기. 되돌리기 차례는 화면이 쥠, 사람이 고른 사진 매칭은 그대로)
@@ -83,8 +86,13 @@ def _brief(p):
 
 
 class DesktopWaferStack:
-    def __init__(self, config=None):
+    def __init__(self, config=None, tb500=None):
         self.config = config
+        self.tb500 = tb500         # TB500 조회(desktop_tb500): Conder Scan 폴더, 로컬 캐시의 스캔마다 호기
+        self.surveys = {}          # 폴더 경로 키 → waferstack.survey
+        self.scans = {}            # Layer → TB500 스캔 목록(None = 조회 안 함)
+        self.toolset = {}          # 사람이 정한 호기 {Layer: {Wafer: 호기 | ''}}
+        self.slots, self.slot_how, self.conder = {}, '', False
         self.lot = None            # Lot 폴더 경로
         self.folders = []          # Lot 폴더 바로 아래 폴더
         self.choice = {}           # Layer → 폴더 이름 또는 전체 경로
@@ -141,7 +149,13 @@ class DesktopWaferStack:
         path = os.path.normpath(path.strip())
         if not os.path.isdir(path):
             raise ValueError(f'폴더가 없습니다: {path}')
+        self.cancel.clear()
         self.lot, self.folders = path, ws.lot_folders(path)
+        self.surveys, self.toolset = {}, {}
+        for n, f in enumerate(self.folders):
+            desktop_progress.report(f'폴더 둘러보는 중 ({n + 1} / {len(self.folders)}) {f["name"]}')
+            self._survey(self._path(f['name']))
+        self.conder = bool(self.tb500 and any(f['layer'] for f in self.folders) and self.tb500.allows(path))
         m = self._lot_memo()
         names = {f['name'] for f in self.folders}
         if m and m.get('choice'):
@@ -158,11 +172,108 @@ class DesktopWaferStack:
         self.start = (dict(self.cfg), copy.deepcopy(self.picks))
         self.saved_loaded = bool(saved)
         self.layers, self.out, self.lab_log, self.verdicts = [], None, [], {}
+        for k, v in self.choice.items():
+            if os.path.isabs(v):
+                self._survey(v)
+        self._tb500()
         return self._folder_state(remembered)
 
+    # ------------------------------------------------------------ 둘러보기, Slot, 호기(12-10 넷째)
+    def _survey(self, path):
+        k = _key(path)
+        if k not in self.surveys:
+            try:
+                self.surveys[k] = ws.survey(path, self.cancel.is_set)
+            except (OSError, ValueError) as exc:
+                self.surveys[k] = dict(eq='', sk='', wafers={}, at=None, files=0, tree=None, sig='', err=str(exc))
+        return self.surveys[k]
+
+    def _tb500(self):
+        """Layer 마다 TB500 스캔(Conder Scan Lot 폴더만) + Slot."""
+        self.scans = {}
+        for k in self.choice:
+            try:
+                self.scans[k] = self.tb500.layer_scans(self.lot, k) if self.conder else None
+            except (OSError, ValueError):
+                self.scans[k] = None
+        self.slots, self.slot_how = ws.slots_of([self._survey(self._path(v)) for v in self.choice.values()])
+
+    def _auto_tool(self, k, eq, w):
+        """(호기, 근거): 그 Wafer 를 덮는 최신 스캔(같은 Wafer 두 번 = 최신), 없으면 폴더 호기가 하나면 그것, 아니면 모름(시안 autoTool)."""
+        scans = self.scans.get(k)
+        if scans is None or os.path.isabs(self.choice.get(k, '')):
+            return '', 'TB500 조회 안 함 (Conder Scan Lot 폴더 아님)'
+        mine = [x for x in scans if x['vendor'] == eq]
+        slot = self.slots.get(w)
+        hit = sorted([x for x in mine if w in x['wids']] or [x for x in mine if slot is not None and slot in x['slots']],
+                     key=lambda x: x['at'], reverse=True)
+        if hit:
+            more = ', '.join(f"{x['at']} {x['machine']}" for x in hit[1:])
+            return hit[0]['machine'], f"TB500 {hit[0]['at']}" + (f', 같은 Wafer {more} 스캔도 있음 = 최신' if more else '')
+        ms = {x['machine'] for x in mine}
+        if len(ms) == 1:
+            return ms.pop(), 'TB500, 이 Wafer 없음 = 폴더 호기 하나'
+        return '', 'TB500 에 없음'
+
+    def _tools(self, k):
+        """그 Layer 에 쓰는 폴더의 Wafer 마다 [호기('' = 모름), 근거]."""
+        v = self._survey(self._path(self.choice[k]))
+        own = self.toolset.get(k, {})
+        return {w: [own[w], '사람이 정함'] if w in own else list(self._auto_tool(k, v['eq'], w)) for w in v['wafers']}
+
+    def tool(self, params):
+        if not self.lot:
+            raise ValueError('Lot 폴더를 먼저 고르세요')
+        k, w, t = params.get('layer'), params.get('wafer'), params.get('tool')
+        if k not in self.choice:
+            raise ValueError('Layer 를 확인하세요')
+        ws_ = self._survey(self._path(self.choice[k]))['wafers']
+        if (w is not None and w not in ws_) or not (t is None or (isinstance(t, str) and len(t) <= 100)):
+            raise ValueError('호기를 확인하세요')
+        own = self.toolset.setdefault(k, {})
+        for x in ([w] if w is not None else list(ws_)):
+            if t is None:
+                own.pop(x, None)
+            else:
+                own[x] = t.strip()
+        if any(L['key'] == k for L in self.layers):
+            self._has()
+            r = self._result()
+            self._log('호기', layer=k, wafer=w, tool=t)
+            return r
+        return self._folder_state(True)
+
+    def retool(self, params):
+        if not self.lot:
+            raise ValueError('Lot 폴더를 먼저 고르세요')
+        self._tb500()
+        if self.layers:
+            self._has()
+            r = self._result()
+            self._log('호기 다시 채움')
+            return r
+        return self._folder_state(True)
+
+    def _has(self):
+        for L in self.layers:
+            L['has'] = {w: v[0] for w, v in self._tools(L['key']).items()}
+            for d in L['defects'] + L['excluded']:
+                d['tool'] = L['has'].get(d['w'], '')
+
+    def _order(self):
+        return sorted({w for L in self.layers for w in L['has']}, key=lambda w: (self.slots.get(w) is None, self.slots.get(w) or 0, w))
+
     def _folder_state(self, remembered=None):
-        return dict(lot=self.lot, name=os.path.basename(self.lot or ''), folders=self.folders, choice=self.choice,
-                    stages=[s['key'] for s in STAGES], remembered=remembered, keep=self._keep())
+        def info(name, path):
+            v = self._survey(path)
+            return dict(eq=v['eq'], sk=v['sk'], wafers=len(v['wafers']), files=v['files'], at=v['at'], err=v.get('err', ''),
+                        slots=sorted({self.slots.get(w) for w in v['wafers']} - {None}))
+        folders = [dict(f, **info(f['name'], self._path(f['name']))) for f in self.folders]
+        other = [dict(name=os.path.basename(v), path=v, layer=k, kind='base', star=False, **info(v, v)) for k, v in self.choice.items() if os.path.isabs(v)]
+        return dict(lot=self.lot, name=os.path.basename(self.lot or ''), folders=folders, other=other, choice=self.choice,
+                    stages=[s['key'] for s in STAGES], remembered=remembered, keep=self._keep(), conder=self.conder,
+                    slots={str(sl): w for w, sl in self.slots.items() if sl is not None}, slotHow=self.slot_how,
+                    tools={k: self._tools(k) for k in self.choice}, flip=sorted(ws.FLIP))
 
     # ------------------------------------------------------------ 판정 설정 저장(12-11 답 4: 사람이 저장하지 않으면 처음 설정)
     def _saved(self):
@@ -246,17 +357,21 @@ class DesktopWaferStack:
         if not self.lot:
             raise ValueError('Lot 폴더를 먼저 고르세요')
         layer, folder = params.get('layer'), params.get('folder')
+        self.cancel.clear()
         if layer not in ORDER:
             raise ValueError('Layer 를 확인하세요')
         if folder is None:
             self.choice.pop(layer, None)
         elif isinstance(folder, str) and (folder in {f['name'] for f in self.folders} or (os.path.isabs(folder) and os.path.isdir(folder))):
             self.choice[layer] = folder
+            self._survey(self._path(folder))
         else:
             raise ValueError('폴더를 확인하세요')
+        self.toolset.pop(layer, None)
         m = self._lot_memo(create=True)
         m['choice'] = dict(self.choice)
         self._write_memo()
+        self._tb500()
         return self._folder_state(True)
 
     def _path(self, folder):
@@ -277,12 +392,14 @@ class DesktopWaferStack:
         for n, k in enumerate(keys):
             desktop_progress.report(f'{k} 읽는 중 ({n + 1} / {len(keys)})')
             folder = self.choice[k]
+            v = self._survey(self._path(folder))
             try:
-                r = ws.read_layer(self._path(folder), self.cancel.is_set)
+                # 폴더 목록 = 둘러볼 때 읽은 것을 첫 읽기에 한 번 씀(네트워크 목록 두 번 안 읽음), 다음 읽기는 새로
+                r = ws.read_layer(self._path(folder), self.cancel.is_set, tree=v.pop('tree', None), flip=k in ws.FLIP)
             except InterruptedError:
                 raise ValueError('멈춤') from None
-            r.update(key=k, folder=folder, path=self._path(folder))
-            if r['defects']:
+            r.update(key=k, folder=folder, path=self._path(folder), sk=v['sk'])
+            if r['defects'] or r['excluded']:
                 layers.append(r)               # 자료가 아예 없는 Layer = 건너뜀(5B)
             old = m['sigs'].get(k)
             if old and old.get('folder') == folder and old.get('sig') != r['sig']:
@@ -290,6 +407,7 @@ class DesktopWaferStack:
             m['sigs'][k] = dict(folder=folder, sig=r['sig'])
         self._write_memo()
         self.layers = layers
+        self._has()
         self.skipped = [k for k in keys if k not in {L['key'] for L in layers}]
         r = self._result(changed=changed)
         r['keep']['loaded'], self.saved_loaded = self.saved_loaded, False
@@ -300,7 +418,7 @@ class DesktopWaferStack:
         return {L['key']: {d['key']: i for i, d in enumerate(L['defects'])} for L in self.layers}
 
     def _result(self, changed=None):
-        self.out = ws.analyze(self.layers, self.cfg, self.picks)
+        self.out = ws.analyze(self.layers, self.cfg, self.picks, order=self._order())
         idx = self._ix()
         pairs = []
         for p in self.out['pairs']:
@@ -330,13 +448,15 @@ class DesktopWaferStack:
             if known:
                 return [_r(v) for v in known], '다른 Layer'
             return guess, '어림'
-        layers = [dict(key=L['key'], folder=L['folder'], path=L['path'], kind=L['kind'], eq=L['eq'], files=L['files'], n=len(L['defects']),
-                       bad=L['bad'][:50], nbad=len(L['bad']), tools=sorted({d['tool'] for d in L['defects']}),
-                       wafers=sorted({d['w'] for d in L['defects']}), maps={w: sorted(v) for w, v in L['maps'].items()},
+        layers = [dict(key=L['key'], folder=L['folder'], path=L['path'], kind=L['kind'], eq=L['eq'], sk=L['sk'], files=L['files'], n=len(L['defects']),
+                       nx=len(L['excluded']), flip=L['flip'], bad=L['bad'][:50], nbad=len(L['bad']), tools=sorted(set(L['has'].values())),
+                       has=L['has'], wafers=sorted({d['w'] for d in L['defects']}), maps={w: sorted(v) for w, v in L['maps'].items()},
                        **dict(zip(('pitch', 'pitchHow'), pitch(L))))
                   for L in self.layers]
         base = {k: {w: [_r(v[0]), _r(v[1])] for w, v in b.items()} for k, b in self.out['base'].items()}
+        order = self._order()
         return dict(lot=self.lot, name=os.path.basename(self.lot), layers=layers, skipped=getattr(self, 'skipped', []), pairs=pairs, res=res,
+                    order=order, slots={w: self.slots.get(w) for w in order}, slotHow=self.slot_how, conder=self.conder,
                     base=base, chains=[dict(root=list(c['root']), steps=c['steps']) for c in self.out['chains']], cfg=self.out['cfg'],
                     cfg0=ws.CFG0, fixed=dict(circ=ws.CIRC, incl=ws.INCL, minDef=ws.MIN_DEF, minWaf=ws.MIN_WAF, border=ws.BORDER),
                     msg=ws.MSG, changed=changed or [], k2c=list(ws.KLA_TO_CAM), keep=self._keep())   # k2c = 화면이 KLA, Camtek 좌표를 둘 다 보임

@@ -108,11 +108,18 @@ A 에 자리가 없는 부품은 B 모양을 A 토큰으로 옮김. 12-11 다섯
    정리 문서 '피드백 때 볼 곳' 답 받기: ~~① 같은 결함 0 ~ 1개인 Layer 매칭(Lot 2 RDL1 ↔ FS UBM)은 2개를 못 골라 수동 보정 필요로 남음 = '관통 없음으로 정하기' 길이 필요한지~~(12-11 넷째 답 = 매칭 1개로 보정 + 따로 표시) ② 기본 값 밖 추천이 틀릴 수 있음(Die 전체 보정 초점 = 매칭 2개면 찾음, Lot 1 PIDS5 ↔ RDL2 = 11.4 mm, Wafer 1장) = 기본 값 밖 후보에 기준(Wafer 2장 등)을 둘지 ③ 사이 Layer 보정 값 없어 판정 못 한 Wafer 의 이유 글 없음. 시안을 고치면 정리 문서도 다시 만듦(`tools/waferstack_cases.mjs` → `tools/waferstack_cases.py`).
    전에 고칠 것 받는 법 = 3-2절 확인 + 고칠 것 받아 고침 → 확정. 고치는 법 = 시안 HTML 을 바로 고침(7절 코드 지도), 고친 뒤 시험 다시.
 5. ~~시안 확정~~(12-11 다섯째): ② = A, ③ 판정 못 함 이유 글 넣음, 정리 문서 '피드백 때 볼 곳' → '남은 한계'(실제 자료로 볼 것 하나).
-6. **지금 여기 = 시험판(11절)**: ~~11절 '물을 것' 다섯 개~~(12-11 답, 11절 '답'). 11절 차례대로: ~~1 엔진 판정(+ 답 4 판정 설정 저장, 중단 되살리기 엔진 쪽)~~(12-11 여섯째 끝) → **2 엔진 읽기(다음)** → 3 화면 → 4 시험 기록 → 5 전부 시험.
+6. **지금 여기 = 시험판(11절)**: ~~11절 '물을 것' 다섯 개~~(12-11 답, 11절 '답'). 11절 차례대로: ~~1 엔진 판정(+ 답 4 판정 설정 저장, 중단 되살리기 엔진 쪽)~~(12-11 여섯째 끝) → ~~2 엔진 읽기~~(12-11 일곱째 끝) → **3 화면(다음, 첫 일 = 캐시 받기 단추 자리를 그림으로 물음)** → 4 시험 기록 → 5 전부 시험.
    화면(`WaferStack.tsx`)은 아직 옛 요청 꼴이라 `tools/test_waferstack_ui.mjs` 가 실패함(차례 3 에서 화면을 시안대로 옮기며 같이 고침). 시험 기록 schema 3 도 이때 앱에 옮김(종전 '지금 고칠지' 질문 = 시안 확정 뒤 같이, 11절 차례 4).
 
 ## 5. 기록
 
+- 12-11 일곱째(시험판 차례 2): 엔진 읽기를 시안대로(`param_manager/waferstack.py`). `survey(folder)` = 파일 이름 + KLARF 머리(Wafer ID, Slot, 256 KB 까지)만 읽어 1 단계 폴더 칩 자료(eq, sk, wafers{slot, born}), 고른 폴더의 목록은 `ws_load` 에서 한 번 다시 씀(열 때와 읽을 때 사이에 바뀐 파일은 다시 나열).
+  `read_layer` = 사진 없는 결함을 `excluded` 로 뺌(Q5), FS UBM = `FLIP` 좌우 반전(맵 X 범위 안 Die X, Die 안 위치 = pitch − x, KLA 원래 값 `raw` 그대로, pitch 를 모르면 경고 줄), Camtek 스캔 Color 사진 연결 = ColorImageGrabingInfo.ini + 이름 `{X}.{Y}.c.…` 꼴, 5 µm 안 가장 가까운 것(Slot 폴더와 그 아래만, 다른 Slot 폴더 안 봄).
+  Slot = KLA 는 KLARF `Slot`, Camtek 만인 Lot = Layer 마다 폴더 생성 차례를 합침(먼저 = 25, `slot_order`). 장비 이름 'Cam' → 'Camtek'(화면 글 규칙).
+  호기 = Wafer 마다: `desktop_tb500.layer_scans(Lot 폴더, Layer)` = TB500 조회 로컬 캐시(Camtek = Batch Report Wafer ID, Lot 코드 + Job 의 Layer 표기, KLA = `{Lot}@{AOI 공정}` Slot 폴더 번호)에서 그 Layer 스캔 목록, 어댑터 `_auto_tool` = Wafer ID 가 맞는 최신 스캔 → Slot 이 맞는 최신 스캔 → 폴더 호기 하나 → 모름.
+  Conder Scan Lot 폴더가 아니면(고른 폴더가 Conder 밖 = 스캔 결과 폴더) TB500 조회 안 함. 사람이 고침 = `ws_tool(layer, wafer, tool)`(Lot 을 열어 둔 동안만, 판정 설정 저장에 안 들어감), 캐시를 받은 뒤 = `ws_retool`(화면이 `tb500_cache_update` 뒤 부름). Layer 매칭 = 호기 짝(`has`), Layer 차례 = Slot 차례. `ws_choose` 도 작업 스레드(폴더를 나열함).
+  정한 것(시안에 없음, 작게): Camtek 짝 = Wafer ID 먼저 그다음 Slot, KLA 호기 = AOI 공정 스캔만, KLA 가 있는 Lot 에서 KLA 에 없는 Camtek Wafer = Slot 없음(맨 끝), Color 사진 = 바로 좌표만(rev6 `colorModel` 의 offset, Index 는 안 옮김, 코드 `shortcut:` 글).
+  시험 `tests/test_waferstack.py` 24개 통과(새 `test_survey_slots` `test_flip` `test_tools`, 가짜 Conder Scan Lot 폴더 + 가짜 TB500 캐시), `test_tb500.py` `test_desktop_ipc.py` `test_no_middle_dot.py` 통과, `test_waferstack_ui.mjs` = 옛 화면이라 실패(차례 3).
 - 12-11 여섯째(시험판 차례 1): 11절 '물을 것' 답 받음(11절 '답'). 엔진 판정을 시안대로 바꿈(`param_manager/waferstack.py`): `far_cls`, `reason` 없앰, `classify`(자동 보정 = F 만, G = 늘 수동 보정 필요 + 추천, few 에 G 근처 후보 `Q`), `is_man` `q_dist` `status`(시안 `pstat` 여섯 상태), `judge`(st t f c p a n, `y` 고른 매칭, `out` 기본 값 밖 후보),
   `analyze(layers, cfg, picks, order)`(Layer 매칭 = 호기 짝, picks = {fix, jc, done}, Wafer 마다 보정 값 누적 `base`, 건너뛴 비교 `gap`, 판정 못 함 `nj`), `plan_preview(…, kind, sel)`(막는 까닭 few, out1, tie + 확인하면 관통 수 `t` + 저장할 매칭 `win`).
   시험 = 시안 세 Lot 의 결함 좌표와 정답을 뽑는 `tools/waferstack_draft_dump.mjs` → `tests/waferstack_draft_lots.json`(가짜 자료) → `DraftTest`(Layer 매칭 상태, 관통 수, F, G, 보정 값, 사진 매칭 창 기준 사진, 결함마다 판정 글자, 사슬, 건너뛴 비교, 판정 못 함, 기본 값 밖, base 가 시안과 같음, 수동 보정 세 경우 포함).
@@ -280,7 +287,7 @@ Lot 1 에 있는 경우 = 맵이 다름(PIDS7 ↔ RDL1, 호기 둘), 호기가 �
 
 **바탕**
 - 앱 파일은 이 브랜치에 있는 마지막 시험판(`8dcb8bb`, #92 시험 기록 + #94 관통 한눈에 보기 + 디자인 2 차) 그대로. 기능 세션 브랜치 `claude/focused-heisenberg-s8f00a`(`251a4b4`, 12-09)는 그보다 옛것이라 쓰지 않음. 그쪽 기능 문서 4-1절 '디자인에 넘길 것'은 이 시안이 대신함.
-- 지금 앱 파일: 엔진 `param_manager/waferstack.py`(판정 = `focus` `classify` `is_man` `q_dist` `judge` `pick_plan` `status` `chains` `analyze` `plan_preview`, 12-11 여섯째 시안대로), `desktop_waferstack.py`(`ws_open` `ws_choose` `ws_load` `ws_layer` `ws_judge` `ws_plan` `ws_apply` `ws_keep` `ws_recover` `ws_photo` `ws_save` `ws_stop` `ws_verdict`), `desktop_waferstack_lab.py`(`ws_lab_save` `ws_lab_pack`, schema 1), 화면 `frontend/src/WaferStack.tsx` `WaferStackStack.tsx` `WaferStackLab.tsx` `waferstack.css` `waferstacklab.css`, 시험 `tests/test_waferstack.py` `tools/test_waferstack_ui.mjs`.
+- 지금 앱 파일: 엔진 `param_manager/waferstack.py`(판정 = `focus` `classify` `is_man` `q_dist` `judge` `pick_plan` `status` `chains` `analyze` `plan_preview`, 12-11 여섯째 시안대로), `desktop_waferstack.py`(`ws_open` `ws_choose` `ws_load` `ws_layer` `ws_judge` `ws_plan` `ws_apply` `ws_keep` `ws_recover` `ws_tool` `ws_retool` `ws_photo` `ws_save` `ws_stop` `ws_verdict`, 호기 = `desktop_tb500.layer_scans`), `desktop_waferstack_lab.py`(`ws_lab_save` `ws_lab_pack`, schema 1), 화면 `frontend/src/WaferStack.tsx` `WaferStackStack.tsx` `WaferStackLab.tsx` `waferstack.css` `waferstacklab.css`, 시험 `tests/test_waferstack.py` `tools/test_waferstack_ui.mjs`.
 
 **옮길 것: 엔진(판정, 읽기)**
 1. 자동 보정 = 기본 값 300 µm 안 보정 초점만. 지금 `far_cls` 는 Die 전체 보정 초점이 기준을 넘으면 자동 보정(`st='auto', far=True`) → 시안 = 늘 수동 보정 필요 + 추천(Die 전체 보정 초점 `G`). 보정 못 함에 `G`(매칭 2개 이상) 근처 후보도 더함, 후보마다 기본 값 안, 밖(`out`). 시안 = `classify` `qIn` `qDist`.
@@ -298,7 +305,7 @@ Lot 1 에 있는 경우 = 맵이 다름(PIDS7 ↔ RDL1, 호기 둘), 호기가 �
 
 **차례 (한 단계씩 시험, 커밋, push)**
 1. ~~엔진 판정(1 ~ 4, 6) + `tests/test_waferstack.py` 에 시안과 같은 매칭 목록을 넣어 같은 상태가 나오는지~~(12-11 여섯째 끝, 5절 기록. 시안 세 Lot 정답 = `tests/waferstack_draft_lots.json`, 시안을 고치면 `node tools/waferstack_draft_dump.mjs` 로 다시 뽑음). 답 4(판정 설정 저장, 중단 되살리기) 엔진 쪽도 끝(`ws_keep`, `ws_recover`).
-2. 엔진 읽기(5) + 시험(가짜 폴더: 사진 없는 결함, 한 Layer 에 호기 둘, FS UBM, Camtek 만, Conder Scan Lot 폴더).
+2. ~~엔진 읽기(5) + 시험(가짜 폴더: 사진 없는 결함, 한 Layer 에 호기 둘, FS UBM, Camtek 만, Conder Scan Lot 폴더)~~(12-11 일곱째 끝, 5절 기록).
 3. 화면 1 단계 → 2 단계 → 사람이 정하는 창 → 자세히 보기 → Status 저장. 단계마다 `tools/test_waferstack_ui.mjs` 를 시안 시험 `tools/test_waferstack_final.mjs` 흐름(같은 단추, 같은 글 검사)에 맞춰 고침.
 4. 시험 기록 schema 3 + 결과지 zip(`읽는법.txt` = 시안 `LAB_GUIDE`).
 5. 전부 시험: `tests/test_waferstack.py`, `tools/test_waferstack_ui.mjs`, `tools/test_desktop_ui.mjs`(맨 위 탭, Mini), `tests/test_no_middle_dot.py`, `cd frontend && npm run build`(dist 커밋). 화면 사진 1440, 1680, 1920 을 시안 사진과 나란히 → 소유자 확인.

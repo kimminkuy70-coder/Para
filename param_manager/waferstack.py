@@ -26,7 +26,7 @@ import re
 import struct
 from statistics import median
 
-from . import klamap, wafermap
+from . import colorgray, klamap, wafermap
 from .desktop_tb500 import ORDER, STAGES, is_star, kind_of, stage_of
 
 # 판정 설정 창 3줄(4C, 12-09 넷째) = 바꿀 수 있음
@@ -43,6 +43,14 @@ MAX_ENTRIES = 200_000              # 한 Layer 폴더에서 볼 항목 수
 MAX_FLT = 256 * 1024 * 1024
 FLT_REC = (152, 136)               # Surface.flt 레코드 크기 후보(rev6 기본 152, Para #74 136). Surface.flt.md 는 보지 않음
 DEC = re.compile(r'^-?\d+\.\d+$')
+# Camtek 스캔 Color 사진 이름 = '{FaultX}.{FaultY}.c.{…}.jpeg'(rev6 CNAME_RE), Color 정보 파일, 이어 붙이는 거리(rev6 CTOL)
+CNAME = re.compile(r'^(-?\d+(?:\.\d+)?)\.(-?\d+(?:\.\d+)?)\.c\.[^\\/]*\.(?:jpe?g|png|bmp)$', re.I)
+COLOR_INFO = 'colorimagegrabinginfo.ini'
+CTOL = 5.0
+FLIP = {'FS UBM'}                  # 뒤집어 스캔한 Layer = Notch 아래 기준 좌우 반전해 봄(12-10 넷째 8, 장비 값 raw 는 그대로)
+KLA_HEAD = 256 * 1024              # 둘러보기 = KLARF 머리(DefectList 앞)만 읽음
+HEAD_WAFER = re.compile(rb'WaferID\s+"([^"]*)"')
+HEAD_SLOT = re.compile(rb'(?:^|[;\s])Slot\s+(\d+)')
 INT = re.compile(r'^-?\d+$')
 
 
@@ -204,16 +212,154 @@ def signature(tree):
     return h.hexdigest()
 
 
+def _born(path):
+    """폴더가 생긴 시각(Windows = 만든 시각, 그 밖 = 바뀐 시각). Camtek 만인 Lot 의 Slot 차례(12-10 넷째 4)."""
+    try:
+        st = os.stat(path)
+    except OSError:
+        return math.inf
+    return getattr(st, 'st_birthtime', None) or st.st_ctime
+
+
+def kla_head(path):
+    """KLARF 머리만 → (WaferID, Slot | None). 결함 목록은 읽지 않음."""
+    with open(path, 'rb') as f:
+        b = f.read(KLA_HEAD)
+    end = b.find(b'DefectList')
+    b = b[:end] if end >= 0 else b
+    w, sl = HEAD_WAFER.search(b), HEAD_SLOT.search(b)
+    return (w.group(1).decode('latin-1').strip() if w else ''), (int(sl.group(1)) if sl else None)
+
+
+def _klarfs(folder, tree, bad=None):
+    out = []
+    for rel, fs in sorted(tree.items()):
+        for n, _, _ in fs:
+            if os.path.splitext(n)[1].lower() in klamap.SKIP_EXT or n.lower().endswith('.txt'):
+                continue
+            v = klamap.sniff(os.path.join(folder, rel, n))
+            if v == '1.2':
+                out.append((rel, n))
+            elif v == '1.8' and bad is not None:
+                bad.append(dict(path=os.path.join(rel, n), why='KLARF 1.8 (읽지 못함)'))
+    return out
+
+
+def survey(folder, cancel=None):
+    """1 단계 둘러보기(파일 이름 + KLARF 머리만): {eq KLA | Camtek | '', sk scan | review | '', wafers {Wafer: {slot, born}}, at, files, tree, sig}.
+
+    KLA = KLARF(.pass 있으면 리뷰), Camtek 스캔 = Slot 폴더에 Surface.flt, Camtek 리뷰 = 사진 이름. tree 는 읽기(read_layer)가 다시 씀.
+    """
+    tree = _walk(folder, cancel)
+    low = {rel: {n.lower() for n, _, _ in fs} for rel, fs in tree.items()}
+    wafers, eq, sk = {}, '', ''
+
+    def add(w, rel, slot=None):
+        if w and w not in wafers:
+            wafers[w] = dict(slot=slot, born=_born(os.path.join(folder, rel)))
+    scan = sorted(rel for rel, names in low.items() if 'surface.flt' in names)
+    if scan:
+        eq, sk = 'Camtek', 'scan'
+        for rel in scan:
+            add(os.path.basename(rel) or os.path.basename(os.path.normpath(folder)), rel)
+    else:
+        klarfs = _klarfs(folder, tree)
+        if klarfs:
+            eq = 'KLA'
+            sk = 'review' if any(n.endswith('.pass') for names in low.values() for n in names) else 'scan'
+            for rel, n in klarfs:
+                try:
+                    w, sl = kla_head(os.path.join(folder, rel, n))
+                except OSError:
+                    continue
+                add(w or os.path.basename(rel) or os.path.splitext(n)[0], rel, sl)
+        else:
+            for rel, fs in sorted(tree.items()):
+                w = os.path.basename(rel)
+                if w and any(n.lower().endswith(IMAGE_EXT) and camtek_photo(n, w) for n, _, _ in fs):
+                    eq, sk = 'Camtek', 'review'
+                    add(w, rel)
+    at = max((t for fs in tree.values() for _, _, t in fs), default=0)
+    return dict(eq=eq, sk=sk, wafers=wafers, at=at / 1e9 if at else None, files=sum(len(v) for v in tree.values()), tree=tree, sig=signature(tree))
+
+
+def slot_order(seqs):
+    """차례 여러 개(Layer 마다 Wafer 폴더 생성 차례, 빠진 Wafer 있음) → 하나로 합친 차례(시안 slotOrder)."""
+    ids = list(dict.fromkeys(x for q in seqs for x in q))
+    pre, pos = {i: set() for i in ids}, {i: math.inf for i in ids}
+    for q in seqs:
+        for k, i in enumerate(q):
+            if k:
+                pre[i].add(q[k - 1])
+            pos[i] = min(pos[i], k)
+    out, done = [], set()
+    while len(out) < len(ids):
+        ok = sorted((i for i in ids if i not in done and pre[i] <= done), key=lambda i: pos[i])
+        c = ok[0] if ok else next(i for i in ids if i not in done)
+        out.append(c)
+        done.add(c)
+    return out
+
+
+def slots_of(surveys):
+    """Wafer → Slot(12-10 넷째 4): KLA = KLARF Slot(Camtek = 같은 Wafer ID), Lot 이 모두 Camtek = 폴더 생성 차례(먼저 = 25, 빠진 Wafer = 다른 Layer 차례로 빈칸 맞춤).
+    → ({Wafer: Slot | None}, 'kla' | 'born')."""
+    if any(v['eq'] == 'KLA' for v in surveys):
+        out = {}
+        for v in surveys:
+            for w, x in v['wafers'].items():
+                if v['eq'] == 'KLA' and x['slot'] is not None and out.get(w) is None:
+                    out[w] = x['slot']
+                out.setdefault(w, None)
+        return out, 'kla'
+    seqs = [sorted(v['wafers'], key=lambda w: (v['wafers'][w]['born'], w)) for v in surveys if v['wafers']]
+    return {w: 25 - i if i < 25 else None for i, w in enumerate(slot_order(seqs))}, 'born'
+
+
 def _defect(w, die, pos, cls, photo, tool, key, raw, rec=None, engr=False):
     return dict(w=w, die=die, pos=pos, cls=cls, photo=photo, tool=tool, key=key, raw=raw, rec=rec, engr=engr)
 
 
-def read_layer(folder, cancel=None):
-    """Layer 폴더 하나 → {kind, eq, defects, maps, sig, files, bad, pitch}. kind = cam_scan | kla | cam_rev | empty.
+def read_layer(folder, cancel=None, tree=None, flip=False):
+    """Layer 폴더 하나 → {kind, eq, defects, excluded, maps, sig, files, bad, pitch, flip}. kind = cam_scan | kla | cam_rev | empty.
 
-    pitch = Die 크기 (x, y) µm(Cam 스캔 = ProductInfo XDieIndex, YDieIndex, KLA = KLARF DiePitch), Cam 리뷰 = None.
+    pitch = Die 크기 (x, y) µm(Camtek 스캔 = ProductInfo XDieIndex, YDieIndex, KLA = KLARF DiePitch), Camtek 리뷰 = None.
+    사진 없는 결함 = Lot 에서 뺌(Q5): defects = 사진 있는 결함만, excluded = 뺀 결함(시험 기록). tree = survey 가 읽은 목록(없으면 다시 읽음).
+    flip = 좌우 반전해 봄(FS UBM): Die X = 맵 가로 범위 안에서 반전, Die 안 x = Die 크기 − x, raw 그대로.
     """
-    tree = _walk(folder, cancel)
+    out = _read(folder, cancel, tree)
+    out['flip'] = bool(flip)
+    if flip:
+        _mirror(out)
+    out['excluded'] = [d for d in out['defects'] if not d['photo']]
+    out['defects'] = [d for d in out['defects'] if d['photo']]
+    return out
+
+
+def _mirror(L):
+    """Notch 아래 기준 세로 줄로 좌우 반전(시안 MIR, mir): 맵 가로 범위(없으면 결함 Die 범위)의 가운데, Die 안 x = Die 크기 − x."""
+    xs = [x for m in L['maps'].values() for x, _ in m] or [d['die'][0] for d in L['defects']]
+    if not xs:
+        return
+    s = min(xs) + max(xs)
+    L['maps'] = {w: {(s - x, y) for x, y in m} for w, m in L['maps'].items()}
+    if L['pitch'] is None and any(d['pos'] for d in L['defects']):
+        L['bad'].append(dict(path='', why='Die 크기를 몰라 Die 안 좌표는 반전 못 함 (Die 번호만 반전)'))
+    for d in L['defects']:
+        d['die'] = (s - d['die'][0], d['die'][1])
+        if d['pos'] is not None and L['pitch']:
+            if L['eq'] == 'KLA':                 # KLA = 장비 값(XREL)을 반전한 뒤 Camtek 좌표로
+                d['pos'] = kla_to_cam(L['pitch'][0] - d['raw']['XREL'], d['raw']['YREL'])
+            else:
+                d['pos'] = (L['pitch'][0] - d['pos'][0], d['pos'][1])
+
+
+def _under(r, q):
+    return q == '' or r == q or r.startswith(q + os.sep)
+
+
+def _read(folder, cancel=None, tree=None):
+    tree = tree if tree is not None else _walk(folder, cancel)
     sig = signature(tree)
     nfiles = sum(len(v) for v in tree.values())
     low = {rel: {n.lower(): n for n, _, _ in fs} for rel, fs in tree.items()}
@@ -232,26 +378,18 @@ def read_layer(folder, cancel=None):
     if scan_dirs:
         for rel in sorted(scan_dirs):
             wafer = os.path.basename(rel) or os.path.basename(os.path.normpath(folder))
+            # Color 사진 찾는 곳 = 이 Slot 폴더와 그 아래(다른 Slot 폴더 안은 뺌)
+            subs = {r: low[r] for r in low if _under(r, rel) and not any(q != rel and _under(q, rel) and _under(r, q) for q in scan_dirs)}
             try:
-                got, pt = _cam_scan(folder, rel, low[rel], wafer)
+                got, pt = _cam_scan(folder, rel, low[rel], wafer, subs)
                 defects += got
                 pitch = pitch or pt
             except (OSError, ValueError) as exc:
                 bad.append(dict(path=rel, why=str(exc)))
             add_map(wafer, [rel, os.path.dirname(rel)])
-        return dict(kind='cam_scan', eq='Cam', defects=defects, maps=maps, sig=sig, files=nfiles, bad=bad, pitch=pitch)
+        return dict(kind='cam_scan', eq='Camtek', defects=defects, maps=maps, sig=sig, files=nfiles, bad=bad, pitch=pitch)
 
-    klarfs = []
-    for rel, fs in sorted(tree.items()):
-        for n, _, _ in fs:
-            if os.path.splitext(n)[1].lower() in klamap.SKIP_EXT or n.lower().endswith('.txt'):
-                continue
-            p = os.path.join(folder, rel, n)
-            v = klamap.sniff(p)
-            if v == '1.2':
-                klarfs.append((rel, n))
-            elif v == '1.8':
-                bad.append(dict(path=os.path.join(rel, n), why='KLARF 1.8 (읽지 못함)'))
+    klarfs = _klarfs(folder, tree, bad)
     if klarfs:
         seen = {}
         for rel, n in klarfs:
@@ -293,15 +431,42 @@ def read_layer(folder, cancel=None):
                 o['engr'] = o['engr'] or p['engr']
                 continue
             pos = (p['x'], p['y']) if p['x'] is not None else None
-            here[k] = _defect(wafer, (p['X'], p['Y']), pos, p['cls'], os.path.join(rel, n), 'Cam', f'{wafer}|{n}',
+            here[k] = _defect(wafer, (p['X'], p['Y']), pos, p['cls'], os.path.join(rel, n), 'Camtek', f'{wafer}|{n}',
                               dict(X=p['X'], Y=p['Y'], x=p['x'], y=p['y']), engr=p['engr'])
         if here:
             defects += list(here.values())
             add_map(wafer, [os.path.dirname(rel), rel])
-    return dict(kind='cam_rev' if defects else 'empty', eq='Cam', defects=defects, maps=maps, sig=sig, files=nfiles, bad=bad, pitch=None)
+    return dict(kind='cam_rev' if defects else 'empty', eq='Camtek', defects=defects, maps=maps, sig=sig, files=nfiles, bad=bad, pitch=None)
 
 
-def _cam_scan(folder, rel, names, wafer):
+def _colors(folder, dirs):
+    """Camtek 스캔 Slot 의 Color 사진 → [(FaultX, FaultY, 상대 경로)]: Color 정보 파일(ColorImageGrabingInfo.ini) 항목 중 폴더에 있는 사진 + 사진 이름의 좌표(rev6 cgColorsFromNames)."""
+    out, seen = [], set()
+    for rel, names in sorted(dirs.items()):
+        if COLOR_INFO in names:
+            try:
+                rows = colorgray.parse_colors(os.path.join(folder, rel, names[COLOR_INFO]))
+            except OSError:
+                rows = []
+            for c in rows:
+                n = names.get(str(c.get('file', '')).lower())
+                try:
+                    x, y = colorgray.fault_xy(c)
+                except (TypeError, ValueError):
+                    continue
+                if n and (rel, n) not in seen:
+                    seen.add((rel, n))
+                    out.append((x, y, os.path.join(rel, n)))
+        for k, n in names.items():
+            m = CNAME.match(n)
+            if m and (rel, n) not in seen:
+                seen.add((rel, n))
+                out.append((float(m.group(1)) + .5, float(m.group(2)) + .5, os.path.join(rel, n)))
+    return out
+
+
+def _cam_scan(folder, rel, names, wafer, dirs=None):
+    """Surface.flt 결함 + Color 사진(좌표 CTOL 안 가장 가까운 것). dirs = Slot 폴더와 그 아래 폴더 {상대 경로: {소문자: 이름}}."""
     ini = _ini(os.path.join(folder, rel, names['productinfo.ini'])) if 'productinfo.ini' in names else {}
     try:
         xd, yd = float(ini['xdieindex']), float(ini['ydieindex'])
@@ -309,6 +474,21 @@ def _cam_scan(folder, rel, names, wafer):
     except (KeyError, ValueError) as exc:
         raise ValueError('ProductInfo.ini 의 XDieIndex, YDieIndex, cMin, rMax 를 읽지 못함') from exc
     rows = surface_rows(os.path.join(folder, rel, names['surface.flt']))
+    # shortcut: Color 사진 = 결함 좌표와 Fault 좌표가 CTOL 안일 때만(rev6 의 일정한 어긋남 추정, Index 규칙 없음), 실제 Slot 에서 사진이 많이 빠지면 rev6 colorModel 을 옮길 것
+    grid = {}
+    for c in _colors(folder, dirs or {rel: names}):
+        grid.setdefault((math.floor(c[0] / 10), math.floor(c[1] / 10)), []).append(c)
+
+    def photo(x, y):
+        best, bd = '', CTOL
+        gx, gy = math.floor(x / 10), math.floor(y / 10)
+        for i in (-1, 0, 1):
+            for j in (-1, 0, 1):
+                for cx, cy, n in grid.get((gx + i, gy + j), ()):
+                    q = math.hypot(cx - x, cy - y)
+                    if q <= bd:
+                        best, bd = n, q
+        return best
     out, same = [], {}
     for k, (x, y, did, recipe, rc) in enumerate(rows):
         col, row = math.floor(x / xd), math.floor(y / yd)
@@ -316,7 +496,7 @@ def _cam_scan(folder, rel, names, wafer):
         if o:                                     # 위치가 완전히 같을 때만 결함 하나(2C)
             o['rec'] = f"{o['rec']}, {recipe}"
             continue
-        d = _defect(wafer, (col - cmin, rmax - row), (x - col * xd, y - row * yd), str(rc), '', 'Cam', f'{wafer}|flt:{k}',
+        d = _defect(wafer, (col - cmin, rmax - row), (x - col * xd, y - row * yd), str(rc), photo(x, y), 'Camtek', f'{wafer}|flt:{k}',
                     dict(X=col - cmin, Y=rmax - row, x=x - col * xd, y=y - row * yd, id=did), rec=str(recipe))
         same[(x, y)] = d
         out.append(d)

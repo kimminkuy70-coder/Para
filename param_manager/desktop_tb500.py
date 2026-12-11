@@ -75,6 +75,7 @@ KLA_IMG = re.compile(r"^[A-Z0-9]+(?:_-?\d+){4,}$", re.I)
 SLOT_ONLY = re.compile(r"(?:slot\s*)?\d{1,2}", re.I)           # `Slot 14` · `25` = 진짜 Wafer ID 아님
 FILE_TIME = re.compile(r"_(\d{2})-([A-Za-z]{3})-(\d{2})_\((\d{2})\.(\d{2})\.(\d{2})\)_")
 KLA_SLOT_TIME = re.compile(r"^(\d{4}-\d{2}-\d{2})-(\d{2})-(\d{2})")
+KLA_SLOT_NO = re.compile(r"_(\d{1,2})$")                       # KLA 슬롯 폴더 `{YYYY-MM-DD-HH-MM}_{슬롯}`
 MONTHS = {m: i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
 
 
@@ -374,8 +375,9 @@ class KlaIndex:
                         continue
                     m = re.match(r"\d{4}", lot[at + 1:])
                     times = sorted(t.group(1) + " " + t.group(2) + ":" + t.group(3) for t in (KLA_SLOT_TIME.match(s) for s in slots) if t)
+                    nos = sorted({int(n.group(1)) for n in (KLA_SLOT_NO.search(s) for s in slots) if n})
                     self.by_lot.setdefault(lot[:at].lower(), []).append(dict(
-                        machine=src["machine"], day=day, lot=lot, proc=m.group(0) if m else "", slots=len(slots),
+                        machine=src["machine"], day=day, lot=lot, proc=m.group(0) if m else "", slots=len(slots), nos=nos,
                         at=times[0] if times else day, path=base + "\\" + day + "\\" + lot))
                     self.lots += 1
                     machines.add(src["machine"])
@@ -656,6 +658,35 @@ class DesktopTb500:
             out.append(row)
         layers = [dict(key=st["key"], status=status[st["key"]]) for st in STAGES if st["key"] in status]
         return dict(lot=lot, folder=folder, sm=sm, code=code, missing=False, subs=out, layers=layers, error="")
+
+    def layer_scans(self, lot_path, layer):
+        """Wafer Stack 호기(12-10 넷째 2, 7): Conder Scan 안 Lot 폴더의 그 Layer 스캔 → [{vendor, machine, at, wids, slots}](로컬 캐시만, 장비 접근 없음).
+        Camtek = S/M Lot 코드 + Job 의 Layer 표기(Batch Report 의 Wafer ID, 슬롯), KLA = `{Lot}@{스캔 공정번호}` 슬롯 폴더 번호. Conder Scan 밖 = None(조회 안 함)."""
+        if not self.allows(lot_path):
+            return None
+        st = next((x for x in STAGES if x["key"] == layer), None)
+        if st is None:
+            return []
+        folder = os.path.basename(os.path.normpath(lot_path))
+        lot, code = folder.split("(")[0].strip(), lotmodel.lot_code(sm_of_folder(folder)) or ""
+        out = []
+        if code:
+            camtek = _camtek_index(self._local())
+            for ref in camtek.by_code.get(code, []):
+                if any(rx.search(camtek.refs[ref][3]) for rx in st["keys"]):
+                    d = camtek.detail(ref)
+                    cells = [c for c in d["cells"] if c[2] != "S"]
+                    out.append(dict(vendor="Camtek", machine=d["machine"], at=d["at"],
+                                    wids={c[1] for c in cells if c[1] and not SLOT_ONLY.fullmatch(c[1])},
+                                    slots={c[0] for c in cells if c[0] is not None}))
+        try:
+            kla = _kla_index(self.config_path)
+        except (OSError, ValueError):
+            kla = KlaIndex(dict(sources=[]))
+        for k in kla.by_lot.get(lot.lower(), []) if lot else []:
+            if k["proc"] == st["aoi"]:
+                out.append(dict(vendor="KLA", machine=k["machine"], at=k["at"], wids=set(), slots=set(k["nos"])))
+        return out
 
     # ---- Lot History · Batch Report 보기 -------------------------------------
     def _result(self, params):

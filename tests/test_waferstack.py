@@ -91,14 +91,14 @@ class FolderTest(unittest.TestCase):
             touch(L / w / f'{w}.pass')
             touch(L / w / f'{w}_0_0_23_1.jpg')
             r = ws.read_layer(str(L))
-            self.assertEqual((r['kind'], r['eq'], len(r['defects'])), ('kla', 'KLA', 2))
+            self.assertEqual((r['kind'], r['eq'], len(r['defects']), len(r['excluded'])), ('kla', 'KLA', 1, 1))   # 사진 없는 결함 = 뺌(Q5)
             a = r['defects'][0]
             mx = -min(i for i, _ in __import__('klarf_fixture').PLAN)
             my = -min(j for _, j in __import__('klarf_fixture').PLAN)
             self.assertEqual(a['die'], (0 + mx, 0 + my))                 # 맵 번호 = 번호 − 가장 작은 번호(SampleTestPlan)
             self.assertEqual(a['pos'], (186.5, 815.0))                   # 기본 값으로 바꿈
             self.assertEqual((a['tool'], a['cls'], a['photo']), ('K2', 'Re-passivation Defect', os.path.join(w, f'{w}_0_0_23_1.jpg')))
-            self.assertEqual(r['defects'][1]['photo'], '')
+            self.assertEqual((r['excluded'][0]['photo'], r['excluded'][0]['raw']['DEFECTID']), ('', 2))
             self.assertIn(w, r['maps'])
             K = __import__('klarf_fixture')
             self.assertEqual(r['pitch'], (K.PX, K.PY))                     # Die 크기 = DiePitch
@@ -115,14 +115,60 @@ class FolderTest(unittest.TestCase):
                 struct.pack_into('<i', b, 40, did)
                 b[62] = recipe
                 return bytes(b)
-            (Wd / 'Surface.flt').write_bytes(rec(2500.0, 9100.0, 1, 1) + rec(2500.4, 9100.0, 2, 2) + rec(2500.0, 9100.0, 3, 2))
+            (Wd / 'Surface.flt').write_bytes(rec(2500.0, 9100.0, 1, 1) + rec(2500.4, 9100.0, 2, 2) + rec(2500.0, 9100.0, 3, 2)
+                                             + rec(6000.0, 9100.0, 4, 1) + rec(8000.0, 9100.0, 5, 1))
+            touch(Wd / '2500.9100.c.0.1.jpeg')                           # Color 사진 이름 = Fault 좌표(정수)
+            touch(Wd / 'Color' / 'ColorImageGrabingInfo.ini', '[c2.jpg]\nFaultX=6001\nFaultY=9100\n[gone.jpg]\nFaultX=8000\nFaultY=9100\n')
+            touch(Wd / 'Color' / 'c2.jpg')                               # gone.jpg = 폴더에 없음 = 사진 없음
             r = ws.read_layer(str(Wd.parent))
-            self.assertEqual((r['kind'], r['pitch']), ('cam_scan', (1000.0, 2000.0)))   # Die 크기 = XDieIndex, YDieIndex
-            self.assertEqual(len(r['defects']), 2)                       # Recipe 1, 2 두 줄 따로, 위치가 완전히 같을 때만 하나
+            self.assertEqual((r['kind'], r['eq'], r['pitch']), ('cam_scan', 'Camtek', (1000.0, 2000.0)))   # Die 크기 = XDieIndex, YDieIndex
+            self.assertEqual(len(r['defects']), 3)                       # Recipe 1, 2 두 줄 따로, 위치가 완전히 같을 때만 하나
+            self.assertEqual([d['photo'] for d in r['defects']], [os.path.join('W001', '2500.9100.c.0.1.jpeg')] * 2 + [os.path.join('W001', 'Color', 'c2.jpg')])
+            self.assertEqual([d['raw']['id'] for d in r['excluded']], [5])     # 사진 없는 결함 = 뺌(Q5)
             a = r['defects'][0]
             self.assertEqual((a['die'], a['rec'], a['cls']), ((0, 2), '1, 2', '7'))   # Col 2 − cMin 2, rMax 6 − Row 4
             self.assertAlmostEqual(a['pos'][0], 500.0)
             self.assertAlmostEqual(a['pos'][1], 1100.0)
+            v = ws.survey(str(Wd.parent))
+            self.assertEqual((v['eq'], v['sk'], list(v['wafers'])), ('Camtek', 'scan', ['W001']))
+            self.assertEqual(len(ws.read_layer(str(Wd.parent), tree=v['tree'])['defects']), 3)   # 둘러본 목록을 다시 씀
+
+    def test_survey_slots(self):
+        """둘러보기(이름 + KLARF 머리만), Slot: KLA = KLARF Slot, Camtek = 같은 Wafer ID, Camtek 만 = 폴더 생성 차례(먼저 = 25)."""
+        with tempfile.TemporaryDirectory() as t:
+            K = Path(t) / '1. RDL4'
+            for w, sl in (('W1', 7), ('W2', 9)):
+                touch(K / w / w, klarf_text('LOT', w, sl, [kdef(1, 0, 0, 100.0, 200.0, 23, photo=True)]))
+            v = ws.survey(str(K))
+            self.assertEqual((v['eq'], v['sk'], {w: x['slot'] for w, x in v['wafers'].items()}), ('KLA', 'scan', {'W1': 7, 'W2': 9}))
+            touch(K / 'W1' / 'W1.pass')
+            self.assertEqual(ws.survey(str(K))['sk'], 'review')            # KLARF + .pass = 리뷰
+            C = Path(t) / '2. PIDS3'
+            for w in ('W2', 'W1', 'W3'):
+                touch(C / w / f'J_SM_{w}_1_1_10.5_20.5_X.jpg')
+            c = ws.survey(str(C))
+            self.assertEqual((c['eq'], c['sk'], sorted(c['wafers'])), ('Camtek', 'review', ['W1', 'W2', 'W3']))
+            self.assertEqual(ws.slots_of([v, c]), ({'W1': 7, 'W2': 9, 'W3': None}, 'kla'))
+            # Camtek 만: Layer 마다 생성 차례, 빠진 Wafer = 다른 Layer 차례로 빈칸 맞춤
+            a = dict(eq='Camtek', wafers={w: dict(slot=None, born=i) for i, w in enumerate(['A', 'B', 'D'])})
+            b = dict(eq='Camtek', wafers={w: dict(slot=None, born=i) for i, w in enumerate(['A', 'C', 'D'])})
+            self.assertEqual(ws.slots_of([a, b]), ({'A': 25, 'B': 24, 'C': 23, 'D': 22}, 'born'))
+            self.assertEqual(ws.slot_order([['a', 'b', 'd'], ['a', 'c', 'd'], ['b', 'c']]), ['a', 'b', 'c', 'd'])
+            self.assertEqual(ws.survey(str(Path(t) / '없음'))['eq'], '')
+
+    def test_flip(self):
+        """FS UBM = Notch 아래 기준 좌우 반전해 봄: Die X = 맵 가로 범위 안에서, Die 안 x = Die 크기 − XREL, 장비 값 raw 그대로."""
+        KF = __import__('klarf_fixture')
+        with tempfile.TemporaryDirectory() as t:
+            L = Path(t) / '8. FS UBM'
+            touch(L / 'W1' / 'W1', klarf_text('LOT', 'W1', 1, [kdef(1, 0, 0, 100.0, 44000.0, 23, photo=True)]))
+            touch(L / 'W1' / 'W1_0_0_23_1.jpg')
+            a, b = ws.read_layer(str(L)), ws.read_layer(str(L), flip=True)
+            xs = [x for x, _ in a['maps']['W1']]
+            da, db = a['defects'][0], b['defects'][0]
+            self.assertEqual((b['flip'], db['die'], db['raw']), (True, (min(xs) + max(xs) - da['die'][0], da['die'][1]), da['raw']))
+            self.assertEqual(db['pos'], ws.kla_to_cam(KF.PX - 100.0, 44000.0))
+            self.assertEqual(b['maps']['W1'], {(min(xs) + max(xs) - x, y) for x, y in a['maps']['W1']})
 
 
 def far_pair(w, die, d):
@@ -326,15 +372,18 @@ class FakeConfig:
         return {'root': self.root}
 
 
+PID = 'RDL4|PIDS3|AOI-K6|AOI-21'      # 호기 = TB500 조회 로컬 캐시(KLA = 슬롯 폴더, Camtek = Batch Report Wafer ID)
+
+
 def fake_lot(t):
-    """Lot 폴더: 1. RDL4 (KLA 리뷰, K1), 2. PIDS3 (Camtek 리뷰), 2. PIDS3_재리뷰, ★ SPLIT. 같은 결함 4개, Wafer 3장."""
-    lot = Path(t) / 'LOT (S-M)'
+    """Conder Scan 안 Lot 폴더: 1. RDL4 (KLA 리뷰, Slot 1 ~ 3), 2. PIDS3 (Camtek 리뷰), 2. PIDS3_재리뷰, ★ SPLIT. 같은 결함 4개, Wafer 3장."""
+    lot = Path(t) / 'conder' / 'LOT1 (KXT)'
     pk = __import__('klarf_fixture')
     mx, my = -min(i for i, _ in pk.PLAN), -min(j for _, j in pk.PLAN)
     spots = {'W1': [(0, 0, 5000.0, 30000.0), (1, 0, 9000.0, 12000.0)], 'W2': [(0, 1, 15000.0, 20000.0)], 'W3': [(-1, 0, 25000.0, 8000.0)]}
     for w, sp in spots.items():
         ds = [kdef(k + 1, i, j, xr, yr, 23, photo=True) for k, (i, j, xr, yr) in enumerate(sp)]
-        touch(lot / '1. RDL4' / w / w, klarf_text('LOT', w, 1, ds, station='K1'))
+        touch(lot / '1. RDL4' / w / w, klarf_text('LOT1', w, int(w[1]), ds, station='K1'))
         touch(lot / '1. RDL4' / w / f'{w}.pass')
         for k, (i, j, xr, yr) in enumerate(sp):
             touch(lot / '1. RDL4' / w / f'{w}_{i}_{j}_23_{k + 1}.jpg', 'kla photo')
@@ -346,20 +395,40 @@ def fake_lot(t):
     return lot
 
 
+def tb500_caches(local, camtek=None):
+    """TB500 조회 로컬 캐시(가짜): Camtek Batch Report(S/M KXT, Job 의 Layer PIDS3) + KLA 색인(LOT1@6305 = RDL4 스캔, 슬롯 1 ~ 3)."""
+    from test_tb500 import report
+    from param_manager.desktop_kla import KLA_CACHE_DIR, KLA_CACHE_FILE
+    base = Path(local) / '배치분석' / '누적'
+    base.mkdir(parents=True, exist_ok=True)
+    for name, (machine, reports) in (camtek or {'AOI-21_a.json': ('AOI-21', [report('TB500_PIDS3', 'S1', 'KXT', '26-Nov-21', '10:05:00', 3, ids=['W1', 'W2', 'W3'])])}).items():
+        (base / name).write_text(json.dumps({'schema': 1, 'machine': machine, 'folder': 'P:\\' + machine, 'entries': dict(reports)}), encoding='utf-8')
+    kla = Path(local) / KLA_CACHE_DIR
+    kla.mkdir(parents=True, exist_ok=True)
+    (kla / KLA_CACHE_FILE).write_text(json.dumps({'schema': 1, 'updated_at': '2026-11-21 08:00:00', 'sources': [{'machine': 'AOI-K6', 'path': 'P:\\AOI-K6', 'backup': False, 'dates': {
+        '2026-11-20': {'mtime': 1, 'read_at': '2026-11-21 08:00:00', 'lots': {'LOT1@6305_RAW': [f'2026-11-20-08-4{i}_{i}' for i in (1, 2, 3)]}}}}]}), encoding='utf-8')
+
+
 class AdapterTest(unittest.TestCase):
     def setUp(self):
         from param_manager.desktop_ipc import Session
+        from param_manager.desktop_tb500 import DesktopTb500, _CACHE
         from param_manager.desktop_waferstack import DesktopWaferStack
         import io
+        _CACHE.clear()
         self.t = tempfile.TemporaryDirectory()
         self.addCleanup(self.t.cleanup)
         self.local = Path(self.t.name) / 'local'
         self.local.mkdir()
         self.lot = fake_lot(self.t.name)
+        tb500_caches(self.local)
+        cfg = Path(self.t.name) / 'config.json'
+        cfg.write_text(json.dumps({'local_dir': str(self.local), 'save_dir': str(Path(self.t.name) / 'docs'), 'tb500_conder': str(self.lot.parent)}), encoding='utf-8')
+        self.tb500 = DesktopTb500(cfg)
         self.out = io.BytesIO()
         self.s = Session(self.out)
         self.addCleanup(self.s.close)
-        self.s.waferstack = DesktopWaferStack(FakeConfig(str(self.local)))
+        self.s.waferstack = DesktopWaferStack(FakeConfig(str(self.local)), self.tb500)
         self.rid = 0
 
     def run_ipc(self, method, params):
@@ -385,7 +454,7 @@ class AdapterTest(unittest.TestCase):
         """판정 설정(12-11 답 4): 사람이 저장하지 않으면 처음 설정. 저장 = 그 Lot 만. 저장도 저장 안 함도 안 하고 끝나면 다음에 되살릴지 물음."""
         from param_manager.desktop_waferstack import DesktopWaferStack
         import shutil
-        pid = 'RDL4|PIDS3|K1|Cam'
+        pid = PID
         fix = {'pair': pid, 'kind': 'fix', 'picks': [[0, 0], [1, 1], [2, 2], [3, 4]]}
         self.run_ipc('ws_open', {'path': str(self.lot)})
         self.run_ipc('ws_load', {})
@@ -393,9 +462,9 @@ class AdapterTest(unittest.TestCase):
         self.run_ipc('ws_judge', {'cfg': {'cand': 10}})
         self.run_ipc('ws_apply', fix)
         # 갑자기 끝남(창 닫기 포함) = 새 엔진이 같은 로컬 기억을 봄
-        self.s.waferstack = DesktopWaferStack(FakeConfig(str(self.local)))
+        self.s.waferstack = DesktopWaferStack(FakeConfig(str(self.local)), self.tb500)
         g = self.run_ipc('ws_recover', {'act': 'get'})['recover']
-        self.assertEqual((g['name'], g['dirty']), ('LOT (S-M)', ['사진 매칭 후보 범위 300 → 10 µm', '수동 보정 1개 Layer 매칭']))
+        self.assertEqual((g['name'], g['dirty']), ('LOT1 (KXT)', ['사진 매칭 후보 범위 300 → 10 µm', '수동 보정 1개 Layer 매칭']))
         o = self.run_ipc('ws_recover', {'act': 'load'})
         self.assertEqual((o['choice'], o['keep']['dirty'][0]), ({'RDL4': '1. RDL4', 'PIDS3': '2. PIDS3'}, '사진 매칭 후보 범위 300 → 10 µm'))
         r = self.run_ipc('ws_load', {})
@@ -441,16 +510,56 @@ class AdapterTest(unittest.TestCase):
                     ('ws_plan', {'pair': pid, 'kind': 'x', 'picks': []})]:
             self.assertEqual(self.ipc_error(*bad), 'error', bad)
 
+    def test_tools(self):
+        """호기 = Wafer 마다(12-10 넷째 2, 7): 같은 Wafer 두 번 = 최신, 한 Layer 에 호기 둘 = Layer 매칭 둘, 사람이 고침, Conder Scan 밖 = 조회 안 함."""
+        from test_tb500 import report
+        from param_manager.desktop_tb500 import _CACHE
+        tb500_caches(self.local, {'AOI-21_a.json': ('AOI-21', [report('TB500_PIDS3', 'S1', 'KXT', '26-Nov-21', '10:05:00', 3, ids=['W1', 'W2', 'W3'])]),
+                                  'AOI-16_b.json': ('AOI-16', [report('TB500_PIDS3', 'S1', 'KXT', '26-Nov-22', '09:00:00', 1, ids=['W3'])])})
+        _CACHE.clear()
+        o = self.run_ipc('ws_open', {'path': str(self.lot)})
+        self.assertEqual(o['tools']['PIDS3']['W3'], ['AOI-16', 'TB500 2026-11-22 09:00:00, 같은 Wafer 2026-11-21 10:05:00 AOI-21 스캔도 있음 = 최신'])
+        r = self.run_ipc('ws_load', {})
+        self.assertEqual([(p['id'], p['wafers']) for p in r['pairs']], [(PID, ['W1', 'W2']), ('RDL4|PIDS3|AOI-K6|AOI-16', ['W3'])])
+        self.assertEqual(r['layers'][1]['has'], {'W1': 'AOI-21', 'W2': 'AOI-21', 'W3': 'AOI-16'})
+        r = self.run_ipc('ws_tool', {'layer': 'PIDS3', 'wafer': None, 'tool': 'AOI-21'})        # 사람이 고침 = 이 Layer 모두
+        self.assertEqual([p['id'] for p in r['pairs']], [PID])
+        r = self.run_ipc('ws_tool', {'layer': 'PIDS3', 'wafer': 'W1', 'tool': ''})              # 모름
+        self.assertEqual(r['layers'][1]['has']['W1'], '')
+        r = self.run_ipc('ws_tool', {'layer': 'PIDS3', 'wafer': None, 'tool': None})            # 지움 = TB500 조회 값
+        self.assertEqual(len(r['pairs']), 2)
+        for bad in [{'layer': 'X', 'wafer': None, 'tool': 'a'}, {'layer': 'PIDS3', 'wafer': 'W9', 'tool': 'a'}, {'layer': 'PIDS3', 'wafer': None, 'tool': 3}]:
+            self.assertEqual(self.ipc_error('ws_tool', bad), 'error', bad)
+        # 캐시를 새로 받은 뒤(tb500_cache_update) = 호기 다시 채움
+        tb500_caches(self.local)
+        (self.local / '배치분석' / '누적' / 'AOI-16_b.json').unlink()
+        r = self.run_ipc('ws_retool', {})
+        self.assertEqual([p['id'] for p in r['pairs']], [PID])
+        # Conder Scan 밖 = 스캔 결과 폴더 = 조회 안 함, 호기 모름 = 폴더 하나 = 호기 하나
+        import shutil
+        other = Path(self.t.name) / 'elsewhere' / 'LOT1 (KXT)'
+        shutil.copytree(self.lot, other)
+        o = self.run_ipc('ws_open', {'path': str(other)})
+        self.assertEqual((o['conder'], o['tools']['PIDS3']['W1']), (False, ['', 'TB500 조회 안 함 (Conder Scan Lot 폴더 아님)']))
+        self.assertEqual(self.run_ipc('ws_load', {})['pairs'][0]['id'], 'RDL4|PIDS3||')
+
     def test_flow(self):
         o = self.run_ipc('ws_open', {'path': str(self.lot)})
         self.assertEqual(o['choice'], {'RDL4': '1. RDL4', 'PIDS3': '2. PIDS3'})
         self.assertFalse(o['remembered'])
+        self.assertEqual((o['conder'], o['slots'], o['slotHow']), (True, {'1': 'W1', '2': 'W2', '3': 'W3'}, 'kla'))
+        f = {x['name']: x for x in o['folders']}
+        self.assertEqual([(f[n]['eq'], f[n]['sk'], f[n]['slots']) for n in ('1. RDL4', '2. PIDS3', '★ SPLIT')],
+                         [('KLA', 'review', [1, 2, 3]), ('Camtek', 'review', [1, 2, 3]), ('', '', [])])
+        self.assertEqual(o['tools']['PIDS3']['W1'], ['AOI-21', 'TB500 2026-11-21 10:05:00'])
+        self.assertEqual(o['tools']['RDL4']['W2'][0], 'AOI-K6')
         r = self.run_ipc('ws_load', {})
         self.assertEqual([L['kind'] for L in r['layers']], ['kla', 'cam_rev'])
         self.assertEqual([L['pitchHow'] for L in r['layers']], ['장비 값', '다른 Layer'])   # Cam 리뷰 = KLA Die 크기를 빌림
         self.assertEqual(r['layers'][1]['pitch'], r['layers'][0]['pitch'])
         p = r['pairs'][0]
-        self.assertEqual((p['id'], p['st']), ('RDL4|PIDS3|K1|Cam', 'auto'))
+        self.assertEqual((p['id'], p['st'], r['order']), (PID, 'auto', ['W1', 'W2', 'W3']))
+        self.assertEqual(r['layers'][1]['nx'], 0)
         self.assertLess(math.dist(p['corr'], (-21.5, 26.25)), 1)
         self.assertEqual(r['res']['PIDS3']['st'].count('t'), 4)
         self.assertEqual(len(r['chains']), 4)
@@ -466,7 +575,7 @@ class AdapterTest(unittest.TestCase):
         self.assertEqual(j['res']['PIDS3']['st'], 'fffnf')                        # 수동 보정 전 후보 = 관통 수에서 뺌
         self.assertEqual(j['keep']['dirty'], ['사진 매칭 후보 범위 300 → 10 µm'])
         # 사진 매칭 창: 2개 이상, 두 곳, 기본 값 밖 1개(12-11)
-        pid = 'RDL4|PIDS3|K1|Cam'
+        pid = PID
         pv = self.run_ipc('ws_plan', {'pair': pid, 'kind': 'fix', 'picks': [[0, 0], [1, 1]]})
         self.assertEqual((pv['mode'], pv['ok'], pv['un'], pv['t']), ('one', True, 2, 4))
         self.assertLess(math.dist(pv['corr'], (-21.5, 26.25)), 1)
@@ -486,9 +595,9 @@ class AdapterTest(unittest.TestCase):
         # 다시 열면: 고른 폴더 그대로(2D), 판정 설정 = 처음 설정(저장 안 함, 12-11 답 4). 자료가 바뀌면 changed
         self.run_ipc('ws_choose', {'layer': 'PIDS3', 'folder': '2. PIDS3_재리뷰'})
         self.run_ipc('ws_choose', {'layer': 'PIDS3', 'folder': '2. PIDS3'})
+        touch(self.lot / '2. PIDS3' / 'W1' / 'R_TB500_LIVE_PI4_KXT-PIDS3_W1_2_2_1.000_1.000_New.jpg')
         o2 = self.run_ipc('ws_open', {'path': str(self.lot)})
         self.assertEqual((o2['remembered'], o2['keep']), (True, {'saved': False, 'dirty': [], 'loaded': False}))
-        touch(self.lot / '2. PIDS3' / 'W1' / 'R_TB500_LIVE_PI4_KXT-PIDS3_W1_2_2_1.000_1.000_New.jpg')
         r2 = self.run_ipc('ws_load', {})
         self.assertEqual((r2['changed'], r2['cfg']['cand'], r2['pairs'][0]['status']), (['PIDS3'], 300.0, 'auto'))
         # 저장: 로컬 결과 폴더, 덮어쓰기 없음, 조각 이어 쓰기
@@ -508,7 +617,7 @@ class AdapterTest(unittest.TestCase):
         """시험 결과지(개발자 기능): 기록, 사람 판정 → Lot JSON → 여러 Lot 모음 zip(JSON + 요약 CSV + 읽는 법), 로컬만, 덮어쓰기 없음."""
         import json
         import zipfile
-        pid = 'RDL4|PIDS3|K1|Cam'
+        pid = PID
         self.run_ipc('ws_open', {'path': str(self.lot)})
         self.run_ipc('ws_load', {})
         self.run_ipc('ws_judge', {'cfg': {'judge': 40, 'cand': 10}})
@@ -552,7 +661,7 @@ class AdapterTest(unittest.TestCase):
             self.assertEqual([e for e in ev if e['id'] == self.rid][-1]['event'], 'error', method)
         self.run_ipc('ws_open', {'path': str(self.lot)})
         self.run_ipc('ws_load', {})
-        for params in [{'pair': 'RDL4|PIDS3|K1|Cam', 'v': '좋음'}, {'pair': 'nope', 'v': '맞음'}, {'pair': 'RDL4|PIDS3|K1|Cam', 'v': '맞음', 'memo': 'x' * 2001}]:
+        for params in [{'pair': PID, 'v': '좋음'}, {'pair': 'nope', 'v': '맞음'}, {'pair': PID, 'v': '맞음', 'memo': 'x' * 2001}]:
             self.rid += 1
             self.s.handle(dict(version=1, id=self.rid, method='ws_verdict', params=params))
             ev = [json.loads(x) for x in self.out.getvalue().splitlines()]
