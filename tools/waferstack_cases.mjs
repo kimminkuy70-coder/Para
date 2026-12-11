@@ -63,7 +63,9 @@ await p.click('[data-stab="pair"]');await p.waitForTimeout(300);await p.evaluate
 await p.click('[data-stab="layer"]').catch(()=>{});
 const sel=async(f,name,q)=>{const ok=await p.evaluate(f);if(!ok)throw new Error('no defect '+name);await p.waitForTimeout(400);if(q){await p.click(`.side [aria-controls="${q}"]`);await shot(p,name,['.side dl','#'+q]);}else await shot(p,name,['.side dl']);};
 await sel(()=>{for(let w=0;w<25;w++)for(let l=0;l<NL;l++){const D=LOT.wafers[w].layers[l].D;const k=D.findIndex(d=>d.noPos);if(k>=0){setWafer(w);select(l,k);return true;}}return false;},'l1_side_nopos');
-await sel(()=>{const l=LAYERS.indexOf('RDL2');setWafer(12);select(l,0);return true;},'l1_side_gap_before');
+// 판정 못 함 + 이유 글(12-11 다섯째 ③) = 위 Layer 사슬 없는 결함, 머리 + 위치 + 판정 줄만(칸이 길어 화면 밖으로 잘림)
+const gk=await p.evaluate(()=>{setWafer(12);const l=LAYERS.indexOf('RDL2'),T=Tr().tracks;let k=DL(l,12).findIndex((d,i)=>d.j?.nj&&!T.some(t=>t.ls.length>1&&t.ls.some((L,n)=>L===l&&t.idx[n]===i)));if(k<0)k=0;select(l,k);return k;});console.log('gap defect',gk);await p.waitForTimeout(400);await p.evaluate(()=>document.querySelector('.side .dhead').scrollIntoView({block:'start'}));
+await shot(p,'l1_side_gap_before',['.side .dhead','.side dl > div:nth-child(2)']);
 await sel(()=>{for(let w=0;w<25;w++){const l=PR[3].b,D=LOT.wafers[w].layers[l].D;const k=D.findIndex(d=>d.j?.st==='c'&&!d.j.bd);if(k>=0){setWafer(w);select(l,k);return true;}}return false;},'l1_side_f','why-j');
 await sel(()=>{for(let w=0;w<25;w++){const l=PR[0].b,D=LOT.wafers[w].layers[l].D;const k=D.findIndex(d=>d.j?.st==='t'&&!d.j.gap);if(k>=0){setWafer(w);select(l,k);return true;}}return false;},'l1_side_t','why-j');
 await p.close();

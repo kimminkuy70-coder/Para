@@ -1525,8 +1525,11 @@ function rejudge(){
   for(let w=0;w<25;w++)for(const l of LP)for(const d of DL(l,w))if(!d.noPos){const [x,y]=B(d);d.x=x/1000;d.y=y/1000;}
   // 아래 Layer 에 이 Wafer 자료가 없음 = 그 아래 자료 있는 Layer 와 한 자리 좌표로 비교(사이 매칭이 모두 보정 값 있을 때만)
   for(const p of PR)for(const w of p.ws){if(DL(p.a,w).length||!DL(p.b,w).length)continue;
-    let k=LP.indexOf(p.a),ok=!!curCorr(p);while(ok&&k>0&&!DL(LP[k],w).length){ok=!!curCorr(grpOf(LP[k],w));k--;}
-    const ll=LP[k];if(!ok||!DL(ll,w).length)continue;
+    let k=LP.indexOf(p.a),miss=curCorr(p)?null:p;while(!miss&&k>0&&!DL(LP[k],w).length){const q=grpOf(LP[k],w);if(!curCorr(q))miss=q;k--;}
+    const ll=LP[k];
+    // 판정 못 함 = 이유 글(nj, 12-11 다섯째 ③). 숫자는 '이 Layer 에서 처음'과 같이 셈(관통 아님)
+    if(miss||!DL(ll,w).length){const nj=miss?`바로 아래 Layer 에 이 Wafer 자료 없음, 사이 Layer 매칭 ${pname(miss)} 보정 값 없음 (그 Layer 매칭을 보정하면 판정)`:'아래 Layer 에 이 Wafer 자료 없음';
+      for(const u of DL(p.b,w))if(!u.noPos&&u.j?.st==='n')u.j={...u.j,nj};continue;}
     for(const u of DL(p.b,w)){if(u.noPos)continue;let best=null,bd=CFG.judge;for(const d of DL(ll,w)){if(d.noPos)continue;const q=dist(B(u),B(d));if(q<=bd){bd=q;best=d;}}
       if(best)u.j={st:'t',lo:best,ll,dd:bd,gap:true};}}
   T=LOT.wafers.map((_,w)=>trackW(w));
@@ -2198,7 +2201,7 @@ function renderSide(){
   const jt=d&&j?jName(d,t)+(jw?qPop('why-j',jw,'판정 거리 보기'):''):'';
   side.innerHTML=`<div class="dhead" style="--i:0"><h3>${d?'Defect #'+d.id:'이 자리'}</h3><span class="badge">${LAYERS[sel.l]}</span><span class="badge ven">${kindTxt(x)}</span><span class="sp"></span><button type="button" data-act="clear">선택 해제</button></div>`+
     `<p class="say" style="--i:1">${say}</p>`+
-    `<dl style="--i:2">`+(d?`<div class="w2"><dt>위치</dt><dd>${posHtml(d,x.vendor,'<br>')}</dd></div>`+row('판정',jt)+(g?row('같은 위치',`${g.length}개 (${g.map(v=>'#'+v.id).join(', ')}), 점선 원`):'')+
+    `<dl style="--i:2">`+(d?`<div class="w2"><dt>위치</dt><dd>${posHtml(d,x.vendor,'<br>')}</dd></div>`+row('판정',jt+(j?.nj?`<br><span class="hn">${j.nj}</span>`:''))+(g?row('같은 위치',`${g.length}개 (${g.map(v=>'#'+v.id).join(', ')}), 점선 원`):'')+
       (fm==='K'?row('크기',FM.K.sz(d))+row('분류',`${d.cls} ${KCN[d.cls]}`)+row('파일',`<span style="font:12px var(--font-mono)">${esc(d.file)}</span>`)
       :fm==='CS'?row('Recipe',`Recipe ${d.rec}`)+row('크기',`${d.wd} × ${d.ln} µm, ${fmt(d.ar)} µm²`)+row('분류 (장비 스캔)',d.cls)
       :row('분류 (사진 이름)',esc(d.cls))+row('크기','없음, Camtek 리뷰 결과에 없음',1))+row('폴더',esc(d.src)):'')+`</dl>`+
@@ -2617,7 +2620,7 @@ dvBtn.addEventListener('click',openDv);
 // ===================================================================== 판정 화면(소유자 12-07 ~ 12-11 정함): 두 띠(수동 보정 필요, 관통 판정 확인 필요), Top view 보정 띠, 사진 매칭 창 두 모양, 판정 설정 창, Status 저장, 시험 기록
 const JT={t:'관통',f:'수동 보정 전 후보',c:'관통 판정 확인 필요',n:'이 Layer 에서 처음',p:'위치 없음',a:'맵이 다름, 판정 안 함'};
 // 관통 사슬에 든 결함 = 맨 아래도 '관통'(소유자 12-10 넷째 13, 18). 사슬 없이 처음인 결함 = 글 없음
-const jName=(d,t)=>d?.j?.st==='n'&&t&&t.ls.length>1?'관통':JT[stK(d?.j)]||'';
+const jName=(d,t)=>d?.j?.st==='n'&&t&&t.ls.length>1?'관통':d?.j?.nj?'판정 못 함':JT[stK(d?.j)]||'';
 const lkTxt=t=>`${t.lk.includes('f')?', 수동 보정 전 후보 포함':''}${t.lk.includes('c')?', 관통 판정 확인 필요 포함':''}`;
 const chainTxt=(t,d)=>t.ls.length>1?`${LAYERS[t.from]} → ${LAYERS[t.to]}, ${t.ls.length}개 Layer${lkTxt(t)}`:d?.j?.st==='n'?'':JT[stK(d?.j)]||'';
 // [?] = 누르면 설명이 열림(같은 줄 아래). 판정의 거리 같은 설명용
@@ -2704,7 +2707,7 @@ function openPick(p,opener,kind=kOf(p)){if(!p||document.body.classList.contains(
   const how=[`기준 사진(아래 ${LAYERS[p.a]})마다 같은 결함인 위 ${LAYERS[p.b]} 사진 하나 선택, 없으면 '매칭 없음'.`,
     ...(jc?['고르지 않은 기준 사진 = 매칭 없음 처리.']:['고른 매칭(기본 값 안, 밖 어느 쪽이든)으로 보정 값 계산, <b>2개 이상</b> 골라야 [확인].',
       '2개를 못 고르면 기준 사진을 모두 정한 뒤: 1개 = <b>매칭 1개로 보정</b>(정확하지 않은 보정, Top view 에 따로 표시), 0개 = <b>관통 없음으로 정하기</b>.',
-      ...(G?[`<span class="io out">기본 값 밖</span> = Die 전체에서 찾은 보정 초점(기본 값과 ${dtx(hyp(...G.c))}) 근처, 추천만.`]:[]),
+      ...(G?[`<span class="io out">기본 값 밖</span> = Die 전체에서 찾은 보정 초점(기본 값과 ${dtx(hyp(...G.c))}, <b>매칭 ${G.m.length}개, Wafer ${G.wafers}장</b>) 근처, 추천만. 기본 값 밖 사진 1개만으로는 매칭 1개로 보정 안 됨.`]:[]),
       '고르지 않은 기준 사진 = 보정 값으로 판정(관통, 관통 판정 확인 필요, 이 Layer 에서 처음).'])];
   $('pkB').innerHTML=`<ul class="dhow">${how.map(t=>`<li>${t}</li>`).join('')}</ul><p class="grp">기준 사진 ${PD.cards.length}개<span>Wafer ${new Set(PD.cards.map(c=>c.lo.w)).size}장, ${tn(p.ta)} → ${tn(p.tb)}</span></p>`+(PD.cards.map(cardHTML).join('')||'<p class="sub">기준 사진이 없습니다(후보 범위 안 매칭 없음).</p>');
   ovShow($('pkOv'));$('pkB').scrollTop=0;document.body.style.overflow='hidden';refreshPick();$('pkB').querySelector('.tile')?.focus({preventScroll:true});}
@@ -2712,6 +2715,7 @@ function fullPick(){const m=new Map(PD.pick);for(const c of PD.cards)if(!m.has(c
 // 이 종류의 매칭 전부: 수동 보정 = 이 창에서 고른 것만(고르지 않음 = 보정 값으로 판정), 관통 판정 확인 = 전에 정한 것 + 이 창(고르지 않음 = 매칭 없음)
 const winPick=()=>PD.kind==='fix'?new Map(PD.pick):new Map([...PD.p.jpick,...fullPick()]);
 const yesN=()=>[...winPick().values()].filter(u=>u!=='none').length;
+const oneOut=()=>{const v=[...PD.pick].filter(([,u])=>u!=='none');return v.length===1&&hyp(...dOf(v[0][0],v[0][1]))>CFG.chk;};
 function refreshPick(){const p=PD.p,man=PD.kind==='fix',un=PD.cards.filter(c=>!PD.pick.has(c.lo)).length;
   $('pkB').querySelectorAll('.pkc').forEach(el=>{const cd=PD.cards[+el.dataset.k],u=PD.pick.get(cd.lo),pv=el.querySelector('.pv');
     el.querySelectorAll('.tile').forEach(t=>t.setAttribute('aria-pressed',u!=null&&(t.dataset.u==='none'?u==='none':u!=='none'&&+t.dataset.u===u.id)));
@@ -2720,10 +2724,11 @@ function refreshPick(){const p=PD.p,man=PD.kind==='fix',un=PD.cards.filter(c=>!P
   const wp=winPick(),pl=man?pickPlan(wp):{mode:'keep',corr:curCorr(p)};for(const x of pl.drop||[])wp.set(x.lo,'none');
   const R=judge(p,pl.corr,man?wp:new Map([...(p.applied?p.pick:[]),...wp])),y=yesN();let t=0;for(const v of R.values())if(v.st==='t')t++;
   // 수동 보정: 2개 이상 = [확인]. 못 고르면 기준 사진을 모두 정했을 때만 1개 = 매칭 1개로 보정, 0개 = 관통 없음(12-11 넷째)
-  const few=man&&y<2,ok=!few||!un;
+  // 기본 값 밖 사진 1개만으로는 매칭 1개로 보정 안 됨(소유자 12-11 다섯째 A: 같은 결함이 아닌 매칭 2개가 마침 한 자리일 수 있음)
+  const few=man&&y<2,out1=man&&oneOut(),ok=(!few||!un)&&!out1;
   $('pkOk').disabled=!ok;$('pkOk').textContent=few&&ok?(y?'매칭 1개로 보정':'관통 없음으로 정하기'):'확인';
-  $('pkOk').title=ok?'':'같은 결함 매칭을 2개 이상 골라야 확인. 못 고르면 기준 사진을 모두 정하기(1개 = 매칭 1개로 보정, 0개 = 관통 없음)';
-  if(man)$('pkSum').innerHTML=(!few?`<b>매칭 ${y}개 고름</b>`:ok?`<b class="w">${y?'매칭 1개 → 매칭 1개로 보정 (정확하지 않은 보정)':'모두 매칭 없음 → 관통 없음으로 정함'}</b>`:`<b class="w">매칭 ${y}개 고름 (2개 이상 골라야 확인, 못 고르면 기준 사진을 모두 정하기)</b>`)+`, 기준 사진 ${PD.cards.length}개 중 ${PD.cards.length-un}개 정함`+
+  $('pkOk').title=ok?'':out1?'기본 값 밖 사진 1개만으로는 보정 안 됨: 같은 결함 1개 더 고르기, 또는 모두 매칭 없음':'같은 결함 매칭을 2개 이상 골라야 확인. 못 고르면 기준 사진을 모두 정하기(1개 = 매칭 1개로 보정, 0개 = 관통 없음)';
+  if(man)$('pkSum').innerHTML=(!few?`<b>매칭 ${y}개 고름</b>`:out1&&!un?`<b class="w">기본 값 밖 사진 1개만으로는 보정 안 됨: 같은 결함 1개 더 고르기, 또는 모두 매칭 없음</b>`:ok?`<b class="w">${y?'매칭 1개 → 매칭 1개로 보정 (정확하지 않은 보정)':'모두 매칭 없음 → 관통 없음으로 정함'}</b>`:`<b class="w">매칭 ${y}개 고름 (2개 이상 골라야 확인, 못 고르면 기준 사진을 모두 정하기)</b>`)+`, 기준 사진 ${PD.cards.length}개 중 ${PD.cards.length-un}개 정함`+
     (pl.mode==='one'?` → 보정 값 (${fmt(pl.corr[0])}, ${fmt(pl.corr[1])}) µm`:pl.mode==='tie'?` → <span class="w">고른 매칭이 두 곳, [확인] 때 정함</span>`:'')+
     (pl.drop&&pl.drop.length?`, <span class="w">적은 쪽 ${pl.drop.length}개 = 매칭 없음</span>`:'')+
     (ok?` → <b>${t?`확인하면 관통 결함 ${t}개`:'확인하면 관통 없음'}</b> (Lot 전체)`:'')+(un?`<br>고르지 않은 기준 사진 ${un}개 = 보정 값으로 판정`:'');
@@ -2757,7 +2762,7 @@ function showTie(pl){const free=PD.cards.filter(c=>!PD.pick.has(c.lo)),one=pl.n<
 $('cfX').addEventListener('click',e=>{const b=e.target.closest('[data-tie]');if(!b)return;const k=+b.dataset.tie;PD.tg.forEach((g,i)=>{if(i!==k)for(const x of g){PD.pick.set(x.lo,'none');PD.tdrop.push(x);}});applyPick();});
 $('pkOk').addEventListener('click',()=>{const un=PD.cards.filter(c=>!PD.pick.has(c.lo)).length,pl=pickPlan(winPick());
   if(PD.kind==='jc'){un?cfShow(`고르지 않은 기준 사진 ${un}개`,'고르지 않은 기준 사진 = 매칭 없음(이 Layer 에서 처음) 처리. [돌아가기] = 다시 고르기.','돌아가기','매칭 없음으로 확인'):applyPick();return;}   // 관통 판정 확인 = 2개 규칙 없음
-  if(yesN()<2&&un)return;   // 수동 보정 = 2개 이상(소유자 12-11), 못 고르면 기준 사진을 모두 정해야 넘어감(12-11 넷째, 단추도 잠김)
+  if(yesN()<2&&(un||oneOut()))return;   // 수동 보정 = 2개 이상(소유자 12-11), 못 고르면 기준 사진을 모두 정해야 넘어감(12-11 넷째, 단추도 잠김)
   if(pl.mode==='tie'){showTie(pl);return;}
   applyPick();});
 $('cfBack').addEventListener('click',()=>{const c=PD.more;PD.more=null;closeCf(!c);if(!c)return;

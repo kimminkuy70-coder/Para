@@ -145,7 +145,7 @@ tree = ('<svg viewBox="0 0 1180 560" role="img" aria-label="Layer 매칭 하나�
 body = f'''
 <h1>Wafer Stack: 자동 보정, 수동 보정, 관통 판정 확인 정리 (12-11)</h1>
 <p class="mut">기준 = <a href="WaferStack_최종시안.html" target="_blank">최종 시안</a>(12-11)의 계산과 화면. 그림의 점, 화면 사진 = 시안의 가짜 자료(실제 자료 아님). 숫자 기본 값 = 사진 매칭 후보 범위 300 µm, 관통 판정 범위 50 µm, 판정 경계 150 µm, 보정 초점 원 25 µm, 자동 보정 기준 = 관통 결함 3개 이상 + Wafer 2장 이상.</p>
-<ul class="toc"><li><a href="#ask">0. 물어본 것의 답</a></li><li><a href="#sum">1. 네 묶음 한눈에</a></li><li><a href="#how">2. 자동 보정 원리</a></li><li><a href="#tree">3. 판정 차례</a></li><li><a href="#g1">묶음 1 자동 보정</a></li><li><a href="#g2">묶음 2 수동 보정 필요</a></li><li><a href="#g3">묶음 3 관통 판정 확인 필요</a></li><li><a href="#g4">묶음 4 사람 할 일 없음</a></li><li><a href="#word">말 풀이</a></li><li><a href="#fb">피드백 때 볼 곳</a></li></ul>
+<ul class="toc"><li><a href="#ask">0. 물어본 것의 답</a></li><li><a href="#sum">1. 네 묶음 한눈에</a></li><li><a href="#how">2. 자동 보정 원리</a></li><li><a href="#tree">3. 판정 차례</a></li><li><a href="#g1">묶음 1 자동 보정</a></li><li><a href="#g2">묶음 2 수동 보정 필요</a></li><li><a href="#g3">묶음 3 관통 판정 확인 필요</a></li><li><a href="#g4">묶음 4 사람 할 일 없음</a></li><li><a href="#word">말 풀이</a></li><li><a href="#fb">남은 한계</a></li></ul>
 
 <h2 id="ask">0. 물어본 것의 답</h2>
 <div class="ans">
@@ -216,7 +216,8 @@ body = f'''
 <div class="tscroll"><table>
 <tr><th>고른 것</th><th>화면</th><th>결과</th></tr>
 <tr><td>0 ~ 1개, 기준 사진을 다 정하기 전</td><td>[확인] 잠김</td><td>그대로 수동 보정 필요</td></tr>
-<tr><td>1개, 나머지 기준 사진 = 매칭 없음</td><td>[매칭 1개로 보정]</td><td><span class="st one">수동 보정 (매칭 1개)</span>, 보정 값 = 그 매칭 차이, Top view 띠 = 점선 '매칭 1개, 정확하지 않은 보정'</td></tr>
+<tr><td>1개(기본 값 안 사진), 나머지 기준 사진 = 매칭 없음</td><td>[매칭 1개로 보정]</td><td><span class="st one">수동 보정 (매칭 1개)</span>, 보정 값 = 그 매칭 차이, Top view 띠 = 점선 '매칭 1개, 정확하지 않은 보정'</td></tr>
+<tr><td>1개가 기본 값 밖 사진, 나머지 = 매칭 없음</td><td>[확인] 잠김(12-11 다섯째 A)</td><td>같은 결함 1개 더 고르기, 또는 모두 매칭 없음</td></tr>
 <tr><td>0개, 모두 매칭 없음</td><td>[관통 없음으로 정하기]</td><td><span class="st none">관통 없음</span>(사람이 사진으로 정함), 후보 = 이 Layer 에서 처음</td></tr>
 <tr><td>2개 이상이 한 곳</td><td>바로 적용</td><td><span class="st conf">수동 보정</span>, 보정 값 = 고른 차이의 가운데 값</td></tr>
 <tr><td>두 곳, 수가 다름</td><td>바로 적용</td><td>많은 곳으로 보정, 적은 쪽 = 매칭 없음</td></tr>
@@ -247,6 +248,7 @@ body = f'''
 <div class="why two"><div><ul>
 <li>2-1, 2-2 이면서 Die 전체(기본 값 300 µm 밖)에서 매칭 2개 이상인 보정 초점을 찾으면, 그 300 µm 안 사진도 후보로 넣고 '기본 값 밖'으로 표시합니다(12-11, 소유자 A).</li>
 <li>이 시안 Lot 1 PIDS5 ↔ RDL2: 기본 값 안 = 같은 결함 2개 + 같은 결함이 아닌 매칭 1개, Die 전체 보정 초점 = 기본 값과 {mm(N1['c'])}, 매칭 {N1['spots']}개, Wafer {N1['wafers']}장 → <b>같은 결함이 아닌 매칭 2개가 마침 한 자리</b>. 그래서 기본 값 밖 후보 2개는 다른 결함이고, 그중 하나에 '추천'이 붙습니다. 사람이 사진으로 보면 고르지 않음.</li>
+<li><b>12-11 다섯째(소유자 A)</b>: 후보는 그대로 두고, 창 안내 줄에 그 보정 초점이 얼마나 약한지 보입니다(<span class="say">기본 값 밖 = Die 전체에서 찾은 보정 초점(기본 값과 11.4 mm, 매칭 2개, Wafer 1장) 근처, 추천만. 기본 값 밖 사진 1개만으로는 매칭 1개로 보정 안 됨.</span>). 기본 값 밖 사진 1개만 고르고 나머지를 매칭 없음으로 하면 [확인]이 잠깁니다(틀린 추천 1개로 mm 단위 보정 값이 생기는 것을 막음). 그림 설명 = <code>WaferStack_질문_기본값밖후보.html</code>.</li>
 <li>기본 값 안 같은 결함 2개를 고르면 수동 보정. 기본 값 안 1개 + 밖 1개를 고르면 두 곳 1개씩 → 매칭 1개 더 고르기.</li></ul>
 {go(1, '빨강 띠 PIDS5 ↔ RDL2 [수동 보정]')}</div>
 {fig([scatter(L1[3], '기본 값 근처', c=L1[3]['F']['c'], half=360), scatter(L1[3], 'Die 전체 보정 초점 근처', G=N1['c'], c=N1['c'], half=360, center=N1['c'], note=f'기본 값과 {mm(N1["c"])}')], '왼쪽 = 기본 값 300 µm 안(같은 결함 2개), 오른쪽 = 기본 값 밖 후보(회색 2개 = 같은 결함 아님). '+LEG)}</div>
@@ -312,9 +314,9 @@ body = f'''
 <section class="case gr" id="c45"><h3>4-5 바로 아래 Layer 에 이 Wafer 자료가 없음</h3>
 <ul>
 <li>예: PIDS5 에 Slot 13 이 없으면 RDL2 Slot 13 은 그 아래 RDL3 과 비교합니다(맨 아래 Layer 기준 + 보정 값 더하기). 관통이면 판정 '관통' [?] = <span class="say">바로 아래 Layer 에 이 Wafer 자료 없음</span>.</li>
-<li>단, <b>사이 Layer 매칭이 모두 보정 값이 있을 때만</b>. 이 시안 Lot 1 은 PIDS5 ↔ RDL2 가 수동 보정 필요라 RDL2 Slot 13 결함은 판정되지 않고 '이 Layer 에서 처음'으로 보입니다(아래 사진). 수동 보정하면 판정됩니다.</li></ul>
+<li>단, <b>사이 Layer 매칭이 모두 보정 값이 있을 때만</b>. 이 시안 Lot 1 은 PIDS5 ↔ RDL2 가 수동 보정 필요라 RDL2 Slot 13 결함은 판정되지 않습니다. 판정 = <b>'판정 못 함'</b> + 이유 글(<span class="say">바로 아래 Layer 에 이 Wafer 자료 없음, 사이 Layer 매칭 PIDS5 ↔ RDL2 보정 값 없음 (그 Layer 매칭을 보정하면 판정)</span>, 12-11 넷째). 숫자는 '이 Layer 에서 처음'과 같이 셈(관통 아님). 수동 보정하면 판정됩니다.</li></ul>
 {go(1, 'Wafer Slot 13, Layer RDL2')}
-<div class="shots">{img('l1_side_gap_before', 'RDL2 Slot 13 결함: 사이 매칭 보정 값 없음 → 이 Layer 에서 처음 (이유 글 없음, 피드백 때 볼 곳)', 420)}</div></section>
+<div class="shots">{img('l1_side_gap_before', 'RDL2 Slot 13 결함: 사이 Layer 매칭 보정 값 없음 → 판정 못 함 + 이유 글', 420)}</div></section>
 </section>
 
 <h2 id="word">말 풀이</h2>
@@ -323,10 +325,8 @@ body = f'''
 <p><b>오른쪽 칸 위치 줄의 좌표 = 보정 전 실제 좌표</b>: 그 결함을 스캔한 장비가 적은 값이 진하게, 다른 장비 기준 값은 기본 값으로 바꾼 값이라 흐리게. 자동 보정, 수동 보정 값은 더하지 않았습니다.</p></div>
 <div class="shots">{img('l1_side_f', '수동 보정 전 후보 결함: 판정 + [?]', 420)}{img('l1_side_t', '관통 결함: 보정한 자리와 n µm', 420)}</div>
 
-<h2 id="fb">피드백 때 볼 곳</h2>
+<h2 id="fb">남은 한계 (시안 확정 12-11 다섯째, 앱에서 볼 것)</h2>
 <div class="fb"><ul>
-<li><b>기본 값 밖 추천이 틀릴 수 있음</b>(2-3): Die 전체 보정 초점은 매칭 2개면 찾으므로, 같은 결함이 아닌 매칭 2개가 마침 한 자리면(Lot 1 PIDS5 ↔ RDL2, {mm(N1['c'])}, Wafer {N1['wafers']}장) 그 근처 사진에 '추천'이 붙습니다. 사람이 사진을 보고 고르므로 결과는 맞지만, 기본 값 밖 후보를 넣는 기준(예: Wafer 2장 이상)을 둘지.</li>
-<li><b>4-5</b>: 사이 Layer 매칭에 보정 값이 없어 판정 못 한 Wafer 의 결함이 '이 Layer 에서 처음'으로 보이고 이유 글이 없습니다.</li>
 <li><b>4-4</b>: 호기를 모르는 Wafer 가 섞이면 폴더 하나 = 호기 하나로 보므로, 실제로 두 호기면 보정 초점이 흐려져 수동 보정 필요가 될 수 있습니다.</li>
 </ul></div>
 <p class="mut">만든 법: 최종 시안을 브라우저에서 열어 경우마다 화면을 찍고(JPEG), 그림의 점 = 시안의 Layer 매칭 계산 자료(같은 Die 매칭의 차이). 시안을 고치면 다시 만듦: <code>node tools/waferstack_cases.mjs 폴더</code> → <code>python3 tools/waferstack_cases.py 폴더</code>.</p>

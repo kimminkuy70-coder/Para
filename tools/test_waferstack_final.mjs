@@ -68,6 +68,9 @@ async function run(W,H,first){
   if(first)await shot(sp,'3_status');
   await sp.close();
 
+  // ③(12-11 다섯째): 바로 아래 Layer 에 자료 없는 Wafer(RDL2 Slot 13) + 사이 Layer 매칭 보정 값 없음 = 판정 못 함 + 이유 글
+  const gapJ=()=>p.evaluate(()=>{const d=DL(LAYERS.indexOf('RDL2'),12).find(d=>!d.noPos);return{nj:d.j?.nj||'',name:jName(d,null)};});
+  let gj=await gapJ();assert.ok(/PIDS5 ↔ RDL2 보정 값 없음/.test(gj.nj)&&gj.name==='판정 못 함','판정 못 함 + 이유 '+JSON.stringify(gj));
   // ---------- [수동 보정] 창(보정 못 함): 기본 값 안 기준 사진 3개(같은 결함 2 + 같은 결함이 아닌 매칭 1) + 기본 값 밖 2개(Die 전체 보정 초점 근처, 추천만)
   await p.click('#stripFix [data-kind="fix"][data-pk="3"]');assert.ok(!(await p.isHidden('#pkOv')),'수동 보정 창');
   assert.ok(await p.evaluate(()=>$('pkOv').querySelector('.dlg2').classList.contains('fix')&&/수동 보정/.test($('pkH').textContent)),'빨강 상태 표 = 수동 보정');
@@ -78,6 +81,12 @@ async function run(W,H,first){
   assert.equal(await p.locator('#pkB .tile.out .io.out').count(),2,'기본 값 밖 사진 = 표시 다름');
   const A=cards.map((c,k)=>[k,c]).filter(([,c])=>c.same).map(([k])=>k),B=cards.findIndex(c=>!c.same&&!c.out);
   const tile=k=>p.click(`.pkc[data-k="${k}"] .tile[data-u="${cards[k].id}"]`);
+  // A(12-11 다섯째): 창 안내 줄 = 기본 값 밖 보정 초점의 매칭 수, Wafer 수. 기본 값 밖 사진 1개만(나머지 매칭 없음) = 매칭 1개로 보정 안 됨
+  assert.match(await p.textContent('#pkB .dhow'),/매칭 2개, Wafer 1장.*1개만으로는 매칭 1개로 보정 안 됨/);
+  const oi=cards.findIndex(c=>c.out),one=k=>p.click(`.pkc[data-k="${k}"] .tile[data-u="${k===oi?cards[k].id:'none'}"]`);
+  for(const k of cards.keys())await one(k);
+  assert.ok(await p.isDisabled('#pkOk'),'기본 값 밖 1개 = 잠김');assert.match(await p.textContent('#pkSum'),/기본 값 밖 사진 1개만으로는 보정 안 됨/);
+  for(const k of cards.keys())await one(k);   // 다시 눌러 풂
   assert.ok(await p.isDisabled('#pkOk'),'0개 = [확인] 잠김');
   await tile(A[0]);assert.equal(await p.getAttribute(`.pkc[data-k="${A[0]}"] .pv`,'class'),'pv ok','고른 카드 = 머리 오른쪽 상태 표');await shot(p,'4_pick');
   assert.ok(await p.isDisabled('#pkOk'),'1개, 기준 사진을 다 정하기 전 = 잠김(2개 이상, 12-11 넷째)');assert.match(await p.textContent('#pkSum'),/2개 이상 골라야 확인/);
@@ -87,6 +96,7 @@ async function run(W,H,first){
   assert.ok(await p.evaluate(()=>{const k=document.activeElement.closest('.pkc')?.dataset.k;return k!=null&&!PD.pick.has(PD.cards[+k].lo);}),'더 고르기 = 안 고른 기준 사진으로');
   await tile(A[1]);await p.click('#pkOk');await p.waitForTimeout(300);
   const after=await p.evaluate(()=>{const q=PR[3];return{k:pstat(q).k,c:counts(q),need:needs().length,fix:fixes().length,drop:[...q.pick.values()].filter(u=>u==='none').length};});
+  gj=await gapJ();assert.ok(!gj.nj&&gj.name!=='판정 못 함','보정 뒤 = 이유 글 없어짐 '+JSON.stringify(gj));
   assert.ok(after.k==='conf'&&after.c.t>=2&&after.c.f===0&&after.need===2&&after.fix===2&&after.drop===1,'확인 = 많은 곳으로 보정, 적은 쪽 = 매칭 없음, 고르지 않은 기준 사진 = 보정 값으로 판정 '+JSON.stringify(after));
   // 기본 값과 많이 다름(Die 전체 보정 초점): 추천 사진(기본 값 밖) 2개 = 자동 보정
   await p.click('#stripFix [data-kind="fix"][data-pk="4"]');assert.match(await p.textContent('#pkHow'),/기본 값과 많이 다름/);
