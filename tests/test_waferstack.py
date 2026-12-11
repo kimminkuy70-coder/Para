@@ -450,57 +450,106 @@ class AdapterTest(unittest.TestCase):
         ev = [json.loads(x) for x in self.out.getvalue().splitlines()]
         return [e for e in ev if e['id'] == self.rid][-1]['event']
 
+    TOOLS = {'RDL4': {w: 'AOI-K6' for w in ('W1', 'W2', 'W3')}, 'PIDS3': {w: 'AOI-21' for w in ('W1', 'W2', 'W3')}}
+
+    def open_lot(self, path=None, tools=None, mem=None):
+        """화면처럼: 폴더 넣기(ws_add) → Layer 마다 번호 폴더 → 읽기(ws_load)."""
+        st = self.run_ipc('ws_add', {'path': str(path or self.lot)})
+        f = {x['name']: x['id'] for x in st['folders'] if x['root'] == st['roots'][-1]['id']}
+        self.use = {'RDL4': f['1. RDL4'], 'PIDS3': f['2. PIDS3']}
+        return st, self.run_ipc('ws_load', {'use': self.use, 'tools': self.TOOLS if tools is None else tools, 'mem': mem})
+
+    def reload(self, **kw):
+        return self.run_ipc('ws_load', dict({'use': self.use, 'tools': self.TOOLS}, **kw))
+
+    def test_add(self):
+        """1 단계(시안): 넣은 폴더 = Lot 폴더(바로 아래 폴더마다 결과 폴더) 또는 결과 폴더 하나, Layer 근거, 자동 제외, Slot, TB500 스캔, 1 단계 기억."""
+        st = self.run_ipc('ws_add', {'path': str(self.lot)})
+        r = st['roots'][0]
+        self.assertEqual((r['lot'], r['conder'], r['say'], r['p']), (True, True, 'Conder Scan 의 Lot 폴더', str(self.lot)))
+        f = {x['name']: x for x in st['folders']}
+        self.assertEqual(sorted(f), ['1. RDL4', '2. PIDS3', '2. PIDS3_재리뷰', '★ SPLIT'])
+        self.assertEqual([(f[n]['ven'], f[n]['kind'], f[n]['kd'], f[n]['slots'], f[n]['auto'], f[n]['conf']) for n in ('1. RDL4', '2. PIDS3')],
+                         [('KLA', 'review', 'kr', [1, 2, 3], 'RDL4', 'sure'), ('Camtek', 'review', 'cr', [1, 2, 3], 'PIDS3', 'sure')])
+        self.assertEqual((f['★ SPLIT']['conf'], f['★ SPLIT']['ex'], f['2. PIDS3_재리뷰']['ev'][1]['tok']), ('ex', '★ 폴더 = 리뷰 대상 아님', '재리뷰'))
+        self.assertEqual((f['1. RDL4']['def'], f['2. PIDS3']['def'], f['1. RDL4']['rel']), (4, 5, ['1. RDL4']))   # 리뷰 = 사진 수
+        self.assertEqual((st['wid'], st['slotHow'], st['mem']), ({'1': 'W1', '2': 'W2', '3': 'W3'}, 'kla', None))
+        sc = st['scans'][r['id']]
+        self.assertEqual(([(x['vendor'], x['machine'], x['wids']) for x in sc['PIDS3']], [x['machine'] for x in sc['RDL4']], sc['RDL3']),
+                         ([('Camtek', 'AOI-21', ['W1', 'W2', 'W3'])], ['AOI-K6'], []))
+        # 같은 폴더 다시 넣기 = 다시 둘러봄(넣은 폴더 하나), 결과 폴더 하나 넣기(Conder Scan 밖) = 그 폴더 = 결과 폴더, 호기 조회 안 함
+        import shutil
+        one = Path(self.t.name) / 'elsewhere' / 'RDL4 6305'
+        shutil.copytree(self.lot / '1. RDL4', one)
+        st = self.run_ipc('ws_add', {'path': str(self.lot)})
+        st = self.run_ipc('ws_add', {'path': str(one)})
+        self.assertEqual([(x['lot'], x['conder'], x['say']) for x in st['roots']], [(True, True, 'Conder Scan 의 Lot 폴더'), (False, False, '리뷰 결과 폴더 (Conder Scan 밖)')])
+        u = [x for x in st['folders'] if x['root'] == st['roots'][1]['id']][0]
+        self.assertEqual((u['rel'], u['name'], [(e['lab'], e['to'], e['p']) for e in u['ev']], u['auto']),
+                         ([], 'RDL4 6305', [('폴더 이름', 'RDL4', -1), ('공정번호', 'RDL4', -1)], 'RDL4'))
+        self.assertNotIn(st['roots'][1]['id'], st['scans'])
+        # 1 단계 기억 = 그 Lot 에(읽을 때), 같은 Lot 을 다시 넣으면 같이 옴. 빼기
+        mem = {'A': {u['id']: 'RDL4'}, 'USE': {'RDL4': u['id']}, 'TOUCH': ['RDL4'], 'TOOLSET': {}}
+        self.run_ipc('ws_load', {'use': {'RDL4': u['id']}, 'tools': {}, 'mem': mem})
+        self.assertIsNone(self.run_ipc('ws_add', {'path': str(self.lot)})['mem'])          # 기억 = Lot 폴더만(쓰는 폴더가 든)
+        f = {x['name']: x['id'] for x in st['folders']}
+        self.run_ipc('ws_load', {'use': {'RDL4': f['1. RDL4'], 'PIDS3': f['2. PIDS3']}, 'tools': {}, 'mem': mem})
+        self.assertEqual(self.run_ipc('ws_add', {'path': str(self.lot)})['mem'], mem)
+        st = self.run_ipc('ws_drop', {'root': st['roots'][1]['id']})
+        self.assertEqual((len(st['roots']), len(st['folders'])), (1, 4))
+        for bad in [('ws_drop', {'root': 'nope'}), ('ws_add', {'path': str(self.lot / 'nope')}), ('ws_load', {'use': {'RDL4': 'nope'}}),
+                    ('ws_load', {'use': {'XX': f['1. RDL4']}}), ('ws_load', {'use': {'RDL4': f['1. RDL4']}, 'tools': {'RDL4': {'W1': 3}}})]:
+            self.assertEqual(self.ipc_error(*bad), 'error', bad)
+
     def test_keep_recover(self):
         """판정 설정(12-11 답 4): 사람이 저장하지 않으면 처음 설정. 저장 = 그 Lot 만. 저장도 저장 안 함도 안 하고 끝나면 다음에 되살릴지 물음."""
         from param_manager.desktop_waferstack import DesktopWaferStack
         import shutil
         pid = PID
         fix = {'pair': pid, 'kind': 'fix', 'picks': [[0, 0], [1, 1], [2, 2], [3, 4]]}
-        self.run_ipc('ws_open', {'path': str(self.lot)})
-        self.run_ipc('ws_load', {})
+        self.open_lot()
         self.assertIsNone(self.run_ipc('ws_recover', {'act': 'get'})['recover'])
         self.run_ipc('ws_judge', {'cfg': {'cand': 10}})
         self.run_ipc('ws_apply', fix)
         # 갑자기 끝남(창 닫기 포함) = 새 엔진이 같은 로컬 기억을 봄
         self.s.waferstack = DesktopWaferStack(FakeConfig(str(self.local)), self.tb500)
         g = self.run_ipc('ws_recover', {'act': 'get'})['recover']
-        self.assertEqual((g['name'], g['dirty']), ('LOT1 (KXT)', ['사진 매칭 후보 범위 300 → 10 µm', '수동 보정 1개 Layer 매칭']))
+        self.assertEqual((g['name'], g['dirty']), ('LOT1', ['사진 매칭 후보 범위 300 → 10 µm', '수동 보정 1개 Layer 매칭']))
         o = self.run_ipc('ws_recover', {'act': 'load'})
-        self.assertEqual((o['choice'], o['keep']['dirty'][0]), ({'RDL4': '1. RDL4', 'PIDS3': '2. PIDS3'}, '사진 매칭 후보 범위 300 → 10 µm'))
-        r = self.run_ipc('ws_load', {})
-        self.assertEqual((r['pairs'][0]['status'], r['cfg']['cand'], r['keep']['loaded']), ('conf', 10.0, False))
+        r = o['result']
+        self.assertEqual((len(o['step1']['roots']), sorted(L['key'] for L in r['layers'])), (1, ['PIDS3', 'RDL4']))
+        self.assertEqual((r['pairs'][0]['status'], r['pairs'][0]['id'], r['cfg']['cand'], r['keep']['loaded'], r['keep']['dirty'][0]),
+                         ('conf', PID, 10.0, False, '사진 매칭 후보 범위 300 → 10 µm'))
         # [← 폴더 고치기] → 저장 안 함 = 연 때 설정(처음 설정), 되살리기 지움
         self.assertEqual(self.run_ipc('ws_keep', {'save': False}), {'saved': False, 'dirty': []})
         self.assertIsNone(self.run_ipc('ws_recover', {'act': 'get'})['recover'])
-        self.assertEqual(self.run_ipc('ws_load', {})['pairs'][0]['status'], 'auto')
+        self.assertEqual(self.reload()['pairs'][0]['status'], 'auto')
         # 저장 = 그 Lot 만: 다시 열면 저장한 설정 + 알림(loaded), 다른 Lot = 처음 설정
         self.run_ipc('ws_judge', {'cfg': {'cand': 10}})
         self.run_ipc('ws_apply', fix)
         self.assertEqual(self.run_ipc('ws_keep', {'save': True}), {'saved': True, 'dirty': []})
         self.assertIsNone(self.run_ipc('ws_recover', {'act': 'get'})['recover'])
-        o = self.run_ipc('ws_open', {'path': str(self.lot)})
-        self.assertEqual(o['keep'], {'saved': True, 'dirty': [], 'loaded': False})
-        r = self.run_ipc('ws_load', {})
-        self.assertEqual((r['pairs'][0]['status'], r['keep']['loaded'], r['keep']['dirty']), ('conf', True, []))
+        _, r = self.open_lot()
+        self.assertEqual((r['pairs'][0]['status'], r['keep']['loaded'], r['keep']['dirty'], r['keep']['saved']), ('conf', True, [], True))
         touch(self.lot / '2. PIDS3' / 'W1' / 'R_TB500_LIVE_PI4_KXT-PIDS3_W1_2_2_1.000_1.000_New.jpg')
-        r = self.run_ipc('ws_load', {})
-        self.assertEqual((r['pairs'][0]['picks'][0], r['keep']['loaded']), ([0, 1], False))   # 새 사진이 앞에 들어와도 같은 사진(key)을 따라감
-        other = Path(self.t.name) / 'LOT2'
+        self.run_ipc('ws_add', {'path': str(self.lot)})
+        r = self.reload()
+        self.assertEqual((r['pairs'][0]['picks'][0], r['keep']['loaded'], r['changed']), ([0, 1], True, ['PIDS3']))   # 새 사진이 앞에 들어와도 같은 사진(key)을 따라감
+        other = Path(self.t.name) / 'conder' / 'LOT2 (KXT)'
         shutil.copytree(self.lot, other)
-        o = self.run_ipc('ws_open', {'path': str(other)})
-        self.assertEqual(o['keep']['saved'], False)
-        self.assertEqual(self.run_ipc('ws_load', {})['cfg'], {'cand': 300.0, 'judge': 50.0, 'chk': 300.0})
+        self.run_ipc('ws_drop', {'root': self.run_ipc('ws_add', {'path': str(self.lot)})['roots'][0]['id']})
+        _, r = self.open_lot(other)
+        self.assertEqual((r['keep']['saved'], r['cfg'], r['name']), (False, {'cand': 300.0, 'judge': 50.0, 'chk': 300.0}, 'LOT2'))
         # 처음 설정으로 되돌려 저장 = 저장 지움
         self.run_ipc('ws_judge', {'cfg': {'cand': 10}})
         self.assertTrue(self.run_ipc('ws_keep', {'save': True})['saved'])
         self.run_ipc('ws_judge', {'cfg': {}, 'act': '되돌리기'})
         self.assertFalse(self.run_ipc('ws_keep', {'save': True})['saved'])
         # 저장한 Lot 에서 바꾸고 저장 안 함 = 저장한 설정 그대로
-        self.run_ipc('ws_open', {'path': str(self.lot)})
-        self.run_ipc('ws_load', {})
+        self.open_lot()
         self.run_ipc('ws_judge', {'cfg': {'judge': 40}})
         self.assertEqual(self.run_ipc('ws_keep', {'save': False})['saved'], True)
-        self.assertEqual(self.run_ipc('ws_load', {})['cfg']['judge'], 50.0)
+        self.assertEqual(self.reload()['cfg']['judge'], 50.0)
         # 버리기
         self.run_ipc('ws_judge', {'cfg': {'judge': 40}})
         self.assertIsNotNone(self.run_ipc('ws_recover', {'act': 'get'})['recover'])
@@ -511,61 +560,48 @@ class AdapterTest(unittest.TestCase):
             self.assertEqual(self.ipc_error(*bad), 'error', bad)
 
     def test_tools(self):
-        """호기 = Wafer 마다(12-10 넷째 2, 7): 같은 Wafer 두 번 = 최신, 한 Layer 에 호기 둘 = Layer 매칭 둘, 사람이 고침, Conder Scan 밖 = 조회 안 함."""
+        """호기 = Wafer 마다(12-10 넷째 2, 7): 화면이 TB500 스캔으로 채워 보냄(같은 Wafer 두 번 = 최신 = 화면), 한 Layer 에 호기 둘 = Layer 매칭 둘, 캐시 받은 뒤 스캔 다시."""
         from test_tb500 import report
         from param_manager.desktop_tb500 import _CACHE
         tb500_caches(self.local, {'AOI-21_a.json': ('AOI-21', [report('TB500_PIDS3', 'S1', 'KXT', '26-Nov-21', '10:05:00', 3, ids=['W1', 'W2', 'W3'])]),
                                   'AOI-16_b.json': ('AOI-16', [report('TB500_PIDS3', 'S1', 'KXT', '26-Nov-22', '09:00:00', 1, ids=['W3'])])})
         _CACHE.clear()
-        o = self.run_ipc('ws_open', {'path': str(self.lot)})
-        self.assertEqual(o['tools']['PIDS3']['W3'], ['AOI-16', 'TB500 2026-11-22 09:00:00, 같은 Wafer 2026-11-21 10:05:00 AOI-21 스캔도 있음 = 최신'])
-        r = self.run_ipc('ws_load', {})
+        tools = {'RDL4': self.TOOLS['RDL4'], 'PIDS3': {'W1': 'AOI-21', 'W2': 'AOI-21', 'W3': 'AOI-16'}}
+        st, r = self.open_lot(tools=tools)
+        sc = st['scans'][st['roots'][0]['id']]['PIDS3']
+        self.assertEqual(sorted((x['machine'], x['at'], x['wids']) for x in sc), [('AOI-16', '2026-11-22 09:00:00', ['W3']), ('AOI-21', '2026-11-21 10:05:00', ['W1', 'W2', 'W3'])])
         self.assertEqual([(p['id'], p['wafers']) for p in r['pairs']], [(PID, ['W1', 'W2']), ('RDL4|PIDS3|AOI-K6|AOI-16', ['W3'])])
         self.assertEqual(r['layers'][1]['has'], {'W1': 'AOI-21', 'W2': 'AOI-21', 'W3': 'AOI-16'})
-        r = self.run_ipc('ws_tool', {'layer': 'PIDS3', 'wafer': None, 'tool': 'AOI-21'})        # 사람이 고침 = 이 Layer 모두
-        self.assertEqual([p['id'] for p in r['pairs']], [PID])
-        r = self.run_ipc('ws_tool', {'layer': 'PIDS3', 'wafer': 'W1', 'tool': ''})              # 모름
-        self.assertEqual(r['layers'][1]['has']['W1'], '')
-        r = self.run_ipc('ws_tool', {'layer': 'PIDS3', 'wafer': None, 'tool': None})            # 지움 = TB500 조회 값
-        self.assertEqual(len(r['pairs']), 2)
-        for bad in [{'layer': 'X', 'wafer': None, 'tool': 'a'}, {'layer': 'PIDS3', 'wafer': 'W9', 'tool': 'a'}, {'layer': 'PIDS3', 'wafer': None, 'tool': 3}]:
-            self.assertEqual(self.ipc_error('ws_tool', bad), 'error', bad)
-        # 캐시를 새로 받은 뒤(tb500_cache_update) = 호기 다시 채움
-        tb500_caches(self.local)
+        r = self.reload(tools={'RDL4': {}, 'PIDS3': {}})        # 모름 = 폴더 하나 = 호기 하나
+        self.assertEqual([p['id'] for p in r['pairs']], ['RDL4|PIDS3||'])
+        # 캐시를 새로 받은 뒤(tb500_cache_update) = 스캔 다시
         (self.local / '배치분석' / '누적' / 'AOI-16_b.json').unlink()
-        r = self.run_ipc('ws_retool', {})
-        self.assertEqual([p['id'] for p in r['pairs']], [PID])
-        # Conder Scan 밖 = 스캔 결과 폴더 = 조회 안 함, 호기 모름 = 폴더 하나 = 호기 하나
+        _CACHE.clear()
+        st = self.run_ipc('ws_rescan', {})
+        self.assertEqual([x['machine'] for x in st['scans'][st['roots'][0]['id']]['PIDS3']], ['AOI-21'])
+        # Conder Scan 밖 Lot 폴더 = 조회 안 함
         import shutil
         other = Path(self.t.name) / 'elsewhere' / 'LOT1 (KXT)'
         shutil.copytree(self.lot, other)
-        o = self.run_ipc('ws_open', {'path': str(other)})
-        self.assertEqual((o['conder'], o['tools']['PIDS3']['W1']), (False, ['', 'TB500 조회 안 함 (Conder Scan Lot 폴더 아님)']))
-        self.assertEqual(self.run_ipc('ws_load', {})['pairs'][0]['id'], 'RDL4|PIDS3||')
+        st = self.run_ipc('ws_add', {'path': str(other)})
+        self.assertEqual((st['roots'][1]['conder'], st['roots'][1]['say'], st['roots'][1]['id'] in st['scans']), (False, 'Lot 폴더 (Conder Scan 밖)', False))
 
     def test_flow(self):
-        o = self.run_ipc('ws_open', {'path': str(self.lot)})
-        self.assertEqual(o['choice'], {'RDL4': '1. RDL4', 'PIDS3': '2. PIDS3'})
-        self.assertFalse(o['remembered'])
-        self.assertEqual((o['conder'], o['slots'], o['slotHow']), (True, {'1': 'W1', '2': 'W2', '3': 'W3'}, 'kla'))
-        f = {x['name']: x for x in o['folders']}
-        self.assertEqual([(f[n]['eq'], f[n]['sk'], f[n]['slots']) for n in ('1. RDL4', '2. PIDS3', '★ SPLIT')],
-                         [('KLA', 'review', [1, 2, 3]), ('Camtek', 'review', [1, 2, 3]), ('', '', [])])
-        self.assertEqual(o['tools']['PIDS3']['W1'], ['AOI-21', 'TB500 2026-11-21 10:05:00'])
-        self.assertEqual(o['tools']['RDL4']['W2'][0], 'AOI-K6')
-        r = self.run_ipc('ws_load', {})
+        st, r = self.open_lot()
         self.assertEqual([L['kind'] for L in r['layers']], ['kla', 'cam_rev'])
+        self.assertEqual((r['conder'], r['slots'], r['slotHow'], r['name']), (True, {'W1': 1, 'W2': 2, 'W3': 3}, 'kla', 'LOT1'))
         self.assertEqual([L['pitchHow'] for L in r['layers']], ['장비 값', '다른 Layer'])   # Cam 리뷰 = KLA Die 크기를 빌림
         self.assertEqual(r['layers'][1]['pitch'], r['layers'][0]['pitch'])
         p = r['pairs'][0]
         self.assertEqual((p['id'], p['st'], r['order']), (PID, 'auto', ['W1', 'W2', 'W3']))
-        self.assertEqual(r['layers'][1]['nx'], 0)
+        self.assertEqual((r['layers'][1]['nx'], r['keep']), (0, {'saved': False, 'dirty': [], 'loaded': False}))
         self.assertLess(math.dist(p['corr'], (-21.5, 26.25)), 1)
         self.assertEqual(r['res']['PIDS3']['st'].count('t'), 4)
         self.assertEqual(len(r['chains']), 4)
         rows = self.run_ipc('ws_layer', {'key': 'RDL4'})
         self.assertEqual((rows['total'], rows['raw']), (4, ['XINDEX', 'YINDEX', 'XREL', 'YREL', 'DEFECTID']))
         self.assertTrue(rows['rows'][0][6].endswith('.jpg'))                    # 사진 파일 이름(Status 저장 = 관통, 확인 필요 밖은 이름만, 6E)
+        self.assertEqual(rows['rows'][0][9], 'AOI-K6')                           # 호기 = 화면이 보낸 것
         ph = self.run_ipc('ws_photo', {'layer': 'RDL4', 'i': 0})
         self.assertEqual(__import__('base64').b64decode(ph['data']), b'kla photo')
         j = self.run_ipc('ws_judge', {'cfg': {'cand': 10}})                     # 기본 값 10 µm 안 매칭 없음 → Die 전체 보정 초점 = 추천만, 수동 보정 필요
@@ -592,14 +628,6 @@ class AdapterTest(unittest.TestCase):
         a = self.run_ipc('ws_apply', {'pair': pid, 'kind': 'fix', 'picks': [[0, 0], [1, 1], [2, 2], [3, 4]]})
         self.assertEqual((a['pairs'][0]['status'], a['res']['PIDS3']['st'], a['res']['PIDS3']['x']['0']), ('conf', 'tttnt', {'y': True}))
         self.assertEqual(a['keep']['dirty'], ['사진 매칭 후보 범위 300 → 10 µm', '수동 보정 1개 Layer 매칭'])
-        # 다시 열면: 고른 폴더 그대로(2D), 판정 설정 = 처음 설정(저장 안 함, 12-11 답 4). 자료가 바뀌면 changed
-        self.run_ipc('ws_choose', {'layer': 'PIDS3', 'folder': '2. PIDS3_재리뷰'})
-        self.run_ipc('ws_choose', {'layer': 'PIDS3', 'folder': '2. PIDS3'})
-        touch(self.lot / '2. PIDS3' / 'W1' / 'R_TB500_LIVE_PI4_KXT-PIDS3_W1_2_2_1.000_1.000_New.jpg')
-        o2 = self.run_ipc('ws_open', {'path': str(self.lot)})
-        self.assertEqual((o2['remembered'], o2['keep']), (True, {'saved': False, 'dirty': [], 'loaded': False}))
-        r2 = self.run_ipc('ws_load', {})
-        self.assertEqual((r2['changed'], r2['cfg']['cand'], r2['pairs'][0]['status']), (['PIDS3'], 300.0, 'auto'))
         # 저장: 로컬 결과 폴더, 덮어쓰기 없음, 조각 이어 쓰기
         b64 = lambda t: __import__('base64').b64encode(t.encode()).decode()
         s1 = self.run_ipc('ws_save', {'name': 'LOT_Status', 'data': b64('<!DOCTYPE html><p>a')})
@@ -608,7 +636,7 @@ class AdapterTest(unittest.TestCase):
         self.assertNotEqual(s1['path'], s2['path'])
         self.assertEqual(Path(s1['path']).read_text(), '<!DOCTYPE html><p>ab</p>')
         self.assertTrue(Path(s1['path']).is_relative_to(self.local))
-        for kind, data in [('xlsx', b'PK\x03\x04x'), ('zip', b'PK\x03\x04z'), ('png', b'\x89PNG\r\n\x1a\np'), ('csv', '\ufeffa,b'.encode())]:   # Q4 저장
+        for kind, data in [('xlsx', b'PK\x03\x04x'), ('zip', b'PK\x03\x04z'), ('png', b'\x89PNG\r\n\x1a\np'), ('csv', '﻿a,b'.encode())]:   # Q4 저장
             s = self.run_ipc('ws_save', {'name': 'LOT_x', 'kind': kind, 'data': base64.b64encode(data).decode()})
             self.assertEqual((Path(s['path']).suffix, Path(s['path']).read_bytes()), ('.' + kind, data))
         self.assertTrue((self.local / 'Cache' / 'waferstack.json').is_file() or any(self.local.rglob('waferstack.json')))
@@ -618,8 +646,7 @@ class AdapterTest(unittest.TestCase):
         import json
         import zipfile
         pid = PID
-        self.run_ipc('ws_open', {'path': str(self.lot)})
-        self.run_ipc('ws_load', {})
+        self.open_lot()
         self.run_ipc('ws_judge', {'cfg': {'judge': 40, 'cand': 10}})
         self.run_ipc('ws_apply', {'pair': pid, 'kind': 'fix', 'picks': [[0, 0], [1, 1]]})
         v = self.run_ipc('ws_verdict', {'pair': pid, 'v': '틀림', 'memo': '초점이 한 Die 어긋남'})
@@ -647,10 +674,11 @@ class AdapterTest(unittest.TestCase):
         lines = csv_text.strip().splitlines()
         self.assertEqual(len(lines), 3)                                        # 머리 + Lot 2 개 x Layer 매칭 1
         self.assertIn('틀림', lines[1])
-        self.assertNotIn('\u00b7', csv_text + rec['guide'])
-        # 다른 Lot 을 열면 기록, 판정 비움
-        self.run_ipc('ws_open', {'path': str(self.lot)})
-        self.assertEqual((self.s.waferstack.lab_log, self.s.waferstack.verdicts), ([], {}))
+        self.assertNotIn('·', csv_text + rec['guide'])
+        # 다시 읽으면 기록, 판정 비움
+        self.reload()
+        self.assertEqual([e['act'] for e in self.s.waferstack.lab_log], ['읽기'])
+        self.assertEqual(self.s.waferstack.verdicts, {})
 
     def test_lab_bad_requests(self):
         import json
@@ -659,8 +687,7 @@ class AdapterTest(unittest.TestCase):
             self.s.handle(dict(version=1, id=self.rid, method=method, params=params))
             ev = [json.loads(x) for x in self.out.getvalue().splitlines()]
             self.assertEqual([e for e in ev if e['id'] == self.rid][-1]['event'], 'error', method)
-        self.run_ipc('ws_open', {'path': str(self.lot)})
-        self.run_ipc('ws_load', {})
+        self.open_lot()
         for params in [{'pair': PID, 'v': '좋음'}, {'pair': 'nope', 'v': '맞음'}, {'pair': PID, 'v': '맞음', 'memo': 'x' * 2001}]:
             self.rid += 1
             self.s.handle(dict(version=1, id=self.rid, method='ws_verdict', params=params))
@@ -669,10 +696,10 @@ class AdapterTest(unittest.TestCase):
 
     def test_bad_requests(self):
         import json
-        for method, params in [('ws_load', {}), ('ws_open', {'path': str(self.lot / 'nope')}), ('ws_choose', {'layer': 'X', 'folder': None}),
+        for method, params in [('ws_load', {}), ('ws_add', {'path': str(self.lot / 'nope')}), ('ws_drop', {'root': 'r1'}),
                                ('ws_photo', {'layer': 'RDL4', 'i': 0}), ('ws_save', {'name': 'x', 'data': 'PGh0bWw+'}), ('ws_save', {'name': 'x', 'kind': 'xlsx', 'data': 'PGh0bWw+'}),
                                ('ws_save', {'name': 'x', 'kind': 'exe', 'data': 'TVo='}),
-                               ('ws_open', {'path': str(self.lot), 'extra': 1})]:
+                               ('ws_add', {'path': str(self.lot), 'extra': 1})]:
             self.rid += 1
             self.s.handle(dict(version=1, id=self.rid, method=method, params=params))
             for worker in list(self.s.workers):

@@ -108,11 +108,14 @@ A 에 자리가 없는 부품은 B 모양을 A 토큰으로 옮김. 12-11 다섯
    정리 문서 '피드백 때 볼 곳' 답 받기: ~~① 같은 결함 0 ~ 1개인 Layer 매칭(Lot 2 RDL1 ↔ FS UBM)은 2개를 못 골라 수동 보정 필요로 남음 = '관통 없음으로 정하기' 길이 필요한지~~(12-11 넷째 답 = 매칭 1개로 보정 + 따로 표시) ② 기본 값 밖 추천이 틀릴 수 있음(Die 전체 보정 초점 = 매칭 2개면 찾음, Lot 1 PIDS5 ↔ RDL2 = 11.4 mm, Wafer 1장) = 기본 값 밖 후보에 기준(Wafer 2장 등)을 둘지 ③ 사이 Layer 보정 값 없어 판정 못 한 Wafer 의 이유 글 없음. 시안을 고치면 정리 문서도 다시 만듦(`tools/waferstack_cases.mjs` → `tools/waferstack_cases.py`).
    전에 고칠 것 받는 법 = 3-2절 확인 + 고칠 것 받아 고침 → 확정. 고치는 법 = 시안 HTML 을 바로 고침(7절 코드 지도), 고친 뒤 시험 다시.
 5. ~~시안 확정~~(12-11 다섯째): ② = A, ③ 판정 못 함 이유 글 넣음, 정리 문서 '피드백 때 볼 곳' → '남은 한계'(실제 자료로 볼 것 하나).
-6. **지금 여기 = 시험판(11절)**: ~~11절 '물을 것' 다섯 개~~(12-11 답, 11절 '답'). 11절 차례대로: ~~1 엔진 판정(+ 답 4 판정 설정 저장, 중단 되살리기 엔진 쪽)~~(12-11 여섯째 끝) → ~~2 엔진 읽기~~(12-11 일곱째 끝) → **3 화면(다음, 첫 일 = 캐시 받기 단추 자리를 그림으로 물음)** → 4 시험 기록 → 5 전부 시험.
+6. **지금 여기 = 시험판(11절)**: ~~11절 '물을 것' 다섯 개~~(12-11 답, 11절 '답'). 11절 차례대로: ~~1 엔진 판정(+ 답 4 판정 설정 저장, 중단 되살리기 엔진 쪽)~~(12-11 여섯째 끝) → ~~2 엔진 읽기~~(12-11 일곱째 끝) → **3 화면(지금, 단추 자리 답 = C 머리 줄, 1 단계 엔진 요청 끝)** → 4 시험 기록 → 5 전부 시험.
    화면(`WaferStack.tsx`)은 아직 옛 요청 꼴이라 `tools/test_waferstack_ui.mjs` 가 실패함(차례 3 에서 화면을 시안대로 옮기며 같이 고침). 시험 기록 schema 3 도 이때 앱에 옮김(종전 '지금 고칠지' 질문 = 시안 확정 뒤 같이, 11절 차례 4).
 
 ## 5. 기록
 
+- 12-11 여덟째(시험판 차례 3 시작, 1 단계 엔진 요청): 시안 1 단계 자료 꼴대로 엔진 요청을 바꿈. `ws_add(path)` = 폴더 하나 넣기(Lot 폴더 = 그 아래 결과 폴더 전부, 그 밖 = 그 폴더 하나), 결과 = 시안 `ROOTS` `U0` 꼴(roots, folders{ev 근거, auto 추천 Layer, conf, ex 제외 까닭, def 결함 수, slots, at}, wid, slotHow, scans = Layer 마다 TB500 스캔 목록, mem = 그 Lot 의 1 단계 기억), `ws_drop(root)`, `ws_rescan()` = 캐시를 받은 뒤 스캔 목록 다시.
+  `ws_load(use, tools, mem)` = Layer 마다 폴더 하나 + 화면이 정한 호기(시안 `autoTool` 은 화면이 함, 사람이 고친 호기도 같이 보냄) + 1 단계 기억. 근거 = `waferstack.evidence`(폴더 이름 공정 이름, 공정번호, 종류, ★), 추천 = `layer_guess`, 결함 수 = `defect_count`(Camtek 스캔 = Surface.flt 크기, KLA = KLARF 끝 16 KB). 없앤 요청 = `ws_open` `ws_choose` `ws_tool` `ws_retool`.
+  화면 옮기는 법 정함(11절 9 와 다름, 작게): 시안 스크립트를 React 로 다시 짜지 않고 `frontend/src/wsf/` 에 그대로 옮겨(가짜 자료 자리만 엔진 요청으로) 탭 안에 붙임, CSS = 시안 CSS 를 `.wsf` 안으로 가둠. 까닭 = 글, 모양, 동작이 시안과 같게(다시 짜면 어긋남). 시험 `tests/test_waferstack.py` 25개 통과.
 - 12-11 일곱째(시험판 차례 2): 엔진 읽기를 시안대로(`param_manager/waferstack.py`). `survey(folder)` = 파일 이름 + KLARF 머리(Wafer ID, Slot, 256 KB 까지)만 읽어 1 단계 폴더 칩 자료(eq, sk, wafers{slot, born}), 고른 폴더의 목록은 `ws_load` 에서 한 번 다시 씀(열 때와 읽을 때 사이에 바뀐 파일은 다시 나열).
   `read_layer` = 사진 없는 결함을 `excluded` 로 뺌(Q5), FS UBM = `FLIP` 좌우 반전(맵 X 범위 안 Die X, Die 안 위치 = pitch − x, KLA 원래 값 `raw` 그대로, pitch 를 모르면 경고 줄), Camtek 스캔 Color 사진 연결 = ColorImageGrabingInfo.ini + 이름 `{X}.{Y}.c.…` 꼴, 5 µm 안 가장 가까운 것(Slot 폴더와 그 아래만, 다른 Slot 폴더 안 봄).
   Slot = KLA 는 KLARF `Slot`, Camtek 만인 Lot = Layer 마다 폴더 생성 차례를 합침(먼저 = 25, `slot_order`). 장비 이름 'Cam' → 'Camtek'(화면 글 규칙).
@@ -287,7 +290,7 @@ Lot 1 에 있는 경우 = 맵이 다름(PIDS7 ↔ RDL1, 호기 둘), 호기가 �
 
 **바탕**
 - 앱 파일은 이 브랜치에 있는 마지막 시험판(`8dcb8bb`, #92 시험 기록 + #94 관통 한눈에 보기 + 디자인 2 차) 그대로. 기능 세션 브랜치 `claude/focused-heisenberg-s8f00a`(`251a4b4`, 12-09)는 그보다 옛것이라 쓰지 않음. 그쪽 기능 문서 4-1절 '디자인에 넘길 것'은 이 시안이 대신함.
-- 지금 앱 파일: 엔진 `param_manager/waferstack.py`(판정 = `focus` `classify` `is_man` `q_dist` `judge` `pick_plan` `status` `chains` `analyze` `plan_preview`, 12-11 여섯째 시안대로), `desktop_waferstack.py`(`ws_open` `ws_choose` `ws_load` `ws_layer` `ws_judge` `ws_plan` `ws_apply` `ws_keep` `ws_recover` `ws_tool` `ws_retool` `ws_photo` `ws_save` `ws_stop` `ws_verdict`, 호기 = `desktop_tb500.layer_scans`), `desktop_waferstack_lab.py`(`ws_lab_save` `ws_lab_pack`, schema 1), 화면 `frontend/src/WaferStack.tsx` `WaferStackStack.tsx` `WaferStackLab.tsx` `waferstack.css` `waferstacklab.css`, 시험 `tests/test_waferstack.py` `tools/test_waferstack_ui.mjs`.
+- 지금 앱 파일: 엔진 `param_manager/waferstack.py`(판정 = `focus` `classify` `is_man` `q_dist` `judge` `pick_plan` `status` `chains` `analyze` `plan_preview`, 12-11 여섯째 시안대로), `desktop_waferstack.py`(`ws_add` `ws_drop` `ws_rescan` `ws_load` `ws_layer` `ws_judge` `ws_plan` `ws_apply` `ws_keep` `ws_recover` `ws_photo` `ws_save` `ws_stop` `ws_verdict`, 호기 = `desktop_tb500.layer_scans`), `desktop_waferstack_lab.py`(`ws_lab_save` `ws_lab_pack`, schema 1), 화면 `frontend/src/WaferStack.tsx` `WaferStackStack.tsx` `WaferStackLab.tsx` `waferstack.css` `waferstacklab.css`, 시험 `tests/test_waferstack.py` `tools/test_waferstack_ui.mjs`.
 
 **옮길 것: 엔진(판정, 읽기)**
 1. 자동 보정 = 기본 값 300 µm 안 보정 초점만. 지금 `far_cls` 는 Die 전체 보정 초점이 기준을 넘으면 자동 보정(`st='auto', far=True`) → 시안 = 늘 수동 보정 필요 + 추천(Die 전체 보정 초점 `G`). 보정 못 함에 `G`(매칭 2개 이상) 근처 후보도 더함, 후보마다 기본 값 안, 밖(`out`). 시안 = `classify` `qIn` `qDist`.
@@ -322,7 +325,7 @@ Lot 1 에 있는 경우 = 맵이 다름(PIDS7 ↔ RDL1, 호기 둘), 호기가 �
 **답(12-11, 소유자)**
 1. 작업 브랜치 = 이 브랜치(첫 메시지에서 정해 줌).
 2. 판정 = 엔진이 계속(추천).
-3. 호기 = TB500 조회 로컬 캐시를 그대로 읽음(추천) + **TB500 조회처럼 캐시 업데이트 기능**(= TB500 조회의 [OneDrive 에서 최신 캐시 받기], `tb500_cache_update` 를 같이 씀). 단추 자리 = 시안에 없음 → 화면 차례 때 그림으로 물음.
+3. 호기 = TB500 조회 로컬 캐시를 그대로 읽음(추천) + **TB500 조회처럼 캐시 업데이트 기능**(= TB500 조회의 [OneDrive 에서 최신 캐시 받기], `tb500_cache_update` 를 같이 씀). 단추 자리 = 시안에 없음 → 12-11 그림 A, B, C 로 물음, 답 = **C 머리 줄**(1 단계 머리 줄 '확인할 것' 과 '? 규칙' 사이, 늘 보임, `⟳ TB500 캐시 받기`, 받은 뒤 `ws_rescan`).
 4. 되돌리기 차례 = Lot 을 열어 둔 동안만(추천). 더해서(소유자 지시):
    - **판정 설정은 사람이 저장하지 않으면 처음 설정으로 돌아감.** 지금 앱이 같은 Lot 을 열면 저절로 전 것을 불러오는 것(고른 사진 매칭 이 PC 기억, 12-09) 없앰.
    - 저장 범위 = ⚙ 판정 설정 숫자 3개 + 사람이 고른 사진 매칭(수동 보정, 관통 판정 확인). 저장 단위 = 그 Lot 만(다른 Lot = 처음 설정). 저장한 Lot 을 다시 열면 그것을 불러오고 알림 '저장한 판정 설정을 불러왔습니다'.

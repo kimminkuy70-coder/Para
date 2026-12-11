@@ -27,7 +27,7 @@ import struct
 from statistics import median
 
 from . import colorgray, klamap, wafermap
-from .desktop_tb500 import ORDER, STAGES, is_star, kind_of, stage_of
+from .desktop_tb500 import ORDER, PROC, STAGES, is_star, kind_of, stage_of
 
 # 판정 설정 창 3줄(4C, 12-09 넷째) = 바꿀 수 있음
 CFG0 = {'cand': 300.0, 'judge': 50.0, 'chk': 300.0}
@@ -314,6 +314,88 @@ def slots_of(surveys):
         return out, 'kla'
     seqs = [sorted(v['wafers'], key=lambda w: (v['wafers'][w]['born'], w)) for v in surveys if v['wafers']]
     return {w: 25 - i if i < 25 else None for i, w in enumerate(slot_order(seqs))}, 'born'
+
+
+PROC_NO = re.compile(r'(?<!\d)(6\d{3})(?!\d)')
+CORE = re.compile(r'RDL|PIDS|PI|FS', re.I)
+KLA_TAIL = 16 * 1024
+
+
+def evidence(name, p=0):
+    """폴더 이름의 Layer 근거(시안 ev): [{lab, p, tok, to, t}] 이름 차례. to = Layer, None = 표시만(종류, ★). 이름만 봄."""
+    out = []
+    for s in STAGES:
+        for rx in s['keys']:
+            for m in rx.finditer(name):
+                tok, i = m.group(0), m.start()
+                c = CORE.search(tok)
+                if c:
+                    tok, i = tok[c.start():], i + c.start()
+                out.append((i, dict(lab='폴더 이름', p=p, tok=tok, to=s['key'])))   # 겹친 표기(FS UBM, FS) = 앞, 긴 것 하나
+    for m in PROC_NO.finditer(name):
+        if m.group(1) in PROC:
+            out.append((m.start(), dict(lab='공정번호', p=p, tok=m.group(1), to=PROC[m.group(1)]['key'])))
+    head, k = name.split('(')[0], kind_of(name)
+    if k != 'base':
+        tok = {'rereview': '재리뷰', 'rescan': '재스캔'}.get(k) or re.search('skip', head, re.I).group(0)
+        out.append((head.find(tok), dict(lab='종류', p=p, tok=tok, to=None, t='note')))
+    if is_star(name):
+        out.append((name.find('★'), dict(lab='★', p=p, tok='★', to=None, t='note')))
+    seen, ev, end = set(), [], -1
+    for i, e in sorted(out, key=lambda x: (x[0], -len(x[1]['tok']))):
+        if i >= end and (e['tok'], e['to']) not in seen:
+            seen.add((e['tok'], e['to']))
+            ev.append(e)
+            end = i + len(e['tok'])
+    return ev
+
+
+def layer_guess(name, ev):
+    """(auto Layer, conf sure | check | none | ex, ex 까닭): 근거가 가장 많은 Layer(같으면 앞), ★, Skip = 자동 제외(시안)."""
+    to = [e['to'] for e in ev if e['to']]
+    best = max(dict.fromkeys(to), key=to.count) if to else ''
+    ex = '★ 폴더 = 리뷰 대상 아님' if is_star(name) else 'Skip 폴더' if kind_of(name) == 'skip' else ''
+    return best, 'ex' if ex else 'none' if not best else 'check' if len(set(to)) > 1 else 'sure', ex
+
+
+def _kla_count(path):
+    """KLARF 끝 SummaryList 의 NDEFECT(결함 목록은 읽지 않음). 못 찾으면 None."""
+    with open(path, 'rb') as f:
+        f.seek(0, os.SEEK_END)
+        f.seek(max(0, f.tell() - KLA_TAIL))
+        b = f.read().decode('latin-1')
+    spec, i = re.search(r'SummarySpec\s+\d+\s+([^;]*);', b), b.find('SummaryList')
+    if not spec or i < 0:
+        return None
+    cols, vals = spec.group(1).split(), b[i + 11:].split(';')[0].split()
+    return int(vals[cols.index('NDEFECT')]) if 'NDEFECT' in cols and len(vals) > cols.index('NDEFECT') and vals[cols.index('NDEFECT')].isdigit() else None
+
+
+def defect_count(folder, v):
+    """1 단계 마우스 정보 창 '결함 n'(스캔) 또는 '사진 n'(리뷰): 파일 이름, 크기, KLARF 끝만. 모르면 None."""
+    tree = v.get('tree') or {}
+    if v['sk'] != 'scan':
+        return sum(1 for fs in tree.values() for n, _, _ in fs if n.lower().endswith(IMAGE_EXT))
+    if v['eq'] == 'Camtek':     # shortcut: Surface.flt 크기 ÷ 레코드 크기(152, 나누어지지 않으면 136), 머리말 있는 판이면 다시 볼 것
+        return sum(z // (FLT_REC[0] if z % FLT_REC[0] == 0 or z % FLT_REC[1] else FLT_REC[1]) for fs in tree.values() for n, z, _ in fs if n.lower() == 'surface.flt')
+    n = 0
+    for rel, name in _klarfs(folder, tree):
+        try:
+            c = _kla_count(os.path.join(folder, rel, name))
+        except OSError:
+            c = None
+        if c is None:
+            return None
+        n += c
+    return n
+
+
+def result_folders(root):
+    """넣은 폴더 → [(경로, rel)]: 바로 아래 폴더에 Layer 표기가 있으면 Lot 폴더 = 바로 아래 폴더마다(rel = [이름]), 아니면 그 폴더 하나(rel = [])."""
+    kids = lot_folders(root)
+    if any(f['layer'] for f in kids):
+        return True, [(os.path.join(root, f['name']), [f['name']]) for f in kids]
+    return False, [(root, [])]
 
 
 def _defect(w, die, pos, cls, photo, tool, key, raw, rec=None, engr=False):
