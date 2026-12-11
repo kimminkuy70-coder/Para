@@ -524,7 +524,8 @@ class AdapterTest(unittest.TestCase):
         self.assertEqual((r['pairs'][0]['status'], r['pairs'][0]['id'], r['cfg']['cand'], r['keep']['loaded'], r['keep']['dirty'][0]),
                          ('conf', PID, 10.0, False, '사진 매칭 후보 범위 300 → 10 µm'))
         # [← 폴더 고치기] → 저장 안 함 = 연 때 설정(처음 설정), 되살리기 지움
-        self.assertEqual(self.run_ipc('ws_keep', {'save': False}), {'saved': False, 'dirty': []})
+        k = self.run_ipc('ws_keep', {'save': False})
+        self.assertEqual((k['saved'], k['dirty'], k['result']['pairs'][0]['status'], k['result']['cfg']['cand']), (False, [], 'auto', 300.0))
         self.assertIsNone(self.run_ipc('ws_recover', {'act': 'get'})['recover'])
         self.assertEqual(self.reload()['pairs'][0]['status'], 'auto')
         # 저장 = 그 Lot 만: 다시 열면 저장한 설정 + 알림(loaded), 다른 Lot = 처음 설정

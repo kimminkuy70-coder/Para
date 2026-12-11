@@ -11,7 +11,7 @@
   ws_judge(cfg, act)         → 판정 설정 3줄로 다시 계산(act = 다시 계산, 되돌리기. 되돌리기 차례는 화면이 쥠, 사람이 고른 사진 매칭은 그대로)
   ws_plan(pair, kind, picks) → 사진 매칭 창 [확인] 전(kind = fix 수동 보정, jc 관통 판정 확인): 보정 값, 두 곳(tie), 적은 쪽(drop), 막는 까닭
   ws_apply(pair, kind, picks)→ 고른 사진 매칭으로 다시 판정(엔진이 2개 이상 규칙, 두 곳, 기본 값 밖 1개를 다시 확인)
-  ws_keep(save)              → 판정 설정(숫자 3개 + 고른 사진 매칭) 그 Lot 에 저장 또는 저장 안 함(= 연 때 설정으로). [← 폴더 고치기], 다른 Lot 전에
+  ws_keep(save)              → 판정 설정(숫자 3개 + 고른 사진 매칭) 그 Lot 에 저장 또는 저장 안 함(= 연 때 설정으로, + result). [← 폴더 고치기], 다른 Lot 전에
   ws_recover(act)            → 중단된 판정 설정(저장도, 저장 안 함도 안 하고 끝난 것): get = 있는지, load = 그 폴더를 다시 넣고 읽어 그 설정으로({step1, result}), drop = 버림
   ws_photo(layer, i)         → 그 결함 사진 바이트(base64), 고른 Layer 폴더 안 파일만
   ws_verdict(pair, v, memo)  → 시험(개발자 기능): Layer 매칭 사람 판정 맞음, 틀림, 모름(None = 지움) + 메모
@@ -304,9 +304,12 @@ class DesktopWaferStack:
             self.cfg, self.picks = dict(self.start[0]), copy.deepcopy(self.start[1])
         self.memo.pop('recover', None)
         self._write_memo()
+        out = dict(saved=self._saved(), dirty=[])
         if self.layers:
             self._log('판정 설정 저장' if save else '판정 설정 저장 안 함', dirty=d)
-        return dict(saved=self._saved(), dirty=[])
+            if not save:
+                out['result'] = self._result()          # 화면이 연 때 판정으로 다시 그림(같은 폴더로 다시 열면 읽지 않음)
+        return out
 
     def recover(self, params):
         """중단된 판정 설정: get = {lot, name, at, dirty} 또는 None, load = 그 폴더를 다시 넣고 읽어 그 설정으로({step1, result}), drop = 버림."""
