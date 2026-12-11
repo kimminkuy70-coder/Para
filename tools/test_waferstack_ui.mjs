@@ -1,8 +1,10 @@
 // Wafer Stack 시험판 화면 시험 = 최종 시안 시험(tools/test_waferstack_final.mjs) 흐름을 진짜 앱에서(로컬 서버 webserver.py + 빌드한 화면 frontend/dist + 진짜 엔진, 가짜 Lot 폴더).
-// 화면 = Shadow DOM 안(Playwright 선택자는 그대로 들어감). 지금(시험판 차례 3, 1 단계) 흐름:
-//   처음 = 폴더 없음, 열기 잠김 → 📁 폴더 추가(고르기 창 = 가짜 pick_folder.txt) → '{번호}. {Layer}' 폴더로 Layer 마다 하나, 다른 폴더 = 확인할 것 → [이대로]
-//   → 두 번 누르기 = 쓰기, 안 쓰기 → Slot 칸 = 폴더, 호기 메뉴 → 넣은 폴더 목록(빼기, 다시 넣기 = 이 PC 기억) → TB500 캐시 받기 → [Wafer Stack 열기] → 2 단계 → ← 폴더 고치기 → Mini 에도 같은 탭.
-//   원본 Lot 폴더는 끝까지 바이트 그대로.
+// 화면 = Shadow DOM 안(Playwright 선택자는 그대로 들어감). 흐름:
+//   1 단계: 처음 = 폴더 없음, 열기 잠김 → 📁 폴더 추가(고르기 창 = 가짜 pick_folder.txt) → '{번호}. {Layer}' 폴더로 Layer 마다 하나, 다른 폴더 = 확인할 것 → [이대로]
+//   → 두 번 누르기 = 쓰기 → Slot 칸 = 폴더, 호기 메뉴 → 넣은 폴더 목록(빼기, 다시 넣기) → TB500 캐시 받기 → [Wafer Stack 열기]
+//   2 단계: 두 띠 → 관통 판정 확인 창(주황) → 수동 보정 창 + 두 곳 창(1 대 1, 2 대 2) → 관통 없음으로 정하기, 매칭 1개로 보정 → 오른쪽 칸(KLA 위치 줄, 관통 [?])
+//   → 스택 새 창(말풍선 사진) → 판정 설정(다시 계산, 되돌리기) → 🧪 시험 기록 → 자세히 보기 새 창(PNG + CSV, 엑셀, zip) → [저장 안 함]
+//   → 중단 되살리기 창([불러오기], [버리기]) → [저장] → 저장한 판정 설정 불러옴, 이 PC 기억 → Mini 에도 같은 탭. 원본 Lot 폴더는 끝까지 바이트 그대로.
 // 화면 사진: PARA_WS_SHOTS=폴더 = 단계마다 1440 px 스크린샷.
 // 실행: PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON=python3 node tools/test_waferstack_ui.mjs
 import {createRequire} from 'node:module';
@@ -21,15 +23,9 @@ const fixture=await mkdtemp(join(tmpdir(),'para-ws-'));
 const python=process.env.CODEX_PRIMARY_RUNTIME_PYTHON||'python';
 execFileSync(python,[join(root,'tests/desktop_browser_fixture.py'),'init',fixture]);
 
-// 가짜 Lot: PIDS3(아래) ↔ RDL3(위), 둘 다 Camtek 리뷰(사진 이름 = Wafer, Die, Die 안 µm, 분류). 같은 결함 2개(W1, W2, 차이 (10, 5)).
-// '3. RDL3_재리뷰' = 같은 Layer 의 둘째 폴더(확인할 것), '★RDL3 예전' = 자동 제외
+// 가짜 Lot = tests/waferstack_ui_lot.py(Layer 넷: KLA 리뷰 RDL4, Camtek 리뷰 PIDS3, RDL3, PIDS5. Layer 매칭 셋 = 관통 판정 확인, 두 곳 창, 매칭 1개로 보정)
 const lot=join(fixture,'conder','A2417K(KXT)');
-const jpeg=Buffer.from(execFileSync(python,['-c','import base64,sys;sys.path.insert(0,sys.argv[1]);import colorgray_fixture as c;print(base64.b64encode(c.COLOR_JPEG).decode())',join(root,'tests')]).toString().trim(),'base64');
-const photo=(L,w,X,Y,x,y,c)=>join(lot,L,w,`R_TB500_LIVE_KXT-${L.replace(/^\d+\. |^★/,'').split(/[ _]/)[0]}_${w}_${X}_${Y}_${x.toFixed(3)}_${y.toFixed(3)}_${c}.jpg`);
-for(const [L,w,X,Y,x,y,c] of [['2. PIDS3','W1',1,1,100,100,'Particle'],['2. PIDS3','W2',2,2,200,200,'Residue'],
-  ['3. RDL3','W1',1,1,110,105,'Bump'],['3. RDL3','W2',2,2,210,205,'Bump'],['3. RDL3','W1',3,3,500,500,'New'],
-  ['3. RDL3_재리뷰','W1',1,1,110,105,'Bump'],['★RDL3 예전','W1',1,1,110,105,'Bump']]){
-  await mkdir(join(lot,L,w),{recursive:true});await writeFile(photo(L,w,X,Y,x,y,c),jpeg);}
+execFileSync(python,[join(root,'tests/waferstack_ui_lot.py'),lot]);
 async function treeHash(dir){const h=createHash('sha256');const walk=async d=>{for(const e of (await readdir(d,{withFileTypes:true})).sort((a,b)=>a.name<b.name?-1:1)){
   const p=join(d,e.name);if(e.isDirectory())await walk(p);else{const s=await stat(p);h.update(`${relative(dir,p)}|${s.size}|${s.mtimeMs}`);h.update(await readFile(p));}}};await walk(dir);return h.digest('hex');}
 const before=await treeHash(lot);
@@ -44,6 +40,9 @@ let appUrl;const urlReady=new Promise(res=>lines.on('line',line=>{const m=JSON.p
 let stderr='';engine.stderr.on('data',d=>stderr+=d);
 const shot=async n=>{if(process.env.PARA_WS_SHOTS)await page.screenshot({path:join(process.env.PARA_WS_SHOTS,n+'.png'),fullPage:true});};
 const toast=async t=>{try{await page.locator('.wsf .toast.on').filter({hasText:t}).waitFor({timeout:15000});}catch(e){throw new Error(`알림 '${t}' 없음, 지금 = '${await page.locator('.wsf .toast').innerText()}'`);}};
+async function openTab(g){await g.getByText('로컬 엔진 연결됨',{exact:true}).waitFor();
+  await g.locator('dialog.update-banner').getByRole('button',{name:'나중에'}).click({timeout:15000}).catch(()=>{});
+  await g.getByRole('button',{name:'Wafer Stack',exact:true}).click();}
 const chip=n=>page.locator(`.wsf .fc[aria-label^="${n},"]`);
 const used=k=>page.locator(`.wsf .r.ly[data-k="${k}"] .fg>.fc.reg .n`).getAttribute('data-full');
 try{
@@ -51,9 +50,7 @@ try{
   const origin=new URL(appUrl).origin;
   await page.route('**/*',async route=>{assert.equal(new URL(route.request().url()).origin,origin,'External request must never occur');await route.continue();});
   await page.goto(appUrl);
-  await page.getByText('로컬 엔진 연결됨',{exact:true}).waitFor();
-  await page.locator('dialog.update-banner').getByRole('button',{name:'나중에'}).click({timeout:15000}).catch(()=>{});
-  await page.getByRole('button',{name:'Wafer Stack',exact:true}).click();
+  await openTab(page);
   assert.equal(await page.locator('#main > h1').innerText(),'Wafer Stack');
 
   // ① 처음 = 폴더 없음, 열기 잠김
@@ -65,20 +62,20 @@ try{
   // ② 📁 폴더 추가 = Lot 폴더 → Layer 마다 번호 폴더 하나, ★ = 자동 제외, 같은 Layer 둘째 폴더 = 확인할 것
   await pick(lot);
   await page.locator('.wsf [data-addroot]').click();
-  await toast('결과 폴더 4개를 찾아');
+  await toast('결과 폴더 6개를 찾아');
   assert.equal(await used('PIDS3'),'2. PIDS3');
   assert.equal(await used('RDL3'),'3. RDL3','번호 폴더 = 자동');
   assert.match(await chip('★RDL3 예전').getAttribute('class'),/\bx\b/,'★ = 자동 제외');
   assert.equal(await page.locator('.wsf .zone.ex .fc').count(),1);
   assert.equal(await page.locator('.wsf #need').innerText(),'확인할 것 1개');
   assert.equal(await page.locator('.wsf #lotTxt').innerText(),'Lot A2417K, Wafer 2장');
-  assert.equal(await page.locator('.wsf #rootsTxt').innerText(),'넣은 폴더 1개, 결과 폴더 4개');
+  assert.equal(await page.locator('.wsf #rootsTxt').innerText(),'넣은 폴더 1개, 결과 폴더 6개');
   assert.equal(await page.locator('.wsf .r.ly[data-k="RDL3"] .stt').innerText().then(t=>t.split('\n')[0]),'확인 필요');
   await shot('1_folders');
   // 마우스 정보 창 = 경로(근거 표시), 종류, 결함 수
   await chip('3. RDL3').hover();await page.locator('.wsf #ftip.on').waitFor();
   assert.match(await page.locator('.wsf #ftip .why').innerText(),/근거: 폴더 이름 RDL3 = RDL3/);
-  assert.match(await page.locator('.wsf #ftip .meta').innerText(),/Camtek[\s\S]*리뷰 결과[\s\S]*Wafer 2[\s\S]*사진 3/);
+  assert.match(await page.locator('.wsf #ftip .meta').innerText(),/Camtek[\s\S]*리뷰 결과[\s\S]*Wafer 2[\s\S]*사진 5/);
   await page.mouse.move(5,5);
   // 확인할 것 남음 = [Wafer Stack 열기] 앞 확인 창(돌아가서 확인)
   await page.locator('.wsf #openStack').click();
@@ -104,43 +101,140 @@ try{
 
   // ③ 넣은 폴더 목록: 빼기 → 처음, 다시 넣기 = 같은 폴더(이 PC 기억은 [열기] 때 남김)
   await page.locator('.wsf #rootsBtn').click();
-  assert.match(await page.locator('.wsf .menu .roots').innerText(),/Lot 폴더 \(Conder Scan 밖\), 결과 폴더 4, 호기 조회 안 함/);
+  assert.match(await page.locator('.wsf .menu .roots').innerText(),/Lot 폴더 \(Conder Scan 밖\), 결과 폴더 6, 호기 조회 안 함/);
   await page.locator('.wsf .menu [data-root]').click();
   await page.locator('.wsf .start h2').waitFor();
   await page.locator('.wsf .menu [data-readd]').click();
-  await toast('결과 폴더 4개를 찾아');
+  await toast('결과 폴더 6개를 찾아');
 
   // ④ TB500 캐시 받기(머리 줄) = TB500 조회와 같은 요청 → 알림
   await page.locator('.wsf #cacheBtn').click();
   await toast(/Camtek: .* \/ KLA: /);
 
-  // ⑤ [Wafer Stack 열기](확인 끝 = 바로) → 2 단계
+  // ⑤ [Wafer Stack 열기](확인 끝 = 바로) → 2 단계. KLA 리뷰(RDL4) 사진 없는 결함 1개 = 읽을 때 뺌
   assert.equal(await page.locator('.wsf #need').innerText(),'✓ 확인 끝','폴더를 빼고 다시 넣어도 화면에서 정한 것 그대로');
   await page.locator('.wsf #openStack').click();
-  await toast('Layer 2개, 결함 5개를 읽었습니다');
+  const READ='Wafer 2장, Layer 4개, 결함 16개를 읽었습니다(사진 없는 결함 1개 뺌). 수동 보정 필요 2개, 관통 판정 확인 필요 1개.';
+  await toast(READ);
   assert.equal(await page.locator('.wsf').getAttribute('data-step'),'2');
   assert.equal(await page.locator('.wsf #lotTxt').innerText(),'Lot A2417K, Device TB500');
   await shot('2_stack');
-  // ⑥ 2 단계 = 시안 판정 화면(엔진 판정): 같은 결함 2개 = 보정 못 함 → 위 띠 수동 보정 필요
+  // ⑥ 2 단계 = 시안 판정 화면(엔진 판정): 빨강 띠 = 수동 보정 필요 2개, 주황 띠 = 관통 판정 확인 필요 1개(자동 보정 뒤 판정 경계)
   const txt=s=>page.locator('.wsf '+s).innerText();
-  assert.match(await txt('#stripFix'),/수동 보정 필요\s*1개[\s\S]*PIDS3 ↔ RDL3[\s\S]*보정 못 함/);
-  assert.match(await txt('#tvState'),/수동 보정 필요/,'Top view = 자료 있는 맨 위 Layer(RDL3)');
-  // 사진 매칭 창: 기준 사진 2, 사진 = 엔진 ws_photo(빈 그림 → 사진 파일)
-  await page.locator('.wsf #stripFix [data-kind="fix"]').click();
-  await page.locator('.wsf #pkOv:not([hidden])').waitFor();
-  assert.equal(await page.locator('.wsf #pkB .pkc').count(),2,'기준 사진 2');
-  await page.waitForFunction(()=>[...document.querySelector('#main').querySelectorAll('*')].some(e=>e.shadowRoot&&[...e.shadowRoot.querySelectorAll('#pkB img')].every(i=>i.src.startsWith('blob:'))),null,{timeout:15000});
-  assert.ok(await page.locator('.wsf #pkOk').isDisabled(),'고르기 전 = 잠김');
+  const strips=async()=>[await page.locator('.wsf #stripFix').isVisible()?await txt('#stripFix'):'',await page.locator('.wsf #stripJc').isVisible()?await txt('#stripJc'):''];
+  let [sf,sj]=await strips();
+  assert.match(sf,/수동 보정 필요\s*2개[\s\S]*PIDS3 ↔ RDL3[\s\S]*보정 못 함[\s\S]*RDL3 ↔ PIDS5/);
+  assert.match(sj,/관통 판정 확인 필요\s*1개[\s\S]*RDL4 ↔ PIDS3[\s\S]*자동 보정 됨, 판정 경계\(50 ~ 150 µm\) 결함 2개/);
+  assert.match(await txt('#tvState'),/수동 보정 필요/,'Top view = 자료 있는 맨 위 Layer(PIDS5)');
+  const pickOpen=async(strip,name,kind)=>{await page.locator(`.wsf ${strip} .qk`).filter({hasText:name}).locator(`[data-kind="${kind}"]`).click();await page.locator('.wsf #pkOv:not([hidden])').waitFor();};
+  const okOn=()=>page.locator('.wsf #pkOk:not([disabled])').waitFor();
+  const blobs=()=>page.waitForFunction(()=>[...document.querySelector('#main').querySelectorAll('*')].some(e=>e.shadowRoot&&[...e.shadowRoot.querySelectorAll('#pkB img')].every(i=>i.src.startsWith('blob:'))),null,{timeout:15000});
+
+  // ⑦ 관통 판정 확인 창(주황): 보정 값 그대로, 판정 경계 결함만, 2개 규칙 없음, 창 = DESIGN.md(모서리 20, 머리 띠 없음, 상태 표, 안내 상자, 가림막 흐림)
+  await pickOpen('#stripJc','RDL4 ↔ PIDS3','jc');
+  assert.equal(await page.locator('.wsf #pkOv .dlg2').getAttribute('class'),'dlg2 jc');
+  assert.equal(await txt('#pkH .kd'),'관통 판정 확인');
+  assert.match(await txt('#pkHow'),/보정 값 .+ 그대로[\s\S]*판정 경계\(50 ~ 150 µm\) 결함만/);
+  assert.deepEqual(await page.locator('.wsf #pkOv').evaluate(o=>{const d=o.querySelector('.dlg2');return[getComputedStyle(d).borderTopLeftRadius,getComputedStyle(d.querySelector('header')).borderTopWidth,!!o.querySelector('.dhow'),getComputedStyle(o).backdropFilter];}),
+    ['20px','0px',true,'blur(2px)'],'창 = DESIGN.md 창');
+  assert.equal(await page.locator('.wsf #pkB .pkc').count(),2,'판정 경계 기준 사진 2');
+  assert.equal(await page.locator('.wsf #pkB .pkc .dbar').count(),2,'거리 막대');
+  await okOn();assert.match(await txt('#pkSum'),/기준 사진 2개: 관통 0, 이 Layer 에서 처음 2\(고르지 않음 2개 포함\) → 확인하면 관통 결함 3개/,'0개도 [확인]');
+  await blobs();
   await page.locator('.wsf .pkc[data-k="0"] .tile:has(em.rec)').click();
-  await page.locator('.wsf #pkSum').filter({hasText:'2개 이상 골라야 확인'}).waitFor();
-  await page.locator('.wsf .pkc[data-k="1"] .tile:has(em.rec)').click();
-  await page.locator('.wsf #pkOk:not([disabled])').waitFor();
-  assert.match(await txt('#pkSum'),/매칭 2개 고름[\s\S]*확인하면 관통 결함 2개/);
-  await shot('3_pick');
+  await page.locator('.wsf #pkSum').filter({hasText:'확인하면 관통 결함 4개'}).waitFor();
+  await shot('3_border');
   await page.locator('.wsf #pkOk').click();
-  await toast('PIDS3 ↔ RDL3: 수동 보정, 관통 2개');
+  await page.locator('.wsf #cfOv:not([hidden])').waitFor();
+  assert.equal(await txt('#cfH'),'고르지 않은 기준 사진 1개');
+  assert.equal(await txt('#cfGo'),'매칭 없음으로 확인');
+  await page.locator('.wsf #cfGo').click();
+  await toast('RDL4 ↔ PIDS3: 관통 판정 확인, 관통 4개 (Lot 전체)');
+  [sf,sj]=await strips();assert.equal(sj,'','주황 띠 없어짐');
+  assert.match(await txt('#tvState'),/^자동 보정/,'관통 판정 확인 = 자동 보정 그대로');
+
+  // ⑧ [수동 보정](빨강) + 두 곳 창: 기준 사진 4(같은 결함 2 (10, 5) + 같은 결함이 아닌 매칭 2 (200, −50), (195, −45))
+  await pickOpen('#stripFix','PIDS3 ↔ RDL3','fix');
+  assert.equal(await page.locator('.wsf #pkOv .dlg2').getAttribute('class'),'dlg2 fix');
+  assert.equal(await txt('#pkH .kd'),'수동 보정');
+  assert.equal(await page.locator('.wsf #pkB .pkc').count(),4,'기준 사진 4');
+  await blobs();
+  assert.ok(await page.locator('.wsf #pkOk').isDisabled(),'고르기 전 = 잠김');
+  const card=(t,not)=>page.locator(`.wsf .pkc${not?':not(.done)':''}`).filter({hasText:`기본 값과 ${t} µm`}).first();
+  await card(11).locator('.tile:has(em.rec)').click();
+  await page.locator('.wsf #pkSum').filter({hasText:'2개 이상 골라야 확인'}).waitFor();
+  await card(206).locator('.tile:has(em.rec)').click();
+  await page.locator('.wsf #pkSum').filter({hasText:'고른 매칭이 두 곳, [확인] 때 정함'}).waitFor();
+  await okOn();await page.locator('.wsf #pkOk').click();
+  // 1 대 1 = 하나만 고를 수 없음(2개 이상) → 매칭 1개 더 고르기 = 안 고른 기준 사진으로
+  await page.locator('.wsf #cfOv:not([hidden])').waitFor();
+  assert.equal(await txt('#cfH'),'고른 매칭이 두 곳');
+  assert.match(await txt('#cfP'),/2곳에 1개씩[\s\S]*한 곳에 1개뿐이라 하나만 고를 수 없음/);
+  assert.equal(await txt('#cfBack'),'매칭 1개 더 고르기');assert.ok(await page.locator('.wsf #cfX').isHidden(),'1개씩 = 하나 선택 없음');
+  await shot('4_tie1');
+  await page.locator('.wsf #cfBack').click();
+  await page.locator('.wsf #cfOv[hidden]').waitFor({state:'attached'});
+  assert.match(await page.locator('.wsf .pkc:has(.tile:focus)').getAttribute('class'),/^pkc$/,'더 고르기 = 안 고른 기준 사진으로');
+  await card(11,true).locator('.tile:has(em.rec)').click();
+  await card(200).locator('.tile:has(em.rec)').click();
+  await page.locator('.wsf #pkSum').filter({hasText:'매칭 4개 고름'}).waitFor();
+  await okOn();await page.locator('.wsf #pkOk').click();
+  // 2 대 2 = 둘 중 하나 선택(다른 쪽 = 매칭 없음), 더 고를 기준 사진 없음
+  await page.locator('.wsf #cfX:not([hidden])').waitFor();
+  assert.equal(await page.locator('.wsf #cfX [data-tie]').count(),2);
+  assert.ok(await page.locator('.wsf #cfBack').isDisabled(),'다 고름 = 더 고를 기준 사진 없음');
+  assert.equal(await txt('#cfBack'),'더 고를 기준 사진 없음');
+  await shot('5_tie2');
+  await page.locator('.wsf #cfX [data-tie="0"]').click();
+  await toast('PIDS3 ↔ RDL3: 수동 보정, 관통 2개 (Lot 전체)');
+  assert.match(await txt('#tvState'),/사람이 고른 매칭 2개로 보정[\s\S]*보정 값 \(10\.0, -5\.0\) µm/,'이 쪽 선택 = 그 매칭 쪽으로 보정');
+
+  // ⑨ 같은 결함 1개(RDL3 ↔ PIDS5): 기준 사진을 다 정하기 전 = 잠김. 모두 매칭 없음 = [관통 없음으로 정하기], 1개 = [매칭 1개로 보정] + Top view 따로 표시
+  await pickOpen('#stripFix','RDL3 ↔ PIDS5','fix');
+  assert.equal(await page.locator('.wsf #pkB .pkc').count(),1);
+  await page.locator('.wsf #pkSum').filter({hasText:'2개 이상 골라야 확인'}).waitFor();
+  assert.ok(await page.locator('.wsf #pkOk').isDisabled(),'기준 사진을 다 정하기 전 = 잠김');
+  await page.locator('.wsf .pkc[data-k="0"] .tile.none').click();
+  await page.locator('.wsf #pkOk:not([disabled])',{hasText:'관통 없음으로 정하기'}).waitFor();
+  await page.locator('.wsf #pkOk').click();
+  await toast('RDL3 ↔ PIDS5: 관통 없음, 관통 0개 (Lot 전체)');
+  assert.match(await txt('#tvState'),/관통 없음[\s\S]*사람이 사진으로 정함: 모두 매칭 없음/);
   assert.match(await txt('#stripFix'),/모든 Layer 매칭 판정 완료/);
-  // 판정 설정: 바꿈 → 띠 [다시 계산] → [↶ 되돌리기]
+  await page.locator('.wsf #tvState [data-kind="fix"]').click();await page.locator('.wsf #pkOv:not([hidden])').waitFor();
+  await page.locator('.wsf .pkc[data-k="0"] .tile:has(em.rec)').click();
+  await page.locator('.wsf #pkOk:not([disabled])',{hasText:'매칭 1개로 보정'}).waitFor();
+  assert.match(await txt('#pkSum'),/매칭 1개 → 매칭 1개로 보정 \(정확하지 않은 보정\)/);
+  await shot('6_one');
+  await page.locator('.wsf #pkOk').click();
+  await toast('RDL3 ↔ PIDS5: 수동 보정 (매칭 1개), 관통 1개 (Lot 전체)');
+  assert.equal(await page.locator('.wsf #tvState .stl.one .stc.one').count(),1,'Top view 띠 = 매칭 1개 표시');
+  assert.match(await txt('#tvState'),/매칭 1개, 정확하지 않은 보정/);
+  assert.ok(await page.locator('.wsf .side .bars .stc.one').count()>=1,'Layer 리스트 칩 = 수동 보정 (매칭 1개)');
+
+  // ⑩ 오른쪽 칸: 길게 관통한 결함 = KLA 리뷰 RDL4 → PIDS5. 위치 = 줄마다 Die, Camtek 기준, KLA 기준, 관통 [?] = 보정한 자리와 거리
+  await page.locator('.wsf .side .tracks li[data-t]').first().click();
+  assert.match(await txt('.side .say'),/^RDL4 → PIDS5 에서 detect$/);
+  assert.match(await txt('.side .badge.ven'),/KLA/);
+  assert.match(await page.locator('.wsf .side dl .w2 dd').innerHTML(),/<b>Die<\/b>.*<br><b>Camtek<\/b> 기준.*<br><b>KLA<\/b> 기준/,'위치 = 줄마다');
+  assert.equal(await page.locator('.wsf .side .ltab [data-tl]').count(),4,'관통 Layer 넷');
+  await page.locator('.wsf .side .ltab [data-tl="1"]').click();
+  await page.locator('.wsf .side [aria-controls="why-j"]').click();
+  assert.match(await txt('#why-j'),/보정한 자리와 \d+ µm/,'관통 [?] = 보정한 자리와 거리');
+  await shot('7_sel');
+  // ⑪ 스택 새 창: 말풍선 = 관통 Layer 사진, 누르면 그 Layer 결함. 창을 닫으면 원래 자리
+  const [pw]=await Promise.all([page.context().waitForEvent('page'),page.locator('.wsf #popBtn').click()]);
+  await page.locator('.wsf .pop-ph:not([hidden])').waitFor();
+  await pw.locator('body.pop #popBtn',{hasText:'⧉ 원래 창으로'}).waitFor();
+  await page.locator('.wsf .side .ltab [data-tl="2"]').click();
+  await pw.locator('.co-ch canvas').nth(3).waitFor();
+  assert.equal(await pw.locator('.co-ch canvas').count(),4,'말풍선 = 관통 Layer 사진');
+  await pw.locator('.co-ch [data-ctl="0"]').click();
+  await page.locator('.wsf .side .ltab [aria-selected="true"]',{hasText:'RDL4'}).waitFor();
+  await pw.close();
+  await page.locator('.wsf #popBtn',{hasText:'⧉ 새 창'}).waitFor();
+  assert.ok(await page.locator('.wsf .pop-ph').isHidden(),'새 창을 닫으면 원래 자리');
+
+  // ⑫ 판정 설정: 바꿈 → 띠 [다시 계산] → [↶ 되돌리기]
   await page.locator('.wsf #cfgBtn').click();await page.locator('.wsf #cf-judge').fill('30');await page.locator('.wsf #cgSave').click();
   await page.locator('.wsf #cfgBan #recalc').click();
   await toast('다시 계산 완료(관통 판정 범위 50 → 30 µm)');
@@ -148,33 +242,96 @@ try{
   await page.locator('.wsf #cfgBan #undoRecalc').click();
   await toast('되돌리기 완료');
   assert.equal(await txt('#tolBadge'),'관통 판정 범위 50 µm');
-  // 🧪 시험 기록: 사람 판정 → 저장(로컬 시험 폴더)
+  // ⑬ 🧪 시험 기록: 사람 판정 → 저장(로컬 시험 폴더)
   await page.locator('.wsf #labBtn').click();
-  await page.locator('.wsf #labRows [data-v="맞음"]').click();
-  assert.equal(await txt('#labN'),'판정 1 / 1');
+  await page.locator('.wsf #labRows [data-v="맞음"]').first().click();
+  assert.equal(await txt('#labN'),'판정 1 / 3');
   await page.locator('.wsf #labSave').click();
   await page.locator('.wsf #labSaved').filter({hasText:'저장:'}).waitFor();
-  assert.match(await txt('#labSaved'),/Layer 매칭 1개\), 폴더 /);
+  assert.match(await txt('#labSaved'),/Layer 매칭 3개\), 폴더 /);
   await page.locator('.wsf #labBtn').click();
-  // ← 폴더 고치기 = 바꾼 것(수동 보정)이 있으면 판정 설정 저장 창(소유자 12-11 답 4) → [저장]
+
+  // ⑭ 자세히 보기 새 창(KLA 리뷰 RDL4): 💾 저장 = PNG + CSV, ☑ 📊 엑셀, 🗂 사진 zip = 로컬 결과 폴더에만
+  const [dw]=await Promise.all([page.context().waitForEvent('page'),page.locator('.wsf #dvBtn').click()]);
+  await dw.locator('body.dvpop #dvTw').waitFor();
+  assert.equal(await dw.evaluate(()=>document.body.className),'wsf dvpop','자세히 보기 새 창');
+  await dw.locator('#dvLayers [data-dl="0"]').click();
+  await dw.locator('#dvTitle',{hasText:'RDL4'}).waitFor();
+  assert.match(await dw.locator('#dvTh').innerText(),/DEFECTID/,'KLA 열');
+  const dvSaved=async re=>{const m=dw.locator('#dvMsg').filter({hasText:re});await m.waitFor({timeout:20000});const t=await m.innerText(),f=/폴더 (.+)$/.exec(t)[1];return{t,f,stem:/저장: ([^,]+?)\.(png|xlsx|zip)/.exec(t)[1]};};
+  await dw.locator('#dvSave').click();
+  let sv=await dvSaved(/저장: .+\.png, .+\.csv \(Defect \d+개\), 폴더 /);
+  assert.equal((await readFile(join(sv.f,sv.stem+'.png'))).subarray(1,4).toString(),'PNG');
+  assert.match(await readFile(join(sv.f,sv.stem+'.csv'),'utf8'),/^﻿Lot,Wafer,Slot,Layer,자료,DEFECTID/);
+  assert.ok(!sv.f.startsWith(fixture+'/conder'),'원본 폴더에는 쓰지 않음');
+  await dw.locator('[data-pk="all"]').click();
+  await dw.locator('[data-sv="xlsx"]').click();
+  sv=await dvSaved(/저장: .+\.xlsx \(Defect \d+개, 사진 \d+장\), 폴더 /);
+  const xl=await readFile(join(sv.f,sv.stem+'.xlsx'));assert.equal(xl.subarray(0,2).toString(),'PK');assert.ok(xl.includes('xl/media/image1.jpeg'),'엑셀 = 사진 칸 안');
+  await dw.locator('[data-sv="zip"]').click();
+  sv=await dvSaved(/저장: .+\.zip \(사진 \d+장, 사진 파일 그대로\), 폴더 /);
+  const zp=await readFile(join(sv.f,sv.stem+'.zip'));assert.equal(zp.subarray(0,2).toString(),'PK');assert.ok(/RDL4\/W\d_-?\d+_-?\d+_23_\d+\.jpg/.test(zp.toString('latin1')),'zip = 사진 파일 그대로');
+  await shot('8_dv');
+  // ⑮ 1 로 가기 = 바꾼 것 있음 → 판정 설정 저장 창 → [저장 안 함] = 연 때(처음) 설정, 새 창 닫힘
+  await page.locator('.wsf .proc button[data-go="1"]').click();
+  await page.locator('.wsf #cfOv:not([hidden])').waitFor();
+  assert.equal(await txt('#cfH'),'판정 설정을 저장할까요?');
+  assert.equal(await txt('#cfP'),'Lot A2417K: 수동 보정 2개 Layer 매칭, 관통 판정 확인 1개 Layer 매칭. 저장 안 하면 다음에 처음 설정으로 엽니다.');
+  assert.equal(await txt('#cfBack'),'저장 안 함');
+  await page.locator('.wsf #cfBack').click();
+  await toast('판정 설정을 저장하지 않았습니다. 다음에 처음 설정으로 엽니다.');
+  assert.equal(await page.locator('.wsf').getAttribute('data-step'),'1');
+  assert.ok(dw.isClosed(),'1 로 가면 자세히 보기 새 창 닫힘');
+  // 고친 것 없이 다시 열기 = 다시 읽지 않음, 처음 판정
+  await page.locator('.wsf #openStack').click();
+  assert.equal(await page.locator('.wsf').getAttribute('data-step'),'2');
+  [sf,sj]=await strips();assert.match(sf,/수동 보정 필요\s*2개/);assert.match(sj,/관통 판정 확인 필요\s*1개/);
+
+  // ⑯ 중단 되살리기: 바꾼 채 창이 다시 열림(프로그램이 갑자기 꺼짐) → 탭을 처음 열 때 창 → [불러오기] = 그 Lot 을 다시 읽고 그 판정 설정
+  const jcAll=async()=>{await pickOpen('#stripJc','RDL4 ↔ PIDS3','jc');await okOn();await page.locator('.wsf #pkOk').click();
+    await page.locator('.wsf #cfGo',{hasText:'매칭 없음으로 확인'}).click();await toast('RDL4 ↔ PIDS3: 관통 판정 확인, 관통 3개 (Lot 전체)');};
+  await jcAll();
+  const recover=async()=>{await page.reload();await openTab(page);};
+  await recover();
+  await page.locator('.wsf #cfOv:not([hidden])').waitFor();
+  assert.equal(await txt('#cfH'),'중단된 판정 설정이 있습니다');
+  assert.match(await txt('#cfP'),/^Lot A2417K, .+: 관통 판정 확인 1개 Layer 매칭\.$/);
+  assert.deepEqual([await txt('#cfBack'),await txt('#cfGo')],['버리기','불러오기']);
+  await shot('9_recover');
+  await page.locator('.wsf #cfGo').click();
+  await toast('Wafer 2장, Layer 4개, 결함 16개를 읽었습니다(사진 없는 결함 1개 뺌). 수동 보정 필요 2개.');
+  assert.equal(await page.locator('.wsf').getAttribute('data-step'),'2');
+  [sf,sj]=await strips();assert.equal(sj,'','불러온 판정 설정 = 관통 판정 확인 끝');
+  // [버리기] = 다음에 묻지 않음
+  await recover();
+  await page.locator('.wsf #cfOv:not([hidden])').waitFor();
+  await page.locator('.wsf #cfBack').click();
+  await toast('중단된 판정 설정을 버렸습니다.');
+  await recover();
+  await page.waitForTimeout(1500);
+  assert.ok(await page.locator('.wsf #cfOv').isHidden(),'버린 뒤 = 묻지 않음');
+
+  // ⑰ 다시 넣고 열기 = 처음 설정(저장 안 함) → 바꿈 → ← 폴더 고치기 = 판정 설정 저장 창 → [저장]
+  await pick(lot);await page.locator('.wsf [data-addroot]').click();
+  await toast('이 PC 기억');
+  await page.locator('.wsf #openStack').click();
+  if(await page.locator('.wsf #ask').isVisible())await page.locator('.wsf #askGo').click();
+  await toast(READ);
+  await jcAll();
   await page.locator('.wsf #backBtn').click();
   await page.locator('.wsf #cfOv:not([hidden])').waitFor();
   assert.equal(await txt('#cfH'),'판정 설정을 저장할까요?');
-  assert.match(await txt('#cfP'),/^Lot A2417K: .+\. 저장 안 하면 다음에 처음 설정으로 엽니다\.$/);
-  assert.equal(await txt('#cfBack'),'저장 안 함');
+  assert.equal(await txt('#cfP'),'Lot A2417K: 관통 판정 확인 1개 Layer 매칭. 저장 안 하면 다음에 처음 설정으로 엽니다.');
   await page.locator('.wsf #cfGo').click();
   await toast('판정 설정을 저장했습니다');
-  // 1 단계 그대로, 고친 것 없이 다시 열기 = 다시 읽지 않음
   assert.equal(await page.locator('.wsf').getAttribute('data-step'),'1');
-  assert.equal(await used('RDL3'),'3. RDL3');
-  await page.locator('.wsf #openStack').click();
-  assert.equal(await page.locator('.wsf').getAttribute('data-step'),'2');
-  // 이 PC 기억: 폴더를 빼고 다시 넣으면 [열기] 때 고른 것 그대로(재리뷰 폴더를 쓴 상태로 열어 기억)
-  await page.locator('.wsf #backBtn').click();
+  // 이 PC 기억: 재리뷰 폴더로 다시 읽음 = 저장한 판정 설정을 불러옴. 폴더를 빼고 다시 넣으면 [열기] 때 고른 것 그대로
   await chip('3. RDL3_재리뷰').dblclick();
   await page.locator('.wsf #openStack').click();
-  await toast('Layer 2개, 결함 3개를 읽었습니다');
+  await toast(/Layer 4개, 결함 12개를 읽었습니다.* 저장한 판정 설정을 불러왔습니다\.$/);
+  [sf,sj]=await strips();assert.equal(sj,'','저장한 판정 설정 = 관통 판정 확인 끝');
   await page.locator('.wsf #backBtn').click();
+  assert.equal(await page.locator('.wsf').getAttribute('data-step'),'1','바꾼 것 없음 = 묻지 않음');
   await page.locator('.wsf #rootsBtn').click();await page.locator('.wsf .menu [data-root]').click();
   await page.locator('.wsf .menu [data-readd]').click();
   await toast('이 PC 기억');

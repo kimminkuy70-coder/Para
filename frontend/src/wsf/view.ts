@@ -844,7 +844,7 @@ function openPop(){
   d.body.className='wsf pop';d.body.replaceChildren(sbody);
   ph.hidden=false;popBtn.textContent='⧉ 원래 창으로';
   d.addEventListener('keydown',onKey);pop.addEventListener('pagehide',closePop);
-  observeStage(pop);d.fonts.load('700 13px Pretendard').then(()=>paintStack());
+  observeStage(pop);d.fonts.load('700 13px Pretendard').then(()=>paintStack(),()=>{});   // 창을 닫아 글꼴 받기가 끊김 = 할 일 없음
 }
 function closePop(){
   if(sbody.ownerDocument===document)return;
@@ -1473,7 +1473,7 @@ function openDv(){
   if(dvw){const d=dvw.document;d.documentElement.lang='ko';
     d.head.innerHTML=popHead();
     d.body.className='wsf dvpop';d.body.replaceChildren(dvb);d.addEventListener('keydown',onKey);dvw.addEventListener('pagehide',closeDv);dvObserve(dvw);
-    d.fonts.load('700 13px Pretendard').then(()=>paintDv());
+    d.fonts.load('700 13px Pretendard').then(()=>paintDv(),()=>{});
   }else{toast('새 창이 막혀 이 화면 위에 엽니다. 이 페이지의 팝업을 허용하면 새 창으로 열립니다.');dv.hidden=false;document.documentElement.style.overflow='hidden';}
   renderDvAll();(dvw?$('dvTw'):dvb.querySelector('[data-x]')).focus();
 }
