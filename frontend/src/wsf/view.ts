@@ -1961,7 +1961,7 @@ function show(n) {
   if (n === 1) render(); else {srcLine(); refresh();}
   scrollTo(0, 0);
 }
-function srcLine() {const k = LOT.r.layers.filter(x => x.sk === 'scan').length; $('srcTxt').textContent = `쓴 폴더 ${LOT.r.layers.length}개 (스캔 결과 ${k}, 리뷰 결과 ${LOT.r.layers.length - k})`;}
+function srcLine() {const k = LOT.r.layers.filter(x => x.sk === 'scan').length; $('srcTxt').textContent = $('srcBtn').title = `쓴 폴더 ${LOT.r.layers.length}개 (스캔 결과 ${k}, 리뷰 결과 ${LOT.r.layers.length - k})`;}
 function srcMenu() {
   const rows = LAYERS.map((_, l) => l).reverse().map(l => {const m = new Map(); for (const w of LOT.wafers) for (const u of w.layers[l].units) m.set(u, (m.get(u) || 0) + 1);
     const fs = [...m].map(([u, n]) => `<span class="f">${esc(u.name)}${kindB(u)}<span class="sub">Wafer ${n}</span></span>`).join('');

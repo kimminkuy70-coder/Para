@@ -123,6 +123,13 @@ try{
   await toast(READ);
   assert.equal(await page.locator('.wsf').getAttribute('data-step'),'2');
   assert.equal(await page.locator('.wsf #lotTxt').innerText(),'Lot A2417K, Device TB500');
+  // 머리 줄 = 1440 에서 한 줄, 쓴 폴더 단추 안 잘림(소유자 12-11), 더 좁으면 단추만 … 로 줄어듦
+  const bar=()=>page.locator('.wsf .fbar').evaluate(f=>{const k=[...f.children].filter(e=>e.offsetParent&&!e.classList.contains('sp'));const s=f.querySelector('#srcBtn');
+    return {rows:new Set(k.map(e=>Math.round(e.getBoundingClientRect().top+e.offsetHeight/2))).size,cut:s.scrollWidth>s.clientWidth,title:s.title};});
+  assert.deepEqual(await bar(),{rows:1,cut:false,title:'쓴 폴더 4개 (스캔 결과 0, 리뷰 결과 4)'},'머리 줄 1440');
+  await page.setViewportSize({width:1200,height:1000});await page.waitForTimeout(300);
+  assert.deepEqual({...await bar(),title:''},{rows:1,cut:true,title:''},'머리 줄 1200 = 한 줄, 쓴 폴더 단추 …');
+  await page.setViewportSize({width:1440,height:1000});await page.waitForTimeout(200);
   await shot('2_stack');
   // ⑥ 2 단계 = 시안 판정 화면(엔진 판정): 빨강 띠 = 수동 보정 필요 2개, 주황 띠 = 관통 판정 확인 필요 1개(자동 보정 뒤 판정 경계)
   const txt=s=>page.locator('.wsf '+s).innerText();

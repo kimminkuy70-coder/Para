@@ -29,6 +29,10 @@
 
 /* 머리 줄 = 과정 표시(두 단계가 같이 씀) + 단계마다 오른쪽 */
 .wsf .fbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 18px 8px 10px}
+/* 앱만(소유자 12-11): 2 단계 머리 줄 = 늘 한 줄(앱 화면 틀이 시안 페이지보다 16 px 좁아 1440 에서 내려감). 좁으면 쓴 폴더 단추가 … 로 줄어듦 */
+.wsf[data-step="2"] .fbar{flex-wrap:nowrap;column-gap:10px}
+.wsf[data-step="2"] .fbar>*{flex-shrink:0}
+.wsf[data-step="2"] .fbar>#srcBtn{flex-shrink:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wsf .proc{display:flex;align-items:center;gap:2px;margin:0;padding:0;list-style:none}
 .wsf .proc button{min-height:38px;padding:0 10px;border:0;background:none;font-size:17px;font-weight:700;letter-spacing:-.01em;color:var(--text-3)}
 .wsf .proc button:hover{background:var(--grey-100);color:var(--text-2)}
