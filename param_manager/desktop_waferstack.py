@@ -15,8 +15,9 @@
   ws_recover(act)            → 중단된 판정 설정(저장도, 저장 안 함도 안 하고 끝난 것): get = 있는지, load = 그 폴더를 다시 넣고 읽어 그 설정으로({step1, result}), drop = 버림
   ws_photo(layer, i)         → 그 결함 사진 바이트(base64), 고른 Layer 폴더 안 파일만
   ws_verdict(pair, v, memo)  → 시험(개발자 기능): Layer 매칭 사람 판정 맞음, 틀림, 모름(None = 지움) + 메모
-  ws_lab_save()              → 시험 결과지 JSON(Lot 하나 = 파일 하나, 읽기 뒤 한 일 기록 포함) → 로컬 `Wafer Stack 시험\\`(desktop_waferstack_lab)
-  ws_lab_pack()              → 그 폴더 결과지 전부 + 요약 CSV + 읽는 법 → zip(Claude 에게 줄 때)
+  ws_lab_save(data, append, done) → 시험 결과지 JSON schema 3(Lot 하나 = 파일 하나): 화면이 만든 기록(시안 labRecord)을 조각으로 받아
+                               엔진만 가진 값(사진 없어 뺀 결함, 같은 Die 매칭 전부, 원래 값, 맵, 한 일 기록)을 더함 → 로컬 `Wafer Stack 시험\\`(desktop_waferstack_lab)
+  ws_lab_pack()              → 그 폴더 결과지 전부 + 요약 CSV + 결함 CSV + 읽는 법 → zip(Claude 에게 줄 때)
   ws_save(name, kind, data, append) → Status HTML, ☑ 결함 xlsx, 사진 zip, Top view png + csv(화면이 만든 파일을 조각으로) → 로컬 결과 폴더 `Wafer Stack\\`, 덮어쓰기 없음(6A, 6B, Q4)
 
 안전: 원본(Lot 폴더, 장비 스캔 폴더, 사진)은 **읽기만**(waferstack.py, 여기서는 open 'rb' 만).
@@ -29,6 +30,7 @@ import binascii
 import copy
 import hashlib
 import json
+import math
 import os
 import threading
 from collections import Counter
@@ -46,6 +48,7 @@ MAX_LOTS = 300                 # 기억하는 Lot 수(오래된 것부터 지움
 MAX_PHOTO = 2_800_000          # 사진 한 장(base64 로 4 MB IPC 안)
 MAX_PART = 3_000_000           # 저장 조각 글자 수
 MAX_ROWS = 40_000              # ws_layer 한 번에 결함 줄 수
+MAX_LAB = 400_000_000          # 시험 기록 JSON 하나(화면이 조각으로 보냄)
 CFG_NAME = {'cand': '사진 매칭 후보 범위', 'judge': '관통 판정 범위', 'chk': '수동 보정시 사진 매칭 후보 범위'}
 BLOCK = {'few': '수동 보정 = 매칭 2개 이상. 못 고르면 기준 사진을 모두 정하세요(매칭, 매칭 없음)',
          'out1': '기본 값 밖 사진 1개만으로는 보정하지 않습니다. 매칭을 더 고르거나 매칭 없음으로 정하세요',
@@ -65,7 +68,24 @@ def _rows(defects):
     for d in defects:
         p = d['pos'] or (None, None)
         out.append([d['w'], d['die'][0], d['die'][1], _r(p[0]), _r(p[1]), d['cls'], os.path.basename(d['photo']) if d['photo'] else '', d['rec'], 1 if d['engr'] else 0,
-                    d['tool'], [_r(v) if isinstance(v, float) else v for v in d['raw'].values()]])
+                    d['tool'], _raw(d), d.get('row')])
+    return out
+
+
+def _raw(d):
+    return [_r(v) if isinstance(v, float) else v for v in d['raw'].values()]
+
+
+def _r1(v):
+    return None if v is None else round(v, 1)
+
+
+def _ids(defects):
+    """결함마다 그 Wafer 안 번호(1부터, 화면 d.id = 시험 기록 id)."""
+    n, out = Counter(), []
+    for d in defects:
+        n[d['w']] += 1
+        out.append(n[d['w']])
     return out
 
 
@@ -123,6 +143,7 @@ class DesktopWaferStack:
         self._memo = None
         self.lab_log = []          # 시험 결과지: 읽기 뒤 사람이 한 일(Lot 을 열면 비움)
         self.verdicts = {}         # 시험 결과지: Layer 매칭 id → {v, memo, at}
+        self._lab_buf = None       # 시험 결과지: 화면이 보내는 중인 조각
 
     # ------------------------------------------------------------ 기억(이 PC 로컬 Cache)
     def _memo_path(self):
@@ -395,7 +416,7 @@ class DesktopWaferStack:
                 changed.append(k)
             m['sigs'][k] = dict(folder=path, sig=r['sig'])
         self._write_memo()
-        self.layers, self.out, self.lab_log, self.verdicts = layers, None, [], {}
+        self.layers, self.out, self.lab_log, self.verdicts, self._lab_buf = layers, None, [], {}, None
         self.skipped = [k for k in keys if k not in {L['key'] for L in layers}]
         r = self._result(changed=changed)
         r['keep']['loaded'], self.saved_loaded = self.saved_loaded, False
@@ -547,16 +568,87 @@ class DesktopWaferStack:
         return dict(verdicts=self.verdicts)
 
     def lab_save(self, params):
+        """화면이 만든 시험 기록(시안 labRecord, schema 3)을 조각으로 받음: data = base64 조각, append = 이어 붙임, done = 끝 조각.
+        끝 조각 = 엔진만 가진 값을 더해 저장(_lab_more). 화면 값(판정, 좌표)은 그대로 둠."""
         self._need_layers()
+        data, append, done = params.get('data'), params.get('append', False), params.get('done', True)
+        if set(params) - {'data', 'append', 'done'} or not isinstance(data, str) or len(data) > MAX_PART or type(append) is not bool or type(done) is not bool:
+            raise ValueError('시험 기록을 확인하세요')
+        if append and self._lab_buf is None:
+            raise ValueError('시험 기록의 첫 조각을 먼저 보내세요')
+        try:
+            raw = base64.b64decode(data, validate=True)
+        except (binascii.Error, ValueError) as exc:
+            raise ValueError('시험 기록을 확인하세요') from exc
+        buf = self._lab_buf if append else bytearray()
+        buf += raw
+        self._lab_buf = None
+        if len(buf) > MAX_LAB:
+            raise ValueError('시험 기록이 너무 큽니다')
+        if not done:
+            self._lab_buf = buf
+            return dict(more=len(buf))
+        try:
+            rec = json.loads(buf.decode('utf-8'))
+        except (UnicodeDecodeError, ValueError) as exc:
+            raise ValueError('시험 기록을 확인하세요') from exc
+        if not (isinstance(rec, dict) and rec.get('schema') == lab.SCHEMA and rec.get('kind') == 'waferstack_lab'
+                and all(isinstance(rec.get(k), list) for k in ('defects', 'pairs', 'layers', 'def_cols'))):
+            raise ValueError('시험 기록을 확인하세요')
+        self._lab_more(rec)
+        return lab.save_record(self._out_dir(), rec, clean_name(_lot_name(self.lot)))
+
+    def _lab_more(self, rec):
+        """엔진만 가진 값: 결함 raw(원래 값), excluded(사진 없어 뺀 결함), Layer 매칭 all, inCand, Q(같은 Die 매칭 전부, 후보), layers maps, pitch, log.
+        좌표 = 화면과 같은 KLA 기준(엔진 Camtek 차이 (x, y) = KLA (x, -y)). 결함 번호 = 그 Layer, 그 Wafer 안 차례(화면 d.id)."""
         r = self._result()
-        for p in r['pairs']:
-            p.pop('cards', None)                     # 사진 매칭 창 후보 = 화면용
-            p['verdict'] = self.verdicts.get(p['id'])
-        r.pop('msg', None)
-        r.pop('changed', None)
-        r.update(defects={L['key']: _rows(L['defects']) for L in self.layers},
-                 raw_cols={L['key']: list(L['defects'][0]['raw']) if L['defects'] else [] for L in self.layers}, log=self.lab_log)
-        return lab.save_record(self._out_dir(), r, clean_name(r['name']))
+        oi = {w: k for k, w in enumerate(r['order'])}
+        lay = {L['key']: L for L in self.layers}
+        ids = {k: _ids(L['defects']) for k, L in lay.items()}
+        num = {k: ORDER[k] for k in lay}
+        by = {(num[k], oi[d['w']], ids[k][i]): d for k, L in lay.items() for i, d in enumerate(L['defects'])}
+        c = {n: rec['def_cols'].index(n) for n in ('layer', 'w', 'id')}
+        rec['def_cols'] = rec['def_cols'] + ['raw']
+        for row in rec['defects']:
+            d = by.get((row[c['layer']], row[c['w']], row[c['id']])) if isinstance(row, list) else None
+            if d is None:
+                raise ValueError('시험 기록을 확인하세요')
+            row.append(_raw(d))
+        rec['raw_cols'] = {k: list(L['defects'][0]['raw']) if L['defects'] else list(L['excluded'][0]['raw']) if L['excluded'] else [] for k, L in lay.items()}
+        rec['ex_cols'], rec['excluded'] = lab.EX_COLS, []
+        for k, L in lay.items():
+            for d in L['excluded']:
+                die, pos = d.get('raw0') or (d['die'], d['pos'])
+                kla = None if d['pos'] is None else ws.cam_to_kla(*d['pos'])
+                raw = None if pos is None else ws.cam_to_kla(*pos) if L['eq'] == 'KLA' else pos
+                rec['excluded'].append([num[k], oi.get(d['w']), d.get('row'), die[0], die[1], bool(L['flip']), *(_r1(v) for v in raw or (None, None)),
+                                        'KLA' if L['eq'] == 'KLA' else 'Camtek', *(_r1(v) for v in kla or (None, None)), d['pos'] is None, None, d['cls'] or '',
+                                        os.path.basename(d['photo']) if d['photo'] else '', _raw(d)])
+        rec['match_cols'] = lab.MATCH_COLS
+        pout = {p['id']: p for p in self.out['pairs']}
+        for p in rec['pairs']:
+            q, C = pout.get(p.get('id')), self.out['cls'].get(p.get('id'))
+            if q is None:
+                raise ValueError('시험 기록을 확인하세요')
+            corr, lo, up = q['corr'], ids[q['lo']], ids[q['up']]
+
+            def mrow(x):
+                dx, dy = x['d']
+                return [oi.get(x['w']), lo[x['lo']], up[x['up']], x['die'][0], x['die'][1], _r1(dx), _r1(-dy), _r1(math.hypot(dx, dy)),
+                        _r1(ws.dist(x['d'], corr)) if corr else None]
+            p['all'] = [mrow(x) for x in C['all']]
+            p['inCand'] = sum(1 for x in C['all'] if math.hypot(*x['d']) <= self.cfg['cand'])
+            p['Q'] = [mrow(x) for x in C.get('Q') or ()]
+        for L in rec['layers']:
+            x = next((y for y in r['layers'] if y['key'] == L.get('key')), None)
+            if x:
+                L.update(maps=x['maps'], pitch=x['pitch'], pitchHow=x['pitchHow'])
+        rec['log'] = self.lab_log
+        at = datetime.now().isoformat(timespec='seconds')
+        rec['saved_at'] = at
+        for p in rec['pairs']:
+            if isinstance(p.get('verdict'), dict):
+                p['verdict']['at'] = at
 
     def lab_pack(self, params):
         return lab.pack(self._out_dir())

@@ -318,7 +318,7 @@ class Session:
                        tb500_report={'id'}, tb500_cache_update=set(),
                        ws_add={'path'}, ws_drop={'root'}, ws_rescan=set(), ws_load={'use', 'tools', 'mem'}, ws_layer={'key', 'start'}, ws_judge={'cfg', 'act'},
                        ws_plan={'pair', 'kind', 'picks'}, ws_apply={'pair', 'kind', 'picks'}, ws_keep={'save'}, ws_recover={'act'}, ws_photo={'layer', 'i'}, ws_save={'name', 'kind', 'data', 'append'}, ws_stop=set(),
-                       ws_verdict={'pair', 'v', 'memo'}, ws_lab_save=set(), ws_lab_pack=set())
+                       ws_verdict={'pair', 'v', 'memo'}, ws_lab_save={'data', 'append', 'done'}, ws_lab_pack=set())
         allowed.update(update_prepare=set(), update_set_local_source={'path'}, update_connections={'machines'},
                        update_collect={'recipes','machines','source','answers'}, update_preview={'mapping'},
                        update_commit={'include'}, update_cancel=set())

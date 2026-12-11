@@ -412,6 +412,8 @@ def read_layer(folder, cancel=None, tree=None, flip=False):
     flip = 좌우 반전해 봄(FS UBM): Die X = 맵 가로 범위 안에서 반전, Die 안 x = Die 크기 − x, raw 그대로.
     """
     out = _read(folder, cancel, tree)
+    for n, d in enumerate(out['defects'], 1):
+        d['row'] = n                       # 읽은 차례(그 Layer 폴더, 사진 없는 결함 포함, 1부터) = 시험 기록 row
     out['flip'] = bool(flip)
     if flip:
         _mirror(out)
@@ -430,6 +432,7 @@ def _mirror(L):
     if L['pitch'] is None and any(d['pos'] for d in L['defects']):
         L['bad'].append(dict(path='', why='Die 크기를 몰라 Die 안 좌표는 반전 못 함 (Die 번호만 반전)'))
     for d in L['defects']:
+        d['raw0'] = (d['die'], d['pos'])     # 반전 전 = 장비가 적은 Die, Die 안 좌표(시험 기록 excluded)
         d['die'] = (s - d['die'][0], d['die'][1])
         if d['pos'] is not None and L['pitch']:
             if L['eq'] == 'KLA':                 # KLA = 장비 값(XREL)을 반전한 뒤 Camtek 좌표로
@@ -856,7 +859,7 @@ def analyze(layers, cfg, picks=None, order=None):
     picks = {Layer 매칭 id: {'fix': {아래 결함 key: 위 결함 key | None}, 'jc': {…}, 'done': 수동 보정 [확인] 함}}.
     order = Wafer 차례(Slot 차례), 없으면 이름 차례.
     Layer 매칭 = 자료 있는 이웃 Layer 둘 × 호기 짝(12-09: 같은 호기 = 보정 초점 하나, 호기가 다르면 짝마다 따로).
-    → {pairs, res: {Layer: {번호: {st, lo, ll, dd, bd?, out?, y?, gap?, nj?}}}, base: {Layer: {Wafer: (x, y)}}, chains, cfg}
+    → {pairs, res: {Layer: {번호: {st, lo, ll, dd, bd?, out?, y?, gap?, nj?}}}, base: {Layer: {Wafer: (x, y)}}, chains, cfg, cls: {Layer 매칭 id: classify 결과}}
     base = 맨 아래 Layer 기준까지 더한 보정 값(Wafer 마다, 보정 값 없는 Layer 매칭 = 0 더함).
     """
     cfg, picks = check_cfg(cfg), picks or {}
@@ -988,7 +991,7 @@ def analyze(layers, cfg, picks=None, order=None):
             if r['st'] in ('t', 'f', 'c') and r.get('lo') is not None:
                 links[(k, j)] = (r['ll'], r['lo'], r['st'] != 't')
     out = [_pair_out(p, layers, res, cfg, oi) for p in PR]
-    return dict(pairs=out, res=res, base=base, chains=chains(keys, links), cfg=cfg)
+    return dict(pairs=out, res=res, base=base, chains=chains(keys, links), cfg=cfg, cls={p['id']: p['C'] for p in PR})   # cls = 시험 기록(all, Q)
 
 
 def _focus_out(F, lo, up):

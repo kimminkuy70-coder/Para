@@ -172,6 +172,7 @@ class FolderTest(unittest.TestCase):
             self.assertEqual((b['flip'], db['die'], db['raw']), (True, (min(xs) + max(xs) - da['die'][0], da['die'][1]), da['raw']))
             self.assertEqual(db['pos'], ws.kla_to_cam(KF.PX - 100.0, 44000.0))
             self.assertEqual(b['maps']['W1'], {(min(xs) + max(xs) - x, y) for x, y in a['maps']['W1']})
+            self.assertEqual((db['raw0'], db['row'], 'raw0' in da), ((da['die'], da['pos']), 1, False))   # 시험 기록: 반전 전 값, 읽은 차례
 
 
 def far_pair(w, die, d):
@@ -412,6 +413,23 @@ def tb500_caches(local, camtek=None):
         '2026-11-20': {'mtime': 1, 'read_at': '2026-11-21 08:00:00', 'lots': {'LOT1@6305_RAW': [f'2026-11-20-08-4{i}_{i}' for i in (1, 2, 3)]}}}}]}), encoding='utf-8')
 
 
+class LabDraftTest(unittest.TestCase):
+    def test_same_as_draft(self):
+        """시험 기록 schema 3 = 시안 그대로(9절): 읽는법.txt 1 ~ 9절 = 시안 LAB_GUIDE, 요약.csv 열 = 시안 CSV_COLS, 결함 열 = 시안 DEF_COLS 등에서 pid(시안 정답) 빼고 끝에 raw(앱 = 원래 값)."""
+        from param_manager import desktop_waferstack_lab as lab
+        root = Path(__file__).resolve().parents[1]
+        h = (root / 'docs' / 'design' / 'WaferStack_최종시안.html').read_text(encoding='utf-8')
+        v = (root / 'frontend' / 'src' / 'wsf' / 'view.ts').read_text(encoding='utf-8')
+        cols = lambda src, n: json.loads(re.search(rf"const {n}=(\[.*?\]);", src, re.S).group(1).replace("'", '"'))
+        self.assertTrue(lab.GUIDE.startswith(re.search(r"const LAB_GUIDE=`(.*?)`;", h, re.S).group(1)))
+        self.assertEqual(lab.CSV_COLS, cols(h, 'CSV_COLS'))
+        self.assertEqual(lab.DEF_COLS, [c for c in cols(h, 'DEF_COLS') if c != 'pid'] + ['raw'])
+        self.assertEqual(lab.EX_COLS, [c for c in cols(h, 'EX_COLS') if c != 'pid'] + ['raw'])
+        self.assertEqual(lab.MATCH_COLS, [c for c in cols(h, 'MATCH_COLS') if c != 'pid_same'])
+        self.assertEqual(cols(v, 'DEF_COLS'), lab.DEF_COLS[:-1])               # 화면이 만드는 결함 줄, raw = 엔진이 더함
+        self.assertNotIn('·', lab.GUIDE + ''.join(lab.CSV_COLS))
+
+
 class AdapterTest(unittest.TestCase):
     def setUp(self):
         from param_manager.desktop_ipc import Session
@@ -646,58 +664,108 @@ class AdapterTest(unittest.TestCase):
             self.assertEqual((Path(s['path']).suffix, Path(s['path']).read_bytes()), ('.' + kind, data))
         self.assertTrue((self.local / 'Cache' / 'waferstack.json').is_file() or any(self.local.rglob('waferstack.json')))
 
+    def lab_send(self, rec, parts=2):
+        """화면처럼: 시험 기록 JSON 을 base64 조각으로(ws_lab_save data, append, done)."""
+        raw = json.dumps(rec, ensure_ascii=False).encode('utf-8')
+        n = -(-len(raw) // parts)
+        for k in range(parts):
+            r = self.run_ipc('ws_lab_save', {'data': base64.b64encode(raw[k * n:(k + 1) * n]).decode(), 'append': k > 0, 'done': k == parts - 1})
+        return r
+
+    def view_record(self, r, verdict=None):
+        """화면 labRecord(시안) 꼴의 최소 기록: 결함 줄 = [layer, w, id], Layer 매칭 = id + 엔진이 채울 자리."""
+        order = {w: k for k, w in enumerate(r['order'])}
+        defects = []
+        for L in r['layers']:
+            rows = self.run_ipc('ws_layer', {'key': L['key']})['rows']
+            seen = {}
+            for q in rows:
+                seen[q[0]] = seen.get(q[0], 0) + 1
+                defects.append([ws.ORDER[L['key']], order[q[0]], seen[q[0]]])
+        return dict(schema=3, kind='waferstack_lab', lot=r['lot'], name=r['name'], device='TB500', layers=[dict(i=ws.ORDER[L['key']], key=L['key']) for L in r['layers']],
+                    def_cols=['layer', 'w', 'id'], defects=defects, ex_cols=None, excluded=None, match_cols=None,
+                    pairs=[dict(id=p['id'], all=None, inCand=None, Q=None, verdict=verdict) for p in r['pairs']], log=None)
+
     def test_lab_record(self):
-        """시험 결과지(개발자 기능): 기록, 사람 판정 → Lot JSON → 여러 Lot 모음 zip(JSON + 요약 CSV + 읽는 법), 로컬만, 덮어쓰기 없음."""
-        import json
+        """시험 결과지 schema 3(시안 labRecord): 화면 기록 + 엔진만 가진 값(사진 없어 뺀 결함, 같은 Die 매칭 전부, 원래 값, 맵, 한 일) → Lot JSON
+        → 여러 Lot 모음 zip(JSON + 요약.csv + 결함.csv + 읽는법.txt), 로컬만, 덮어쓰기 없음."""
         import zipfile
+        from param_manager import desktop_waferstack_lab as lab
+        from param_manager import __version__
+        k1 = [kdef(1, 0, 0, 5000.0, 30000.0, 23, photo=True), kdef(2, 1, 0, 9000.0, 12000.0, 23, photo=True), kdef(3, 0, 0, 7000.0, 31000.0, 23)]
+        touch(self.lot / '1. RDL4' / 'W1' / 'W1', klarf_text('LOT1', 'W1', 1, k1, station='K1'))   # 3번 = 사진 없음 = 뺀 결함(Q5)
         pid = PID
         self.open_lot()
         self.run_ipc('ws_judge', {'cfg': {'judge': 40, 'cand': 10}})
-        self.run_ipc('ws_apply', {'pair': pid, 'kind': 'fix', 'picks': [[0, 0], [1, 1]]})
-        v = self.run_ipc('ws_verdict', {'pair': pid, 'v': '틀림', 'memo': '초점이 한 Die 어긋남'})
-        self.assertEqual(v['verdicts'][pid]['v'], '틀림')
-        a = self.run_ipc('ws_lab_save', {})
-        b = self.run_ipc('ws_lab_save', {})
+        r = self.run_ipc('ws_apply', {'pair': pid, 'kind': 'fix', 'picks': [[0, 0], [1, 1]]})
+        self.run_ipc('ws_verdict', {'pair': pid, 'v': '틀림', 'memo': '초점이 한 Die 어긋남'})
+        rec0 = self.view_record(r, {'v': '틀림', 'memo': '초점이 한 Die 어긋남'})
+        a = self.lab_send(rec0, parts=3)
+        b = self.lab_send(rec0, parts=1)
         self.assertNotEqual(a['path'], b['path'])
         self.assertTrue(Path(a['path']).is_relative_to(self.local) and Path(a['folder']).name == 'Wafer Stack 시험')
         rec = json.loads(Path(a['path']).read_text(encoding='utf-8'))
-        self.assertEqual((rec['kind'], rec['schema'], rec['cfg']['judge']), ('waferstack_lab', 1, 40.0))
+        self.assertEqual((rec['kind'], rec['schema'], rec['app'], rec['guide'], list(rec)[:4]), ('waferstack_lab', 3, __version__, '읽는법.txt', ['schema', 'kind', 'saved_at', 'app']))
         self.assertEqual([e['act'] for e in rec['log']], ['읽기', '다시 계산', '수동 보정', '사람 판정'])
         self.assertEqual(rec['log'][0]['pairs'][0][0], pid)
-        self.assertEqual(len(rec['defects']['RDL4']), 4)
-        self.assertEqual(len(rec['row_cols']), len(rec['defects']['RDL4'][0]))
-        self.assertEqual(rec['pairs'][0]['verdict']['memo'], '초점이 한 Die 어긋남')
-        self.assertNotIn('cards', rec['pairs'][0])
+        # 결함 줄 끝 = 원래 값(raw_cols 차례)
+        self.assertEqual(rec['def_cols'], ['layer', 'w', 'id', 'raw'])
+        self.assertEqual(rec['raw_cols']['RDL4'][:5], ['XINDEX', 'YINDEX', 'XREL', 'YREL', 'DEFECTID'])
+        self.assertEqual([d[3][2:4] for d in rec['defects'][:2]], [[5000.0, 30000.0], [9000.0, 12000.0]])
+        # 사진 없어 뺀 결함 = 엔진이 더함(장비가 적은 좌표 그대로, KLA)
+        self.assertEqual(rec['ex_cols'], lab.EX_COLS)
+        self.assertEqual(len(rec['excluded']), 1)
+        x = dict(zip(lab.EX_COLS, rec['excluded'][0]))
+        self.assertEqual((x['layer'], x['w'], x['raw_x'], x['raw_y'], x['raw_eq'], x['kla_x'], x['kla_y'], x['noPos'], x['flip'], x['file']),
+                         (0, 0, 7000.0, 31000.0, 'KLA', 7000.0, 31000.0, False, False, ''))
+        self.assertEqual((x['raw'][2:5], type(x['row'])), ([7000.0, 31000.0, 3], int))
+        # Layer 매칭: 같은 Die 매칭 전부(KLA 기준 차이 = 화면과 같음), 후보, 사람 판정 시각 = 저장 시각
+        p = rec['pairs'][0]
+        self.assertEqual((rec['match_cols'], list(p)), (lab.MATCH_COLS, ['id', 'all', 'inCand', 'Q', 'verdict']))
+        self.assertEqual(len(p['Q']), 4)
+        close = [m for m in p['all'] if m[7] < 40]
+        self.assertEqual(len(close), 4)
+        for m in close:
+            self.assertAlmostEqual(m[5], -21.5, delta=0.11)
+            self.assertAlmostEqual(m[6], -26.25, delta=0.11)                   # 엔진 Camtek 차이 +26.25 = KLA 기준 -26.25
+        self.assertEqual(p['inCand'], sum(1 for m in p['all'] if m[7] <= 10))
+        self.assertEqual(p['verdict'], {'v': '틀림', 'memo': '초점이 한 Die 어긋남', 'at': rec['saved_at']})
+        self.assertEqual((rec['layers'][0]['pitchHow'], sorted(rec['layers'][0]['maps'])), ('장비 값', ['W1', 'W2', 'W3']))
+        # 모음 zip: 예전 판(schema 1) 기록 = 요약만, 깨진 JSON = 건너뜀
         (Path(a['folder']) / 'broken.json').write_text('{', encoding='utf-8')
+        (Path(a['folder']) / 'old.json').write_text(json.dumps({'kind': 'waferstack_lab', 'schema': 1, 'name': 'OLD', 'pairs': [{'id': 'x', 'count': {'t': 1}}]}), encoding='utf-8')
         z = self.run_ipc('ws_lab_pack', {})
-        self.assertEqual((z['lots'], z['skipped']), (2, ['broken.json']))
+        self.assertEqual((z['lots'], z['skipped']), (3, ['broken.json']))
         with zipfile.ZipFile(z['path']) as f:
             names = f.namelist()
-            csv_text = f.read('요약.csv').decode('utf-8-sig')
-        self.assertIn('읽는법.txt', names)
-        self.assertEqual(sum(n.endswith('.json') for n in names), 2)
-        lines = csv_text.strip().splitlines()
-        self.assertEqual(len(lines), 3)                                        # 머리 + Lot 2 개 x Layer 매칭 1
-        self.assertIn('틀림', lines[1])
-        self.assertNotIn('·', csv_text + rec['guide'])
+            summ, defs, guide = (f.read(n).decode('utf-8-sig') for n in ('요약.csv', '결함.csv', '읽는법.txt'))
+        self.assertEqual(sum(n.endswith('.json') for n in names), 3)
+        lines = summ.strip().splitlines()
+        self.assertEqual(lines[0].split(','), lab.CSV_COLS)
+        self.assertEqual(len(lines), 4)                                        # 머리 + Lot 2 개 x Layer 매칭 1 + 예전 판 1
+        self.assertIn('틀림', summ)
+        self.assertEqual(defs.splitlines()[0].split(','), ['파일', *lab.DEF_COLS])
+        self.assertEqual(len(defs.strip().splitlines()), 1 + 2 * len(rec['defects']))
+        self.assertEqual(guide, lab.GUIDE)
+        self.assertNotIn('·', summ + defs + guide)
         # 다시 읽으면 기록, 판정 비움
         self.reload()
         self.assertEqual([e['act'] for e in self.s.waferstack.lab_log], ['읽기'])
         self.assertEqual(self.s.waferstack.verdicts, {})
 
     def test_lab_bad_requests(self):
-        import json
         for method, params in [('ws_lab_save', {}), ('ws_verdict', {'pair': 'x', 'v': '맞음'}), ('ws_lab_pack', {})]:
-            self.rid += 1
-            self.s.handle(dict(version=1, id=self.rid, method=method, params=params))
-            ev = [json.loads(x) for x in self.out.getvalue().splitlines()]
-            self.assertEqual([e for e in ev if e['id'] == self.rid][-1]['event'], 'error', method)
-        self.open_lot()
+            self.assertEqual(self.ipc_error(method, params), 'error', method)
+        _, r = self.open_lot()
         for params in [{'pair': PID, 'v': '좋음'}, {'pair': 'nope', 'v': '맞음'}, {'pair': PID, 'v': '맞음', 'memo': 'x' * 2001}]:
-            self.rid += 1
-            self.s.handle(dict(version=1, id=self.rid, method='ws_verdict', params=params))
-            ev = [json.loads(x) for x in self.out.getvalue().splitlines()]
-            self.assertEqual([e for e in ev if e['id'] == self.rid][-1]['event'], 'error', params)
+            self.assertEqual(self.ipc_error('ws_verdict', params), 'error', params)
+        b64 = lambda o: base64.b64encode(json.dumps(o).encode()).decode()
+        good = self.view_record(r)
+        for params in [{}, {'data': 'not base64!'}, {'data': b64(good), 'append': True}, {'data': b64(good), 'x': 1},           # 첫 조각 없이 이어 붙임, 모르는 값
+                       {'data': b64(dict(good, schema=1))}, {'data': b64(dict(good, pairs=[{'id': 'nope'}]))},                     # 예전 판, 없는 Layer 매칭
+                       {'data': b64(dict(good, defects=[[0, 0, 99]]))}, {'data': base64.b64encode(b'{').decode()}]:               # 없는 결함, 깨진 JSON
+            self.assertEqual(self.ipc_error('ws_lab_save', params), 'error', params)
+        self.assertEqual(self.ipc_error('ws_lab_pack', {}), 'error')            # 저장한 것이 없음
 
     def test_bad_requests(self):
         import json

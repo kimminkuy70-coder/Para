@@ -304,6 +304,39 @@ try{
   await page.locator('.wsf #labSave').click();
   await page.locator('.wsf #labSaved').filter({hasText:'저장:'}).waitFor();
   assert.match(await txt('#labSaved'),/Layer 매칭 3개\), 폴더 /);
+  {// 시험 기록 schema 3 = 시안 labRecord 와 같은 꼴(키 차례 그대로, pid, draft_lot 없음) + 엔진이 더한 값(excluded, all, inCand, Q, raw, maps, log)
+    const [,name,folder]=(await txt('#labSaved')).match(/^저장: (\S+\.json)\(.*\), 폴더 (.+)$/);
+    const rec=JSON.parse(await readFile(join(folder,name),'utf8'));
+    assert.deepEqual(Object.keys(rec),['schema','kind','saved_at','app','lot','name','device','cfg','cfg0','fixed','k2c','die','wafers','layers','def_cols','defects','ex_cols','excluded',
+      'wstat_cols','wstats','chains','needs','match_cols','pairs','log','raw_cols','guide'],'머리 키 = 시안 차례 + 앱 raw_cols');
+    assert.equal(rec.schema,3);assert.equal(rec.device,'TB500');assert.equal(rec.layers.length,8);
+    assert.deepEqual(rec.layers.map(l=>l.skip),[false,false,false,false,true,true,true,true]);
+    assert.deepEqual(Object.keys(rec.layers[0]),['i','key','skip','folder','path','kind','eq','tool','tools','flip','n','nx','wafers','cum','maps','pitch','pitchHow']);
+    assert.deepEqual([rec.layers[0].kind,rec.layers[0].n,rec.layers[0].nx,rec.layers[1].kind],['kla',5,1,'cam_rev']);
+    assert.equal(rec.def_cols.at(-1),'raw');assert.ok(!rec.def_cols.includes('pid'));
+    assert.ok(rec.defects.every(d=>d.length===rec.def_cols.length),'결함 줄 = def_cols 수');
+    const D=d=>Object.fromEntries(rec.def_cols.map((c,k)=>[c,d[k]]));
+    assert.equal(rec.defects.length,rec.layers.reduce((s,l)=>s+l.n,0));
+    const k1=D(rec.defects[0]);
+    assert.deepEqual([k1.layer,k1.raw_eq,k1.raw_x,k1.raw_y,k1.kla_x,k1.kla_y,k1.cam_x,k1.cam_y],[0,'KLA',5000,30000,5000,30000,5086.5,14815],'KLA 결함 좌표 = 장비 값, Camtek = 기본 값으로');
+    assert.equal(typeof k1.row,'number');assert.equal(k1.raw[2],5000,'raw = 원래 값(XREL)');
+    assert.deepEqual(rec.excluded.map(x=>x.slice(0,2)),[[0,1]],'사진 없는 결함 = RDL4 W2 하나');
+    assert.ok(rec.defects.some(d=>D(d).st==='t')&&rec.defects.every(d=>(x=>'tcpan'.includes(x.st)&&(x.st==='c')===(x.ck!=null))(D(d))),'판정 st, c 의 종류 ck');
+    const P=rec.pairs[0];
+    assert.deepEqual(Object.keys(P),['id','lo','up','loI','upI','loTool','upTool','loFolder','upFolder','map','wafers','st','status','text','need','why','reason','F','G','corr','corrLen','mode','applied','cum','moved',
+      'all','inCand','Q','cards','picks','jpicks','drop','count','perWafer','verdict'],'Layer 매칭 키 = 시안 차례');
+    assert.equal(P.verdict.v,'맞음');assert.equal(P.verdict.at,rec.saved_at);
+    const k=r=>r.slice(0,7).join();   // 같은 매칭 = w, 아래, 위, Die, 차이 (화면 = KLA 기준, 엔진 all = 같은 기준으로 바꿈)
+    for(const p of rec.pairs)for(const m of [...(p.F?.members||[]),...(p.G?.members||[])])assert.ok(p.all.some(x=>k(x)===k(m)),`${p.id} 보정 초점 매칭이 all 에 같은 값으로`);
+    assert.deepEqual(rec.pairs.map(p=>[p.status,p.moved.n===p.count.t,p.moved.after.med]),[['auto',true,0],['conf',true,0],['one',true,0]],'얼만큼 보정했나 = 관통 매칭, 보정 뒤 차이');
+    assert.equal(P.inCand,P.all.filter(x=>x[7]<=rec.cfg.cand).length);
+    assert.deepEqual(rec.log.map(x=>x.act).slice(0,1),['읽기']);
+    await page.locator('.wsf #labPack').click();
+    await page.locator('.wsf #labSaved').filter({hasText:'모음:'}).waitFor();
+    const [,zn,zf]=(await txt('#labSaved')).match(/^결과지 \d+개 모음: (\S+\.zip), 폴더 (.+)$/);
+    const names=JSON.parse(execFileSync(python,['-c','import json,sys,zipfile;print(json.dumps(zipfile.ZipFile(sys.argv[1]).namelist()))',join(zf,zn)]).toString());
+    assert.deepEqual(names.filter(n=>!n.endsWith('.json')),['요약.csv','결함.csv','읽는법.txt'],'모음 zip');
+  }
   await page.locator('.wsf #labBtn').click();
 
   // ⑭ 자세히 보기 새 창(KLA 리뷰 RDL4): 💾 저장 = PNG + CSV, ☑ 📊 엑셀, 🗂 사진 zip = 로컬 결과 폴더에만

@@ -13,6 +13,7 @@
   `#popBtn` 은 스택과 같이 새 창으로 감(시안과 같음), 원래 창에는 `.pop-ph`.
 - **Status 저장 HTML 끝(12-11 열두째)**: 3절 'Status 파일' 설계대로. 앱 시험 = 남은 것 알림 → [그대로 저장] → 로컬 TB500 WaferStack 폴더 HTML → 파일만 열기(보기만, 고치는 단추 숨김, 같은 띠, 사진 = 관통(사슬 맨 아래 포함), 후보만, 밖 요청 없음, 오류 없음) 통과.
 - **사진 새 창 끝(12-11 열셋째)**: 3절 '사진 새 창' 설계대로. 앱 시험 = 오른쪽 칸(Layer 별 연결 차례, ↓ = 원래 창도 그 Layer, 결함 없는 줄 = 사진 없음 + 줄 글, Space = ☑), 자세히 보기 Enter(리스트 차례, 원래 리스트도 다음 줄), Status 파일(파일 안 사진, 앱 CSS) 통과.
+- **시험 기록 schema 3 끝(12-11 열넷째)**: 3절 '시험 기록' 설계대로. 엔진 시험(화면 꼴 기록을 조각으로 → 엔진이 더한 값, 모음 zip, 시안과 같은 열과 읽는법) + 앱 시험(저장한 JSON 의 키 차례 = 시안, 화면 보정 초점 매칭 = 엔진 all 같은 값, 모음 zip 파일 셋) 통과.
 - 이제 고칠 곳 = `view.ts` 를 바로 고침(시안 줄 = 주석 '시안 nnnn').
 
 ## 2. 시안 줄 범위 (`docs/design/WaferStack_최종시안.html`)
@@ -74,7 +75,11 @@
   자세히 보기 Enter, [⧉ 새 창] = 보이는 리스트(DVL) 차례. ↑↓ = 원래 창도 그 결함을 고름, Space = ☑(자세히 보기 저장 목록 `DV.chk`). 닫힘 = 1 로 감, 다른 Lot, 탭 정리.
   Status 파일 화면 코드에 React, 앱 CSS(`styles.css`, `klawafermap.css`, `defectparts.css`, 글꼴 파일 줄은 뺌)가 들어가 약 0.66 MB(+ 사진).
 - 시험 도구 주의: 새 창(about:blank) 글꼴 받기가 시험 브라우저에서 끝나지 않아 `page.screenshot` 이 기다림 → 사진 새 창 사진 = CDP `Page.captureScreenshot`. 공통 `PopWin` 은 창 제목을 머리를 비울 때 지움(KLA 도 같음, 고치지 않음).
-- 시험 기록: `LAB.vd` = 화면, 바꿀 때 `ws_verdict`(메모 600 ms 뒤), [🧪 시험 기록 저장] = 밀린 메모 보낸 뒤 `ws_lab_save`, [결과지 모으기] = `ws_lab_pack`. schema 3 + 읽는법 = 차례 4.
+- 시험 기록: `LAB.vd` = 화면, 바꿀 때 `ws_verdict`(메모 600 ms 뒤), [🧪 시험 기록 저장] = 밀린 메모 보낸 뒤 `labRecord()` → `ws_lab_save`, [결과지 모으기] = `ws_lab_pack`.
+  schema 3(12-11 열넷째): `labRecord` = 시안 그대로(view.ts, 화면이 쥔 시안 꼴 자료로: 결함마다 좌표 전부 + 판정, Die 칸, cum, 사슬, wstats, Layer 매칭 F, G members, moved, cards, picks, need, reason). 시안에서 바꾼 것 = Wafer 수 25 → Lot 의 Wafer 수, `toolSum(u)` → Wafer 마다 호기, 폴더 = 엔진 Layer 폴더, pid 없음.
+  화면에 없는 값 = 엔진이 더함(`desktop_waferstack.lab_save` `_lab_more`): 결함 줄 끝 raw(원래 값) + `raw_cols`, `excluded`(사진 없어 뺀 결함, 반전 전 값 = 엔진 `raw0`), Layer 매칭 `all`, `inCand`, `Q`(엔진 classify, Camtek 차이 (x, y) → KLA (x, −y)), layers `maps`, `pitch`, `pitchHow`, `log`, `saved_at`, `app`, 사람 판정 `at` = 저장 시각. 자리는 화면이 null 로 잡아 두어 키 차례 = 시안.
+  보냄 = JSON 을 2,000,000 byte 조각 base64(`ws_lab_save {data, append, done}`, 한 기록 400 MB 까지). 엔진 `read_layer` 결함 `row` = 그 Layer 폴더 읽은 차례(사진 없는 결함 포함), 결함 줄(`ws_layer`) 끝 열에 실음.
+  파일 = `desktop_waferstack_lab.py`(SCHEMA 3, `GUIDE` = 시안 `LAB_GUIDE` 1 ~ 9절 그대로 + 10절 앱에만 있는 값, `CSV_COLS` = 시안 45열, 모음 zip = JSON + 요약.csv + 결함.csv + 읽는법.txt, 칸 글 = 시안 JS 와 같게 true, false, 12). 예전 판(schema 1) 기록 = 요약만.
 - 판정 설정 저장 창(답 4): [← 폴더 고치기], 과정 1 단추, 폴더 목록 '1 폴더 불러오기에서 고치기' 전에 `r.keep.dirty` 가 있으면 cfShow('판정 설정을 저장할까요?', 'Lot {이름}: {바꾼 것}. 저장 안 하면 다음에 처음 설정으로 엽니다.', '저장 안 함', '저장'). 왼쪽 단추 = `PD.back`. `ws_keep` 뒤 result 가 오면 judgeLot.
 - 중단 되살리기(답 4): mount 끝에 `ws_recover get` → 있으면 cfShow('중단된 판정 설정이 있습니다', 'Lot {이름}, {시각}: {바꾼 것}.', '버리기', '불러오기'). 불러오기 = 진행 창 + `ws_recover load` → takeS1 → finishRead.
 - `finishRead(r)`: Layer 마다 rowsOf → 결함 없음 = 알림 '읽은 결함이 없습니다. 1 폴더 불러오기 그대로입니다.' → buildLot, show(2), setWafer, 시안 알림 + `r.keep.loaded` 면 ' 저장한 판정 설정을 불러왔습니다.'
@@ -94,4 +99,5 @@
 2. ~~1절 '아직 시험 안 한 것'을 앱 시험에 넣고 고침~~(12-11 열한째). 모르는 이름 다시 볼 때 = `@ts-nocheck` 를 잠깐 빼고 `npx tsc --noEmit -p .` 에서 TS2304, TS2448 만 봄.
 3. ~~Status 저장 HTML~~(12-11 열두째).
 4. ~~사진 새 창~~(12-11 열셋째).
-5. 다음 = 최종시안.md 11절 차례 4 시험 기록 schema 3(9절, `desktop_waferstack_lab.py` schema 1 → 3, 결과지 zip `읽는법.txt` = 시안 `LAB_GUIDE`) → 차례 5 전부 시험.
+5. ~~최종시안.md 11절 차례 4 시험 기록 schema 3~~(12-11 열넷째).
+6. 다음 = 최종시안.md 11절 차례 5 전부 시험(`tools/test_desktop_ui.mjs` 맨 위 탭과 Mini 포함, 화면 사진 1440, 1680, 1920 을 시안 사진과 나란히 → 소유자 확인).

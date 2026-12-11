@@ -496,9 +496,9 @@ function buildLot(r,R){
     const fm=x.eq==='KLA'?'K':x.sk==='scan'?'CS':'CR',u={name:x.folder,kind:x.sk,ven:x.eq,path:x.path},{rows,raw}=R[k],pm=x.pitchHow==='장비 값',r1=a=>Math.round(a*10)/10;
     let s=0;if(x.flip){let a=Infinity,b=-Infinity;const see=v=>{if(v<a)a=v;if(v>b)b=v;};for(const m of Object.values(x.maps||{}))for(const [X] of m)see(X);if(a===Infinity)for(const q of rows)see(q[1]);s=a+b;}
     const per=new Map();
-    rows.forEach((q,ei)=>{const [wid,X,Y,cx,cy,cls,ph,rec,engr,tool,rv]=q,w=WIX[wid];if(w==null)return;
+    rows.forEach((q,ei)=>{const [wid,X,Y,cx,cy,cls,ph,rec,engr,tool,rv,row]=q,w=WIX[wid];if(w==null)return;
       const noPos=cx==null||cy==null,v=n=>rv[raw.indexOf(n)];
-      const d={l,w,ei,i:0,id:0,X,Y,die:DIX.get(X+','+Y),pos:noPos?[NaN,NaN]:C2K([cx,cy]),noPos,photo:true,file:ph,img:[ph],src:x.folder,rec,engr:!!engr,tool,x:NaN,y:NaN,j:null};
+      const d={l,w,ei,i:0,id:0,row,X,Y,die:DIX.get(X+','+Y),pos:noPos?[NaN,NaN]:C2K([cx,cy]),noPos,photo:true,file:ph,img:[ph],src:x.folder,rec,engr:!!engr,tool,x:NaN,y:NaN,j:null};
       if(fm==='K'){const cn=v('CLASSNUMBER')??0;Object.assign(d,{did:v('DEFECTID'),xs:v('XSIZE'),ys:v('YSIZE'),it:v('INTENSITY'),ch:v('CHANNELID'),clu:v('CLUSTERNUMBER')||0,cls:cn});
         if(!(cn in KCN)||!KCN[cn])KCN[cn]=String(cls)!==String(cn)?String(cls):'';ks.K.add(cn);}
       else if(fm==='CS'){const px=v('px')||0;Object.assign(d,{file:'Surface.flt',wd:r1((v('BlobBreadth')||0)*px),ln:r1((v('BlobLength')||0)*px),ar:r1((v('area')||0)*px*px),cls:String(cls)});ks.CS.add(d.cls);}
@@ -1857,7 +1857,7 @@ async function statusWrite(n){if(svBusy)return;svBusy=true;
   catch(e){fail(e);}finally{svBusy=false;}}
 $('statBtn').addEventListener('click',()=>statusSave(false));
 
-// ---------- 🧪 시험 기록(#92, 시험 기록 기능 유지): Layer 매칭마다 사람 판정 + 메모 → 엔진(ws_verdict), [🧪 시험 기록 저장] = ws_lab_save(Lot JSON), [결과지 모으기] = ws_lab_pack. 시안 2841
+// ---------- 🧪 시험 기록(#92, 시험 기록 기능 유지): Layer 매칭마다 사람 판정 + 메모 → 엔진(ws_verdict), [🧪 시험 기록 저장] = labRecord(schema 3) → ws_lab_save(Lot JSON), [결과지 모으기] = ws_lab_pack. 시안 2841
 const LAB={on:(()=>{try{return localStorage.getItem('para.ws.lab')==='1';}catch{return false;}})(),vd:{},key:''},memoT={};
 const labCnt=()=>`판정 ${PR.filter(p=>LAB.vd[p.id]?.v).length} / ${PR.length}`;
 function renderLab(){
@@ -1876,9 +1876,52 @@ $('labRows').addEventListener('input',e=>{const r=e.target.closest('.lrow');if(!
   clearTimeout(memoT[id]);memoT[id]=setTimeout(()=>{delete memoT[id];void labSend(id);},600);});
 $('labBtn').addEventListener('click',()=>{LAB.on=!LAB.on;try{localStorage.setItem('para.ws.lab',LAB.on?'1':'0');}catch{/* 저장 불가: 이번만 */}renderLab();if(LAB.on)$('labCard').scrollIntoView({block:'nearest',behavior:'smooth'});});
 const labFlush=()=>Promise.all(Object.keys(memoT).map(id=>{clearTimeout(memoT[id]);delete memoT[id];return labSend(id);}));   // 적는 중인 메모 먼저 보냄
+// 시험 기록 schema 3 = 시안 labRecord 그대로(시안 2856, 결함마다 좌표 전부 + 판정, Layer 매칭마다 보정 초점, 보정 전후 차이, 기준 사진과 후보, 사슬).
+// 엔진만 가진 값 = ws_lab_save 가 더함(사진 없어 뺀 결함 excluded, 같은 Die 매칭 전부 all, inCand, Q, 원래 값 raw, maps, pitch, 한 일 log). pid(시안 정답) = 없음
+const r1=v=>v==null||!Number.isFinite(v)?null:Math.round(v*10)/10,xy=a=>a?[r1(a[0]),r1(a[1])]:null;
+const sumOf=a=>{if(!a.length)return null;const s=a.slice().sort((x,y)=>x-y);return{n:s.length,mean:r1(s.reduce((x,y)=>x+y,0)/s.length),med:r1(med(s)),p90:r1(s[Math.min(s.length-1,Math.floor(s.length*.9))]),max:r1(s[s.length-1])};};
+const DEF_COLS=['layer','w','id','row','dieX','dieY','flip','raw_x','raw_y','raw_eq','kla_x','kla_y','cam_x','cam_y','one_x','one_y','noPos','size','cls','photo','file','img','st','ll','lo','dd','bd','ck','out','gap','pick','chain','same'];
+function labRecord(){const ref=d=>d?[d.w,d.id]:null,NW=LOT.wafers.length;
+  const defects=[];
+  for(const l of LP)for(let w=0;w<NW;w++){const tw=T[w];for(const d of DL(l,w)){const j=d.j||{},kla=d.pos,cam=K2C(d.pos),ven=LOT.wafers[w].layers[l].vendor,[X,Y]=dieXY(d),c=DIE[d.die],np=d.noPos;
+    const rk=(d.raw||d).pos;defects.push([l,w,d.id,d.row,X,Y,!!d.raw,...(np?[null,null]:xy(ven==='KLA'?rk:K2C(rk))),ven==='KLA'?'KLA':'Camtek',...(np?[null,null,null,null,null,null]:[...xy(kla),...xy(cam),r1(c.x0+kla[0]-CUM[l][w][0]),r1(c.y0+kla[1]-CUM[l][w][1])]),
+      np,r1(d.size),d.cls??'',d.photo,d.file,(d.img||[]).join(' '),j.st||null,j.ll??null,j.lo?j.lo.id:null,r1(j.dd),!!j.bd,j.st==='c'?(j.bd?'jc':'fix'):null,!!j.out,!!j.gap,!!j.y,tw.tid[l][d.i]>=0&&tw.tracks[tw.tid[l][d.i]].ls.length>1?tw.tid[l][d.i]:null,!!tw.same[l][d.i]]);}}
+  return{lot:LOT.r.lot,name:LOT.lot,device:LOT.device,
+    cfg:{...CFG},cfg0:CFG0,fixed:FIX,k2c:K2,
+    die:{w:DX,h:DY,cols:['X','Y','x0','y0'],cells:DIE.map(d=>[d.X,d.Y,d.x0,d.y0])},
+    wafers:LOT.wafers.map(w=>[w.slot,w.id]),
+    layers:LAYERS.map((k,l)=>{const x=LOT.r.layers.find(y=>y.key===k),on=LP.includes(l),ys=LOT.wafers.map(w=>w.layers[l]);return{i:l,key:k,skip:!on,folder:x?.folder||'',path:x?.path||'',kind:x?.kind||'',eq:x?.eq||'',
+      tool:[...new Set(ys.filter(y=>y.fm).map(y=>tn(y.tool)))].join(', '),tools:ys.map(y=>y.fm?y.tool:null),flip:FLIP.has(k),
+      n:ys.reduce((s,y)=>s+y.D.length,0),nx:ys.reduce((s,y)=>s+y.X,0),wafers:LOT.wafers.filter((_,w)=>ys[w].fm).map(w=>w.id),cum:on?CUM[l].map(xy):null};}),
+    def_cols:DEF_COLS,defects,ex_cols:null,excluded:null,
+    wstat_cols:['w','layer','n','t','f','c','p','a','out'],wstats:T.flatMap((t,w)=>LP.map(l=>{const s=t.stats[l];return[w,l,s.n,s.inn,s.fx,s.jc,s.np,s.a,s.out];})),
+    chains:T.flatMap((t,w)=>t.long.map(({t:x,i})=>({w,chain:i,ls:x.ls,ids:x.idx.map((k,n)=>DL(x.ls[n],w)[k].id),lk:x.lk,same:x.same}))),
+    needs:{fix:fixes().map(p=>p.id),jc:jcs().map(p=>p.id)},
+    match_cols:null,
+    pairs:PR.map(p=>{const C=p.cls,F=C.F,G=C.G,corr=curCorr(p),c=counts(p),v=LAB.vd[p.id];
+      const crd=k=>p.cards[k].map(cd=>({lo:ref(cd.lo),rec:ref(cd.rec),cands:cd.cs.map(o=>[o.u.id,...xy(dOf(cd.lo,o.u)),r1(o.dd),o.out])}));
+      const mrow=x=>{const d=dOf(x.lo,x.up),e=DIE[x.lo.die];return[x.lo.w,x.lo.id,x.up.id,e.X,e.Y,r1(d[0]),r1(d[1]),r1(hyp(...d)),corr?r1(dist(d,corr)):null];};
+      const tt=[];for(const w of p.ws)for(const u of DL(p.b,w))if(u.j?.st==='t'&&u.j.ll===p.a&&!u.j.gap){const d=dOf(u.j.lo,u);tt.push([hyp(...d),corr?dist(d,corr):hyp(...d)]);}
+      return{id:p.id,lo:LAYERS[p.a],up:LAYERS[p.b],loI:p.a,upI:p.b,loTool:p.ta,upTool:p.tb,loFolder:p.ua.path||'',upFolder:p.ub.path||'',map:p.map,
+        wafers:[...p.ws].map(w=>LOT.wafers[w].id),
+        st:C.st,status:pstat(p).k,text:pstat(p).t,need:{fix:fixes().includes(p),jc:jcs().includes(p)},why:C.why||'',reason:{fix:isMan(p)?reason(p,'fix'):'',jc:reason(p,'jc')},
+        F:F?{c:xy(F.c),from0:r1(hyp(...F.c)),spots:F.spots,wafers:F.wafers,defs:F.m.length,members:F.m.map(mrow)}:null,
+        G:G?{c:xy(G.c),from0:r1(hyp(...G.c)),spots:G.spots,wafers:G.wafers,defs:G.m.length,members:G.m.map(mrow)}:null,
+        corr:xy(corr),corrLen:corr?r1(hyp(...corr)):null,mode:p.applied&&isMan(p)?p.mode:C.st==='auto'?'auto':null,applied:p.applied,
+        cum:(w=>({w,lo:xy(CUM[p.a][w]),up:xy(CUM[p.b][w])}))([...p.ws][0]??0),
+        moved:{n:tt.length,before:sumOf(tt.map(x=>x[0])),after:sumOf(tt.map(x=>x[1]))},
+        all:null,inCand:null,Q:null,
+        cards:{fix:isMan(p)?crd('fix'):[],jc:crd('jc')},
+        picks:[...p.pick].map(([lo,u])=>[lkey(lo),u==='none'?null:u.id]),jpicks:[...p.jpick].map(([lo,u])=>[lkey(lo),u==='none'?null:u.id]),drop:p.drop.map(lkey),
+        count:{N:c.N,t:c.t,f:c.f,c:c.c,p:c.p,a:c.a,n:c.N-c.t-c.f-c.c-c.p-c.a},
+        perWafer:Array.from({length:NW},(_,w)=>{const k=counts(p,w);return[w,k.N,k.t,k.f,k.c,k.p,k.a];}).filter(r=>r[1]),
+        verdict:v&&(v.v||v.memo)?{...v}:null};}),
+    log:null};}
 $('labSave').addEventListener('click',async()=>{await labFlush();
-  try{const r=await call('ws_lab_save');$('labSaved').hidden=false;
-    $('labSaved').textContent=`저장: ${r.name}(결함 ${fmt(LOT.r.layers.reduce((s,l)=>s+l.n,0))}개, Layer 매칭 ${PR.length}개), 폴더 ${r.folder}`;}catch(e){fail(e);}});
+  try{const rec={schema:3,kind:'waferstack_lab',...labRecord()},u=new TextEncoder().encode(JSON.stringify(rec)),N=2000000;let r=null;
+    for(let i=0;i===0||i<u.length;i+=N)r=await call('ws_lab_save',{data:u8b64(u.subarray(i,i+N)),append:i>0,done:i+N>=u.length});   // 조각 = 4 MB IPC 안
+    $('labSaved').hidden=false;
+    $('labSaved').textContent=`저장: ${r.name}(결함 ${fmt(rec.defects.length)}개, Layer 매칭 ${rec.pairs.length}개), 폴더 ${r.folder}`;}catch(e){fail(e);}});
 $('labPack').addEventListener('click',async()=>{try{const r=await call('ws_lab_pack');$('labSaved').hidden=false;
     $('labSaved').textContent=`결과지 ${r.lots}개 모음: ${parts(r.path).pop()}, 폴더 ${r.folder}${r.skipped?.length?`, 못 읽은 파일 ${r.skipped.length}개`:''}`;}catch(e){fail(e);}});
 
