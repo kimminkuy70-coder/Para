@@ -39,7 +39,11 @@ const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console'
 const lines=createInterface({input:engine.stdout});
 let appUrl;const urlReady=new Promise(res=>lines.on('line',line=>{const m=JSON.parse(line);if(m.url){appUrl=m.url;res();}}));
 let stderr='';engine.stderr.on('data',d=>stderr+=d);
-const shot=async n=>{if(process.env.PARA_WS_SHOTS)await page.screenshot({path:join(process.env.PARA_WS_SHOTS,n+'.png'),fullPage:true});};
+// 화면 사진 = 시안 시험과 같은 세 크기(보이는 부분만, {폭}_{이름}.png). 찍은 뒤 시험 크기로
+const SIZES=[[1440,900],[1680,1000],[1920,1080]];
+const shot=async(n,g=page)=>{const dir=process.env.PARA_WS_SHOTS;if(!dir)return;const v=g.viewportSize();
+  for(const [width,height] of SIZES){await g.setViewportSize({width,height});await g.waitForTimeout(450);await g.screenshot({path:join(dir,`${width}_${n}.png`)});}
+  await g.setViewportSize(v);await g.waitForTimeout(200);};
 const toast=async t=>{try{await page.locator('.wsf .toast.on').filter({hasText:t}).waitFor({timeout:15000});}catch(e){throw new Error(`알림 '${t}' 없음, 지금 = '${await page.locator('.wsf .toast').innerText()}'`);}};
 async function openTab(g){await g.getByText('로컬 엔진 연결됨',{exact:true}).waitFor();
   await g.locator('dialog.update-banner').getByRole('button',{name:'나중에'}).click({timeout:15000}).catch(()=>{});
@@ -161,7 +165,7 @@ try{
   assert.equal(await sph.locator('.klm-pw-tb').evaluate(e=>getComputedStyle(e).display),'flex','사진 새 창 CSS');
   await sph.close();
   assert.ok(spReq.every(u=>/^(file|data|blob):/.test(u)),'Status 파일 = 밖 요청 없음(글꼴 파일 없이 글꼴 순서만) '+spReq.filter(u=>!/^(file|data|blob):/.test(u)));
-  if(process.env.PARA_WS_SHOTS)await sp.screenshot({path:join(process.env.PARA_WS_SHOTS,'2b_status.png'),fullPage:true});
+  await shot('2b_status',sp);
   assert.deepEqual(spErr,[]);await sp.close();
   const pickOpen=async(strip,name,kind)=>{await page.locator(`.wsf ${strip} .qk`).filter({hasText:name}).locator(`[data-kind="${kind}"]`).click();await page.locator('.wsf #pkOv:not([hidden])').waitFor();};
   const okOn=()=>page.locator('.wsf #pkOk:not([disabled])').waitFor();
@@ -336,6 +340,7 @@ try{
     const [,zn,zf]=(await txt('#labSaved')).match(/^결과지 \d+개 모음: (\S+\.zip), 폴더 (.+)$/);
     const names=JSON.parse(execFileSync(python,['-c','import json,sys,zipfile;print(json.dumps(zipfile.ZipFile(sys.argv[1]).namelist()))',join(zf,zn)]).toString());
     assert.deepEqual(names.filter(n=>!n.endsWith('.json')),['요약.csv','결함.csv','읽는법.txt'],'모음 zip');
+    await shot('10_lab');
   }
   await page.locator('.wsf #labBtn').click();
 
