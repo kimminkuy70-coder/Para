@@ -510,7 +510,7 @@ function buildLot(r,R){
   FM.K.keys=KEYS.K=[...ks.K].sort((a,b)=>a-b);FM.CS.keys=KEYS.CS=[...ks.CS].sort();FM.CR.keys=KEYS.CR=[...ks.CR].sort();
   LOT={lot:r.name,device:'TB500',wafers,r,R};
   LP=LAYERS.map((_,l)=>l).filter(l=>wafers.some(x=>x.layers[l].fm));
-  CFGH.length=0;PEND=null;banOff=false;LAB.vd={};LAB.key='';phReset();
+  CFGH.length=0;PEND=null;banOff=false;LAB.vd={};LAB.key='';phReset();pwClose();
   wafer=Math.max(0,Math.min(wafer,wafers.length-1));if(!LP.includes(layer))layer=LP.length?LP[LP.length-1]:NL-1;   // 자료 없는 Layer 로 열지 않음(시안 = 모든 Layer 자료 있음)
   judgeLot(r);
   sel=null;hiTrack=-1;hovS=null;mo=null;qt=null;maps.ready=false;DV.key='';DV.chk.clear();
@@ -1198,7 +1198,7 @@ function renderSide(){
 }
 side.addEventListener('click',e=>{
   const a=e.target.closest('[data-act]');
-  if(a){if(a.dataset.act==='clear')setSel(null);else toast(PHWIN);return;}
+  if(a){if(a.dataset.act==='clear')setSel(null);else pwSide();return;}
   const sb=e.target.closest('[data-stab]');if(sb){sideTab=sb.dataset.stab;renderSide();side.querySelector(`[data-stab="${sideTab}"]`).focus();return;}
   const lp=e.target.closest('[data-pl]');if(lp){setLayer(PR[+lp.dataset.pl].b);return;}
   const tb=e.target.closest('[data-tl]');if(tb&&sel){const t=Tr().tracks[sel.t],n=+tb.dataset.tl;select(t.ls[n],t.idx[n]);return;}
@@ -1455,7 +1455,7 @@ dvb.addEventListener('click',e=>{
   if(t.dataset.k){DV.hi.has(t.dataset.k)?DV.hi.delete(t.dataset.k):DV.hi.add(t.dataset.k);renderDvData();return;}
   if(t.classList.contains('chip')){const s=DV.flt[Fm()][t.dataset.g],v=t.dataset.v;s.has(v)?s.delete(v):s.add(v);renderDvFlt();renderDvData();dvb.querySelector(`.chip[data-g="${t.dataset.g}"][data-v="${v}"]`)?.focus();return;}
   if(t.dataset.i){select(layer,+t.dataset.i);return;}
-  if(t.dataset.act){dvSay(PHWIN);return;}
+  if(t.dataset.act){pwDv();return;}
   if(t.id==='dvFltTog'){DV.fOpen=!DV.fOpen;renderDvFlt();return;}
   if(t.id==='dvFltClr'){DV.flt[Fm()]=F0();renderDvFlt();renderDvData();return;}
   if(t.id==='dvFit'){DV.k=1;DV.px=DV.py=0;paintDv();}
@@ -1490,7 +1490,30 @@ on(window,'pagehide',()=>{if(dvw&&!dvw.closed)dvw.close();});
 
 // ===================================================================== 저장(Wafer Map 탭과 같음): 💾 저장 = 보이는 지도 PNG + 보이는 Defect CSV, ☑ 저장 목록 = 📊 엑셀(사진이 칸 안), 🗂 사진 zip
 // 앱 = 로컬 결과 폴더 TB500 WaferStack\ 에만(덮어쓰기 없음, 원본 폴더에는 쓰지 않음). 시안 = 브라우저 다운로드 폴더
-const PHWIN='사진 새 창은 시험판 다음 차례에 옮깁니다.';
+// ===================================================================== 사진 새 창 = 앱 KLA, Camtek 공통 창(KlaPhotoWin PopWin + PhotoView, WaferStack.tsx 가 그림, 원래 창 옆, 막히면 화면 오른쪽 칸).
+// 시안 2224 '앱에서는 사진 새 창(KLA, Camtek 공통)이 원래 창 옆에 열립니다'. ↑↓ = 연 리스트 차례, 사진 없는 줄도 건너뛰지 않고 '사진 없음' + 이유, Space = ☑(자세히 보기 저장 목록)
+let PWIN=null,pwFocus=0;   // {list:[{d,l,w,why}], k, at:'dv'|'side'}
+const pwKey=d=>`${d.w}:${d.l}:${d.i}`;
+function pwItem(o){const {d,l,w}=o,x=LOT.wafers[w].layers[l],f=FM[x.fm],wid=LOT.wafers[w].id;
+  if(!d)return{key:`${w}:${l}:-`,b:`${LAYERS[l]}`,t:wid,name:'',path:'',ref:'',checked:false,why:o.why,load:()=>Promise.resolve(null)};
+  const rw=LOT.R[LAYERS[l]],rv=rw?.rows[d.ei]?.[10]||[],u=x.u||{},sep=(u.path||'').includes('\\')?'\\':'/',nm=d.file&&d.file!=='Surface.flt'?d.file:'';
+  return{key:pwKey(d),b:`${LAYERS[l]} #${d.id}`,t:`${wid}, Die (${d.X}, ${d.Y}) ${f.cls(d)}, ${jName(d,T[w].tracks[T[w].tid[l][d.i]])}`,
+    name:nm,path:nm&&u.path?u.path.replace(/[\\/]+$/,'')+sep+nm.replace(/[\\/]/g,sep):'',ref:(rw?.raw||[]).map((n,k)=>`${n} ${rv[k]??''}`).join(', '),
+    checked:DV.chk.has(pwKey(d)),why:!nm?(f.noPh||'사진 파일 없음'):!phOk(d)?'Status 파일: 관통, 후보 사진만':undefined,load:()=>phGet(d).then(v=>v?v.url:null)};}
+function pwShow(){
+  if(!PWIN){io.photo(null);return;}
+  io.photo({n:PWIN.list.length,k:PWIN.k,item:pwItem(PWIN.list[PWIN.k]),nChk:DV.chk.size,focus:pwFocus,
+    go:k=>{if(!PWIN||k<0||k>=PWIN.list.length)return;PWIN.k=k;const o=PWIN.list[k];if(o.d&&o.w===wafer&&(PWIN.at==='side'||o.l===layer))select(o.l,o.d.i);pwShow();},
+    check:()=>{const d=PWIN&&PWIN.list[PWIN.k].d;if(!d)return;const k=pwKey(d);DV.chk.has(k)?DV.chk.delete(k):DV.chk.add(k);if(DV.open&&d.w===wafer&&d.l===layer)renderDvData();pwShow();},
+    close:pwClose});}
+function pwOpen(list,k,at){if(!list.length)return;PWIN={list,k:Math.max(0,k),at};pwFocus++;pwShow();}
+function pwClose(){if(!PWIN)return;PWIN=null;pwShow();}
+// 자세히 보기 = 보이는 Defect 리스트 차례(필터, 검색 뒤 DVL)
+function pwDv(){if(!sel||sel.k<0)return;const D=Wf().layers[layer].D;pwOpen(DVL.map(i=>({d:D[i],l:layer,w:wafer})),DVL.indexOf(sel.k),'dv');}
+// 오른쪽 칸 = 'Layer 별 연결' 줄 차례(위 = 나중 공정, 소유자 12-11 답). 결함 없는 줄 = 그 줄 글(건너뜀, 이 Layer 에는 결함 없음, 이 Wafer 자료 없음)
+function pwSide(){if(!sel)return;const w=Wf(),t=Tr().tracks[sel.t];if(!t)return;const ls=LAYERS.map((_,l)=>l).reverse();
+  pwOpen(ls.map(l=>{const n=t.ls.indexOf(l);if(l===sel.l&&sel.k>=0)return{d:w.layers[l].D[sel.k],l,w:wafer};if(n>=0)return{d:w.layers[l].D[t.idx[n]],l,w:wafer};
+    const mid=l>t.from&&l<t.to;return{d:null,l,w:wafer,why:mid?(LP.includes(l)?'이 Wafer 자료 없음, 건너뜀':'건너뜀'):LP.includes(l)?(w.layers[l].fm?'이 Layer 에는 결함 없음':'이 Wafer 자료 없음'):'건너뜀'};}),ls.indexOf(sel.l),'side');}
 const ckKey=i=>`${wafer}:${layer}:${i}`;
 function dvSay(m){DV.say=m;showMsg();}
 function showMsg(){const pre=`${wafer}:${layer}:`,on=new Set(DVL.map(i=>pre+i)),out=[...DV.chk].filter(k=>k.startsWith(pre)&&!on.has(k)).length,el=$('dvMsg');
@@ -1869,7 +1892,7 @@ function onKey(ev){const e={key:ev.key,target:tgt(ev),currentTarget:ev.currentTa
     if(e.key==='Escape'){if(inField&&e.target.value){return;}e.preventDefault();closeDv();}
     else if(!inField&&(e.key==='ArrowUp'||e.key==='ArrowDown')){e.preventDefault();dvStep(e.key==='ArrowDown'?1:-1);}
     else if(!inField&&!onBtn&&e.key===' '&&sel&&sel.k>=0){e.preventDefault();flipChk(sel.k,!DV.chk.has(ckKey(sel.k)));renderDvData();}   // Space = ☑(Wafer Map 탭과 같음)
-    else if(!inField&&!onBtn&&e.key==='Enter'&&sel&&sel.k>=0){e.preventDefault();dvSay(PHWIN);}   // Enter = 사진 새 창
+    else if(!inField&&!onBtn&&e.key==='Enter'&&sel&&sel.k>=0){e.preventDefault();pwDv();}   // Enter = 사진 새 창
     return;
   }
   if(inField)return;
@@ -1888,7 +1911,7 @@ function lotLine() {const n = new Set(U0.flatMap(u => u.wafers)).size;
   $('lotTxt').innerHTML = step === 2 ? `Lot <b>${esc(LOTNAME())}</b>, Device TB500` : live().length ? `Lot <b>${esc(LOTNAME())}</b>, Wafer ${n}장` : 'Lot 아직 없음 (폴더를 넣으면 찾음)';}
 function show(n) {
   closeMenu(); hideTip();
-  if (n === 1 && LOT) {if (inPop()) {closePop(); pop.close();} if (DV.open) closeDv(); setScPop(false); hideStip();}
+  if (n === 1 && LOT) {if (inPop()) {closePop(); pop.close();} if (DV.open) closeDv(); setScPop(false); hideStip(); pwClose();}
   step = n; W.dataset.step = n; $('s1').hidden = n !== 1; $('s2').hidden = n !== 2;
   for (const b of sr.querySelectorAll('.proc button')) {const g = +b.dataset.go; g === n ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); b.classList.toggle('done', g === 1 && n === 2);}
   lotLine();
@@ -2006,5 +2029,5 @@ if (ST) {   // Status 파일(보기만) = 저장한 때 그대로 2 단계(시�
   wafer = ST.wafer; layer = ST.layer; buildLot(ST.r, ST.R); show(2); setWafer(wafer);
 } else {show(1); void recoverAsk();}
 return () => {offs.forEach(f => f()); clearTimeout(toastT); clearTimeout(tipT); clearTimeout(rzT); if (raf) rafWin.cancelAnimationFrame(raf); raf = 0;
-  if (pop && !pop.closed) pop.close(); if (dvw && !dvw.closed) dvw.close(); phReset();};
+  if (pop && !pop.closed) pop.close(); if (dvw && !dvw.closed) dvw.close(); phReset(); pwClose();};
 }

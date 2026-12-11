@@ -12,6 +12,7 @@
   스택 새 창(말풍선 사진), 자세히 보기 새 창(PNG + CSV, 엑셀, zip 파일 확인), [저장 안 함], 중단 되살리기([불러오기], [버리기]), 저장한 판정 설정 불러옴 = `tools/test_waferstack_ui.mjs` 통과. 고친 것 = 새 창을 닫을 때 글꼴 받기 끊김 오류.
   `#popBtn` 은 스택과 같이 새 창으로 감(시안과 같음), 원래 창에는 `.pop-ph`.
 - **Status 저장 HTML 끝(12-11 열두째)**: 3절 'Status 파일' 설계대로. 앱 시험 = 남은 것 알림 → [그대로 저장] → 로컬 TB500 WaferStack 폴더 HTML → 파일만 열기(보기만, 고치는 단추 숨김, 같은 띠, 사진 = 관통(사슬 맨 아래 포함), 후보만, 밖 요청 없음, 오류 없음) 통과.
+- **사진 새 창 끝(12-11 열셋째)**: 3절 '사진 새 창' 설계대로. 앱 시험 = 오른쪽 칸(Layer 별 연결 차례, ↓ = 원래 창도 그 Layer, 결함 없는 줄 = 사진 없음 + 줄 글, Space = ☑), 자세히 보기 Enter(리스트 차례, 원래 리스트도 다음 줄), Status 파일(파일 안 사진, 앱 CSS) 통과.
 - 이제 고칠 곳 = `view.ts` 를 바로 고침(시안 줄 = 주석 '시안 nnnn').
 
 ## 2. 시안 줄 범위 (`docs/design/WaferStack_최종시안.html`)
@@ -67,7 +68,12 @@
   [💾 Status 저장] = 남은 것 알림(시안) → 사진(관통, 사슬 맨 아래, 후보 = `phKeep`, 시안 1442 규칙)을 `ws_photo` 로 받아 base64 → `/wsf-status.js` 를 읽어(`<!--`, `<script` = `\x3C`) HTML 하나
   (`window.__WSF = {r: 엔진 판정, R: 결함 줄, ph, wafer, layer, at}`) → `ws_save` kind html(로컬 TB500 WaferStack, 덮어쓰기 없음) → 알림 'Status 저장: {이름}.html[, 남은 것 남음]. 폴더 {폴더}'.
   파일을 열면 status.ts 가 `io.st` 로 mount: 엔진 = ws_photo 만(파일 안 사진), 시안처럼 `.wsf.ro`(고치는 단추 숨김), 맨 위 `.draft` 'Status 파일 (보기만), {시각}'(시안 3091), main 여백 = 시안 main, 글꼴 파일 없이 글꼴 순서만, 자세히 보기 저장 = 브라우저 다운로드(시안과 같음), 중단 되살리기 안 물음.
-- 아직 다음 차례 = 사진 새 창 → 그 자리 알림 '사진 새 창은 시험판 다음 차례에 옮깁니다.'
+- 사진 새 창(12-11 열셋째, 시안 2224 '앱에서는 사진 새 창(KLA, Camtek 공통)이 원래 창 옆에 열립니다'): 앱 공통 창 `KlaPhotoWin` `PopWin` + `PhotoView` 를 `frontend/src/wsf/photo.tsx` `WsPhoto` 가 그림(앱 = `WaferStack.tsx`, Status 파일 = `status.tsx`).
+  무엇을 보일지 = view.ts `pwOpen(list, k, at)` → `pwShow` → `io.photo({n, k, item, nChk, focus, go, check, close})`(null = 닫음). 줄 = `{d, l, w, why}`, 머리 = '{Layer} #{번호} {Wafer}, Die (X, Y) {분류}, {판정}', 사진 이름과 경로 = 그 Layer 폴더 + 사진 이름, 장비 값 = 원래 값 열.
+  **소유자 12-11 답(그림으로 물음)**: 오른쪽 칸 [⧉ 사진 새 창] = 'Layer 별 연결' 줄 차례(위 = 나중 공정, 8줄 전부, 결함 없는 줄 = '사진 없음' + 그 줄 글), Status 파일 = 앱과 같은 창(파일 안 사진, 관통, 후보 밖 = '사진 없음, Status 파일: 관통, 후보 사진만').
+  자세히 보기 Enter, [⧉ 새 창] = 보이는 리스트(DVL) 차례. ↑↓ = 원래 창도 그 결함을 고름, Space = ☑(자세히 보기 저장 목록 `DV.chk`). 닫힘 = 1 로 감, 다른 Lot, 탭 정리.
+  Status 파일 화면 코드에 React, 앱 CSS(`styles.css`, `klawafermap.css`, `defectparts.css`, 글꼴 파일 줄은 뺌)가 들어가 약 0.66 MB(+ 사진).
+- 시험 도구 주의: 새 창(about:blank) 글꼴 받기가 시험 브라우저에서 끝나지 않아 `page.screenshot` 이 기다림 → 사진 새 창 사진 = CDP `Page.captureScreenshot`. 공통 `PopWin` 은 창 제목을 머리를 비울 때 지움(KLA 도 같음, 고치지 않음).
 - 시험 기록: `LAB.vd` = 화면, 바꿀 때 `ws_verdict`(메모 600 ms 뒤), [🧪 시험 기록 저장] = 밀린 메모 보낸 뒤 `ws_lab_save`, [결과지 모으기] = `ws_lab_pack`. schema 3 + 읽는법 = 차례 4.
 - 판정 설정 저장 창(답 4): [← 폴더 고치기], 과정 1 단추, 폴더 목록 '1 폴더 불러오기에서 고치기' 전에 `r.keep.dirty` 가 있으면 cfShow('판정 설정을 저장할까요?', 'Lot {이름}: {바꾼 것}. 저장 안 하면 다음에 처음 설정으로 엽니다.', '저장 안 함', '저장'). 왼쪽 단추 = `PD.back`. `ws_keep` 뒤 result 가 오면 judgeLot.
 - 중단 되살리기(답 4): mount 끝에 `ws_recover get` → 있으면 cfShow('중단된 판정 설정이 있습니다', 'Lot {이름}, {시각}: {바꾼 것}.', '버리기', '불러오기'). 불러오기 = 진행 창 + `ws_recover load` → takeS1 → finishRead.
@@ -87,4 +93,5 @@
 1. ~~옮기기, 모르는 이름 확인, 빌드, 앱 시험 2 단계 기본 흐름~~(12-11 열째).
 2. ~~1절 '아직 시험 안 한 것'을 앱 시험에 넣고 고침~~(12-11 열한째). 모르는 이름 다시 볼 때 = `@ts-nocheck` 를 잠깐 빼고 `npx tsc --noEmit -p .` 에서 TS2304, TS2448 만 봄.
 3. ~~Status 저장 HTML~~(12-11 열두째).
-4. 다음 단위 = 사진 새 창(지금 = 알림 '사진 새 창은 시험판 다음 차례에 옮깁니다.', 시안 사진 새 창 줄을 옮기고 Status 파일에서도 파일 안 사진으로) → 차례 4 시험 기록 schema 3 → 차례 5.
+4. ~~사진 새 창~~(12-11 열셋째).
+5. 다음 = 최종시안.md 11절 차례 4 시험 기록 schema 3(9절, `desktop_waferstack_lab.py` schema 1 → 3, 결과지 zip `읽는법.txt` = 시안 `LAB_GUIDE`) → 차례 5 전부 시험.

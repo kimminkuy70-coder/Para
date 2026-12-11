@@ -3,7 +3,7 @@
 //   1 단계: 처음 = 폴더 없음, 열기 잠김 → 📁 폴더 추가(고르기 창 = 가짜 pick_folder.txt) → '{번호}. {Layer}' 폴더로 Layer 마다 하나, 다른 폴더 = 확인할 것 → [이대로]
 //   → 두 번 누르기 = 쓰기 → Slot 칸 = 폴더, 호기 메뉴 → 넣은 폴더 목록(빼기, 다시 넣기) → TB500 캐시 받기 → [Wafer Stack 열기]
 //   2 단계: 두 띠 → Status 저장(남은 것 알림, 파일만 열어 보기만, 사진 = 관통, 후보만) → 관통 판정 확인 창(주황) → 수동 보정 창 + 두 곳 창(1 대 1, 2 대 2) → 관통 없음으로 정하기, 매칭 1개로 보정 → 오른쪽 칸(KLA 위치 줄, 관통 [?])
-//   → 스택 새 창(말풍선 사진) → 판정 설정(다시 계산, 되돌리기) → 🧪 시험 기록 → 자세히 보기 새 창(PNG + CSV, 엑셀, zip) → [저장 안 함]
+//   → 사진 새 창(오른쪽 칸 Layer 별 연결 차례) → 스택 새 창(말풍선 사진) → 판정 설정(다시 계산, 되돌리기) → 🧪 시험 기록 → 자세히 보기 새 창(PNG + CSV, 엑셀, zip) → [저장 안 함]
 //   → 중단 되살리기 창([불러오기], [버리기]) → [저장] → 저장한 판정 설정 불러옴, 이 PC 기억 → Mini 에도 같은 탭. 원본 Lot 폴더는 끝까지 바이트 그대로.
 // 화면 사진: PARA_WS_SHOTS=폴더 = 단계마다 1440 px 스크린샷.
 // 실행: PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON=python3 node tools/test_waferstack_ui.mjs
@@ -49,7 +49,7 @@ const used=k=>page.locator(`.wsf .r.ly[data-k="${k}"] .fg>.fc.reg .n`).getAttrib
 try{
   await Promise.race([urlReady,new Promise((_,rej)=>setTimeout(()=>rej(new Error('web server did not start: '+stderr)),30000))]);
   const origin=new URL(appUrl).origin;
-  await page.route('**/*',async route=>{assert.equal(new URL(route.request().url()).origin,origin,'External request must never occur');await route.continue();});
+  await page.context().route('**/*',async route=>{assert.equal(new URL(route.request().url()).origin,origin,'External request must never occur');await route.continue();});
   await page.goto(appUrl);
   await openTab(page);
   assert.equal(await page.locator('#main > h1').innerText(),'Wafer Stack');
@@ -155,6 +155,11 @@ try{
   assert.ok(phSet.got.length>0&&phSet.got.length<phSet.all,`사진 ${phSet.got.length} / 결함 ${phSet.all}`);
   await sw.locator('.side .tracks li[data-t]').first().click();
   await sp.waitForFunction(()=>window.__ph>0,null,{timeout:15000});   // 오른쪽 칸 사진 = 파일 안 사진
+  // Status 파일 사진 새 창 = 앱과 같은 창(소유자 12-11 답), 사진 = 파일 안 사진, 창 모양 = 앱 CSS
+  const [sph]=await Promise.all([sp.context().waitForEvent('page'),sw.locator('.side [data-act="win"]').click()]);
+  await sph.locator('.klm-pw-hd',{hasText:/^RDL4 #\d+ W1/}).waitFor();await sph.locator('.klm-pw-msg').waitFor({state:'detached'});
+  assert.equal(await sph.locator('.klm-pw-tb').evaluate(e=>getComputedStyle(e).display),'flex','사진 새 창 CSS');
+  await sph.close();
   assert.ok(spReq.every(u=>/^(file|data|blob):/.test(u)),'Status 파일 = 밖 요청 없음(글꼴 파일 없이 글꼴 순서만) '+spReq.filter(u=>!/^(file|data|blob):/.test(u)));
   if(process.env.PARA_WS_SHOTS)await sp.screenshot({path:join(process.env.PARA_WS_SHOTS,'2b_status.png'),fullPage:true});
   assert.deepEqual(spErr,[]);await sp.close();
@@ -253,6 +258,24 @@ try{
   await page.locator('.wsf .side [aria-controls="why-j"]').click();
   assert.match(await txt('#why-j'),/보정한 자리와 \d+ µm/,'관통 [?] = 보정한 자리와 거리');
   await shot('7_sel');
+  // ⑩-2 사진 새 창 = 앱 KLA, Camtek 공통 창(원래 창 옆, 시안 2224). 오른쪽 칸 = 'Layer 별 연결' 줄 차례(위 = 나중 공정, 소유자 12-11 답), ↓ = 아래 Layer(원래 창도 그 Layer),
+  //   결함 없는 줄도 건너뛰지 않고 '사진 없음' + 그 줄 글, Space = ☑(자세히 보기 저장 목록)
+  const [phw]=await Promise.all([page.context().waitForEvent('page'),page.locator('.wsf .side [data-act="win"]').click()]);
+  await phw.locator('.klm-pw-hd',{hasText:/^PIDS3 #\d+ W1, Die \(\d+, \d+\) .+, 관통$/}).waitFor();
+  assert.equal(await phw.locator('.klm-pw-nav b').innerText(),'7 / 8','Layer 별 연결 8줄 중 PIDS3');
+  await phw.locator('.klm-pw-msg').waitFor({state:'detached'});
+  assert.match(await phw.locator('.klm-pw-cap').innerText(),/R_TB500_LIVE_KXT-PIDS3_W1_.+\.jpg/,'사진 이름, 경로');
+  if(process.env.PARA_WS_SHOTS){const c=await page.context().newCDPSession(phw);await writeFile(join(process.env.PARA_WS_SHOTS,'7b_photo.png'),Buffer.from((await c.send('Page.captureScreenshot')).data,'base64'));}   // 새 창 글꼴 받기가 시험 브라우저에서 끝나지 않아 page.screenshot 이 기다림
+  await phw.keyboard.press('ArrowDown');
+  await phw.locator('.klm-pw-hd',{hasText:/^RDL4 #\d+ W1/}).waitFor();
+  await page.locator('.wsf .side .ltab [aria-selected="true"]',{hasText:'RDL4'}).waitFor();
+  await phw.keyboard.press(' ');await phw.locator('.klm-pw-n',{hasText:'☑ 1개'}).waitFor();
+  for(let i=0;i<4;i++)await phw.keyboard.press('ArrowUp');
+  await phw.locator('.klm-pw-nav b',{hasText:'4 / 8'}).waitFor();
+  assert.match(await phw.locator('.klm-pw-hd').innerText(),/^RDL2 W1$/);assert.match(await phw.locator('.klm-pw-msg').innerText(),/^사진 없음\s*건너뜀$/,'결함 없는 줄 = 사진 없음 + 줄 글');
+  for(let i=0;i<4;i++)await phw.keyboard.press('ArrowDown');
+  await phw.locator('.klm-pw-hd',{hasText:/^RDL4 /}).waitFor();await phw.keyboard.press(' ');await phw.locator('.klm-pw-n',{hasText:'☑ 0개'}).waitFor();
+  await phw.close();
   // ⑪ 스택 새 창: 말풍선 = 관통 Layer 사진, 누르면 그 Layer 결함. 창을 닫으면 원래 자리
   const [pw]=await Promise.all([page.context().waitForEvent('page'),page.locator('.wsf #popBtn').click()]);
   await page.locator('.wsf .pop-ph:not([hidden])').waitFor();
@@ -290,6 +313,15 @@ try{
   await dw.locator('#dvLayers [data-dl="0"]').click();
   await dw.locator('#dvTitle',{hasText:'RDL4'}).waitFor();
   assert.match(await dw.locator('#dvTh').innerText(),/DEFECTID/,'KLA 열');
+  // 자세히 보기 Enter = 사진 새 창, ↑↓ = 보이는 리스트 차례(원래 리스트도 같이)
+  await dw.locator('#dvTb tr').first().click();
+  const [phd]=await Promise.all([page.context().waitForEvent('page'),dw.locator('#dvTw').press('Enter')]);
+  const nDv=await dw.locator('#dvTb tr').count();
+  await phd.locator('.klm-pw-nav b',{hasText:`1 / ${nDv}`}).waitFor();
+  assert.match(await phd.locator('.klm-pw-hd').innerText(),/^RDL4 #\d+ W\d/);
+  await phd.keyboard.press('ArrowDown');await phd.locator('.klm-pw-nav b',{hasText:`2 / ${nDv}`}).waitFor();
+  await dw.locator('#dvTb tr.sel').nth(0).waitFor();assert.equal(await dw.locator('#dvTb tr').nth(1).getAttribute('class'),'sel','원래 리스트도 다음 줄');
+  await phd.close();
   const dvSaved=async re=>{const m=dw.locator('#dvMsg').filter({hasText:re});await m.waitFor({timeout:20000});const t=await m.innerText(),f=/폴더 (.+)$/.exec(t)[1];return{t,f,stem:/저장: ([^,]+?)\.(png|xlsx|zip)/.exec(t)[1]};};
   await dw.locator('#dvSave').click();
   let sv=await dvSaved(/저장: .+\.png, .+\.csv \(Defect \d+개\), 폴더 /);
