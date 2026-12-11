@@ -5,11 +5,11 @@
 
 ## 1. 어디까지 했나
 
-- 엔진: `ws_keep(save=False)` 가 연 때 판정 결과(`result`)도 줌(커밋 cc8bb40, 시험 25개 통과).
-- 화면: 아직 `frontend/src/wsf/view.ts` 2 단계 = `show2()` 요약 한 줄.
-- 옮기는 법 = 스크립트 `tools/waferstack_port2/port.py`(시안 줄 범위를 그대로 복사 + 한 번만 나오는 글 바꾸기 + 손으로 쓴 조각 `tools/waferstack_port2/*.js`) → `view.ts` 의 '과정' 절 앞에 끼움.
-  조각 = a_head, b_lot, c_photo, d_save, e_phsrc, f_pick, g_apply, h_ok, i_cfg, j_status, k_lab (없는 것 = 아직 안 씀, 아래 3절 설계대로 씀).
-- 다 옮기면 이 스크립트와 조각 폴더는 지움(한 번만 쓰는 도구).
+- 엔진: `ws_keep(save=False)` 가 연 때 판정 결과(`result`)도 줌(커밋 cc8bb40).
+- **화면 2 단계 옮김 끝(12-11 열째)**: 아래 2절 줄 범위를 `frontend/src/wsf/view.ts` 에 끼움(한 번만 쓴 스크립트 = 지움). 3절 설계대로 엔진 연결.
+  `tsc` 로 모르는 이름 없음 확인, `tools/test_waferstack_ui.mjs` 에 2 단계(위 띠, 사진 매칭 창 + 실제 사진, 수동 보정, 판정 설정 다시 계산과 되돌리기, 시험 기록 저장, 판정 설정 저장 창) 넣고 통과.
+- 아직 시험 안 한 것(다음): 관통 판정 확인 창(주황), 두 곳(tie) 창, 매칭 1개로 보정, 자세히 보기(새 창, 저장 PNG + CSV, 엑셀, zip), 스택 새 창, 중단 되살리기 창, [저장 안 함], KLA 자료(Lot 에 KLA 가 든 시험 폴더). 시안 시험 `tools/test_waferstack_final.mjs` 의 같은 흐름을 앱 시험에 옮겨 확인.
+- 이제 고칠 곳 = `view.ts` 를 바로 고침(시안 줄 = 주석 '시안 nnnn').
 
 ## 2. 시안 줄 범위 (`docs/design/WaferStack_최종시안.html`)
 
@@ -57,7 +57,7 @@
   결함 j = `res[key]`: st f → `{st:'c'}`, c → `{st:'c',bd:true}`, lo, ll(없으면 그 Layer 매칭의 아래 Layer), dd, y, gap, out, nj('-' = '아래 Layer 에 이 Wafer 자료 없음', 매칭 id = '바로 아래 Layer 에 이 Wafer 자료 없음, 사이 Layer 매칭 {이름} 보정 값 없음 (그 Layer 매칭을 보정하면 판정)').
   CUM = 엔진 `base` 를 KCW. 그 뒤 시안 B() 로 d.x, d.y, `T = trackW`.
 - 사진 = `ws_photo`(작업 자리 하나 = 한 장씩, 새로 부른 것 먼저, 300장 기억, Blob URL, 버릴 때 revoke). `photoCanvas` = 처음 '사진 읽는 중', 오면 그림(비율 유지), 못 읽으면 '사진을 읽지 못함'(새 글, 최종시안.md 3-2절 차이에 적을 것). 사진 매칭 창 img = 빈 그림 + `data-pi` → `fillImgs`.
-- 사진 매칭 창: 기준 사진 = 엔진 `cards[kind]`(lo, rec = [아래, 위], cands = [위, 거리, 기본 값 밖]). 고를 때마다 `ws_plan {pair,kind,picks:[[아래 번호, 위 번호|null]]}` → 시안과 같은 글(`r.n`, `r.block` few/out1/tie, `r.t`, `r.drop`, `KCW(r.corr)`). [확인] = 마지막 plan 을 기다림 → tie = `r.tie` 로 showTie → `ws_apply` → `judgeLot` → 시안처럼 닫고 relot, setLayer, 알림.
+- 사진 매칭 창: 기준 사진 = 엔진 `cards[kind]`(lo, rec = 추천 위 번호, cands = [위, 거리, 기본 값 밖]). 고를 때마다 `ws_plan {pair,kind,picks:[[아래 번호, 위 번호|null]]}` → 시안과 같은 글(`r.n`, `r.block` few/out1/tie, `r.t`, `r.drop`, `KCW(r.corr)`). [확인] = 마지막 plan 을 기다림 → tie = `r.tie` 로 showTie → `ws_apply` → `judgeLot` → 시안처럼 닫고 relot, setLayer, 알림.
 - 판정 설정: [다시 계산], [↶ 되돌리기] = `ws_judge {cfg,act}`, 성공했을 때만 CFGH 넣고 뺌.
 - 저장(자세히 보기): `ws_save` 2,000,000 byte 조각(첫 조각 append false, 다음 = 받은 stem 으로 append true). PNG + CSV, 엑셀(원본 체크 = 사진 파일 그대로, jpeg/png 밖 = PNG, 끔 = 240 폭 JPEG), zip(사진 파일 그대로, 이름 겹치면 `_2`). 알림 = 저장한 이름 + 로컬 폴더.
 - 아직 다음 차례 = 사진 새 창, Status 저장 HTML → 그 자리 알림 '… 시험판 다음 차례에 옮깁니다.'
@@ -77,7 +77,6 @@
 
 ## 5. 남은 차례 (이 글 뒤)
 
-1. 조각 다 쓰고 port.py 실행 → `tsc` 로 모르는 이름 찾기(`@ts-nocheck` 잠깐 뺌, TS2304) → `cd frontend && npm run build`.
-2. `tools/test_waferstack_ui.mjs` 에 시안 시험 `tools/test_waferstack_final.mjs` 2 단계 흐름(같은 단추, 같은 글) 넣기.
-3. 시험 전부(최종시안.md 6절 목록 + `tests/test_desktop_ipc.py`), 최종시안.md 4절, 5절, 11절 고치고 커밋, push.
-4. 다음 단위 = Status 저장 HTML, 사진 새 창 → 차례 4 시험 기록 schema 3 → 차례 5.
+1. ~~옮기기, 모르는 이름 확인, 빌드, 앱 시험 2 단계 기본 흐름~~(12-11 열째).
+2. 1절 '아직 시험 안 한 것'을 앱 시험에 넣고 고침(시험 폴더에 KLA 리뷰 Layer, 관통 판정 확인이 나오는 결함, 두 곳이 나오는 결함을 더함). 모르는 이름 다시 볼 때 = `@ts-nocheck` 를 잠깐 빼고 `npx tsc --noEmit -p .` 에서 TS2304, TS2448 만 봄.
+3. 다음 단위 = Status 저장 HTML, 사진 새 창(지금 = 알림 '… 시험판 다음 차례에 옮깁니다.') → 차례 4 시험 기록 schema 3 → 차례 5.

@@ -121,8 +121,50 @@ try{
   assert.equal(await page.locator('.wsf').getAttribute('data-step'),'2');
   assert.equal(await page.locator('.wsf #lotTxt').innerText(),'Lot A2417K, Device TB500');
   await shot('2_stack');
-  // ← 폴더 고치기 = 1 단계 그대로, 고친 것 없이 다시 열기 = 다시 읽지 않음
+  // ⑥ 2 단계 = 시안 판정 화면(엔진 판정): 같은 결함 2개 = 보정 못 함 → 위 띠 수동 보정 필요
+  const txt=s=>page.locator('.wsf '+s).innerText();
+  assert.match(await txt('#stripFix'),/수동 보정 필요\s*1개[\s\S]*PIDS3 ↔ RDL3[\s\S]*보정 못 함/);
+  assert.match(await txt('#tvState'),/수동 보정 필요/,'Top view = 자료 있는 맨 위 Layer(RDL3)');
+  // 사진 매칭 창: 기준 사진 2, 사진 = 엔진 ws_photo(빈 그림 → 사진 파일)
+  await page.locator('.wsf #stripFix [data-kind="fix"]').click();
+  await page.locator('.wsf #pkOv:not([hidden])').waitFor();
+  assert.equal(await page.locator('.wsf #pkB .pkc').count(),2,'기준 사진 2');
+  await page.waitForFunction(()=>[...document.querySelector('#main').querySelectorAll('*')].some(e=>e.shadowRoot&&[...e.shadowRoot.querySelectorAll('#pkB img')].every(i=>i.src.startsWith('blob:'))),null,{timeout:15000});
+  assert.ok(await page.locator('.wsf #pkOk').isDisabled(),'고르기 전 = 잠김');
+  await page.locator('.wsf .pkc[data-k="0"] .tile:has(em.rec)').click();
+  await page.locator('.wsf #pkSum').filter({hasText:'2개 이상 골라야 확인'}).waitFor();
+  await page.locator('.wsf .pkc[data-k="1"] .tile:has(em.rec)').click();
+  await page.locator('.wsf #pkOk:not([disabled])').waitFor();
+  assert.match(await txt('#pkSum'),/매칭 2개 고름[\s\S]*확인하면 관통 결함 2개/);
+  await shot('3_pick');
+  await page.locator('.wsf #pkOk').click();
+  await toast('PIDS3 ↔ RDL3: 수동 보정, 관통 2개');
+  assert.match(await txt('#stripFix'),/모든 Layer 매칭 판정 완료/);
+  // 판정 설정: 바꿈 → 띠 [다시 계산] → [↶ 되돌리기]
+  await page.locator('.wsf #cfgBtn').click();await page.locator('.wsf #cf-judge').fill('30');await page.locator('.wsf #cgSave').click();
+  await page.locator('.wsf #cfgBan #recalc').click();
+  await toast('다시 계산 완료(관통 판정 범위 50 → 30 µm)');
+  assert.equal(await txt('#tolBadge'),'관통 판정 범위 30 µm');
+  await page.locator('.wsf #cfgBan #undoRecalc').click();
+  await toast('되돌리기 완료');
+  assert.equal(await txt('#tolBadge'),'관통 판정 범위 50 µm');
+  // 🧪 시험 기록: 사람 판정 → 저장(로컬 시험 폴더)
+  await page.locator('.wsf #labBtn').click();
+  await page.locator('.wsf #labRows [data-v="맞음"]').click();
+  assert.equal(await txt('#labN'),'판정 1 / 1');
+  await page.locator('.wsf #labSave').click();
+  await page.locator('.wsf #labSaved').filter({hasText:'저장:'}).waitFor();
+  assert.match(await txt('#labSaved'),/Layer 매칭 1개\), 폴더 /);
+  await page.locator('.wsf #labBtn').click();
+  // ← 폴더 고치기 = 바꾼 것(수동 보정)이 있으면 판정 설정 저장 창(소유자 12-11 답 4) → [저장]
   await page.locator('.wsf #backBtn').click();
+  await page.locator('.wsf #cfOv:not([hidden])').waitFor();
+  assert.equal(await txt('#cfH'),'판정 설정을 저장할까요?');
+  assert.match(await txt('#cfP'),/^Lot A2417K: .+\. 저장 안 하면 다음에 처음 설정으로 엽니다\.$/);
+  assert.equal(await txt('#cfBack'),'저장 안 함');
+  await page.locator('.wsf #cfGo').click();
+  await toast('판정 설정을 저장했습니다');
+  // 1 단계 그대로, 고친 것 없이 다시 열기 = 다시 읽지 않음
   assert.equal(await page.locator('.wsf').getAttribute('data-step'),'1');
   assert.equal(await used('RDL3'),'3. RDL3');
   await page.locator('.wsf #openStack').click();

@@ -108,8 +108,8 @@ A 에 자리가 없는 부품은 B 모양을 A 토큰으로 옮김. 12-11 다섯
    정리 문서 '피드백 때 볼 곳' 답 받기: ~~① 같은 결함 0 ~ 1개인 Layer 매칭(Lot 2 RDL1 ↔ FS UBM)은 2개를 못 골라 수동 보정 필요로 남음 = '관통 없음으로 정하기' 길이 필요한지~~(12-11 넷째 답 = 매칭 1개로 보정 + 따로 표시) ② 기본 값 밖 추천이 틀릴 수 있음(Die 전체 보정 초점 = 매칭 2개면 찾음, Lot 1 PIDS5 ↔ RDL2 = 11.4 mm, Wafer 1장) = 기본 값 밖 후보에 기준(Wafer 2장 등)을 둘지 ③ 사이 Layer 보정 값 없어 판정 못 한 Wafer 의 이유 글 없음. 시안을 고치면 정리 문서도 다시 만듦(`tools/waferstack_cases.mjs` → `tools/waferstack_cases.py`).
    전에 고칠 것 받는 법 = 3-2절 확인 + 고칠 것 받아 고침 → 확정. 고치는 법 = 시안 HTML 을 바로 고침(7절 코드 지도), 고친 뒤 시험 다시.
 5. ~~시안 확정~~(12-11 다섯째): ② = A, ③ 판정 못 함 이유 글 넣음, 정리 문서 '피드백 때 볼 곳' → '남은 한계'(실제 자료로 볼 것 하나).
-6. **지금 여기 = 시험판(11절)**: ~~11절 '물을 것' 다섯 개~~(12-11 답, 11절 '답'). 11절 차례대로: ~~1 엔진 판정(+ 답 4 판정 설정 저장, 중단 되살리기 엔진 쪽)~~(12-11 여섯째 끝) → ~~2 엔진 읽기~~(12-11 일곱째 끝) → **3 화면(지금: 1 단계 끝, 2 단계 옮기는 중 = 이어서 하기 `docs/feature/WaferStack_시험판_2단계_이식.md`(정함, 줄 범위, 엔진 연결, 남은 차례))** → 4 시험 기록 → 5 전부 시험.
-   화면 = `frontend/src/wsf/view.ts`(시안 스크립트를 그대로 옮김, Shadow DOM), 2 단계는 아직 '읽음' 요약 한 줄(`show2`). 옮기는 도구 = `tools/waferstack_port2/`(port.py + 손으로 쓴 조각, 다 옮기면 지움). 시험 기록 schema 3 = 11절 차례 4.
+6. **지금 여기 = 시험판(11절)**: ~~11절 '물을 것' 다섯 개~~(12-11 답, 11절 '답'). 11절 차례대로: ~~1 엔진 판정(+ 답 4 판정 설정 저장, 중단 되살리기 엔진 쪽)~~(12-11 여섯째 끝) → ~~2 엔진 읽기~~(12-11 일곱째 끝) → **3 화면(지금: 1 단계 끝, 2 단계 옮김 끝 + 기본 흐름 시험, 다음 = 남은 창 시험과 고침 → Status 저장 → 사진 새 창. 이어서 하기 = `docs/feature/WaferStack_시험판_2단계_이식.md` 1절, 5절)** → 4 시험 기록 → 5 전부 시험.
+   화면 = `frontend/src/wsf/view.ts`(시안 스크립트를 그대로 옮김, Shadow DOM, 1 단계 + 2 단계). 시험 기록 schema 3 = 11절 차례 4.
 
 ## 5. 기록
 
@@ -169,6 +169,10 @@ A 에 자리가 없는 부품은 B 모양을 A 토큰으로 옮김. 12-11 다섯
   FS UBM 반전 = `FLIP`, `MIR`(Die c' = 7 − c), 장비가 적은 값 = `d.raw`, 보이는 값 = 반전. Camtek 만 = 예시 Lot 3(C5502P, PIDS3, PIDS5 리뷰, PIDS7 스캔, PIDS5 Slot 13, PIDS7 Slot 20 없음), `slotOrder`(Layer 마다 폴더 생성 차례를 합침, 먼저 = 25), `SLOTSRC`.
   글: `jName`(사슬이면 '관통'), `qPop`(판정 [?]), `posHtml` 줄마다, 마우스 글 처음 = 없음. 새 창 말풍선 사슬 사진 `.co-ch`. 시험 `test_waferstack_final.mjs` 에 호기, Lot 3, 반전, 글, 말풍선, Top view [?] 크기 넣고 통과, `test_no_middle_dot.py` 통과.
   자동 보정 안 되는 경우 정리 = `docs/design/WaferStack_자동보정안됨_정리.html`(경우 10가지 + 사진 매칭 결과 6가지, 그림 = 시안의 같은 Die 짝 차이, 화면 사진 = 시안).
+
+- 12-11 열째(시험판 차례 3, 2 단계): 시안 2 단계 스크립트(세 칸, 두 띠, 사람이 정하는 창, 자세히 보기, 저장)를 `view.ts` 로 옮김. 가짜 자료와 판정 계산 자리 = 엔진(`ws_layer` 결함 줄, `_result` 판정, `ws_plan` 고를 때마다, `ws_apply`, `ws_judge`, `ws_photo` 사진, `ws_save` 저장, `ws_verdict`, `ws_lab_save`, `ws_lab_pack`). 설계, 줄 범위 = `WaferStack_시험판_2단계_이식.md`.
+  시안과 다른 곳(작게): 사진 = 엔진에서 한 장씩 받아 오므로 캔버스에 먼저 '사진 읽는 중', 못 읽으면 '사진을 읽지 못함'(새 글). KLA 채널 = 자료에 있는 채널(시안 = 1 ~ 4). Slot 모름 = '없음'. 자료 없는 Layer 로 열지 않음(시안 = 모든 Layer 자료 있음). 사진 새 창, Status 저장 = 알림 '… 시험판 다음 차례에 옮깁니다.'(다음 단위).
+  판정 설정 저장 창(답 4) = [← 폴더 고치기], 과정 1, '1 폴더 불러오기에서 고치기' 전에 바꾼 것이 있으면 물음, 중단 되살리기 창 = 탭을 처음 열 때. 엔진: `ws_keep(save=False)` 가 연 때 판정 결과도 줌. 앱 시험 2 단계 기본 흐름 통과, 엔진 시험 25개, 시안 시험, 중간점 시험 통과.
 
 ## 6. 다른 세션에서 이어서 하기 (이 글을 새 세션 첫 메시지로)
 
@@ -315,7 +319,7 @@ Lot 1 에 있는 경우 = 맵이 다름(PIDS7 ↔ RDL1, 호기 둘), 호기가 �
 **차례 (한 단계씩 시험, 커밋, push)**
 1. ~~엔진 판정(1 ~ 4, 6) + `tests/test_waferstack.py` 에 시안과 같은 매칭 목록을 넣어 같은 상태가 나오는지~~(12-11 여섯째 끝, 5절 기록. 시안 세 Lot 정답 = `tests/waferstack_draft_lots.json`, 시안을 고치면 `node tools/waferstack_draft_dump.mjs` 로 다시 뽑음). 답 4(판정 설정 저장, 중단 되살리기) 엔진 쪽도 끝(`ws_keep`, `ws_recover`).
 2. ~~엔진 읽기(5) + 시험(가짜 폴더: 사진 없는 결함, 한 Layer 에 호기 둘, FS UBM, Camtek 만, Conder Scan Lot 폴더)~~(12-11 일곱째 끝, 5절 기록).
-3. 화면 ~~1 단계~~(12-11 아홉째 끝) → 2 단계 → 사람이 정하는 창 → 자세히 보기 → Status 저장. 단계마다 `tools/test_waferstack_ui.mjs` 를 시안 시험 `tools/test_waferstack_final.mjs` 흐름(같은 단추, 같은 글 검사)에 맞춰 고침.
+3. 화면 ~~1 단계~~(12-11 아홉째 끝) → ~~2 단계, 사람이 정하는 창, 자세히 보기 옮기기~~(12-11 열째, 남은 창 시험 = 이식 문서 5절) → Status 저장 → 사진 새 창. 단계마다 `tools/test_waferstack_ui.mjs` 를 시안 시험 `tools/test_waferstack_final.mjs` 흐름(같은 단추, 같은 글 검사)에 맞춰 고침.
 4. 시험 기록 schema 3 + 결과지 zip(`읽는법.txt` = 시안 `LAB_GUIDE`).
 5. 전부 시험: `tests/test_waferstack.py`, `tools/test_waferstack_ui.mjs`, `tools/test_desktop_ui.mjs`(맨 위 탭, Mini), `tests/test_no_middle_dot.py`, `cd frontend && npm run build`(dist 커밋). 화면 사진 1440, 1680, 1920 을 시안 사진과 나란히 → 소유자 확인.
 6. 시험판 zip(소유자가 말할 때만) = 워크플로 `v14.yml` 을 이 브랜치로 수동 실행(`gh api -X POST repos/kimminkuy70-coder/para/actions/workflows/v14.yml/dispatches -f ref=claude/pensive-lovelace-auvaje`). `version_v14` 가 아닌 브랜치라 zip 이름, 설정 > 정보 = '디자인시험판_월일', 판 번호 그대로(다른 사람 업데이트에 안 나옴), 릴리스 안 만듦. 받는 곳 = 그 실행의 아티팩트 `AOI_Manager_v14.x.y_디자인시험판_MMDD_install`.
