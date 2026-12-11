@@ -47,8 +47,9 @@ await tv(p,3,'l2_tv_border_done',false);
 await p.click('#stripFix [data-pk="2"]');await p.waitForTimeout(400);cs=await cards(p);for(const [k,c] of cs.entries())await tile(p,k,c.id);
 await p.click('#pkOk');await p.waitForTimeout(300);await shot(p,'l2_cf_tie',['#cfOv .dlg2']);
 await p.click(`#cfX [data-tie="${await p.evaluate(()=>PD.tie.findIndex(x=>x.u.pid===x.lo.pid))}"]`);await p.waitForTimeout(300);await tv(p,2,'l2_tv_tie_done',false);
-// 같은 결함 1개뿐 = 2개 못 고름 → [확인] 잠김, 수동 보정 필요 남음
-await p.click('#stripFix [data-pk="5"]');await p.waitForTimeout(400);await pickSame(p);await shot(p,'l2_pk_one',['#pkOv .dlg2']);await p.click('#pkOv [data-close]');
+// 같은 결함 1개뿐 = 기준 사진을 모두 정하면 [매칭 1개로 보정](12-11 넷째) → Top view 점선 표
+await p.click('#stripFix [data-pk="5"]');await p.waitForTimeout(400);await pickSame(p);await shot(p,'l2_pk_one',['#pkOv .dlg2']);
+await p.click('#pkOk');await p.waitForTimeout(400);await tv(p,5,'l2_tv_one_done',false);
 data.lot2done=await pairData(p);await shot(p,'l2_strips_done',['#stripFix','#stripJc']);await p.close();
 
 // ---------- Lot 1 = 자동 보정, 보정 못 함(기본 값 밖 후보), 기본 값과 많이 다름(호기 둘), 맵이 다름, 위치 없음, 바로 아래 Layer 자료 없음

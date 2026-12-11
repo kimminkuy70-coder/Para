@@ -1,7 +1,7 @@
 // Wafer Stack 최종 시안(docs/design/WaferStack_최종시안.html) 시험. 시안 전용(앱 코드 아님), 가짜 자료로 처음부터 끝까지 눌러 봄.
 // 흐름: 1 폴더 불러오기(Lot 폴더 넣기 → '{번호}. {Layer}' 폴더로 Layer 마다 하나, 두 번 누르기 = 쓰기) → 확인 창 → 2 Wafer Stack
 //   → 시안 자체 검사(selfTest) → Status 저장(수동 보정 필요 남음 = 알림 뒤 저장, 보기만 파일) → [수동 보정] 창(기본 값 안, 밖 후보, 2개 이상 골라야 [확인], 1 대 1 = 매칭 1개 더 고르기, 확인)
-//   + 예시 Lot 2(?lot=2) = 수동 보정 필요(Wafer 1장, 기본 값과 많이 다름, 두 곳 같은 수, 매칭 1개) + 관통 판정 확인 필요(자동 보정 뒤 판정 경계) → 시험 기록 schema 3 검사.
+//   + 예시 Lot 2(?lot=2) = 수동 보정 필요(Wafer 1장, 기본 값과 많이 다름, 두 곳 같은 수, 매칭 1개 = 관통 없음으로 정하기, 매칭 1개로 보정) + 관통 판정 확인 필요(자동 보정 뒤 판정 경계) → 시험 기록 schema 3 검사.
 //   + 12-11: 빨강 띠 = 수동 보정 필요, 주황 띠 = 관통 판정 확인 필요, 고르지 않은 기준 사진 = 보정 값으로 판정.
 //   + 12-10 넷째: Wafer 마다 호기(TB500 조회, 고치기, 호기가 다르면 Layer 매칭 따로), FS UBM 좌우 반전, 글(Camtek 그대로, detect, 관통 [?], 위치 줄), Top view [?] = 지도 크기 그대로,
 //     새 창 말풍선 = 관통 Layer 사진, 예시 Lot 3(?lot=3) = Camtek 만: Slot = Wafer 폴더 생성 차례.
@@ -80,7 +80,7 @@ async function run(W,H,first){
   const tile=k=>p.click(`.pkc[data-k="${k}"] .tile[data-u="${cards[k].id}"]`);
   assert.ok(await p.isDisabled('#pkOk'),'0개 = [확인] 잠김');
   await tile(A[0]);assert.equal(await p.getAttribute(`.pkc[data-k="${A[0]}"] .pv`,'class'),'pv ok','고른 카드 = 머리 오른쪽 상태 표');await shot(p,'4_pick');
-  assert.ok(await p.isDisabled('#pkOk'),'1개 = [확인] 잠김(2개 이상, 12-11)');assert.match(await p.textContent('#pkSum'),/2개 이상 골라야 확인/);
+  assert.ok(await p.isDisabled('#pkOk'),'1개, 기준 사진을 다 정하기 전 = 잠김(2개 이상, 12-11 넷째)');assert.match(await p.textContent('#pkSum'),/2개 이상 골라야 확인/);
   await tile(B);assert.ok(!(await p.isDisabled('#pkOk')),'2개 = [확인]');
   await p.click('#pkOk');assert.match(await p.textContent('#cfH'),/두 곳/,'1 대 1 = 매칭 1개 더 고르기');assert.ok(await p.isHidden('#cfX'),'1개씩이라 하나 선택 없음');
   await p.click('#cfBack');await p.waitForTimeout(150);
@@ -205,15 +205,26 @@ async function run2(W,H){
   await p.click('#pkOk');assert.match(await p.textContent('#cfH'),/두 곳/);assert.ok(await p.isDisabled('#cfBack'),'다 고름 = 더 고를 기준 사진 없음');await shot(p,'10_tie');
   await p.click(`#cfX [data-tie="${await p.evaluate(()=>PD.tie.findIndex(x=>x.u.pid===x.lo.pid))}"]`);await p.waitForTimeout(300);
   assert.equal(await p.evaluate(()=>pstat(PR[2]).k+counts(PR[2]).t+DROP.get(pkey(PR[2])).length),'conf22','하나 선택 = 그 매칭 쪽으로 보정, 다른 쪽 2개 = 매칭 없음(drop 에 기록)');
-  // 같은 결함 매칭 1개뿐 = 2개 이상 못 고름 → [확인] 잠김, 수동 보정 필요 남음
-  await p.click('#stripFix [data-pk="5"]');await pickSame();assert.ok(await p.isDisabled('#pkOk'),'매칭 1개 = [확인] 잠김');await p.click('#pkOv [data-close]');
-  assert.deepEqual(await p.evaluate(()=>[pstat(PR[5]).k,needs().length]),['fix',1],'수동 보정 필요 1개 남음');
+  // 같은 결함 매칭 1개뿐(12-11 넷째): 기준 사진을 다 정하기 전 = 잠김. 모두 매칭 없음 = [관통 없음으로 정하기], 1개 = [매칭 1개로 보정] + Top view 따로 표시
+  await p.click('#stripFix [data-pk="5"]');cs=await cards();const s5=cs.findIndex(c=>c.same);
+  assert.equal(cs.filter(c=>c.same).length,1,'같은 결함 1개 '+JSON.stringify(cs));
+  assert.ok(await p.isDisabled('#pkOk'),'기준 사진을 다 정하기 전 = 잠김');assert.match(await p.textContent('#pkSum'),/2개 이상 골라야 확인/);
+  for(const k of cs.keys())await tile(k,'none');
+  assert.equal(await p.textContent('#pkOk'),'관통 없음으로 정하기','모두 매칭 없음');await p.click('#pkOk');await p.waitForTimeout(300);
+  assert.deepEqual(await p.evaluate(()=>[pstat(PR[5]).k,curCorr(PR[5]),counts(PR[5]).f,needs().length]),['none',null,0,0],'관통 없음 = 사람이 정함, 후보 = 이 Layer 에서 처음');
+  assert.match(await p.textContent('#tvState'),/사람이 사진으로 정함: 모두 매칭 없음/);
+  await p.click('#tvState [data-kind="fix"]');await tile(s5,cs[s5].id);
+  assert.equal(await p.textContent('#pkOk'),'매칭 1개로 보정');assert.match(await p.textContent('#pkSum'),/정확하지 않은 보정/);await shot(p,'16_one1');
+  await p.click('#pkOk');await p.waitForTimeout(300);
+  assert.ok(await p.evaluate(()=>pstat(PR[5]).k==='one'&&counts(PR[5]).t>=1&&dist(curCorr(PR[5]),dOf([...PR[5].pick].find(([,u])=>u!=='none')[0],[...PR[5].pick].find(([,u])=>u!=='none')[1]))<1e-6&&!fixes().includes(PR[5])),'매칭 1개 = 그 매칭 차이로 보정');
+  assert.ok(await p.evaluate(()=>!!$('tvState').querySelector('.stl.one .stc.one')&&/매칭 1개, 정확하지 않은 보정/.test($('tvState').textContent)),'Top view 띠 = 매칭 1개 표시');
+  assert.ok(await p.locator('.bars .stc.one').count()>=1,'Layer 리스트 칩 = 수동 보정 (매칭 1개)');
   await shot(p,'11_done');
   // 시험 기록 schema 3
   if(await p.getAttribute('#labBtn','aria-pressed')!=='true')await p.click('#labBtn');
   const lj=JSON.parse(await readFile(await save(p,()=>p.click('#labSave')),'utf8'));await shot(p,'14_lab');
   assert.equal(lj.name,'B1093M');assert.ok(lj.layers[2].skip&&lj.layers[2].cum===null,'RDL3 건너뜀');labCheck(lj);
-  assert.ok(lj.pairs[1].corrLen>600&&lj.pairs[1].mode==='one'&&lj.pairs[3].jpicks.length===2&&!lj.pairs[3].picks.length&&lj.pairs[5].need.fix&&!lj.pairs[3].need.jc,'보정 값, 관통 판정 확인 고른 것(jpicks), 수동 보정 필요 남음');
+  assert.ok(lj.pairs[1].corrLen>600&&lj.pairs[1].mode==='one'&&lj.pairs[3].jpicks.length===2&&!lj.pairs[3].picks.length&&lj.pairs[5].status==='one'&&lj.pairs[5].picks.filter(x=>x[1]!=null).length===1&&!lj.pairs[5].need.fix&&!lj.pairs[3].need.jc,'보정 값, 관통 판정 확인 고른 것(jpicks), 매칭 1개 보정');
   assert.ok(lj.layers[7].cum[0][0]>600,'위 Layer 보정 값 누적');
   await ctx.close();
 }

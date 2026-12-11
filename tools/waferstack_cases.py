@@ -86,6 +86,7 @@ td.g{font-weight:700;white-space:nowrap}
 .st.jc{color:var(--jc);border-color:var(--jc);background:color-mix(in srgb,var(--jc) 10%,var(--bg))}
 .st.auto{color:var(--scan);border-color:var(--scan);background:color-mix(in srgb,var(--scan) 8%,var(--bg))}
 .st.conf{color:var(--slate);border-color:var(--slate);background:var(--soft)}
+.st.one{color:var(--slate);border:1px dashed var(--slate);background:var(--soft)}
 .st.none{color:var(--mut);border-color:var(--line)}.st.map{color:var(--mut);border-color:var(--mut);border-style:dashed}
 .grp{margin-top:56px;padding:4px 0 0 16px;border-left:6px solid var(--c)}.grp h2{border-top:0;margin-top:0}
 .grp.g1{--c:var(--scan)}.grp.g2{--c:var(--fix)}.grp.g3{--c:var(--jc)}.grp.g4{--c:var(--mut)}
@@ -158,7 +159,7 @@ body = f'''
 <div class="tscroll"><table>
 <tr><th>묶음</th><th>경우</th><th>왜</th><th>화면</th><th>사람이 할 일</th><th>안 하면</th><th>시안</th></tr>
 <tr><td class="g" rowspan="1">1 자동 보정</td><td><a href="#c11">1-1 기본 값 300 µm 안 보정 초점이 기준 넘음</a></td><td>관통 결함 3개 이상, Wafer 2장 이상</td><td><span class="st auto">자동 보정</span></td><td>없음</td><td>-</td><td>Lot 1 RDL3 ↔ PIDS5 등</td></tr>
-<tr><td class="g" rowspan="4">2 수동 보정 필요</td><td><a href="#c21">2-1 보정 못 함: 같은 결함 1 ~ 2개</a></td><td>기본 값 300 µm 안 매칭은 있지만 보정 초점이 3개 미만</td><td rowspan="4"><span class="st fix">수동 보정 필요</span> 빨강 띠</td><td rowspan="4">[수동 보정] 사진 매칭 2개 이상</td><td rowspan="3">후보 = 수동 보정 전 후보(관통 수에서 뺌)</td><td>Lot 2 PIDS5 ↔ RDL2, RDL1 ↔ FS UBM</td></tr>
+<tr><td class="g" rowspan="4">2 수동 보정 필요</td><td><a href="#c21">2-1 보정 못 함: 같은 결함 1 ~ 2개</a></td><td>기본 값 300 µm 안 매칭은 있지만 보정 초점이 3개 미만</td><td rowspan="4"><span class="st fix">수동 보정 필요</span> 빨강 띠</td><td rowspan="4">[수동 보정] 사진 매칭 2개 이상 (못 고르면 기준 사진을 모두 정해 1개 = 매칭 1개로 보정, 0개 = 관통 없음)</td><td rowspan="3">후보 = 수동 보정 전 후보(관통 수에서 뺌)</td><td>Lot 2 PIDS5 ↔ RDL2, RDL1 ↔ FS UBM</td></tr>
 <tr><td><a href="#c22">2-2 보정 못 함: Wafer 1장</a></td><td>3개지만 모두 한 Wafer</td><td>Lot 2 RDL4 ↔ PIDS3</td></tr>
 <tr><td><a href="#c23">2-3 보정 못 함 + 기본 값 밖 후보</a></td><td>2-1, 2-2 에 Die 전체에서 찾은 보정 초점(매칭 2개 이상)이 있으면 그 근처도 후보</td><td>Lot 1 PIDS5 ↔ RDL2</td></tr>
 <tr><td><a href="#c24">2-4 기본 값과 많이 다름</a></td><td>기본 값 300 µm 안 매칭 없음, Die 전체 보정 초점(매칭 2개 이상)만 있음. 기준을 넘어도 자동 보정 안 함(12-11)</td><td>후보 = 수동 보정 전 후보</td><td>Lot 2 PIDS3 ↔ PIDS5, Lot 1 RDL2 ↔ PIDS7 (호기 둘)</td></tr>
@@ -171,7 +172,7 @@ body = f'''
 <tr><td><a href="#c45">4-5 바로 아래 Layer 에 이 Wafer 자료 없음</a></td><td>그 아래 Layer 와 비교(사이 Layer 매칭이 모두 보정 값이 있을 때만)</td><td>판정 관통 [?]</td><td>사이 Layer 매칭을 수동 보정</td><td>그 Wafer 판정 안 됨</td><td>Lot 1 RDL2 Slot 13</td></tr>
 </table></div>
 <p class="mut">화면에서 사람이 할 일은 머리 아래 두 띠에 나옵니다: 위 = <b>수동 보정 필요</b>(빨강, 카드마다 [수동 보정] [?] + 안 하면), 아래 = <b>관통 판정 확인 필요</b>(주황, [관통 판정 확인]). 둘 다 없으면 '모든 Layer 매칭 판정 완료' 한 줄. 같은 상태가 Top view 위 보정 띠와 오른쪽 칸 Layer, Layer 매칭 탭의 표에도 나옵니다.</p>
-<div class="shots">{img('l2_strips', '두 띠 (Lot 2 처음): 수동 보정 필요 4개(빨강), 관통 판정 확인 필요 1개(주황)')}{img('l2_strip_q', '카드의 [?] = 자동 보정 안 된 이유', 640)}{img('l2_strips_done', '정한 뒤 (Lot 2): 같은 결함 1개뿐인 RDL1 ↔ FS UBM 만 남음(2개를 못 고름, 피드백 때 볼 곳)', 640)}</div>
+<div class="shots">{img('l2_strips', '두 띠 (Lot 2 처음): 수동 보정 필요 4개(빨강), 관통 판정 확인 필요 1개(주황)')}{img('l2_strip_q', '카드의 [?] = 자동 보정 안 된 이유', 640)}{img('l2_strips_done', '정한 뒤 (Lot 2): 모든 Layer 매칭 판정 완료(RDL1 ↔ FS UBM = 매칭 1개로 보정)', 640)}</div>
 
 <h2 id="how">2. 자동 보정 원리</h2>
 <div class="why"><div>
@@ -209,11 +210,14 @@ body = f'''
 <ul>
 <li><b>기본 값 안, 밖 구분 표시</b>: 기본 값 300 µm 안 사진 = '기본 값 안' 표 + '기본 값과 n µm', Die 전체에서 찾은 보정 초점 근처 사진 = 진한 '기본 값 밖' 표 + 점선 칸 + '보정 초점과 n µm'.</li>
 <li><b>2개 이상 골라야 [확인]</b>(12-11): 0, 1개면 단추가 잠기고 아래 줄에 '2개 이상 골라야 확인'. 종전 '매칭 1개 경고 뒤 진행'은 없앰.</li>
+<li><b>2개를 못 고르면</b>(12-11 넷째): 기준 사진을 모두 정하면(사진 또는 매칭 없음) 단추가 바뀝니다. 1개 = <b>[매칭 1개로 보정]</b>(그 매칭 차이 = 보정 값, 정확하지 않은 보정이라 Top view 띠와 칩에 점선 <span class="st one">수동 보정 (매칭 1개)</span>), 0개 = <b>[관통 없음으로 정하기]</b>(사람이 사진으로 정함).</li>
 <li><b>고르지 않은 기준 사진 = 보정 값으로 판정</b>(12-11): 사람이 고른 매칭으로 보정 값이 정해지면, 고르지 않은 기준 사진은 그 보정 값으로 자동 판정(관통, 관통 판정 확인 필요, 이 Layer 에서 처음). '매칭 없음'을 직접 고른 것만 매칭 없음. 기본 값과 많이 다름은 기준 사진이 수십 개라 모두 고르지 않아도 됩니다.</li>
 <li>고른 매칭 결과(창 [확인] 때, 50 µm 로 묶음):</li></ul>
 <div class="tscroll"><table>
 <tr><th>고른 것</th><th>화면</th><th>결과</th></tr>
-<tr><td>0 ~ 1개</td><td>[확인] 잠김</td><td>그대로 수동 보정 필요</td></tr>
+<tr><td>0 ~ 1개, 기준 사진을 다 정하기 전</td><td>[확인] 잠김</td><td>그대로 수동 보정 필요</td></tr>
+<tr><td>1개, 나머지 기준 사진 = 매칭 없음</td><td>[매칭 1개로 보정]</td><td><span class="st one">수동 보정 (매칭 1개)</span>, 보정 값 = 그 매칭 차이, Top view 띠 = 점선 '매칭 1개, 정확하지 않은 보정'</td></tr>
+<tr><td>0개, 모두 매칭 없음</td><td>[관통 없음으로 정하기]</td><td><span class="st none">관통 없음</span>(사람이 사진으로 정함), 후보 = 이 Layer 에서 처음</td></tr>
 <tr><td>2개 이상이 한 곳</td><td>바로 적용</td><td><span class="st conf">수동 보정</span>, 보정 값 = 고른 차이의 가운데 값</td></tr>
 <tr><td>두 곳, 수가 다름</td><td>바로 적용</td><td>많은 곳으로 보정, 적은 쪽 = 매칭 없음</td></tr>
 <tr><td>두 곳, 같은 수 (2개씩 이상)</td><td>확인 창 [매칭 1개 더 고르기] 또는 '이 쪽 선택'</td><td>고른 곳으로 보정, 다른 쪽 = 매칭 없음</td></tr>
@@ -225,10 +229,10 @@ body = f'''
 <div class="why"><div><ul>
 <li>기본 값 300 µm 안에 매칭은 있지만 보정 초점(25 µm 원)의 관통 결함이 3개가 안 됨 → 같은 결함이 아닌 매칭과 못 가림.</li>
 <li>[?] 글: <span class="say">자동 보정 안 된 이유 = 보정 못 함: 기본 값 300 µm 안 보정 초점: 관통 결함 2개, Wafer 2장 → 자동 보정 기준(3개, Wafer 2장) 미달</span></li>
-<li>같은 결함이 1개뿐이면(RDL1 ↔ FS UBM) 2개를 못 골라 <b>수동 보정 필요로 남습니다</b>(피드백 때 볼 곳).</li></ul>
+<li>같은 결함이 1개뿐이면(RDL1 ↔ FS UBM) 기준 사진을 모두 정한 뒤 <b>[매칭 1개로 보정]</b>(12-11 넷째). 정확하지 않은 보정이라 Top view 띠와 칩에 점선으로 따로 표시.</li></ul>
 {go(2, '빨강 띠 PIDS5 ↔ RDL2 또는 RDL1 ↔ FS UBM [수동 보정]')}</div>
 {fig([scatter(L2[2], 'Lot 2 PIDS5 ↔ RDL2: 2개', c=L2[2]['F']['c'], half=360, note='초록 2개만 같은 결함')], LEG)}</div>
-<div class="shots">{img('l2_tv_few2', 'Top view 보정 띠 + [?] (PIDS5 ↔ RDL2)', 560)}{img('l2_cf_tie', '모두 고르면 두 곳 2개씩 → 확인 창: 매칭 1개 더 고르기 또는 이 쪽 선택', 470)}{img('l2_tv_tie_done', '이 쪽 선택 뒤 = 수동 보정, 다른 쪽 = 매칭 없음', 560)}{img('l2_tv_few1', 'RDL1 ↔ FS UBM (1개)', 560)}{img('l2_pk_one', '같은 결함 1개뿐 = [확인] 잠김', 640)}</div></section>
+<div class="shots">{img('l2_tv_few2', 'Top view 보정 띠 + [?] (PIDS5 ↔ RDL2)', 560)}{img('l2_cf_tie', '모두 고르면 두 곳 2개씩 → 확인 창: 매칭 1개 더 고르기 또는 이 쪽 선택', 470)}{img('l2_tv_tie_done', '이 쪽 선택 뒤 = 수동 보정, 다른 쪽 = 매칭 없음', 560)}{img('l2_tv_few1', 'RDL1 ↔ FS UBM (1개)', 560)}{img('l2_pk_one', '같은 결함 1개뿐: 기준 사진을 모두 정하면 [매칭 1개로 보정]', 640)}{img('l2_tv_one_done', '확인 뒤 = 수동 보정 (매칭 1개), 점선 표 = 정확하지 않은 보정', 560)}</div></section>
 
 <section class="case" id="c22"><h3>2-2 보정 못 함: Wafer 1장</h3>
 <div class="why"><div><ul>
@@ -237,7 +241,7 @@ body = f'''
 <li>사람이 같은 결함 3개를 고르면 수동 보정.</li></ul>
 {go(2, '빨강 띠 RDL4 ↔ PIDS3 [수동 보정]')}</div>
 {fig([scatter(L2[0], 'Lot 2 RDL4 ↔ PIDS3', c=L2[0]['F']['c'], half=360)], LEG)}</div>
-<div class="shots">{img('l2_tv_few3', 'Top view 보정 띠 + [?]', 560)}{img('l2_pk_few3', '[수동 보정] 창: 기준 사진 4개, 위 사진 후보 + 매칭 없음', 640)}{img('l2_pk_lock', '1개만 고름 = [확인] 잠김', 640)}{img('l2_pk_few3_pick', '같은 결함 3개 + 매칭 없음 1개', 640)}{img('l2_tv_few3_done', '확인 뒤 = 수동 보정, 보정 값', 560)}</div></section>
+<div class="shots">{img('l2_tv_few3', 'Top view 보정 띠 + [?]', 560)}{img('l2_pk_few3', '[수동 보정] 창: 기준 사진 4개, 위 사진 후보 + 매칭 없음', 640)}{img('l2_pk_lock', '1개만 고름, 기준 사진을 다 정하기 전 = [확인] 잠김', 640)}{img('l2_pk_few3_pick', '같은 결함 3개 + 매칭 없음 1개', 640)}{img('l2_tv_few3_done', '확인 뒤 = 수동 보정, 보정 값', 560)}</div></section>
 
 <section class="case" id="c23"><h3>2-3 보정 못 함 + 기본 값 밖 후보</h3>
 <div class="why two"><div><ul>
@@ -321,7 +325,6 @@ body = f'''
 
 <h2 id="fb">피드백 때 볼 곳</h2>
 <div class="fb"><ul>
-<li><b>같은 결함이 0 ~ 1개뿐인 Layer 매칭</b>(Lot 2 RDL1 ↔ FS UBM): 2개를 못 골라 [수동 보정]을 끝낼 수 없고 수동 보정 필요로 남습니다. 사진으로 보니 같은 결함이 없을 때도 같습니다(모두 매칭 없음 = [확인] 잠김). '관통 없음으로 정하기' 같은 길이 필요한지.</li>
 <li><b>기본 값 밖 추천이 틀릴 수 있음</b>(2-3): Die 전체 보정 초점은 매칭 2개면 찾으므로, 같은 결함이 아닌 매칭 2개가 마침 한 자리면(Lot 1 PIDS5 ↔ RDL2, {mm(N1['c'])}, Wafer {N1['wafers']}장) 그 근처 사진에 '추천'이 붙습니다. 사람이 사진을 보고 고르므로 결과는 맞지만, 기본 값 밖 후보를 넣는 기준(예: Wafer 2장 이상)을 둘지.</li>
 <li><b>4-5</b>: 사이 Layer 매칭에 보정 값이 없어 판정 못 한 Wafer 의 결함이 '이 Layer 에서 처음'으로 보이고 이유 글이 없습니다.</li>
 <li><b>4-4</b>: 호기를 모르는 Wafer 가 섞이면 폴더 하나 = 호기 하나로 보므로, 실제로 두 호기면 보정 초점이 흐려져 수동 보정 필요가 될 수 있습니다.</li>
