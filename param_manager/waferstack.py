@@ -47,6 +47,7 @@ DEC = re.compile(r'^-?\d+\.\d+$')
 CNAME = re.compile(r'^(-?\d+(?:\.\d+)?)\.(-?\d+(?:\.\d+)?)\.c\.[^\\/]*\.(?:jpe?g|png|bmp)$', re.I)
 COLOR_INFO = 'colorimagegrabinginfo.ini'
 CTOL = 5.0
+PIX0 = 0.7708                      # Camtek 스캔 크기 픽셀 µm(RecipesInfo.ini 가 없을 때, rev6 기본)
 FLIP = {'FS UBM'}                  # 뒤집어 스캔한 Layer = Notch 아래 기준 좌우 반전해 봄(12-10 넷째 8, 장비 값 raw 는 그대로)
 KLA_HEAD = 256 * 1024              # 둘러보기 = KLARF 머리(DefectList 앞)만 읽음
 HEAD_WAFER = re.compile(rb'WaferID\s+"([^"]*)"')
@@ -152,7 +153,7 @@ def _ini(path):
 
 
 def surface_rows(path):
-    """Surface.flt → [(x, y, id, recipe, reclassify)] (rev6 FLT_FIELDS 의 앞 칸: x@8, y@16, id@40, recipe@62, reclassify@0)."""
+    """Surface.flt → [(x, y, id, recipe, reclassify, area, BlobBreadth, BlobLength)] (rev6 FLT_FIELDS: x@8, y@16, id@40, recipe@62, reclassify@0, area@80, BlobBreadth@88, BlobLength@96, 크기 = 픽셀)."""
     size = os.path.getsize(path)
     if size > MAX_FLT:
         raise ValueError(f'Surface.flt 가 너무 큽니다 ({size:,} byte)')
@@ -168,7 +169,8 @@ def surface_rows(path):
         rc, = struct.unpack_from('<h', b, o)
         x, y = struct.unpack_from('<dd', b, o + 8)
         did, = struct.unpack_from('<i', b, o + 40)
-        out.append((x, y, did, b[o + 62], rc))
+        area, wd, ln = struct.unpack_from('<ddd', b, o + 80)
+        out.append((x, y, did, b[o + 62], rc, area, wd, ln))
     return out
 
 
@@ -463,7 +465,7 @@ def _read(folder, cancel=None, tree=None):
             # Color 사진 찾는 곳 = 이 Slot 폴더와 그 아래(다른 Slot 폴더 안은 뺌)
             subs = {r: low[r] for r in low if _under(r, rel) and not any(q != rel and _under(q, rel) and _under(r, q) for q in scan_dirs)}
             try:
-                got, pt = _cam_scan(folder, rel, low[rel], wafer, subs)
+                got, pt = _cam_scan(folder, rel, low[rel], wafer, subs, low.get(os.path.dirname(rel)) if rel else None)
                 defects += got
                 pitch = pitch or pt
             except (OSError, ValueError) as exc:
@@ -547,8 +549,8 @@ def _colors(folder, dirs):
     return out
 
 
-def _cam_scan(folder, rel, names, wafer, dirs=None):
-    """Surface.flt 결함 + Color 사진(좌표 CTOL 안 가장 가까운 것). dirs = Slot 폴더와 그 아래 폴더 {상대 경로: {소문자: 이름}}."""
+def _cam_scan(folder, rel, names, wafer, dirs=None, up=None):
+    """Surface.flt 결함 + Color 사진(좌표 CTOL 안 가장 가까운 것). dirs = Slot 폴더와 그 아래 폴더 {상대 경로: {소문자: 이름}}, up = 위 폴더 {소문자: 이름}."""
     ini = _ini(os.path.join(folder, rel, names['productinfo.ini'])) if 'productinfo.ini' in names else {}
     try:
         xd, yd = float(ini['xdieindex']), float(ini['ydieindex'])
@@ -556,6 +558,16 @@ def _cam_scan(folder, rel, names, wafer, dirs=None):
     except (KeyError, ValueError) as exc:
         raise ValueError('ProductInfo.ini 의 XDieIndex, YDieIndex, cMin, rMax 를 읽지 못함') from exc
     rows = surface_rows(os.path.join(folder, rel, names['surface.flt']))
+    # 크기 µm = 값 × 픽셀(rev6 sizePix: RecipesInfo.ini 첫 레시피 Scan2DPixelSize, Slot 폴더 또는 그 위). 못 읽으면 rev6 기본 0.7708
+    px = PIX0
+    for r, nm in ((rel, names), (os.path.dirname(rel), up or {})):
+        try:
+            v = float(_ini(os.path.join(folder, r, nm['recipesinfo.ini'])).get('scan2dpixelsize', '')) if 'recipesinfo.ini' in nm else 0
+        except ValueError:
+            v = 0
+        if v > 0:
+            px = v
+            break
     # shortcut: Color 사진 = 결함 좌표와 Fault 좌표가 CTOL 안일 때만(rev6 의 일정한 어긋남 추정, Index 규칙 없음), 실제 Slot 에서 사진이 많이 빠지면 rev6 colorModel 을 옮길 것
     grid = {}
     for c in _colors(folder, dirs or {rel: names}):
@@ -572,14 +584,14 @@ def _cam_scan(folder, rel, names, wafer, dirs=None):
                         best, bd = n, q
         return best
     out, same = [], {}
-    for k, (x, y, did, recipe, rc) in enumerate(rows):
+    for k, (x, y, did, recipe, rc, area, wd, ln) in enumerate(rows):
         col, row = math.floor(x / xd), math.floor(y / yd)
         o = same.get((x, y))
         if o:                                     # 위치가 완전히 같을 때만 결함 하나(2C)
             o['rec'] = f"{o['rec']}, {recipe}"
             continue
         d = _defect(wafer, (col - cmin, rmax - row), (x - col * xd, y - row * yd), str(rc), photo(x, y), 'Camtek', f'{wafer}|flt:{k}',
-                    dict(X=col - cmin, Y=rmax - row, x=x - col * xd, y=y - row * yd, id=did), rec=str(recipe))
+                    dict(X=col - cmin, Y=rmax - row, x=x - col * xd, y=y - row * yd, id=did, BlobBreadth=wd, BlobLength=ln, area=area, px=px), rec=str(recipe))
         same[(x, y)] = d
         out.append(d)
     return out, (xd, yd)
@@ -602,6 +614,7 @@ def _kla(folder, rel, n, here):
             v = klamap._num(d.get(c))
             return v if isinstance(v, (int, float)) else None
         xi, yi, xr, yr, did = num('XINDEX'), num('YINDEX'), num('XREL'), num('YREL'), num('DEFECTID')
+        more = {c: num(c) for c in ('XSIZE', 'YSIZE', 'INTENSITY', 'CHANNELID', 'CLUSTERNUMBER', 'CLASSNUMBER')}   # 자세히 보기 열, 필터
         if xi is None or yi is None:
             continue
         img = d['image'] if d['IMAGECOUNT'] > 0 and d['image'] else ''
@@ -610,7 +623,7 @@ def _kla(folder, rel, n, here):
         cls = h['classes'].get(cn, str(cn) if cn is not None else '')
         pos = kla_to_cam(xr, yr) if xr is not None and yr is not None else None
         out.append(_defect(wafer, (int(xi) - mx, int(yi) - my), pos, cls, photo, tool, f'{wafer}|{n}|{did}',
-                           dict(XINDEX=int(xi), YINDEX=int(yi), XREL=xr, YREL=yr, DEFECTID=did)))
+                           dict(XINDEX=int(xi), YINDEX=int(yi), XREL=xr, YREL=yr, DEFECTID=did, **more)))
     return dict(wafer=wafer, defects=out, plan={(p[0] - mx, p[1] - my) for p in plan}, mtime=os.path.getmtime(path),
                 pitch=tuple(h['pitch']) if h['pitch'] and min(h['pitch']) > 0 else None)
 

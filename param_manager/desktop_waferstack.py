@@ -31,6 +31,7 @@ import hashlib
 import json
 import os
 import threading
+from collections import Counter
 from pathlib import Path
 
 from . import atomicfile, batchreport_store, desktop_progress, localdirs, waferstack as ws
@@ -439,6 +440,7 @@ class DesktopWaferStack:
         layers = [dict(key=L['key'], folder=L['folder'], path=L['path'], kind=L['kind'], eq=L['eq'], sk=L['sk'], files=L['files'], n=len(L['defects']),
                        nx=len(L['excluded']), flip=L['flip'], bad=L['bad'][:50], nbad=len(L['bad']), tools=sorted(set(L['has'].values())),
                        has=L['has'], wafers=sorted({d['w'] for d in L['defects']}), maps={w: sorted(v) for w, v in L['maps'].items()},
+                       nxw=dict(Counter(d['w'] for d in L['excluded'])),      # Wafer 마다 사진 없어 뺀 결함 수(Top view 머리)
                        **dict(zip(('pitch', 'pitchHow'), pitch(L))))
                   for L in self.layers]
         base = {k: {w: [_r(v[0]), _r(v[1])] for w, v in b.items()} for k, b in self.out['base'].items()}

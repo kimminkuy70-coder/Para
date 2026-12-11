@@ -113,11 +113,13 @@ class FolderTest(unittest.TestCase):
                 struct.pack_into('<h', b, 0, 7)
                 struct.pack_into('<dd', b, 8, x, y)
                 struct.pack_into('<i', b, 40, did)
+                struct.pack_into('<ddd', b, 80, 40.0, 4.0, 10.0)             # area, BlobBreadth, BlobLength(픽셀)
                 b[62] = recipe
                 return bytes(b)
             (Wd / 'Surface.flt').write_bytes(rec(2500.0, 9100.0, 1, 1) + rec(2500.4, 9100.0, 2, 2) + rec(2500.0, 9100.0, 3, 2)
                                              + rec(6000.0, 9100.0, 4, 1) + rec(8000.0, 9100.0, 5, 1))
             touch(Wd / '2500.9100.c.0.1.jpeg')                           # Color 사진 이름 = Fault 좌표(정수)
+            touch(Wd / 'RecipesInfo.ini', '[Recipe-1]\nName=PI\nScan2DPixelSize=0.5\n[Recipe-2]\nScan2DPixelSize=2\n')   # 크기 픽셀 = 첫 레시피
             touch(Wd / 'Color' / 'ColorImageGrabingInfo.ini', '[c2.jpg]\nFaultX=6001\nFaultY=9100\n[gone.jpg]\nFaultX=8000\nFaultY=9100\n')
             touch(Wd / 'Color' / 'c2.jpg')                               # gone.jpg = 폴더에 없음 = 사진 없음
             r = ws.read_layer(str(Wd.parent))
@@ -127,6 +129,7 @@ class FolderTest(unittest.TestCase):
             self.assertEqual([d['raw']['id'] for d in r['excluded']], [5])     # 사진 없는 결함 = 뺌(Q5)
             a = r['defects'][0]
             self.assertEqual((a['die'], a['rec'], a['cls']), ((0, 2), '1, 2', '7'))   # Col 2 − cMin 2, rMax 6 − Row 4
+            self.assertEqual((a['raw']['BlobBreadth'], a['raw']['BlobLength'], a['raw']['area'], a['raw']['px']), (4.0, 10.0, 40.0, 0.5))
             self.assertAlmostEqual(a['pos'][0], 500.0)
             self.assertAlmostEqual(a['pos'][1], 1100.0)
             v = ws.survey(str(Wd.parent))
@@ -594,12 +597,13 @@ class AdapterTest(unittest.TestCase):
         self.assertEqual(r['layers'][1]['pitch'], r['layers'][0]['pitch'])
         p = r['pairs'][0]
         self.assertEqual((p['id'], p['st'], r['order']), (PID, 'auto', ['W1', 'W2', 'W3']))
-        self.assertEqual((r['layers'][1]['nx'], r['keep']), (0, {'saved': False, 'dirty': [], 'loaded': False}))
+        self.assertEqual((r['layers'][1]['nx'], r['layers'][1]['nxw'], r['keep']), (0, {}, {'saved': False, 'dirty': [], 'loaded': False}))
         self.assertLess(math.dist(p['corr'], (-21.5, 26.25)), 1)
         self.assertEqual(r['res']['PIDS3']['st'].count('t'), 4)
         self.assertEqual(len(r['chains']), 4)
         rows = self.run_ipc('ws_layer', {'key': 'RDL4'})
-        self.assertEqual((rows['total'], rows['raw']), (4, ['XINDEX', 'YINDEX', 'XREL', 'YREL', 'DEFECTID']))
+        self.assertEqual((rows['total'], rows['raw'][:5]), (4, ['XINDEX', 'YINDEX', 'XREL', 'YREL', 'DEFECTID']))
+        self.assertEqual(rows['raw'][5:], ['XSIZE', 'YSIZE', 'INTENSITY', 'CHANNELID', 'CLUSTERNUMBER', 'CLASSNUMBER'])   # 자세히 보기 열
         self.assertTrue(rows['rows'][0][6].endswith('.jpg'))                    # 사진 파일 이름(Status 저장 = 관통, 확인 필요 밖은 이름만, 6E)
         self.assertEqual(rows['rows'][0][9], 'AOI-K6')                           # 호기 = 화면이 보낸 것
         ph = self.run_ipc('ws_photo', {'layer': 'RDL4', 'i': 0})
