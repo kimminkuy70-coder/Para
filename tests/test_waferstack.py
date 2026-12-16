@@ -82,6 +82,33 @@ class FolderTest(unittest.TestCase):
             touch(L / w / f'J_S_{w}_2_2_1.0_1.0_A.jpg')
             self.assertNotEqual(ws.read_layer(str(L))['sig'], r['sig'])  # 자료 바뀜(6D)
 
+    def test_camtek_review_yld100(self):
+        """맵만 있고 사진 폴더 없는 Wafer: 맵이 모두 좋은 Bin(BCEQU) = YLD 100(결함 없음, 자료 있음), 나쁜 Bin 있음 = 자료 없음(소유자 12-16 8)."""
+        bad = 'DEVICE:DEV\nROWCT:3\nCOLCT:3\nBCEQU:000\nRowData:___ 000 ___\nRowData:000 031 000\nRowData:___ 000 ___\n'
+        with tempfile.TemporaryDirectory() as t:
+            L = Path(t) / '2. PIDS3'
+            touch(L / 'W001.txt', MAP)
+            touch(L / 'W001' / 'J_S_W001_1_1_100.5_200.5_Particle.jpg')
+            touch(L / 'W002.txt', MAP.replace('ROWCT', 'BCEQU:000\nROWCT'))   # 사진 폴더 없음 + 모두 좋은 Bin
+            touch(L / 'W003.txt', bad)                                       # 사진 폴더 없음 + 나쁜 Bin = 사진이 빠짐(자료 없음)
+            touch(L / 'Lot@6327.csv', 'Wafer ID,OAY YLD\nW002,100%\n')
+            v = ws.survey(str(L))
+            self.assertEqual((v['eq'], v['sk'], sorted(v['wafers'])), ('Camtek', 'review', ['W001', 'W002']))
+            self.assertTrue(v['wafers']['W002']['y100'])
+            self.assertFalse(v['wafers']['W001'].get('y100'))
+            r = ws.read_layer(str(L))
+            self.assertEqual((r['kind'], r['y100'], sorted(r['maps'])), ('cam_rev', ['W002'], ['W001', 'W002']))
+            only = Path(t) / '3. RDL3'                                       # 모든 Wafer 가 YLD 100 = 사진 폴더 하나도 없어도 Camtek 리뷰
+            touch(only / 'W002.txt', MAP)
+            self.assertEqual((ws.survey(str(only))['sk'], ws.read_layer(str(only))['y100']), ('review', ['W002']))
+        # 판정: 아래 Layer 가 YLD 100 = 위 결함은 이 Layer 에서 처음(판정 못 함 아님), 아래 자료 없음 = 판정 못 함
+        lo = dict(key='PIDS3', defects=[D('W1', (0, 0), (10, 10), 'a')], maps={}, y100=['W2'])
+        up = dict(key='RDL3', defects=[D('W2', (0, 0), (50, 50), 'b'), D('W3', (0, 0), (50, 50), 'c')], maps={})
+        R = ws.analyze([lo, up], None)['res']['RDL3']
+        self.assertEqual((R[0]['st'], 'nj' in R[0]), ('n', False))
+        self.assertEqual(R[1]['st'], 'n')
+        self.assertIn('nj', R[1])
+
     def test_read_kla_review(self):
         with tempfile.TemporaryDirectory() as t:
             L = Path(t) / '1. RDL4'
@@ -102,6 +129,20 @@ class FolderTest(unittest.TestCase):
             self.assertIn(w, r['maps'])
             K = __import__('klarf_fixture')
             self.assertEqual(r['pitch'], (K.PX, K.PY))                     # Die 크기 = DiePitch
+            # YLD 100 = Layer 폴더에 맵 W002.txt 만(KLARF, 사진 폴더 없음) = 결함 없음, 나쁜 Bin 맵 = 자료 없음(소유자 12-16, Camtek 과 같음)
+            touch(L / 'W002.txt', MAP)
+            touch(L / 'W003.txt', MAP.replace('RowData:000 000 000', 'RowData:000 031 000'))
+            v = ws.survey(str(L))
+            self.assertEqual((v['eq'], sorted(v['wafers']), v['wafers']['W002'].get('y100')), ('KLA', ['W001', 'W002'], True))
+            self.assertEqual(ws.read_layer(str(L))['y100'], ['W002'])
+            # 실제 KLA 리뷰(12-16): YLD 100 Wafer 도 KLARF(결함 목록 빈 것) + .pass 폴더가 있고 사진 없음 = YLD 100, 사진 있는 Wafer 는 맵이 모두 좋아도 아님
+            touch(L / 'W004' / 'W004', klarf_text('LOT', 'W004', 4, []))
+            touch(L / 'W004' / 'W004.pass')
+            touch(L / 'W004.txt', MAP)
+            touch(L / 'W001.txt', MAP)
+            v = ws.survey(str(L))
+            self.assertEqual((v['wafers']['W004']['slot'], v['wafers']['W004'].get('y100'), v['wafers']['W001'].get('y100')), (4, True, None))
+            self.assertEqual(ws.read_layer(str(L))['y100'], ['W002', 'W004'])
 
     def test_read_camtek_scan(self):
         with tempfile.TemporaryDirectory() as t:

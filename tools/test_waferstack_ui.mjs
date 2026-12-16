@@ -103,6 +103,13 @@ try{
   await page.locator('.wsf [data-tools="RDL3"]').click();
   assert.match(await page.locator('.wsf .menu').innerText(),/RDL3 호기, WAFER 마다/);
   await page.keyboard.press('Escape');
+  // YLD 100(소유자 12-16 8): PIDS5 W2 = 맵 W2.txt 만(모두 좋은 Bin, 사진 폴더 없음) = 칸 따로(자료 없음 빗금과 다름)
+  const y5=page.locator('.wsf .r.ly[data-k="PIDS5"] .cel[data-s="2"]');
+  assert.match(await y5.getAttribute('class'),/\br y\b/,'YLD 100 칸');
+  assert.match(await y5.getAttribute('aria-label'),/YLD 100 결함 없음 \(사진 없음\)/);
+  assert.equal(await page.locator('.wsf .cel.y').count(),1);
+  assert.match(await page.locator('.wsf .foot .legend').innerText(),/YLD 100 \(결함 없음\)/);
+  await y5.hover();await page.locator('.wsf #hvl',{hasText:'YLD 100 (결함 없음, 사진 없음) = PIDS5'}).waitFor();
 
   // ②-2 TB500 조회(폴더 화면 아래, 소유자 12-11 시험판 피드백 8): Lot 폴더 이름 '번호. Lot (S/M)' = 자동, 모르면 사람이 넣음.
   //   호기 = Layer 마다 고르기(스캔한 호기 전부) + ＋ 직접 넣기. Wafer 마다 호기가 다르면 Slot 칸 색이 다름(피드백 9)
@@ -235,6 +242,24 @@ try{
   assert.equal(await txt('#pkH .kd'),'수동 보정');
   assert.equal(await page.locator('.wsf #pkB .pkc').count(),4,'기준 사진 4');
   await blobs();
+  // 소유자 12-11 둘째 ⑦ 주의 문구, ⑥ 크게 보기 새 창(기준 사진 누름, 아무 사진 두 번 누름), 고름 = 두 창 같이, ← → = 기준 사진
+  assert.match(await txt('#pkB .pkwarn'),/정확도를 높이려면[\s\S]*매칭 없음/);
+  {const [mw]=await Promise.all([page.waitForEvent('popup'),page.locator('.wsf .pkc[data-k="0"] figure.ref').click()]);
+   await mw.locator('.ws-match').waitFor();await mw.locator('.klm-pw-nav b',{hasText:/^1 \/ 4$/}).waitFor();
+   assert.equal(await mw.locator('.ws-mc:not(.none)').count(),await page.locator('.wsf .pkc[data-k="0"] .tile:not(.none)').count(),'후보 = 창과 같은 수');
+   await mw.locator('.ws-mwarn').filter({hasText:'매칭 없음'}).waitFor();
+   await mw.locator('.ws-mc:not(.none)').first().click();await page.locator('.wsf .pkc[data-k="0"].done').waitFor();await mw.locator('.ws-mc.on').waitFor();
+   await mw.locator('.ws-mc:not(.none)').first().click();await page.locator('.wsf .pkc[data-k="0"]:not(.done)').waitFor();
+   await mw.locator('.ws-match').press('ArrowRight');await mw.locator('.klm-pw-nav b',{hasText:/^2 \/ 4$/}).waitFor();
+   await page.locator('.wsf .pkc[data-k="1"] .tile:not(.none)').first().click();await mw.locator('.ws-mc.on').waitFor();
+   await page.locator('.wsf .pkc[data-k="1"] .tile:not(.none)').first().click();await mw.locator('.ws-mc.on').waitFor({state:'detached'});
+   if(process.env.PARA_WS_SHOTS){await mw.waitForTimeout(600);const c=await page.context().newCDPSession(mw);await writeFile(join(process.env.PARA_WS_SHOTS,'3b_match.png'),Buffer.from((await c.send('Page.captureScreenshot')).data,'base64'));}   // 7b_photo 와 같은 이유로 CDP
+   await mw.close();}
+  await page.waitForTimeout(800);
+  {const [mw]=await Promise.all([page.waitForEvent('popup'),page.locator('.wsf .pkc[data-k="2"] .tile:not(.none) img').first().dblclick()]);
+   await mw.locator('.klm-pw-nav b',{hasText:/^3 \/ 4$/}).waitFor();await mw.close();}
+  await page.waitForTimeout(800);
+  assert.equal(await page.locator('.wsf .pkc.done, .wsf .pkc.no').count(),0,'두 번 누름 = 고른 것 그대로');
   assert.ok(await page.locator('.wsf #pkOk').isDisabled(),'고르기 전 = 잠김');
   const card=(t,not)=>page.locator(`.wsf .pkc${not?':not(.done)':''}`).filter({hasText:`기본 값과 ${t} µm`}).first();
   await card(11).locator('.tile:has(em.rec)').click();
@@ -246,7 +271,8 @@ try{
   await page.locator('.wsf #cfOv:not([hidden])').waitFor();
   assert.equal(await txt('#cfH'),'고른 매칭이 두 곳');
   assert.match(await txt('#cfP'),/2곳에 1개씩[\s\S]*한 곳에 1개뿐이라 하나만 고를 수 없음/);
-  assert.equal(await txt('#cfBack'),'매칭 1개 더 고르기');assert.ok(await page.locator('.wsf #cfX').isHidden(),'1개씩 = 하나 선택 없음');
+  assert.equal(await txt('#cfBack'),'매칭 1개 더 고르기');assert.equal(await page.locator('.wsf #cfX [data-tie]').count(),0,'1개씩 = 하나 선택 없음');
+  assert.equal(await page.locator('.wsf #cfX .tpair').count(),2,'1 대 1 도 고른 매칭 쌍 2개 보임(12-11 둘째 ⑤)');
   await shot('4_tie1');
   await page.locator('.wsf #cfBack').click();
   await page.locator('.wsf #cfOv[hidden]').waitFor({state:'attached'});
@@ -258,6 +284,8 @@ try{
   // 2 대 2 = 둘 중 하나 선택(다른 쪽 = 매칭 없음), 더 고를 기준 사진 없음
   await page.locator('.wsf #cfX:not([hidden])').waitFor();
   assert.equal(await page.locator('.wsf #cfX [data-tie]').count(),2);
+  assert.equal(await page.locator('.wsf #cfX .tgrp').count(),2);assert.equal(await page.locator('.wsf #cfX .tpair').count(),4,'쪽마다 고른 매칭 쌍 2개씩 = 4쌍(아래, 위 사진)');
+  assert.equal(await page.locator('.wsf #cfX .tpair img').count(),8);
   assert.ok(await page.locator('.wsf #cfBack').isDisabled(),'다 고름 = 더 고를 기준 사진 없음');
   assert.equal(await txt('#cfBack'),'더 고를 기준 사진 없음');
   await shot('5_tie2');
@@ -266,6 +294,7 @@ try{
   assert.match(await txt('#tvState'),/사람이 고른 매칭 2개로 보정[\s\S]*보정 값 \(10\.0, -5\.0\) µm/,'이 쪽 선택 = 그 매칭 쪽으로 보정');
 
   // ⑨ 같은 결함 1개(RDL3 ↔ PIDS5): 기준 사진을 다 정하기 전 = 잠김. 모두 매칭 없음 = [관통 없음으로 정하기], 1개 = [매칭 1개로 보정] + Top view 따로 표시
+  await page.locator('.wsf #pkOv').waitFor({state:'hidden'});
   await pickOpen('#stripFix','RDL3 ↔ PIDS5','fix');
   assert.equal(await page.locator('.wsf #pkB .pkc').count(),1);
   await page.locator('.wsf #pkSum').filter({hasText:'2개 이상 골라야 확인'}).waitFor();
@@ -286,6 +315,11 @@ try{
   assert.equal(await page.locator('.wsf #tvState .stl.one .stc.one').count(),1,'Top view 띠 = 매칭 1개 표시');
   assert.match(await txt('#tvState'),/매칭 1개, 정확하지 않은 보정/);
   assert.ok(await page.locator('.wsf .side .bars .stc.one').count()>=1,'Layer 리스트 칩 = 수동 보정 (매칭 1개)');
+  // YLD 100 Wafer(W2) = PIDS5 자료 있음, 결함 없음(자료 없음 아님)
+  await page.locator('.wsf [data-w="1"]').first().click();
+  assert.match(await page.locator('.wsf .side .bars li',{hasText:'PIDS5'}).innerText(),/Camtek 리뷰, YLD 100/);
+  assert.equal(await page.locator('.wsf .side .bars li.no',{hasText:'PIDS5'}).count(),0,'자료 없음 아님');
+  await page.locator('.wsf [data-w="0"]').first().click();
 
   // ⑩ 오른쪽 칸: 길게 관통한 결함 = KLA 리뷰 RDL4 → PIDS5. 위치 = 줄마다 Die, Camtek 기준, KLA 기준, 관통 [?] = 보정한 자리와 거리
   await page.locator('.wsf .side .tracks li[data-t]').first().click();

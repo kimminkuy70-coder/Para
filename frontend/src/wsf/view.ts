@@ -119,8 +119,9 @@ function lstate(k, cs) {const f = info(k);
   if (!f.u) return ['no', '안 씀, 건너뜀'];
   const n = f.u.slots.length;
   return f.u.kind === 'scan' ? ['ok', n < 25 ? `스캔 결과 ${n}/25` : '스캔 결과'] : ['lim', n < 25 ? `리뷰 결과 ${n}/25` : '리뷰 결과'];}
-const cellK = (c, u) => c.has ? (u.kind === 'scan' ? 's' : 'r') : 'none';
-const cellTxt = (c, f) => c.has ? f.u.name : f.u ? `${f.u.name} 에 이 Wafer 없음` : '쓰는 폴더 없음';
+const isY = (u, s) => !!u && (u.ys || []).includes(s);   // YLD 100 = 맵만, 결함 없음(사진 없음), 자료 없음과 다름(소유자 12-16 8)
+const cellK = (c, u) => c.has ? (u.kind === 'scan' ? 's' : 'r') + (isY(u, c.s) ? ' y' : '') : 'none';
+const cellTxt = (c, f) => c.has ? f.u.name + (isY(f.u, c.s) ? ', YLD 100 결함 없음 (사진 없음)' : '') : f.u ? `${f.u.name} 에 이 Wafer 없음` : '쓰는 폴더 없음';
 
 // ===================================================================== 조각 (시안 1047)
 const kindB = u => u.kind === 'scan' ? '<span class="badge scan">스캔 결과</span>' : '<span class="badge rev">리뷰 결과</span>';
@@ -179,14 +180,15 @@ function gridHtml(cs, need) {
 function footHtml() {
   return `<div class="foot"><span class="hvl" id="hvl">${hvLine()}</span>
     <span class="legend"><span><i style="background:var(--slate-700)"></i>스캔 결과</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--slate-700)"></i>리뷰 결과</span>
+      <span title="리뷰 맵 파일 (.txt) 이 모두 좋은 Bin = 결함 없음, 사진 없음 (Camtek, KLA)"><i class="ym"></i>YLD 100 (결함 없음)</span>
       <span><i style="background:repeating-linear-gradient(135deg,var(--grey-100) 0 3px,#fff 3px 6px);box-shadow:inset 0 0 0 1px var(--line)"></i>없음</span>
       <span class="fc reg" aria-hidden="true"><span class="n">쓰는 폴더</span><span class="ck">✓</span></span><span class="fc off" aria-hidden="true"><span class="n">다른 후보</span></span></span></div>`;
 }
 function hvLine() {
   if (!hvS) return 'Wafer에 마우스를 올리면 해당 Wafer의 자료가 나옵니다.';
-  const s = hvS, miss = L.filter(l => !info(l.k).cov[s - 1].has).map(l => l.k);
+  const s = hvS, miss = L.filter(l => !info(l.k).cov[s - 1].has).map(l => l.k), yl = L.filter(l => isY(info(l.k).u, s)).map(l => l.k);
   const hu = hvK && info(hvK).u, ht = hu && hu.slots.includes(s) ? `, ${hvK} 호기 ${tn(toolOf(hu, s))} (${toolSrc(hu, s)})` : '';
-  return `Slot ${two(s)}  ${WID[s - 1]}: 진한 칩 = Layer 마다 쓰는 폴더 하나${hvK ? `, 초록 = 마우스를 올린 ${hvK}` : ''}${ht}, 칸을 누르면 그 Layer 의 폴더, 호기 바꾸기${miss.length ? '. 자료 없음 = ' + miss.join(', ') : ''}`;
+  return `Slot ${two(s)}  ${WID[s - 1]}: 진한 칩 = Layer 마다 쓰는 폴더 하나${hvK ? `, 초록 = 마우스를 올린 ${hvK}` : ''}${ht}, 칸을 누르면 그 Layer 의 폴더, 호기 바꾸기${yl.length ? '. YLD 100 (결함 없음, 사진 없음) = ' + yl.join(', ') : ''}${miss.length ? '. 자료 없음 = ' + miss.join(', ') : ''}`;
 }
 function markUse(s) {   // 이 Wafer 를 가진 쓰는 폴더만 진하게, 마우스를 올린 칸의 Layer(hvK) 폴더는 더 강조
   work.classList.toggle('hvw', !!s); work.classList.toggle('hvk', !!(s && hvK)); work.querySelectorAll('.fg>.fc.use,.r.ly.hk').forEach(x => x.classList.remove('use', 'me', 'hk'));
@@ -377,7 +379,7 @@ on(work, 'keydown', e => {const b = e.target.closest?.('[data-f]'); if (!b) retu
 // ===================================================================== 마우스 정보 창 (시안 1253)
 const ftip = $('ftip'); let tipT = 0, tipFor = null;
 function showTip(b) {const u = byId(b.dataset.f), need = needIds(), [c, st] = stateOf(u, need); tipFor = b;
-  ftip.innerHTML = `<div class="path"></div><div class="meta"><span class="badge">${u.ven}</span>${kindB(u)}<span>Wafer ${u.slots.length}</span><span>${esc(toolSum(u))}</span><span>${u.kind === 'scan' ? '결함 ' : '사진 '}${u.def == null ? '-' : fmt(u.def)}</span><span>${u.at}</span></div>
+  ftip.innerHTML = `<div class="path"></div><div class="meta"><span class="badge">${u.ven}</span>${kindB(u)}<span>Wafer ${u.slots.length}${u.ys && u.ys.length ? ` (YLD 100 ${u.ys.length})` : ''}</span><span>${esc(toolSum(u))}</span><span>${u.kind === 'scan' ? '결함 ' : '사진 '}${u.def == null ? '-' : fmt(u.def)}</span><span>${u.at}</span></div>
     <div class="st ${c}">${esc(st)}</div><div class="why">${esc(whyU(u))}. 종류: ${esc(KD[u.kd] || KD[''])}${u.err ? '. 읽기 오류: ' + esc(u.err) : ''}</div>
     <div class="how">두 번 누르기 = 이 Layer 에 이 폴더 쓰기(다시 = 안 씀). 끌어서 다른 Layer, 제외로 옮기기. Layer 마다 폴더 하나만 씁니다</div>`;
   const pe = ftip.querySelector('.path');   // 한 줄: 넘치면 앞 폴더부터 … 로
@@ -542,7 +544,7 @@ function mkDie(r,R){
 function buildLot(r,R){
   mkDie(r,R);for(const k in KCN)delete KCN[k];
   const lay=Object.fromEntries(r.layers.map(x=>[x.key,x]));WIX=Object.fromEntries(r.order.map((id,w)=>[id,w]));EIX={};
-  const empty=()=>({vendor:'',fm:'',kind:'',units:[],D:[],X:0,u:null,tool:'',flip:false});
+  const empty=()=>({vendor:'',fm:'',kind:'',units:[],D:[],X:0,u:null,tool:'',flip:false,y:false});
   const wafers=r.order.map(id=>({slot:r.slots[id]??null,id,layers:LAYERS.map(empty)})),ks={K:new Set(),CS:new Set(),CR:new Set()};
   LAYERS.forEach((k,l)=>{const x=lay[k];EIX[l]=[];if(!x)return;
     const fm=x.eq==='KLA'?'K':x.sk==='scan'?'CS':'CR',u={name:x.folder,kind:x.sk,ven:x.eq,path:x.path},{rows,raw}=R[k],pm=x.pitchHow==='장비 값',r1=a=>Math.round(a*10)/10;
@@ -558,7 +560,7 @@ function buildLot(r,R){
       if(x.flip)d.raw={X:s-X,Y,pos:noPos?[NaN,NaN]:!pm?d.pos:fm==='K'?[v('XREL'),v('YREL')]:C2K([v('x'),v('y')])};   // 엔진 반전 전 = 장비가 적은 값
       EIX[l][ei]=d;(per.get(w)||per.set(w,[]).get(w)).push(d);});
     for(const D of per.values())D.forEach((d,k)=>{d.i=k;d.id=k+1;});
-    for(const [wid,tool] of Object.entries(x.has||{})){const w=WIX[wid];if(w!=null)wafers[w].layers[l]={vendor:x.eq,fm,kind:x.sk,units:[u],D:per.get(w)||[],X:(x.nxw||{})[wid]||0,u,tool,flip:!!x.flip};}});
+    for(const [wid,tool] of Object.entries(x.has||{})){const w=WIX[wid];if(w!=null)wafers[w].layers[l]={vendor:x.eq,fm,kind:x.sk,units:[u],D:per.get(w)||[],X:(x.nxw||{})[wid]||0,u,tool,flip:!!x.flip,y:(x.y100||[]).includes(wid)};}});
   FM.K.keys=KEYS.K=[...ks.K].sort((a,b)=>a-b);FM.CS.keys=KEYS.CS=[...ks.CS].sort();FM.CR.keys=KEYS.CR=[...ks.CR].sort();
   LOT={lot:r.name,device:'TB500',wafers,r,R};
   LP=LAYERS.map((_,l)=>l).filter(l=>wafers.some(x=>x.layers[l].fm));
@@ -970,6 +972,7 @@ function paintTop(now=performance.now()){
   c.restore();
   if(v.f<.05){c.fillStyle=C.t2;c.font='400 12px Pretendard, "Malgun Gothic", sans-serif';c.textAlign='left';c.textBaseline='middle';c.fillText('Notch',v.cx+10,v.cy+WR*s-4);}
   if(!Wf().layers[q.l].fm&&v.f<.05){c.fillStyle=C.t2;c.textAlign='center';c.font='700 14px Pretendard, "Malgun Gothic", sans-serif';c.fillText(`${LAYERS[q.l]} ${LP.includes(q.l)?'자료 없음':'건너뜀'}`,v.cx,v.cy-10);c.font='400 12px Pretendard, "Malgun Gothic", sans-serif';c.fillText(LP.includes(q.l)?'쓰는 폴더에 이 Wafer 가 없습니다':'Lot 전체에 자료 없음, 관통 사슬은 건너뜀',v.cx,v.cy+12);}
+  else if(Wf().layers[q.l].y&&v.f<.05){c.fillStyle=C.t2;c.textAlign='center';c.font='700 14px Pretendard, "Malgun Gothic", sans-serif';c.fillText(`${LAYERS[q.l]} YLD 100`,v.cx,v.cy-10);c.font='400 12px Pretendard, "Malgun Gothic", sans-serif';c.fillText('결함 없음 (맵 파일, 사진 없음)',v.cx,v.cy+12);}
   c.globalAlpha=1;
 }
 const toMm=e=>{const r=tcv.getBoundingClientRect(),v=view();return[(e.clientX-r.left-v.cx)/v.sc,-(e.clientY-r.top-v.cy)/v.sc,v.sc];};
@@ -1210,7 +1213,7 @@ function renderSide(){
     const tabs=`<div class="seg stab" role="tablist" aria-label="Layer, Layer 매칭"><button type="button" role="tab" data-stab="lay" aria-selected="${sideTab==='lay'}">Layer</button><button type="button" role="tab" data-stab="pair" aria-selected="${sideTab==='pair'}">Layer 매칭</button></div>`;
     const lay=`<p class="cap">LAYER 관통 / 전체 DEFECT</p><ul class="bars">`+tr.stats.map((s,l)=>({s,l})).reverse().map(({s,l},i)=>{const x=w.layers[l],p=pairOf(l),ps=p&&pstat(p),sk=!LP.includes(l);
         const chip=sk?'<span class="stc none">건너뜀</span>':ps?`<span class="chips">${stc(ps)}${jcNow(p)?'<span class="stc jc">관통 판정 확인</span>':''}</span>`:'';
-        return`<li data-l="${l}" class="${l===layer?'now':''}${x.fm?'':' no'}" title="${esc(useTxt(x))}"><b>${LAYERS[l]}</b><span class="ven">${sk?'건너뜀':kindShort(x)}</span>`+
+        return`<li data-l="${l}" class="${l===layer?'now':''}${x.fm?'':' no'}" title="${esc(useTxt(x))}"><b>${LAYERS[l]}</b><span class="ven">${sk?'건너뜀':kindShort(x)+(x.y?', YLD 100':'')}</span>`+
         `<span class="bar"><i style="--i:${i};width:${s.inn/m*100}%"></i><i class="f" style="--i:${i};width:${s.fx/m*100}%"></i><i class="c" style="--i:${i};width:${s.jc/m*100}%"></i><i style="--i:${i};width:${(s.n-s.inn-s.fx-s.jc)/m*100}%"></i></span><em>${x.fm?(p?s.inn:'–')+' / '+s.n:'-'}</em>${chip}</li>`;}).join('')+`</ul>`+
       `<div class="key lkey"><span><i class="sq" style="--c:var(--map-carry)"></i>아래 Layer 에서 관통</span><span><i class="sq" style="--c:var(--fix)"></i>수동 보정 전 후보</span><span><i class="sq" style="--c:var(--chk)"></i>관통 판정 확인 필요</span><span><i class="sq" style="--c:var(--grey-300)"></i>이 Layer 에서 처음</span></div>`;
     const pair=`<p class="cap">LAYER 매칭 (아래 ↔ 위), LOT 전체</p><div class="lps">`+PR.slice().reverse().map(p=>{const s=pstat(p),c=counts(p),same=p.ua.ven===p.ub.ven;
@@ -1229,7 +1232,7 @@ function renderSide(){
     return;
   }
   const t=tr.tracks[sel.t],x=w.layers[sel.l],fm=x.fm,d=sel.k>=0?x.D[sel.k]:null,j=d?.j,lo=j?.lo||null,ll=j?.ll,g=d?groupOf(d):null;
-  const say=!d?`<b>${LAYERS[sel.l]}</b> 에는 이 자리 결함이 없습니다${fm?'':'(이 Wafer 자료 없음)'}.`
+  const say=!d?`<b>${LAYERS[sel.l]}</b> 에는 이 자리 결함이 없습니다${fm?(x.y?'(YLD 100, 이 Wafer 결함 없음)':''):'(이 Wafer 자료 없음)'}.`
     :j?.st==='c'&&!j.bd?`<b>수동 보정 전 후보</b>: 이 Layer 매칭은 자동 보정이 안 됐습니다. 아래 <b>${LAYERS[ll]}</b> #${lo.id} 와 같은 결함인지 [수동 보정] 에서 정합니다. 관통 수에서 뺍니다.`
     :j?.st==='c'?`<b>관통 판정 확인 필요</b>: 보정한 자리에서 아래 <b>${LAYERS[ll]}</b> #${lo.id} 까지 ${dtx(j.dd)}(판정 경계). 같은 결함인지 [관통 판정 확인] 에서 정합니다. 관통 수에서 뺍니다.`
     :t.ls.length>1?`<b>${LAYERS[t.from]}</b> → <b>${LAYERS[t.to]}</b> 에서 detect${lkTxt(t)?` (${lkTxt(t).slice(2)})`:''}`
@@ -1248,13 +1251,13 @@ function renderSide(){
       :row('분류 (사진 이름)',esc(d.cls))+row('크기','없음, Camtek 리뷰 결과에 없음',1))+row('폴더',esc(d.src)):'')+`</dl>`+
     (t.ls.length>1?`<div class="seg ltab" role="tablist" aria-label="관통 Layer, 누르면 그 Layer 사진" style="--i:3">${t.ls.map((l,n)=>`<button type="button" role="tab" data-tl="${n}" aria-selected="${l===sel.l}">${LAYERS[l]}</button>`).join('')}</div>`:'')+
     `<div class="photo" style="--i:3"><div class="tb"><span>${d&&d.img.length?d.img.join(', '):'사진 없음'}</span><span class="sp"></span><button type="button" data-act="win">⧉ 사진 새 창</button></div>`+
-    `<div class="row">${fig(d,sel.l,[d?phName(fm,d):'이 Layer',fm?'이 Layer 에는 결함 없음':'이 Wafer 자료 없음'])}`+
+    `<div class="row">${fig(d,sel.l,[d?phName(fm,d):'이 Layer',fm?(x.y?'YLD 100, 이 Layer 에는 결함 없음':'이 Layer 에는 결함 없음'):'이 Wafer 자료 없음'])}`+
     `${lo?fig(lo,ll,[`아래 Layer, ${LAYERS[ll]}${j.st==='c'?` (${JT[stK(j)]})`:''}`,'']):`<figure><div class="none">${sel.l===LP[0]?'맨 아래 Layer':'아래 Layer 에 없음'}</div><figcaption>아래 Layer</figcaption></figure>`}</div></div>`+
     `<div style="--i:4"><p class="cap">LAYER 별 연결 (위 = 나중 공정, 누르면 그 Layer 의 이 결함)</p><ul class="chain">`+
     LAYERS.map((_,l)=>l).reverse().map((l,i)=>{const n=t.ls.indexOf(l),inn=n>=0,mid=!inn&&l>t.from&&l<t.to,dd=inn?w.layers[l].D[t.idx[n]]:null,
         k=mid?t.ls.findIndex((v,q)=>v<l&&t.ls[q+1]>l):-1,up=inn&&n<t.ls.length-1?t.lk[n]:mid?t.lk[k]:null,dn=inn&&n>0?t.lk[n-1]:mid?t.lk[k]:null;
       const cls=[inn?'in':'',inn&&!n&&t.ls.length>1?'first':'',up?'up':'',dn?'down':'',up==='c'?'cu':'',dn==='c'?'cd':'',up==='f'?'fu':'',dn==='f'?'fd':'',mid?'sk':'',l===sel.l?'now':''].join(' ');
-      const st=mid?(LP.includes(l)?'이 Wafer 자료 없음, 건너뜀':'건너뜀'):!inn?(LP.includes(l)?(w.layers[l].fm?'없음':'자료 없음'):'건너뜀'):!n?(t.ls.length>1?'처음':'여기만'):dn==='c'?'관통 판정 확인 필요':dn==='f'?'수동 보정 전 후보':'관통';
+      const st=mid?(LP.includes(l)?(w.layers[l].y?'YLD 100, 건너뜀':'이 Wafer 자료 없음, 건너뜀'):'건너뜀'):!inn?(LP.includes(l)?(w.layers[l].fm?(w.layers[l].y?'YLD 100':'없음'):'자료 없음'):'건너뜀'):!n?(t.ls.length>1?'처음':'여기만'):dn==='c'?'관통 판정 확인 필요':dn==='f'?'수동 보정 전 후보':'관통';
       return`<li data-l="${l}" class="${cls}" style="--i:${i}"><span class="node"><i></i></span>${dd?(dd.photo&&phOk(dd)?`<span class="th" data-th="${l}"></span>`:'<span class="th none">사진<br>없음</span>'):'<span class="th none">없음</span>'}`+
         `<span><b>${LAYERS[l]}</b><small>${LP.includes(l)?kindShort(w.layers[l]):'건너뜀'}${dd?', #'+dd.id+', '+FM[w.layers[l].fm].sz(dd):''}</small></span><span class="st${dn==='c'&&inn?' chk':dn==='f'&&inn?' fx':''}">${st}</span></li>`;}).join('')+`</ul></div>`;
   side.querySelectorAll('[data-ph]').forEach(e=>e.replaceWith(photoCanvas(e.dataset.ph,e.dataset.k==='me'?d:lo,+e.dataset.l,160)));
@@ -1307,7 +1310,7 @@ function setWafer(w){
 function renderTopHead(){
   const s=Tr().stats[layer],x=Wf().layers[layer],p=pairOf(layer);
   $('topTitle').textContent=`${LAYERS[layer]} Top view`;
-  $('topVen').textContent=`${kindTxt(x)}, 공정 ${TB500.layers[layer][1]}${x.fm?', '+tn(x.tool):''}`;
+  $('topVen').textContent=`${kindTxt(x)}, 공정 ${TB500.layers[layer][1]}${x.fm?', '+tn(x.tool):''}${x.y?', YLD 100 (결함 없음, 사진 없음)':''}`;
   const wn=[!LP.includes(layer)?'건너뜀':x.kind==='review'?'리뷰한 결함만':'',x.flip?'좌우 반전해 봄 (Notch 아래 기준)':''].filter(Boolean).join(', ');$('topWarn').textContent=wn;$('topWarn').hidden=!wn;
   $('topStat').innerHTML=`결함 <b>${s.n}</b>, 관통 <b>${p?s.inn+' ('+pct(s.inn,s.n)+')':'-'}</b>${s.fx?`, 수동 보정 전 후보 <b>${s.fx}</b>`:''}${s.jc?`, 관통 판정 확인 필요 <b>${s.jc}</b>`:''}${s.np?`, 위치 없음 <b>${s.np}</b>`:''}${s.x?`, 사진 없어 뺌 <b>${s.x}</b>`:''}, 위로 관통 <b>${s.out===null?'-':s.out}</b>`;
   renderState();
@@ -1484,7 +1487,7 @@ function paintDv(){
   drawSel(c,px);
   c.restore();
   c.fillStyle=C.t2;c.font='400 12px Pretendard, "Malgun Gothic", sans-serif';c.textAlign='left';c.textBaseline='middle';c.fillText('Notch',cx+10,cy+WR*sc-4);
-  if(!D.length){c.textAlign='center';c.font='700 14px Pretendard, "Malgun Gothic", sans-serif';c.fillText(`${LAYERS[layer]} 자료 없음`,cx,cy);}
+  if(!D.length){c.textAlign='center';c.font='700 14px Pretendard, "Malgun Gothic", sans-serif';c.fillText(`${LAYERS[layer]} ${Wf().layers[layer].y?'YLD 100, 결함 없음':'자료 없음'}`,cx,cy);}
   $('dvZoom').textContent=`확대 ${DV.k.toFixed(1)}×`;
 }
 function dvAt(e){const r=dcv.getBoundingClientRect(),W=r.width,H=r.height,sc=(Math.min(W,H)-40)/TB500.diameter*DV.k,x=(e.clientX-r.left-W/2-DV.px)/sc,y=-(e.clientY-r.top-H/2-DV.py)/sc,D=Wf().layers[layer].D;
@@ -1582,7 +1585,7 @@ function pwDv(){if(!sel||sel.k<0)return;const D=Wf().layers[layer].D;pwOpen(DVL.
 // 오른쪽 칸 = 'Layer 별 연결' 줄 차례(위 = 나중 공정, 소유자 12-11 답). 결함 없는 줄 = 그 줄 글(건너뜀, 이 Layer 에는 결함 없음, 이 Wafer 자료 없음)
 function pwSide(){if(!sel)return;const w=Wf(),t=Tr().tracks[sel.t];if(!t)return;const ls=LAYERS.map((_,l)=>l).reverse();
   pwOpen(ls.map(l=>{const n=t.ls.indexOf(l);if(l===sel.l&&sel.k>=0)return{d:w.layers[l].D[sel.k],l,w:wafer};if(n>=0)return{d:w.layers[l].D[t.idx[n]],l,w:wafer};
-    const mid=l>t.from&&l<t.to;return{d:null,l,w:wafer,why:mid?(LP.includes(l)?'이 Wafer 자료 없음, 건너뜀':'건너뜀'):LP.includes(l)?(w.layers[l].fm?'이 Layer 에는 결함 없음':'이 Wafer 자료 없음'):'건너뜀'};}),ls.indexOf(sel.l),'side');}
+    const mid=l>t.from&&l<t.to;return{d:null,l,w:wafer,why:mid?(LP.includes(l)?(w.layers[l].y?'YLD 100, 건너뜀':'이 Wafer 자료 없음, 건너뜀'):'건너뜀'):LP.includes(l)?(w.layers[l].fm?(w.layers[l].y?'YLD 100, 이 Layer 에는 결함 없음':'이 Layer 에는 결함 없음'):'이 Wafer 자료 없음'):'건너뜀'};}),ls.indexOf(sel.l),'side');}
 const ckKey=i=>`${wafer}:${layer}:${i}`;
 function dvSay(m){DV.say=m;showMsg();}
 function showMsg(){const pre=`${wafer}:${layer}:`,on=new Set(DVL.map(i=>pre+i)),out=[...DV.chk].filter(k=>k.startsWith(pre)&&!on.has(k)).length,el=$('dvMsg');
@@ -1769,18 +1772,19 @@ function fillImgs(root){root.querySelectorAll('img[data-pi]').forEach(im=>{const
 // 관통 판정 확인: 거리 막대(0, 관통 판정 범위, 판정 경계 자리 표시, 끝 = 판정 경계 + 50 µm)
 const dbar=dd=>{const E=FIX.border+50,x=v=>Math.min(100,v/E*100).toFixed(1);
   return`<span class="dbar" aria-hidden="true"><i class="z" style="width:${x(CFG.judge)}%"></i><i class="k" style="left:${x(CFG.judge)}%"></i><i class="k" style="left:${x(FIX.border)}%"></i><b style="left:${x(dd)}%"></b></span>`;};
-function cardHTML(cd,k){const p=PD.p,jc=PD.kind==='jc',lo=cd.lo,cs=cd.cs,va=p.ua.ven,vb=p.ub.ven,[X,Y]=dieXY(lo),nOut=cs.filter(o=>o.out).length;
-  const where=o=>jc?`보정한 자리와 ${dtx(o.dd)}`:o.out?`보정 초점과 ${dtx(o.dd)}`:`기본 값과 ${dtx(o.dd)}`;
-  const tile=(o,r)=>`<button type="button" class="tile${o.out?' out':''}" data-u="${o.u.id}" aria-pressed="false"><img alt="위 ${LAYERS[p.b]} #${o.u.id} 사진" ${phSrc(o.u,124)}><span class="tn">${r}. #${o.u.id}${o.u===cd.rec?' <em class="rec">추천</em>':''}<span class="ck">✓</span></span>`+
+const pkWhere=o=>PD.kind==='jc'?`보정한 자리와 ${dtx(o.dd)}`:o.out?`보정 초점과 ${dtx(o.dd)}`:`기본 값과 ${dtx(o.dd)}`;
+function cardHTML(cd,k){const p=PD.p,jc=PD.kind==='jc',lo=cd.lo,cs=cd.cs,va=p.ua.ven,vb=p.ub.ven,[X,Y]=dieXY(lo),nOut=cs.filter(o=>o.out).length,where=pkWhere;
+  const tile=(o,r)=>`<button type="button" class="tile${o.out?' out':''}" data-u="${o.u.id}" aria-pressed="false" title="두 번 누르면 크게 보기 (새 창)"><img alt="위 ${LAYERS[p.b]} #${o.u.id} 사진" ${phSrc(o.u,124)}><span class="tn">${r}. #${o.u.id}${o.u===cd.rec?' <em class="rec">추천</em>':''}<span class="ck">✓</span></span>`+
     `${jc?'':`<span class="io${o.out?' out':''}">기본 값 ${o.out?'밖':'안'}</span>`}<span class="s">${where(o)}</span>${jc?dbar(o.dd):''}</button>`;
   return`<div class="pkc" data-k="${k}"><div class="pkh"><b>Slot ${sl(LOT.wafers[lo.w].slot)}</b><span>${esc(LOT.wafers[lo.w].id)}, Die (${X}, ${Y})</span><p class="pv"></p></div>
-  <div class="pkb"><figure class="ref"><img alt="기준: 아래 ${LAYERS[p.a]} #${lo.id} 사진" ${phSrc(lo,160)}><figcaption><b>기준 사진</b>: 아래 ${LAYERS[p.a]} (${va}) #${lo.id}<br><span class="sub">${posTxt(lo,va)}</span></figcaption></figure>
+  <div class="pkb"><figure class="ref" title="누르면 크게 보기 (새 창)"><img alt="기준: 아래 ${LAYERS[p.a]} #${lo.id} 사진" ${phSrc(lo,160)}><figcaption><b>기준 사진</b>: 아래 ${LAYERS[p.a]} (${va}) #${lo.id}<br><span class="sub">${posTxt(lo,va)}</span></figcaption></figure>
   <div><p class="chl">같은 Die 의 위 ${LAYERS[p.b]} (${vb}) 사진 ${cs.length}장${jc?`, 보정한 자리에서 ${CFG.chk} µm 안`:nOut?`(기본 값 안 ${cs.length-nOut}, 기본 값 밖 ${nOut}), 기본 값 또는 Die 전체 보정 초점에서 ${CFG.chk} µm 안`:`, 기본 값에서 ${CFG.chk} µm 안`}, 가까운 순: 같은 결함 하나 선택</p><div class="chs">${cs.map((o,r)=>tile(o,r+1)).join('')}<button type="button" class="tile none" data-u="none" aria-pressed="false">매칭 없음</button></div></div></div></div>`;}
 const cv2=v=>`(${um(v[0])}, ${um(v[1])}) µm`;
 // 사람이 정하는 창 = DESIGN.md 창(열기 = 14px 아래, 97% 에서 360ms, 닫기 = 160ms 사라짐, 12-11 셋째). 닫히는 중 = 닫힌 것으로 봄
 const ovOpen=el=>!el.hidden&&!el.classList.contains('closing');
 function ovShow(el){clearTimeout(el._t);el.classList.remove('closing');el.hidden=false;}
 function ovHide(el){if(!ovOpen(el))return;if(RMQ.matches){el.hidden=true;return;}el.classList.add('closing');el._t=setTimeout(()=>{el.hidden=true;el.classList.remove('closing');},160);}
+const PK_WARN='정확도를 높이려면 같은 결함이 맞는 매칭은 고르고, 같은 결함이 아닌 것은 \'매칭 없음\'을 골라 주세요(고르지 않음과 다름).';   // 소유자 12-11 둘째 ⑦
 const PK_TOP=5;   // 관통 판정 확인 창 = 기준 사진 위 5개만 펼침, 나머지는 접음(소유자 12-11 시험판 피드백 3)
 // 창을 열기 전에 기준 사진, 위 사진을 모두 받아 작게 만듦(진행 창, ■ 멈춤 = 창 안 엶). 다 받은 뒤 엶(소유자 12-11 시험판 피드백 4)
 let pkLoad=null;
@@ -1802,11 +1806,12 @@ function openPick(p,opener,kind=kOf(p)){if(!p)return;
   $('pkHow').innerHTML=jc?`<b>보정 값 ${cv2(curCorr(p))} 그대로</b>(${pstat(p).t}). 판정 경계(${CFG.judge} ~ ${FIX.border} µm) 결함만 같은 결함인지 정함.${whyQ('why-d',whyTxt(p,'jc'),whyLab('jc'))}`
       :`<b>${MSG}</b>${whyQ('why-d',whyTxt(p,'fix'),whyLab('fix'))}`;
   const how=[`기준 사진(아래 ${LAYERS[p.a]})마다 같은 결함인 위 ${LAYERS[p.b]} 사진 하나 선택, 없으면 '매칭 없음'.`,
+    '기준 사진 누름, 또는 아무 사진 두 번 누름 = <b>크게 보기 새 창</b>(기준 사진과 후보, ← → = 앞, 다음 기준 사진, 새 창에서 고르면 여기도 같이).',
     ...(jc?['고르지 않은 기준 사진 = 매칭 없음 처리.']:['고른 매칭(기본 값 안, 밖 어느 쪽이든)으로 보정 값 계산, <b>2개 이상</b> 골라야 [확인].',
       '2개를 못 고르면 기준 사진을 모두 정한 뒤: 1개 = <b>매칭 1개로 보정</b>(정확하지 않은 보정, Top view 에 따로 표시), 0개 = <b>관통 없음으로 정하기</b>.',
       ...(G?[`<span class="io out">기본 값 밖</span> = Die 전체에서 찾은 보정 초점(기본 값과 ${dtx(hyp(...G.c))}, <b>매칭 ${G.m.length}개, Wafer ${G.wafers}장</b>) 근처, 추천만. 기본 값 밖 사진 1개만으로는 매칭 1개로 보정 안 됨.`]:[]),
       '고르지 않은 기준 사진 = 보정 값으로 판정(관통, 관통 판정 확인 필요, 이 Layer 에서 처음).'])];
-  $('pkB').innerHTML=`<ul class="dhow">${how.map(t=>`<li>${t}</li>`).join('')}</ul><p class="grp">기준 사진 ${PD.cards.length}개<span>Wafer ${new Set(PD.cards.map(c=>c.lo.w)).size}장, ${tn(p.ta)} → ${tn(p.tb)}</span></p>`+(jc&&PD.cards.length>PK_TOP?PD.cards.slice(0,PK_TOP).map(cardHTML).join('')+`<button type="button" class="sm pkmore" aria-expanded="false">나머지 기준 사진 ${PD.cards.length-PK_TOP}개 펼치기 ▾</button><div class="pkrest" hidden>${PD.cards.slice(PK_TOP).map((c,i)=>cardHTML(c,i+PK_TOP)).join('')}</div>`
+  $('pkB').innerHTML=(jc?'':`<p class="pkwarn" role="note"><b>주의</b>${PK_WARN}</p>`)+`<ul class="dhow">${how.map(t=>`<li>${t}</li>`).join('')}</ul><p class="grp">기준 사진 ${PD.cards.length}개<span>Wafer ${new Set(PD.cards.map(c=>c.lo.w)).size}장, ${tn(p.ta)} → ${tn(p.tb)}</span></p>`+(jc&&PD.cards.length>PK_TOP?PD.cards.slice(0,PK_TOP).map(cardHTML).join('')+`<button type="button" class="sm pkmore" aria-expanded="false">나머지 기준 사진 ${PD.cards.length-PK_TOP}개 펼치기 ▾</button><div class="pkrest" hidden>${PD.cards.slice(PK_TOP).map((c,i)=>cardHTML(c,i+PK_TOP)).join('')}</div>`
     :PD.cards.map(cardHTML).join('')||'<p class="sub">기준 사진이 없습니다(후보 범위 안 매칭 없음).</p>');
   fillImgs($('pkB'));ovShow($('pkOv'));$('pkB').scrollTop=0;document.body.style.overflow='hidden';refreshPick();$('pkB').querySelector('.tile')?.focus({preventScroll:true});}
 // 고를 때마다 엔진이 보정 값, 두 곳, 적은 쪽, 확인하면 관통 수를 계산(ws_plan). 글, 단추 = 시안 refreshPick
@@ -1819,7 +1824,8 @@ function refreshPick(){const p=PD.p,man=PD.kind==='fix',un=PD.cards.filter(c=>!P
     pv.innerHTML=u==null?(man?'선택 안 함 = 보정 값으로 판정':'<span class="w">선택 안 함 = 매칭 없음 처리</span>'):u==='none'?(man?'매칭 없음':'매칭 없음 = 이 Layer 에서 처음'):`<b>선택: 위 #${u.id}</b>${man?'':' = 관통'}`;});
   $('pkOk').disabled=true;const me=++pkSeq;
   PD.plan=call('ws_plan',{pair:p.id,kind:PD.kind,picks:pkList()});
-  PD.plan.then(r=>{if(me===pkSeq&&PD.p===p)showPlan(r,un);},e=>{if(me===pkSeq)$('pkSum').textContent=errorText(e);});}
+  PD.plan.then(r=>{if(me===pkSeq&&PD.p===p)showPlan(r,un);},e=>{if(me===pkSeq)$('pkSum').textContent=errorText(e);});
+  if(MWIN)mwShow();}
 // 수동 보정: 2개 이상 = [확인]. 못 고르면 기준 사진을 모두 정했을 때만 1개 = 매칭 1개로 보정, 0개 = 관통 없음(12-11 넷째). 기본 값 밖 사진 1개만 = 막음(12-11 다섯째 A)
 function showPlan(r,un){const man=PD.kind==='fix',y=r.n,few=man&&y<2,out1=man&&r.block==='out1',ok=r.block!=='few'&&!out1,t=r.t,corr=KCW(r.corr),drop=r.drop||[];PD.last=r;
   $('pkOk').disabled=!ok;$('pkOk').textContent=few&&ok?(y?'매칭 1개로 보정':'관통 없음으로 정하기'):'확인';
@@ -1830,11 +1836,31 @@ function showPlan(r,un){const man=PD.kind==='fix',y=r.n,few=man&&y<2,out1=man&&r
     (ok&&t!=null?` → <b>${t?`확인하면 관통 결함 ${t}개`:'확인하면 관통 없음'}</b> (Lot 전체)`:'')+(un?`<br>고르지 않은 기준 사진 ${un}개 = 보정 값으로 판정`:'');
   else{const yes=[...PD.pick.values()].filter(u=>u!=='none').length,no=PD.cards.length-yes;
     $('pkSum').innerHTML=`기준 사진 ${PD.cards.length}개: <b>관통 ${yes}</b>, 이 Layer 에서 처음 ${no}${un?`(고르지 않음 ${un}개 포함)`:''} → 확인하면 관통 결함 <b>${t??0}개</b> (Lot 전체), 보정 값 그대로`;}}
-function closePick(){if(!ovOpen($('pkOv')))return;ovHide($('pkOv'));document.body.style.overflow='';if(PD.opener?.isConnected)PD.opener.focus();}
+function closePick(){if(!ovOpen($('pkOv')))return;mwClose();ovHide($('pkOv'));document.body.style.overflow='';if(PD.opener?.isConnected)PD.opener.focus();}
 $('pkB').addEventListener('click',e=>{const mo=e.target.closest('.pkmore');if(mo){const r=$('pkB').querySelector('.pkrest'),open=r.hidden;r.hidden=!open;mo.setAttribute('aria-expanded',String(open));
     mo.textContent=open?'나머지 기준 사진 접기 ▴':`나머지 기준 사진 ${PD.cards.length-PK_TOP}개 펼치기 ▾`;return;}
+  const rf=e.target.closest('figure.ref');if(rf){mwOpen(+rf.closest('.pkc').dataset.k);return;}
   const b=e.target.closest('.tile');if(!b)return;const cd=PD.cards[+b.closest('.pkc').dataset.k],v=b.dataset.u==='none'?'none':DL(PD.p.b,cd.lo.w)[+b.dataset.u-1],cur=PD.pick.get(cd.lo);
   cur===v?PD.pick.delete(cd.lo):PD.pick.set(cd.lo,v);refreshPick();});
+// 사진 매칭 크게 보기 새 창(소유자 12-11 둘째 ⑥): 기준 사진 누름, 아무 사진 두 번 누름 = 그 기준 사진과 후보를 크게(사진 새 창 자리 하나를 같이 씀).
+// 새 창에서 후보 누름 = 고름(이 창과 같이, 다시 누르면 뺌), ← → = 앞, 다음 기준 사진(이 창도 그 기준 사진으로 감)
+let MWIN=null;   // {k = 기준 사진 차례}
+$('pkB').addEventListener('dblclick',e=>{const c=e.target.closest('.pkc');if(!c||!e.target.closest('img'))return;e.preventDefault();mwOpen(+c.dataset.k);});
+const mwPanel=(d,b,t)=>({key:`${d.l}:${d.ei}`,b,t,why:!d.photo?'사진 파일 없음':!phOk(d)?'Status 파일: 관통, 후보 사진만':undefined,now:false,k:-1,load:()=>phGet(d).then(v=>v?v.url:null)});
+function mwOpen(k){if(!PD.cards[k])return;MWIN={k};PWIN=null;pwFocus++;mwShow();}
+function mwClose(){if(!MWIN)return;MWIN=null;io.photo(null);}
+function mwPick(id){const cd=PD.cards[MWIN?.k];if(!cd)return;const v=id==='none'?'none':DL(PD.p.b,cd.lo.w)[+id-1],cur=PD.pick.get(cd.lo);
+  cur===v?PD.pick.delete(cd.lo):PD.pick.set(cd.lo,v);refreshPick();}
+function mwShow(){if(!MWIN)return;const p=PD.p,man=PD.kind==='fix',k=MWIN.k,cd=PD.cards[k];if(!cd){mwClose();return;}
+  const lo=cd.lo,u=PD.pick.get(lo),va=p.ua.ven,vb=p.ub.ven,wf=LOT.wafers[lo.w],ref=mwPanel(lo,`기준 사진: 아래 ${LAYERS[p.a]} (${va}) #${lo.id}`,posTxt(lo,va));
+  const el=$('pkB').querySelector(`.pkc[data-k="${k}"]`);if(el&&el.getClientRects().length)el.scrollIntoView({block:'nearest'});
+  io.photo({n:PD.cards.length,k,nChk:0,focus:pwFocus,item:{...ref,name:'',path:'',ref:'',checked:false},check:()=>{},close:mwClose,
+    go:j=>{if(!MWIN||j<0||j>=PD.cards.length)return;MWIN.k=j;mwShow();},
+    match:{kind:man?'수동 보정':'관통 판정 확인',head:`Slot ${sl(wf.slot)}, ${wf.id}, Die (${dieXY(lo).join(', ')})`,ref,warn:man?PK_WARN:'',
+      sub:`같은 Die 의 위 ${LAYERS[p.b]} (${vb}) 사진 ${cd.cs.length}장, 가까운 순: 같은 결함 하나 선택`,
+      state:u==null?(man?'선택 안 함 = 보정 값으로 판정':'선택 안 함 = 매칭 없음 처리'):u==='none'?'매칭 없음':`선택: 위 #${u.id}`,st:u==null?'un':u==='none'?'no':'ok',none:u==='none',
+      cands:cd.cs.map((o,r)=>({...mwPanel(o.u,`${r+1}. 위 ${LAYERS[p.b]} #${o.u.id}`,pkWhere(o)),id:String(o.u.id),rec:o.u===cd.rec,io:man?`기본 값 ${o.out?'밖':'안'}`:'',out:!!o.out,
+        on:u!=null&&u!=='none'&&u.id===o.u.id})),pick:mwPick}});}
 // 확인 = 엔진 ws_apply(2개 이상 규칙, 두 곳, 기본 값 밖 1개를 엔진이 다시 확인) → 엔진 판정으로 다시 그림. 알림 = 시안 applyPick
 let applying=false;
 async function applyPick(){if(applying)return;const p=PD.p,man=PD.kind==='fix',last=PD.last;applying=true;$('pkOk').disabled=true;$('cfGo').disabled=true;
@@ -1846,7 +1872,7 @@ async function applyPick(){if(applying)return;const p=PD.p,man=PD.kind==='fix',l
   const c=counts(np),more=jcNow(np)?`, 관통 판정 확인 필요 ${c.c}개 남음`:'',nd=(last?.drop||[]).length;
   toast(!man?`${pname(np)}: 관통 판정 확인, 관통 ${c.t}개 (Lot 전체)`:nd?`${pname(np)}: 고른 매칭이 두 곳 → 많은 곳으로 보정, 적은 쪽 ${nd}개 = 매칭 없음${more}`:`${pname(np)}: ${pstat(np).t}, 관통 ${c.t}개 (Lot 전체)${more}`);}
 // 확인 창 하나(사진 매칭, Status 저장이 같이 씀): back = 왼쪽 단추 글, go = 오른쪽 단추 글(없으면 숨김), onGo
-function cfShow(h,p,back,go,onGo){$('cfH').textContent=h;$('cfP').textContent=p;$('cfX').innerHTML='';$('cfX').hidden=true;PD.go=onGo||applyPick;PD.more=null;PD.back=null;
+function cfShow(h,p,back,go,onGo){$('cfH').textContent=h;$('cfP').textContent=p;$('cfX').innerHTML='';$('cfX').hidden=true;$('cfOv').querySelector('.dlg2').classList.remove('tie');PD.go=onGo||applyPick;PD.more=null;PD.back=null;
   $('cfBack').textContent=back;$('cfBack').disabled=false;$('cfGo').hidden=!go;if(go)$('cfGo').textContent=go;ovShow($('cfOv'));$('cfBack').focus();}
 function closeCf(back){ovHide($('cfOv'));if(back&&ovOpen($('pkOv')))$('pkOk').focus();}
 // 고른 매칭이 두 곳, 같은 수(12-09): [매칭 1개 더 고르기] = 안 고른 기준 사진으로, 또는 둘 중 하나 = 다른 쪽은 매칭 없음
@@ -1854,8 +1880,12 @@ function closeCf(back){ovHide($('cfOv'));if(back&&ovOpen($('pkOv')))$('pkOk').fo
 function showTie(pl){const free=PD.cards.filter(c=>!PD.pick.has(c.lo)),one=pl.n<2;
   cfShow('고른 매칭이 두 곳',`고른 매칭이 서로 50 µm 넘게 떨어진 ${pl.tie.length}곳에 ${pl.n}개씩 = 한 보정 값으로 못 맞춤. 매칭 1개 더 고르기 (많은 쪽으로 보정)${one?`. 한 곳에 1개뿐이라 하나만 고를 수 없음(2개 이상 필요)${free.length?'':'. 더 고를 기준 사진이 없어 [돌아가기] = 같은 결함이 아닌 것을 매칭 없음으로(남은 1개 = 매칭 1개로 보정)'}.`:', 또는 같은 결함이 맞는 쪽 선택 (다른 쪽 = 매칭 없음).'}`,free.length?'매칭 1개 더 고르기':one?'돌아가기':'더 고를 기준 사진 없음',null);
   $('cfBack').disabled=!free.length&&!one;PD.more=free[0]||null;   // 1 대 1 이고 더 고를 것 없음 = [돌아가기]
-  $('cfX').innerHTML=one?'':pl.tie.map((x,k)=>`<button type="button" data-tie="${k}"><img alt="" ${phSrc(x.u,124)}><span>이 쪽 선택</span><span class="s">Slot ${sl(LOT.wafers[x.lo.w].slot)}, Die (${dieXY(x.lo).join(', ')}), 위 ${LAYERS[PD.p.b]} #${x.u.id}, 기본 값 ${hyp(...x.d)<=CFG.chk?'안':'밖'}</span></button>`).join('');
-  fillImgs($('cfX'));$('cfX').hidden=one;PD.tie=pl.tie;PD.tg=pl.tg;(free.length||one?$('cfBack'):$('cfX').querySelector('button')).focus();}
+  // 소유자 12-11 둘째 ⑤: 쪽마다 고른 매칭 쌍(아래 기준 사진 → 위 사진)을 모두 보임, 1 대 1 도 보임(고르기 단추만 없음)
+  const pr=x=>`<figure class="tpair"><span class="tpi"><img alt="기준: 아래 ${LAYERS[PD.p.a]} #${x.lo.id}" ${phSrc(x.lo,110)}><i aria-hidden="true">→</i><img alt="위 ${LAYERS[PD.p.b]} #${x.u.id}" ${phSrc(x.u,110)}></span>`+
+    `<figcaption>Slot ${sl(LOT.wafers[x.lo.w].slot)}, Die (${dieXY(x.lo).join(', ')})<br>아래 #${x.lo.id} → 위 #${x.u.id}, 기본 값 ${hyp(...x.d)<=CFG.chk?'안':'밖'}</figcaption></figure>`;
+  $('cfX').innerHTML=pl.tg.map((g,k)=>`<div class="tgrp"><p class="tgh"><b>${String.fromCharCode(65+k)} 쪽</b>고른 매칭 ${g.length}개</p><div class="tps">${g.map(pr).join('')}</div>`+
+    `${one?'':`<button type="button" class="tsel" data-tie="${k}">${String.fromCharCode(65+k)} 쪽 선택</button>`}</div>`).join('');
+  $('cfOv').querySelector('.dlg2').classList.add('tie');fillImgs($('cfX'));$('cfX').hidden=false;PD.tie=pl.tie;PD.tg=pl.tg;(free.length||one?$('cfBack'):$('cfX').querySelector('button')).focus();}
 // 이 쪽 선택 = 다른 쪽에 든 매칭 모두 매칭 없음
 $('cfX').addEventListener('click',e=>{const b=e.target.closest('[data-tie]');if(!b)return;const k=+b.dataset.tie;PD.tg.forEach((g,i)=>{if(i!==k)for(const x of g){PD.pick.set(x.lo,'none');PD.tdrop.push(x);}});applyPick();});
 $('pkOk').addEventListener('click',async()=>{if(!PD.plan||applying)return;let r;try{r=await PD.plan;}catch(e){fail(e);return;}

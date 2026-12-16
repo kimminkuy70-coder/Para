@@ -6,7 +6,8 @@ Wafer W1(Slot 1), W2(Slot 2). Layer 넷, Layer 매칭 셋이 화면 창을 하�
   1. RDL4  = KLA 리뷰(KLARF + .pass + 사진, 사진 없는 결함 1개 = 읽을 때 뺌)
   2. PIDS3 = Camtek 리뷰. RDL4 ↔ PIDS3 = 자동 보정(같은 결함 3개, Wafer 2장, 차이 (−21.5, 26.25)) + 판정 경계 2개(보정 자리와 100, 90 µm) = 관통 판정 확인 필요
   3. RDL3  = Camtek 리뷰. PIDS3 ↔ RDL3 = 보정 못 함(같은 결함 2개 (10, 5) + 같은 결함이 아닌 매칭 2개 (200, −50), (195, −45)) = 수동 보정, 두 곳 창
-  4. PIDS5 = Camtek 리뷰. RDL3 ↔ PIDS5 = 같은 결함 1개 = 관통 없음으로 정하기, 매칭 1개로 보정
+  4. PIDS5 = Camtek 리뷰. RDL3 ↔ PIDS5 = 같은 결함 1개 = 관통 없음으로 정하기, 매칭 1개로 보정.
+     W2 = 맵 W2.txt 만(모두 좋은 Bin, 사진 폴더 없음) = YLD 100(결함 없음, 자료 없음과 다름)
   3. RDL3_재리뷰 = 같은 Layer 둘째 폴더(확인할 것), ★RDL3 예전 = 자동 제외.
 """
 from __future__ import annotations
@@ -29,6 +30,14 @@ def cam(L, w, X, Y, x, y, c):
     return x, y
 
 
+def yld100_map(wafer):
+    """KLA Die 배치(K.PLAN)와 같은 맵, 모든 Die 좋은 Bin 000 = YLD 100."""
+    dies = {(i + MX, j + MY) for i, j in K.PLAN}
+    nc, nr = max(x for x, _ in dies) + 1, max(y for _, y in dies) + 1
+    rows = [' '.join('000' if (c, nr - 1 - r) in dies else '___' for c in range(nc)) for r in range(nr)]
+    return f'DEVICE:DEV\nLOT:A2417K\nWAFER:{wafer}\nROWCT:{nr}\nCOLCT:{nc}\nBCEQU:000\n' + ''.join(f'RowData:{r}\n' for r in rows)
+
+
 def make(lot: Path):
     # RDL4 (KLA): 번호, Wafer, KLA Die, XREL, YREL. 5 = 판정 경계(W1), 6 = 사진 없음
     kla = [(1, 'W1', 0, 0, 5000.0, 30000.0), (2, 'W1', 1, 0, 9000.0, 12000.0), (3, 'W2', 0, 1, 15000.0, 20000.0),
@@ -49,6 +58,7 @@ def make(lot: Path):
     cam(lot / '3. RDL3_재리뷰', w, X, Y, x, y, 'Bump')
     cam(lot / '★RDL3 예전', w, X, Y, x, y, 'Bump')
     cam(lot / '4. PIDS5', w, X, Y, x + 20, y + 20, 'Residue')
+    (lot / '4. PIDS5' / 'W2.txt').write_text(yld100_map('W2'), encoding='utf-8')
 
 
 if __name__ == '__main__':

@@ -1248,6 +1248,8 @@ main .panel,.kpis article,.bv .kpib button{animation:rise var(--dur-slow) var(--
 .topbar .connection{background:rgba(255,255,255,.1);color:var(--on-brand-2)}
 .topbar .connection.connected{background:rgba(16,185,129,.18);color:var(--emerald-200)}.topbar .connection.connected::before{background:var(--accent)}
 .topbar .connection-box button{min-height:28px;padding:4px 10px;font-size:12px;background:rgba(255,255,255,.12);color:#fff}
+.topbar .topbar-exit{min-height:28px;padding:4px 12px;font-size:12px;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff;white-space:nowrap}
+.topbar .topbar-exit:hover{background:rgba(220,38,38,.55)}
 main{padding-top:24px}
 @media(max-width:760px){.topbar .connection-box{display:none}}
 /* 진행 패널 접기: 접으면 머리 줄만(종전 = 목록이 남아 폭이 넓은 직사각형으로 커지던 버그) */

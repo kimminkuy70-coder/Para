@@ -801,7 +801,8 @@ function LotView({scan,solo,busy,stop,onBrowse,onRemove,onRestart,onFix,onClose}
               <div className="klm-cellm"><span className={'klm-tag'+(u?' unk':'')}>{t}<small>{rawOf(c.ixs)}</small></span>{paneEl(c)}</div></div>;})}
           </div>}
         </div>
-        <div className="wme-status" role="status"><span className="wme-hover">{msg??hover}</span>
+        <SavedNote msg={msg} close={()=>setMsg(null)}/>
+        <div className="wme-status" role="status"><span className="wme-hover">{hover}</span>
           <span className="wme-counts">{vis.length>1?`Lot ${vis.length}개, `:''}wafer {onAll.size}장, Defect <b>{fmt(stats.n)}</b>{narrow?` / ${fmt(stats.m)}`:''}, 사진 {fmt(stats.p)}</span></div>
       </div>
     </div>
@@ -1074,4 +1075,9 @@ function FixWin({scan,iss,lot,lots,issLot,onFix,onClose,closeRef}:{scan:Scan;iss
       :<p className="hint">확인할 것이 없습니다.</p>}</section>
     </div></div>
     <div className="wme-dlg-f"><button type="button" className="primary" onClick={onClose}>닫기</button></div></div></div>;
+}
+
+/** 소유자 12-11: 저장 결과 = 상태 줄과 따로(상태 줄은 늘 마우스 자리 Die 위치), ✕ = 닫기. Camtek Wafer Map 도 씀. */
+export function SavedNote({msg,close}:{msg:ReactNode;close:()=>void}){
+  return msg?<div className="wm-saved" role="status"><span className="wm-saved-ic" aria-hidden="true">✓</span><span className="wm-saved-tx">{msg}</span><button type="button" className="wm-saved-x" title="닫기" aria-label="저장 알림 닫기" onClick={close}>✕</button></div>:null;
 }

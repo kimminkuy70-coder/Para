@@ -7,7 +7,7 @@ import {Settings} from './Settings';
 import {Memo} from './Memo';
 import {Commonality} from './Commonality';
 import {Toaster,notify} from './ui';
-import {UpdateBanner} from './AppUpdate';
+import {UpdateBanner,ExitButton} from './AppUpdate';
 import {Watch} from './Watch';
 import {RecipeHub} from './RecipeHub';
 import {ActivityPanel} from './Activity';
@@ -128,7 +128,7 @@ function App(){
     <TourLayer/>
     <ActivityPanel/>
     <header className="topbar"><a className="brand" href="#main"><span className="brand-icon" aria-hidden="true">A</span><span className="brand-name"><b>AOI Manager</b>{isMini&&<em className="edition-pill" title="AOI Manager 의 간단판 — 고른 기능만 보입니다">Mini</em>}<small>장비 데이터 작업공간</small></span></a><span className="topbar-right"><span className="environment"><span aria-hidden="true">●</span> 오프라인, 원본 읽기 전용</span><span className="connection-box"><span className={'connection '+(config&&!engineDown?'connected':'')}>{engineDown?'엔진 연결 끊김':connection}</span>
-        {engineDown&&<button onClick={reconnect}>다시 연결</button>}</span></span></header>
+        {engineDown&&<button onClick={reconnect}>다시 연결</button>}</span><ExitButton/></span></header>
     <UpdateBanner busy={batchRunning}/>
     <nav className="vendor-tabs" aria-label="장비 회사, 공통">{TOPS.map(t=><button key={t} data-tour={(t in VENDORS?'vendor:':'nav:')+t}
       className={(top===t?'active':'')+(t in VENDORS?'':' common')} aria-current={top===t?'page':undefined}

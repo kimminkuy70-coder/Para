@@ -108,7 +108,7 @@ A 에 자리가 없는 부품은 B 모양을 A 토큰으로 옮김. 12-11 다섯
    정리 문서 '피드백 때 볼 곳' 답 받기: ~~① 같은 결함 0 ~ 1개인 Layer 매칭(Lot 2 RDL1 ↔ FS UBM)은 2개를 못 골라 수동 보정 필요로 남음 = '관통 없음으로 정하기' 길이 필요한지~~(12-11 넷째 답 = 매칭 1개로 보정 + 따로 표시) ② 기본 값 밖 추천이 틀릴 수 있음(Die 전체 보정 초점 = 매칭 2개면 찾음, Lot 1 PIDS5 ↔ RDL2 = 11.4 mm, Wafer 1장) = 기본 값 밖 후보에 기준(Wafer 2장 등)을 둘지 ③ 사이 Layer 보정 값 없어 판정 못 한 Wafer 의 이유 글 없음. 시안을 고치면 정리 문서도 다시 만듦(`tools/waferstack_cases.mjs` → `tools/waferstack_cases.py`).
    전에 고칠 것 받는 법 = 3-2절 확인 + 고칠 것 받아 고침 → 확정. 고치는 법 = 시안 HTML 을 바로 고침(7절 코드 지도), 고친 뒤 시험 다시.
 5. ~~시안 확정~~(12-11 다섯째): ② = A, ③ 판정 못 함 이유 글 넣음, 정리 문서 '피드백 때 볼 곳' → '남은 한계'(실제 자료로 볼 것 하나).
-6. **지금 여기 = 시험판(11절)**: ~~11절 '물을 것' 다섯 개~~(12-11 답, 11절 '답'). 11절 차례대로: ~~1 엔진 판정(+ 답 4 판정 설정 저장, 중단 되살리기 엔진 쪽)~~(12-11 여섯째 끝) → ~~2 엔진 읽기~~(12-11 일곱째 끝) → ~~3 화면~~(12-11 열셋째 끝) → ~~4 시험 기록 schema 3~~(12-11 열넷째 끝) → ~~5 전부 시험~~(12-11 열다섯째 끝) → ~~1440 머리 줄 한 줄, 시험판 zip~~(12-11 열여섯째, 소유자 "한줄에 들어가도록해, 작업 끝나면 시험판 .zip 줘") → ~~시험판 피드백 9가지~~(12-11 열일곱째, 5절 기록, 시험판 zip 다시) → **고친 시험판으로 소유자가 써 봄(11절 차례 7 실제 자료로 볼 것)**.
+6. **지금 여기 = 시험판(11절)**: ~~11절 '물을 것' 다섯 개~~(12-11 답, 11절 '답'). 11절 차례대로: ~~1 엔진 판정(+ 답 4 판정 설정 저장, 중단 되살리기 엔진 쪽)~~(12-11 여섯째 끝) → ~~2 엔진 읽기~~(12-11 일곱째 끝) → ~~3 화면~~(12-11 열셋째 끝) → ~~4 시험 기록 schema 3~~(12-11 열넷째 끝) → ~~5 전부 시험~~(12-11 열다섯째 끝) → ~~1440 머리 줄 한 줄, 시험판 zip~~(12-11 열여섯째, 소유자 "한줄에 들어가도록해, 작업 끝나면 시험판 .zip 줘") → ~~시험판 피드백 9가지~~(12-11 열일곱째, 5절 기록, 시험판 zip 다시) → ~~시험판 2차 피드백 8가지 + KLA YLD 100~~(12-16, 5절 기록, 시험판 zip 다시, 3번 = 조사 결과만 보고) → **소유자 3번 답 받기(필터 Zone, Recipe, 리뷰 결과 이름) + 고친 시험판으로 소유자가 써 봄(11절 차례 7 실제 자료로 볼 것)**.
    화면 = `frontend/src/wsf/view.ts`(시안 스크립트를 그대로 옮김, Shadow DOM, 1 단계 + 2 단계).
 
 ## 5. 기록
@@ -201,6 +201,22 @@ A 에 자리가 없는 부품은 B 모양을 A 토큰으로 옮김. 12-11 다섯
   ⑨ 1 단계 Slot 칸 = 그 Layer 에서 Wafer 가 가장 많은 호기는 기본 색, 다른 호기는 다른 색(호기 메뉴, 호기 단추에 색 견본). 앱 시험에 ①~⑨ 확인 넣음(③ 접기는 가짜 Lot 기준 사진이 2개라 '접기 없음'만), 시험 전부 통과, 시험판 zip 다시.
   `wsf.css` = 생성 파일이지만 앱에만 있는 층을 손으로 더함(위 `/* 앱만 */` 묶음과 끝 묶음) = `tools/wsf_css.mjs` 를 다시 돌리면 지워지니 다시 붙일 것.
 
+- 12-16(소유자 시험판 2차 피드백 8가지 + "Kla도 마찬가지니까 yld100인거 맵파일 보고 진행하게끔 수정해", "구글드라이브에 있는 파일보고 검증하면 돼", "시험판 .zip 제공해"):
+  ① 맨 위 줄 [⏻ 종료](`AppUpdate.tsx` `ExitButton`, 소유자 고름) = 창 '프로그램을 완전히 종료할까요?'(알림 영역 상주, 자동 분석 및 취합도 멈춤, 하던 작업은 저장 후 종료) [취소] [완전 종료]. 창 ✕ 는 그대로.
+  ② KLA › Wafer Map 저장 뒤 Die 에 마우스를 대도 위치가 안 나오던 것 고침, 저장 경로 알림 = 따로 칸(`SavedNote`, 닫기), 아래 줄은 마우스 위치만.
+  ③ 필터 Zone, Recipe, 리뷰 결과 숫자 뜻 = **조사만 하고 결과를 소유자에게 보고, 답 받고 진행**(소유자 "결과 보고하고 피드백받고 진행해"). 구글 드라이브 실제 Slot 폴더 조사: 리뷰 결과, 장비 스캔 분류 = ManReClassify.ini [General] `코드=이름,…`(앱 고정 표 `DEFECT_DESC` 와 22, 23, 40, 88, 91, 92, 93 이름이 다름),
+  Zone = Zones.ini [ALGName](Recipe 2 결함 = Recipe2-Zones.ini, 앱이 안 읽음, Zone 63 = 어느 파일에도 없음), Recipe = 한 레시피면 WaferInfo Name(지금도 '0 (x20)'), 여러 레시피면 RecipesInfo.ini [Recipe-N] Name(지금 '1', '2' 만). 제안 = 어디서나 '번호 (이름)', 이름 = 그 Slot 의 파일 먼저, 없으면 고정 표.
+  ④ 리뷰PC 원문 = Camtek 사진 새 창 오른쪽 칸(펼치기, 기억 `cwm.pwRv`), 화면 안 [리뷰PC 원문 보기] = 새 창 대신 펼치기(Camtek Wafer Map, Defect 분류, `RvLines`).
+  ⑤ 수동 보정 '둘 중 하나' 창 = 고른 사진 매칭 쌍을 모두 보여 줌(`.tgrp` `.tpair`). ⑥ 수동 보정 기준 사진 누르기, 또는 아무 사진 두 번 누르기 = 매칭 크게 보기 새 창(`photo.tsx` `MatchView`, view.ts `mwOpen`: 기준 사진 + 그 후보들 크게, ← → = 다른 기준 사진, 고르면 원래 창과 같이 바뀜). 후보 칸 한 번 누르기 = 고르기 그대로.
+  ⑦ 수동 보정 창 주의 글(`PK_WARN` `.pkwarn`) '정확도를 높이려면 같은 결함이 맞는 매칭은 고르고, 같은 결함이 아닌 것은 '매칭 없음'을 골라 주세요(고르지 않음과 다름).'
+  ⑧ **YLD 100(Camtek, KLA 리뷰)**: Layer 폴더의 맵 `{Wafer}.txt` 의 Die 가 모두 좋은 Bin(머리 BCEQU, 없으면 000) = YLD 100 = 결함 없음(사진 없음), 자료 없음과 다름. 1 단계 Slot 칸 연한 초록 + 범례 'YLD 100 (결함 없음)', 2 단계 글(지도 가운데, Layer 막대, 사진 새 창 이유),
+  판정 = 아래 Layer 가 YLD 100 이면 위 결함은 '이 Layer 에서 처음'('판정 못 함, 아래 Layer 자료 없음' 아님). 나쁜 Bin 이 있는 맵만 있고 사진 없음 = 자료 없음 그대로. 엔진 `waferstack.py`(`map_read`, `_y100_maps`, `_add_y100`, `survey`, `_read`, `read_layer`, `analyze`), `desktop_waferstack.py`(1 단계 `ys`, Layer `y100`).
+  실제 자료 모양(구글 드라이브, 저장소에 안 넣음): 리뷰 Layer 폴더 = 모든 Wafer 의 맵 `{Wafer}.txt` + Lot CSV(OAY YLD) + Wafer 폴더. Camtek = 결함 있는 Wafer 만 사진 폴더, KLA = 모든 Wafer 에 KLARF + .pass 폴더(YLD 100 = 결함 목록 빈 KLARF, 사진 없음). 맵에 YLD 줄은 없고 모두 BCEQU = CSV OAY YLD 100% 와 같음.
+  검증(스크래치 폴더에 실제 이름, 맵, KLARF 로 다시 만들어 엔진 실행): TB500.INT055@6327 FS UBM Camtek 리뷰(맵 25, 사진 13) = YLD 100 18개 = CSV 100% 18개, 나쁜 Bin 7개(사진 폴더 있음, ★ SPLIT 아래 1개 포함)는 아님.
+  TB500.INT055@6412 RDL4 KLA 재리뷰(실제 KLARF 셋) = 7083, 7089(빈 KLARF, 맵 모두 000) YLD 100 + Slot 13, 7, 7073(결함 2)은 아님. 두 Layer 를 같이 판정 = 7089(아래 RDL4 YLD 100)의 FS UBM 결함 = 이 Layer 에서 처음. 이 검증으로 KLA 1 단계(survey)도 고침 = KLARF 있고 사진 없고 맵이 모두 좋은 Bin = YLD 100.
+  한계: 맵만 있는 Wafer(KLARF 없음) = Slot 모름(25칸에 안 나옴, 실제 KLA 자료에는 없음), Camtek 만인 Lot 의 YLD 100 Wafer Slot 차례 = 맵 파일 생긴 시각, 모든 Wafer 가 YLD 100 이라 맵만 있는 폴더 = Camtek 리뷰로 봄.
+  시험: tests/test_waferstack.py 27개(`test_camtek_review_yld100`, KLA YLD 100), 앱 시험 가짜 Lot 에 PIDS5 YLD 100 맵(`tests/waferstack_ui_lot.py`) + 1 단계, 2 단계 확인, 매칭 크게 보기 창, 둘 중 하나 쌍, KLA Wafer Map 저장 알림, Camtek 원문 펼치기(test_klamap_ui, test_desktop_ui) 통과. 시험판 zip 다시.
+
 ## 6. 다른 세션에서 이어서 하기 (이 글을 새 세션 첫 메시지로)
 
 ```
@@ -208,7 +224,7 @@ Para 저장소 Wafer Stack 시험판 작업을 이어서 해. 최종 시안(12-1
 브랜치: claude/pensive-lovelace-auvaje (git fetch origin claude/pensive-lovelace-auvaje && git checkout -B claude/pensive-lovelace-auvaje origin/claude/pensive-lovelace-auvaje, 그다음 cd frontend && npm ci)
 먼저 읽을 것: CLAUDE.md 맨 위 줄, docs/feature/WaferStack_최종시안.md 0절(지킬 것), 3-2절, 4절 6번, 11절(차례와 답), 그다음 docs/feature/WaferStack_시험판_2단계_이식.md 전부(어디까지 했나, 시안 줄 범위, 엔진 연결 설계, 남은 차례).
 지금 상태: 11절 차례 3 화면, 차례 4 시험 기록 schema 3, 차례 5 전부 시험, 차례 6 시험판 zip 끝. 1 단계, 2 단계(세 칸, 두 띠, 사람이 정하는 창, 자세히 보기, 시험 기록, 판정 설정 저장 창, 중단 되살리기 창), Status 저장 HTML, 사진 새 창(앱 공통 창)을 frontend/src/wsf/ 에 옮기고, 시험 기록 = 시안 labRecord 그대로 + 엔진이 더한 값(schema 3), 앱 시험(tools/test_waferstack_ui.mjs, 가짜 Lot = tests/waferstack_ui_lot.py)에 전부 넣어 통과.
-첫 할 일: 11절 차례 6 까지 끝 + 시험판 피드백 9가지 반영(5절 12-11 열일곱째) + 시험판 zip 다시 줌. 소유자가 고친 시험판을 써 보고 고칠 것을 말하면 그것부터(11절 차례 7 = 실제 자료로 볼 것). 말이 없으면 아무것도 바꾸지 않음.
+첫 할 일: 11절 차례 6 까지 끝 + 시험판 피드백 9가지(5절 12-11 열일곱째) + 2차 피드백 8가지와 KLA YLD 100(5절 12-16) 반영, 시험판 zip 다시 줌. 남은 것 = 12-16 ③ 필터 Zone, Recipe, 리뷰 결과 이름(조사 결과를 보고함, 소유자 답을 받으면 그대로 구현). 소유자가 고친 시험판을 써 보고 고칠 것을 말하면 그것부터(11절 차례 7 = 실제 자료로 볼 것). 말이 없으면 아무것도 바꾸지 않음.
 규칙: 시안에 있는 것은 그대로 옮기고(글, 모양, 동작), 다르게 하고 싶거나 애매하면 그림을 넣어 먼저 물어봐. 판정은 엔진이 함(화면은 엔진 결과를 그림). 시험 기록(🧪) 기능은 유지. 실제 자료는 저장소에 넣지 않음. 보이는 글, 문서, 커밋 글에 중간점 금지.
 시험: python3 tests/test_waferstack.py, python3 tests/test_desktop_ipc.py, PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON=python3 node tools/test_waferstack_ui.mjs, 시안 시험 node tools/test_waferstack_final.mjs, python3 tests/test_no_middle_dot.py, 화면을 고치면 cd frontend && npm run build(dist 커밋).
 작업이 끝날 때마다 최종시안.md 4절(차례), 5절(기록), 11절과 이식 문서 1절, 5절을 고치고 커밋, push(이 브랜치만). 세션이 길어지면 끊기기 전에 같은 방식으로 정리하고 이 6절 글도 지금 상태에 맞게 고쳐 둠. 시험판 zip 만들기, 다른 브랜치 합치기, 판 올림, 릴리스 = 내가 말할 때만.
@@ -352,6 +368,7 @@ Lot 1 에 있는 경우 = 맵이 다름(PIDS7 ↔ RDL1, 호기 둘), 호기가 �
 5. ~~전부 시험~~(12-11 열다섯째, 5절 기록, 화면 사진 = 소유자 확인 중): `tests/test_waferstack.py`, `tools/test_waferstack_ui.mjs`, `tools/test_desktop_ui.mjs`(맨 위 탭, Mini), `tests/test_no_middle_dot.py`, `cd frontend && npm run build`(dist 커밋). 화면 사진 1440, 1680, 1920 을 시안 사진과 나란히 → 소유자 확인.
 6. ~~시험판 zip~~(12-11 열여섯째, 소유자가 말함)(소유자가 말할 때만) = 워크플로 `v14.yml` 을 이 브랜치로 수동 실행(`gh api -X POST repos/kimminkuy70-coder/para/actions/workflows/v14.yml/dispatches -f ref=claude/pensive-lovelace-auvaje`). `version_v14` 가 아닌 브랜치라 zip 이름, 설정 > 정보 = '디자인시험판_월일', 판 번호 그대로(다른 사람 업데이트에 안 나옴), 릴리스 안 만듦. 받는 곳 = 그 실행의 아티팩트 `AOI_Manager_v14.x.y_디자인시험판_MMDD_install`.
 6-2. ~~시험판 피드백 9가지~~(12-11 열일곱째, 5절 기록) + 시험판 zip 다시(차례 6 방법).
+6-3. ~~시험판 2차 피드백 8가지 + KLA YLD 100~~(12-16, 5절 기록, 실제 자료 검증) + 시험판 zip 다시. 3번(필터 이름) = 소유자 답 기다림.
 7. 실제 자료로 볼 것(정리 문서 '남은 한계' + 이 절): 호기를 모르는 Wafer 가 섞인 Layer, 기본 값 밖 후보가 실제로 맞는지, 자동 보정 기준(3개, Wafer 2장)과 판정 경계(50 ~ 150 µm)가 실제 Lot 에서 맞는지. 시험 기록 결과지로 모아 봄.
 
 **물을 것 (시험판 시작 전, 추천 = 첫째)**

@@ -1,6 +1,5 @@
 import {createContext,useContext,useEffect,useMemo,useRef,useState} from 'react';
 import type {Dispatch,ReactNode,SetStateAction} from 'react';
-import {createPortal} from 'react-dom';
 import {desktop,defectPick,defectRoot,fsStat,fsList,fsLazy} from './desktop';
 import {LoadE,HelpQ,lotTiles,useThrottle} from './DefectParts';
 import type {Load,LotCnt} from './DefectParts';
@@ -8,9 +7,9 @@ import type {FsRoot} from './desktop';
 import {notify,fail} from './ui';
 import {openPath} from './OpenPath';
 import {MACH_PAL} from './batchData';
-import {Range,SearchIcon,shortPath} from './KlaWaferMap';
+import {Range,SearchIcon,shortPath,SavedNote} from './KlaWaferMap';
 import {PopWin,ls} from './KlaPhotoWin';
-import {CamtekPhotoWin} from './CamtekPhotoWin';
+import {CamtekPhotoWin,RvLines} from './CamtekPhotoWin';
 import type {CpItem} from './CamtekPhotoWin';
 import * as R6 from 'virtual:rev6core';
 import './klawafermap.css';
@@ -42,7 +41,6 @@ export type Flt={r:Record<RKey,[number|null,number|null]>;ph:Set<Ph>;cls:Set<num
 export type RKey='ca'|'area'|'wid'|'len';
 type View={k:number;px:number;py:number};
 type Pt={it:It;x:number;y:number};
-type Viewer={title:string;sub:string;body:ReactNode};
 type AxisKey='cls'|'org'|'lot'|'slot'|'rcp';
 type Item={k:string;name:string;color:string};
 /** 사진 미리 받기 한 장: c = Color 사진 주소, g = Gray Crop 그림(Defect 박스). null = 없음, 읽지 못함. */
@@ -290,7 +288,7 @@ function Result({folds,solo,wid='',busy,busyLine,onAdd,onRemove,onRestart,onLotW
   const [flt,setFlt]=useState<Flt>(F0),[fOpen,setFOpen]=useState(true);
   const [qIn,setQIn]=useState(''),[q,setQ]=useState(''),qT=useRef(0);
   const [selKey,setSelKey]=useState(''),[pick,setPick]=useState(0),[view,setView]=useState<View>({k:1,px:0,py:0});
-  const [hover,setHover]=useState<ReactNode>(null),[msg,setMsg]=useState<ReactNode>(null),[vw,setVw]=useState<Viewer|null>(null),[saving,setSaving]=useState(false);
+  const [hover,setHover]=useState<ReactNode>(null),[msg,setMsg]=useState<ReactNode>(null),[rvShow,setRvShow]=useState(false),[saving,setSaving]=useState(false);
   // 저장 목록(☑, KLA 와 같이 처음 비어 있음 — 소유자 12-03 ②), 엑셀 원본 사진
   const [chk,setChk]=useState<Set<string>>(()=>new Set()),[xlOrig,setXlOrig]=useState(()=>ls.get('cwm.xlOrig')==='1'),[xMsg,setXMsg]=useState<ReactNode>(null),halt=useRef(false);
   const flipChk=(it:It)=>setChk(s=>{const n=new Set(s);if(n.has(it.key))n.delete(it.key);else n.add(it.key);return n;});
@@ -443,12 +441,12 @@ function Result({folds,solo,wid='',busy,busyLine,onAdd,onRemove,onRestart,onLotW
     return{key:d.key,checked:chk.has(sel.key),hasC:!!d.c,hasG:!!d.g,whyC:d.c?'':R6.colorWhy(x,d.w.s,R6.CTOL)||'Color 사진 없음',whyG:d.g?'':`Gray: ${G?R6.geoWhy(G):'위치 없음'}`,
       name:R6.cleanName(d.g?.frame.file||d.c?.c.file||''),path:L?`${L.path}${L.path.includes('\\')?'\\':'/'}${d.w.slot}`:d.w.slot,
       head:<>Lot {labOf(d)}, {d.w.slot}, ID {x.no??x.id}{cmp?`, 스캔 ${ab(kOf(d))}`:''}, 리뷰 결과 <b>{d.cls} {clsName[d.cls]??''}</b>, Area {R6.fv(+d.area.toPrecision(6))} µm², Width {R6.fv(+d.wid.toPrecision(6))} µm</>,
+      rv:R6.rvText(d.d),
       ref:<>Area <b>{R6.fv(+d.area.toPrecision(6))} µm²</b>, Width <b>{R6.fv(+d.wid.toPrecision(6))} µm</b>, Length {R6.fv(d.len)}, Box {x.BoxWidth} × {x.BoxHeight}, µm 환산 픽셀 {R6.sizePix(d.w.s).pix}</>,
       pix:{g:G?R6.geoPix(G,x.recipe)||0:0,c:d.c?.c.psx||G?.rcpix?.get(x.recipe)||0.4674},
       color:()=>photoOf(d).then(p=>p.c),
       frame:async(box:boolean)=>{const b=await grayBmp(d,bmps.current);return b?frameCanvas(b,d,box):null;},
       crop:async(box:boolean)=>{const b=await grayBmp(d,bmps.current);return b?cropCanvas(b,d,box):null;}};})():null;
-  const rvOpen=(d:D)=>setVw({title:'리뷰PC 정보',sub:`${d.w.s.name}, ID ${d.d.no??d.d.id}`,body:<pre className="klm-pre">{R6.rvText(d.d).split('\n').map((l,i)=><div key={i}><i>{i+1}</i>{l}</div>)}</pre>});
 
   /* ---------------- 제목 */
   const nW=cmp?sameSlots.filter(k=>!cmpOff.has(k)).length:shownWs.length;
@@ -530,10 +528,6 @@ function Result({folds,solo,wid='',busy,busyLine,onAdd,onRemove,onRestart,onLotW
     }catch(e){fail(e);setXMsg(null);}finally{setSaving(false);}
   }
 
-  /* ---------------- 창 닫기(Esc), 처음 초점 = ✕ */
-  const closeRef=useRef<HTMLButtonElement>(null);
-  useEffect(()=>{if(!vw)return;closeRef.current?.focus({preventScroll:true});
-    const k=(e:KeyboardEvent)=>{if(e.key==='Escape'){e.preventDefault();setVw(null);}};doc.addEventListener('keydown',k);return()=>doc.removeEventListener('keydown',k);},[vw,doc]);
 
   const fn=fCount(flt,cmp);
   const tag=R6.flatTag(cells[0]?.geo.flat??new Set());
@@ -667,7 +661,8 @@ function Result({folds,solo,wid='',busy,busyLine,onAdd,onRemove,onRestart,onLotW
               <div className="klm-cellm"><span className={'klm-tag'+(t.ok?'':' unk')}>{t.txt}</span>{paneEl(c)}</div></div>;})}
           </div>}
         </div>
-        <div className="wme-status" role="status"><span className="wme-hover">{msg??hover}</span>
+        <SavedNote msg={msg} close={()=>setMsg(null)}/>
+        <div className="wme-status" role="status"><span className="wme-hover">{hover}</span>
           <span className="wme-counts">{!cmp&&vis.length>1?`Lot ${vis.length}개, `:''}wafer {nW}장, Defect <b>{fmt(stats.n)}</b>{narrow?` / ${fmt(stats.m)}`:''}{cmp?`, ${hitName(N)} ${fmt(stats.hit[N]||0)}`:`, 사진 ${fmt(stats.p)}`}</span></div>
       </div>
     </div>
@@ -736,15 +731,12 @@ function Result({folds,solo,wid='',busy,busyLine,onAdd,onRemove,onRestart,onLotW
           <dt>Area</dt><dd>{R6.fv(+selD.area.toPrecision(6))} µm²</dd><dt>Width</dt><dd>{R6.fv(+selD.wid.toPrecision(6))} µm</dd><dt>Length</dt><dd>{R6.fv(selD.len)}</dd><dt>Contrast</dt><dd>{R6.fv(selD.ca)}</dd>
           <dt>리뷰 결과</dt><dd>{selD.cls} {clsName[selD.cls]??''}</dd><dt>장비 분류</dt><dd>{selD.org} {clsName[selD.org]??''}</dd><dt>Zone</dt><dd>{selD.zn}</dd><dt>Recipe</dt><dd>{selD.rcp}</dd>
           {cmp&&<><dt>잡은 스캔</dt><dd>{regName(sel.mask)}</dd><dt>거리</dt><dd>{sel.hit>1?`${sel.dist.toFixed(1)} µm`:'–'}</dd></>}
-          <dt>리뷰PC</dt><dd><button type="button" className="klm-link" onClick={()=>rvOpen(selD)}>원문 보기</button></dd><dt>µm 환산</dt><dd>{R6.sizePix(selD.w.s).pix}</dd></dl></>}</div></div>
+          <dt>리뷰PC</dt><dd><button type="button" className="klm-link" aria-expanded={rvShow} onClick={()=>setRvShow(v=>!v)}>{rvShow?'▾ 원문 접기':'▸ 원문 보기'}</button></dd><dt>µm 환산</dt><dd>{R6.sizePix(selD.w.s).pix}</dd></dl>
+          {rvShow&&<RvLines text={R6.rvText(selD.d)}/>}</>}</div></div>
     </div>
 
     {pw>0&&<CamtekPhotoWin from={win} name={'cwm_photo'+(wid?'_'+wid:'')} n={phList.length} k={phK} item={pwItem} focus={pw} nChk={picks.length} onCheck={()=>{if(sel)flipChk(sel);}} onClose={()=>setPw(0)}
       go={k=>{const it=phList[k];if(it)choose(it);}}/>}
-    {vw&&createPortal(<div className="wm-viewer" role="dialog" aria-modal="true" aria-label={vw.title} onClick={e=>{if(e.target===e.currentTarget)setVw(null);}}><div className="wm-viewer-box klm-vw">
-      <div className="wme-dlg-h"><div><h3>{vw.title}<span className="klm-ro">읽기 전용</span></h3><p>{vw.sub}</p></div><button type="button" className="wme-x" ref={closeRef} aria-label="닫기" onClick={()=>setVw(null)}>✕</button></div>
-      <div className="wme-dlg-b">{vw.body}</div>
-      <div className="wme-dlg-f"><button type="button" onClick={()=>setVw(null)}>닫기</button></div></div></div>,doc.body)}
   </>;
 }
 

@@ -400,3 +400,38 @@ body.klm-pwdoc{margin:0;height:100vh;overflow:hidden;background:var(--slate-900)
 .ws-chain-p figcaption{padding:6px 8px;font-size:12px;color:var(--grey-200,#e6ebf0);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ws-chain-img{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 6px 6px}
 .ws-chain-img img{max-width:100%;max-height:100%;object-fit:contain;display:block}.ws-chain-img span{font-size:12px;color:var(--grey-400,#94a3b8);text-align:center}
+/* 소유자 12-11: 저장 결과 띠(상태 줄과 따로, ✕ 닫기) */
+.wm-saved{display:flex;align-items:center;gap:10px;min-width:0;padding:8px 10px 8px 12px;border:1px solid var(--emerald-200);border-radius:var(--r-m);background:var(--emerald-50);font-size:13px;color:var(--ink)}
+.wm-saved-ic{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--emerald-600);color:#fff;font-size:12px;font-weight:700}
+.wm-saved-tx{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.wm-saved-tx code{font-size:12px}
+.wm-saved-x{flex:none;min-height:26px;padding:2px 8px;font-size:12px;background:transparent;border-color:transparent;color:var(--text-2)}
+.wm-saved-x:hover{background:var(--bg-surface);border-color:var(--line)}
+/* 소유자 12-11 ④: 리뷰PC 원문 = 펼치기(Wafer Map, Defect 분류) + 사진 새 창 오른쪽 */
+.cwm-rvpre{margin:8px 0 0;max-height:320px;overflow:auto}
+.klm-pw-side.cwm-pw-rv{flex-basis:320px}
+.klm-pw-side.cwm-pw-rv .cwm-rvpre{max-height:none;margin:0;background:var(--slate-900);color:var(--grey-100);border-color:var(--slate-700)}
+/* Wafer Stack 사진 매칭 크게 보기(소유자 12-11 둘째 ⑥): 왼쪽 기준 사진, 오른쪽 후보(누름 = 고름) */
+.ws-mkind{padding:2px 10px;border-radius:999px;background:var(--red-600,#dc2626);color:#fff;font-size:12px;font-weight:700}.ws-mkind.jc{background:#b45309}
+.ws-mkeys{margin-left:10px;color:var(--grey-400,#94a3b8)}
+.ws-mstate{padding:3px 10px;border-radius:6px;font-size:12.5px;font-weight:700;background:var(--slate-700);color:var(--grey-100)}
+.ws-mstate.ok{background:var(--emerald-600);color:#fff}.ws-mstate.no{background:var(--slate-600,#475569);color:#fff}
+.ws-mwarn{margin:0;padding:7px 12px;background:#3b2f10;color:#fde68a;font-size:12.5px;border-bottom:1px solid var(--slate-700)}.ws-mwarn b{margin-right:8px}
+.ws-match-row{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:14px;padding:12px}
+.ws-mref{margin:0;min-height:0;display:flex;flex-direction:column;border-radius:8px;background:var(--slate-800);box-shadow:inset 0 0 0 2px var(--sky-500,#0ea5e9)}
+.ws-mref figcaption{display:flex;flex-direction:column;gap:2px;padding:8px 10px;font-size:12.5px;color:var(--grey-200,#e6ebf0)}.ws-mref figcaption span{color:var(--grey-400,#94a3b8);font-size:12px}
+.ws-mcs{min-height:0;display:flex;flex-direction:column;gap:8px}
+.ws-msub{margin:0;font-size:12.5px;color:var(--grey-300)}
+.ws-mgrid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(260px,auto);gap:10px;align-content:start}
+.ws-match .ws-mc{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-height:0;height:auto;white-space:normal;font-weight:400;padding:6px;border:0;border-radius:8px;background:var(--slate-800);color:var(--grey-100);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);text-align:left;cursor:pointer;font:inherit}
+.ws-match .ws-mc:hover:not(:disabled){box-shadow:inset 0 0 0 1px var(--grey-300);background:var(--slate-700)}.ws-match .ws-mc.on:hover:not(:disabled){background:#123b2f;box-shadow:inset 0 0 0 3px var(--emerald-500,#10b981)}
+.ws-mc.out{box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);outline:1px dashed rgba(255,255,255,.35);outline-offset:-4px}
+.ws-mc.on{box-shadow:inset 0 0 0 3px var(--emerald-500,#10b981);background:#123b2f}
+.ws-mc .ws-chain-img{min-height:200px}
+.ws-mch{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;font-size:12.5px}.ws-mch .rec,.ws-mch .io{white-space:nowrap;flex:none}.ws-mch b{font-family:var(--font-mono)}
+.ws-mch .rec{font-style:normal;padding:0 6px;border-radius:999px;background:var(--amber-600,#d97706);color:#fff;font-size:11px}
+.ws-mch .io{font-style:normal;padding:0 6px;border-radius:999px;background:#fff;color:var(--slate-800);font-size:11px}.ws-mch .io.out{background:var(--slate-600,#475569);color:#fff}
+.ws-mch .ck{margin-left:auto;opacity:0;color:var(--emerald-500,#10b981);font-weight:700}.ws-mc.on .ck{opacity:1}
+.ws-mct{font-size:12px;color:var(--grey-400,#94a3b8)}
+.ws-mc.none{align-items:center;justify-content:center;min-height:120px;font-weight:700;color:var(--grey-200,#e6ebf0)}
+.ws-mc.none.on{box-shadow:inset 0 0 0 3px var(--grey-300);background:var(--slate-700)}

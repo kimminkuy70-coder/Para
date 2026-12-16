@@ -11,7 +11,7 @@ import type {Sh,Tool,Src} from './KlaPhotoWin';
 
 /** 사진 새 창에 보이는 Defect 하나. color = Color 사진 주소, frame, crop = Gray 프레임, Gray Crop 그림(box = Defect 박스), pix = µm / 사진 픽셀(0 = 모름).
     사진 없는 Defect 도 차례에 들어감(소유자 12-04, 칸마다 '사진 없음' + whyC, whyG). wait = 그 Slot 사진을 불러오는 중(Defect 분류). */
-export type CpItem={key:string;head:ReactNode;name:string;path:string;ref:ReactNode;checked:boolean;hasC:boolean;hasG:boolean;whyC:string;whyG:string;wait?:boolean;
+export type CpItem={key:string;head:ReactNode;name:string;path:string;ref:ReactNode;rv?:string;checked:boolean;hasC:boolean;hasG:boolean;whyC:string;whyG:string;wait?:boolean;
   pix:{g:number;c:number};color:()=>Promise<string|null>;frame:(box:boolean)=>Promise<HTMLCanvasElement|null>;crop:(box:boolean)=>Promise<HTMLCanvasElement|null>};
 type Pane='f'|'c'|'k';
 const PANES:[Pane,string][]=[['f','Gray 프레임 (노란 칸 = Crop 범위)'],['c','Color'],['k','Gray Crop']];
@@ -25,6 +25,7 @@ function View({n,k,item,go,onClose,win,nChk,onCheck}:{n:number;k:number;item:CpI
   const doc=win?.document??document;
   const [img,setImg]=useState<Record<Pane,Src|null>>({f:null,c:null,k:null}),[err,setErr]=useState<Record<Pane,ReactNode>>({f:'',c:'',k:''});
   const [box,setBox]=useState(()=>ls.get('cwm.pwBox')!=='0'),[lock,setLock]=useState(()=>ls.get('cwm.pwLock')==='1'),[fit,setFit]=useState(0);
+  const [rvOn,setRvOn]=useState(()=>ls.get('cwm.pwRv')!=='0');   // 소유자 12-11 ④: 오른쪽 리뷰PC 정보(처음 = 보임)
   const [mz,setMz]=useState(false),[on,setOn]=useState<'f'|'c'>('f'),[tool,setTool]=useState<Tool>('line'),[sh,setSh]=useState<Sh[]>([]),[zoomed,setZoomed]=useState(false);
   const root=useRef<HTMLDivElement>(null);
   const put=(p:Pane,v:Src|null,e:ReactNode='')=>{setImg(o=>({...o,[p]:v}));setErr(o=>({...o,[p]:e}));};
@@ -72,6 +73,7 @@ function View({n,k,item,go,onClose,win,nChk,onCheck}:{n:number;k:number;item:CpI
       <label className={'klm-pw-b'+(lock?' on':'')} title="다음 Defect 에도 같은 확대, 위치 (F)">
         <input type="checkbox" checked={lock} onChange={e=>flipLock(e.target.checked)}/> 🔒 확대, 위치 고정</label>
       <label className={'klm-pw-b'+(box?' on':'')} title="Gray 프레임, Gray Crop 의 Defect 박스 (B)"><input type="checkbox" checked={box} onChange={e=>flipBox(e.target.checked)}/> Defect 박스 (B)</label>
+      {item?.rv!=null&&<label className={'klm-pw-b'+(rvOn?' on':'')} title="오른쪽에 리뷰PC 정보(Surface.flt 원문)"><input type="checkbox" checked={rvOn} onChange={e=>{setRvOn(e.target.checked);ls.set('cwm.pwRv',e.target.checked?'1':'0');}}/> 리뷰PC 정보</label>}
       <button type="button" className={'klm-pw-b'+(mz?' on':'')} onClick={()=>setMz(x=>!x)} title="길이, 넓이 재기 (M)">{mz?'측정 끝내기 (Esc)':'크기 측정 (M)'}</button>
       <span className="klm-pw-nav"><button type="button" aria-label="앞 사진" disabled={!n||k<=0} onClick={()=>go(Math.max(0,k-1))}>‹</button>
         <b>{k>=0?k+1:'–'} / {n}</b><button type="button" aria-label="다음 사진" disabled={!n||k>=n-1} onClick={()=>go(k<0?0:k+1)}>›</button></span>
@@ -91,6 +93,7 @@ function View({n,k,item,go,onClose,win,nChk,onCheck}:{n:number;k:number;item:CpI
           <ImgCanvas key={'mz'+on} img={img[on]} msg={err[on]||'사진 읽는 중…'} win={win} lock={false} lockKey="cwm.pwLockV.mz" fit={fit} mz tool={tool} sh={sh} setSh={setSh} um={um}/>
         </>:<div className="cwm-pw3">{PANES.map(([p,t])=>pane(p,t))}</div>}
       </div>
+      {!mz&&rvOn&&item?.rv!=null&&<aside className="klm-pw-side cwm-pw-rv" aria-label="리뷰PC 정보"><h4>리뷰PC 정보</h4><RvLines text={item.rv}/></aside>}
       {mz&&<aside className="klm-pw-side">
         <h4>사진 픽셀 크기</h4>
         <div className={'klm-pw-sc'+(on==='f'?' on':'')}><p>Gray {item?.pix.g?<><b>{item.pix.g.toFixed(4)}</b> µm / px</>:'모름'}</p></div>
@@ -100,4 +103,9 @@ function View({n,k,item,go,onClose,win,nChk,onCheck}:{n:number;k:number;item:CpI
       </aside>}
     </div>
   </div>;
+}
+
+/** 리뷰PC 정보 줄(번호 + 원문 그대로). 사진 새 창 오른쪽, Wafer Map, Defect 분류 펼치기 공통. */
+export function RvLines({text}:{text:string}){
+  return <pre className="klm-pre cwm-rvpre">{text.split('\n').map((l,i)=><div key={i}><i>{i+1}</i>{l}</div>)}</pre>;
 }

@@ -127,14 +127,52 @@ def cam_to_kla(x, y):
     return (x - KLA_TO_CAM[0], KLA_TO_CAM[1] - y)
 
 
-def map_dies(path):
-    """맵 {Wafer}.txt → Die 칸 {(X, Y)}(왼쪽 0, 아래 0, `___` = Die 없음). 못 읽으면 None."""
+def map_read(path):
+    """맵 {Wafer}.txt → (Die 칸 {(X, Y)}(왼쪽 0, 아래 0, `___` = Die 없음), YLD 100). 못 읽으면 None.
+    YLD 100 = Die 가 모두 좋은 Bin(머리 BCEQU, 없으면 000) = Camtek 리뷰는 사진 폴더 없음(소유자 12-16, Lot 요약 csv OAY YLD 와 같음)."""
     try:
         m = wafermap.parse_txt(path)
     except (OSError, ValueError):
         return None
     rows, n = m['rows'], m['row_count']
-    return {(c, n - 1 - r) for r, row in enumerate(rows) for c, t in enumerate(row) if t != '___'}
+    good = m['meta'].get('BCEQU') or '000'
+    dies = {(c, n - 1 - r) for r, row in enumerate(rows) for c, t in enumerate(row) if t != '___'}
+    return dies, bool(dies) and all(t == good for row in rows for t in row if t != '___')
+
+
+def map_dies(path):
+    r = map_read(path)
+    return None if r is None else r[0]
+
+
+def _y100_maps(folder, tree, dirs, skip):
+    """dirs 안 맵 {Wafer}.txt 중 YLD 100 → {Wafer: (상대 폴더, 이름, Die 칸)}. skip = 사진이 있는 Wafer(맵만 보면 됨)."""
+    out = {}
+    for rel in sorted(dirs):
+        for n, _, _ in tree.get(rel, ()):
+            w = n[:-4]
+            if not n.lower().endswith('.txt') or not w or w in skip or w in out:
+                continue
+            r = map_read(os.path.join(folder, rel, n))
+            if r and r[1]:
+                out[w] = (rel, n, r[0])
+    return out
+
+
+def _add_y100(folder, tree, wafer_dirs, wafers):
+    """맵만 있고 Wafer 폴더(사진, KLARF) 없는 Wafer = YLD 100(결함 없음), 자료 없음과 다름(소유자 12-16, Camtek, KLA 같음).
+    wafers 에 더함, Slot 차례(Camtek 만인 Lot) = 맵 파일이 생긴 시각. → 더한 수."""
+    got = _y100_maps(folder, tree, _map_dirs(tree, wafer_dirs), set(wafers))
+    for w, (rel, n, _) in got.items():
+        wafers[w] = dict(slot=None, born=_born(os.path.join(folder, rel, n)), y100=True)
+    return len(got)
+
+
+def _map_dirs(tree, wafer_dirs):
+    """리뷰 맵을 찾는 폴더 = Wafer 폴더(사진, KLARF)의 위 폴더(Layer 폴더), Wafer 폴더가 없으면 넣은 폴더와 바로 아래 폴더."""
+    if wafer_dirs:
+        return {os.path.dirname(r) for r in wafer_dirs}
+    return {r for r in tree if os.sep not in r}
 
 
 def _ini(path):
@@ -258,7 +296,7 @@ def survey(folder, cancel=None):
 
     def add(w, rel, slot=None):
         if w and w not in wafers:
-            wafers[w] = dict(slot=slot, born=_born(os.path.join(folder, rel)))
+            wafers[w] = dict(slot=slot, born=_born(os.path.join(folder, rel)), rel=rel)
     scan = sorted(rel for rel, names in low.items() if 'surface.flt' in names)
     if scan:
         eq, sk = 'Camtek', 'scan'
@@ -275,12 +313,21 @@ def survey(folder, cancel=None):
                 except OSError:
                     continue
                 add(w or os.path.basename(rel) or os.path.splitext(n)[0], rel, sl)
+            # KLA 는 YLD 100 Wafer 도 KLARF(결함 목록 빈 것) + .pass 폴더가 있음(실제 자료 12-16): 사진 없고 맵이 모두 좋은 Bin = YLD 100
+            for w, (rel, n, _) in _y100_maps(folder, tree, _map_dirs(tree, [r for r, _ in klarfs]), set()).items():
+                x = wafers.get(w)
+                if x is None:            # 맵만 있음(KLARF 없음)
+                    wafers[w] = dict(slot=None, born=_born(os.path.join(folder, rel, n)), y100=True)
+                elif not any(q.endswith(IMAGE_EXT) for q in low.get(x['rel'], ())):
+                    x['y100'] = True
         else:
             for rel, fs in sorted(tree.items()):
                 w = os.path.basename(rel)
                 if w and any(n.lower().endswith(IMAGE_EXT) and camtek_photo(n, w) for n, _, _ in fs):
                     eq, sk = 'Camtek', 'review'
                     add(w, rel)
+            if _add_y100(folder, tree, [wafers[x]['rel'] for x in wafers], wafers):
+                eq, sk = 'Camtek', 'review'
     at = max((t for fs in tree.values() for _, _, t in fs), default=0)
     return dict(eq=eq, sk=sk, wafers=wafers, at=at / 1e9 if at else None, files=sum(len(v) for v in tree.values()), tree=tree, sig=signature(tree))
 
@@ -405,13 +452,14 @@ def _defect(w, die, pos, cls, photo, tool, key, raw, rec=None, engr=False):
 
 
 def read_layer(folder, cancel=None, tree=None, flip=False):
-    """Layer 폴더 하나 → {kind, eq, defects, excluded, maps, sig, files, bad, pitch, flip}. kind = cam_scan | kla | cam_rev | empty.
+    """Layer 폴더 하나 → {kind, eq, defects, excluded, maps, sig, files, bad, pitch, flip, y100}. kind = cam_scan | kla | cam_rev | empty. y100 = 결함 없는 Wafer(맵 YLD 100).
 
     pitch = Die 크기 (x, y) µm(Camtek 스캔 = ProductInfo XDieIndex, YDieIndex, KLA = KLARF DiePitch), Camtek 리뷰 = None.
     사진 없는 결함 = Lot 에서 뺌(Q5): defects = 사진 있는 결함만, excluded = 뺀 결함(시험 기록). tree = survey 가 읽은 목록(없으면 다시 읽음).
     flip = 좌우 반전해 봄(FS UBM): Die X = 맵 가로 범위 안에서 반전, Die 안 x = Die 크기 − x, raw 그대로.
     """
     out = _read(folder, cancel, tree)
+    out['y100'] = sorted(out.get('y100', set()) - {d['w'] for d in out['defects']})   # YLD 100 = 맵이 모두 좋은 Bin 이고 결함(사진 없는 것도) 없는 Wafer
     for n, d in enumerate(out['defects'], 1):
         d['row'] = n                       # 읽은 차례(그 Layer 폴더, 사진 없는 결함 포함, 1부터) = 시험 기록 row
     out['flip'] = bool(flip)
@@ -450,15 +498,17 @@ def _read(folder, cancel=None, tree=None):
     sig = signature(tree)
     nfiles = sum(len(v) for v in tree.values())
     low = {rel: {n.lower(): n for n, _, _ in fs} for rel, fs in tree.items()}
-    bad, defects, maps, pitch = [], [], {}, None
+    bad, defects, maps, pitch, y100 = [], [], {}, None, set()
 
     def add_map(wafer, rel_dirs):
         for rel in rel_dirs:
             n = low.get(rel, {}).get(wafer.lower() + '.txt')
             if n:
-                dies = map_dies(os.path.join(folder, rel, n))
-                if dies is not None:
-                    maps[wafer] = dies
+                r = map_read(os.path.join(folder, rel, n))
+                if r is not None:
+                    maps[wafer] = r[0]
+                    if r[1]:
+                        y100.add(wafer)
                     return
 
     scan_dirs = [rel for rel, names in low.items() if 'surface.flt' in names]
@@ -474,7 +524,7 @@ def _read(folder, cancel=None, tree=None):
             except (OSError, ValueError) as exc:
                 bad.append(dict(path=rel, why=str(exc)))
             add_map(wafer, [rel, os.path.dirname(rel)])
-        return dict(kind='cam_scan', eq='Camtek', defects=defects, maps=maps, sig=sig, files=nfiles, bad=bad, pitch=pitch)
+        return dict(kind='cam_scan', eq='Camtek', defects=defects, maps=maps, sig=sig, files=nfiles, bad=bad, pitch=pitch, y100=y100)
 
     klarfs = _klarfs(folder, tree, bad)
     if klarfs:
@@ -497,8 +547,12 @@ def _read(folder, cancel=None, tree=None):
             add_map(wafer, [rel, os.path.dirname(rel)])
             if wafer not in maps and got['plan']:
                 maps[wafer] = got['plan']
-        return dict(kind='kla', eq='KLA', defects=defects, maps=maps, sig=sig, files=nfiles, bad=bad, pitch=pitch)
+        for w, (_, _, dies) in _y100_maps(folder, tree, _map_dirs(tree, [r for r, _ in klarfs]), set(seen)).items():
+            maps[w] = dies
+            y100.add(w)
+        return dict(kind='kla', eq='KLA', defects=defects, maps=maps, sig=sig, files=nfiles, bad=bad, pitch=pitch, y100=y100)
 
+    photo_dirs = []
     for rel, fs in sorted(tree.items()):
         wafer = os.path.basename(rel)
         if not wafer:
@@ -522,8 +576,12 @@ def _read(folder, cancel=None, tree=None):
                               dict(X=p['X'], Y=p['Y'], x=p['x'], y=p['y']), engr=p['engr'])
         if here:
             defects += list(here.values())
+            photo_dirs.append(rel)
             add_map(wafer, [os.path.dirname(rel), rel])
-    return dict(kind='cam_rev' if defects else 'empty', eq='Camtek', defects=defects, maps=maps, sig=sig, files=nfiles, bad=bad, pitch=None)
+    for w, (_, _, dies) in _y100_maps(folder, tree, _map_dirs(tree, photo_dirs), {os.path.basename(r) for r in photo_dirs}).items():
+        maps[w] = dies
+        y100.add(w)
+    return dict(kind='cam_rev' if defects or y100 else 'empty', eq='Camtek', defects=defects, maps=maps, sig=sig, files=nfiles, bad=bad, pitch=None, y100=y100)
 
 
 def _colors(folder, dirs):
@@ -850,7 +908,10 @@ def _has(L):
     """그 Layer 폴더에 자료가 있는 Wafer → 호기. 읽기가 주면(has) 그것, 아니면 결함이 있는 Wafer 와 결함의 호기."""
     if L.get('has') is not None:
         return dict(L['has'])
-    return {w: _tool(L['defects'], w) for w in sorted({d['w'] for d in L['defects']})}
+    out = {w: _tool(L['defects'], w) for w in sorted({d['w'] for d in L['defects']})}
+    for w in L.get('y100') or ():
+        out.setdefault(w, '')
+    return out
 
 
 def analyze(layers, cfg, picks=None, order=None):
@@ -865,6 +926,7 @@ def analyze(layers, cfg, picks=None, order=None):
     cfg, picks = check_cfg(cfg), picks or {}
     keys = [L['key'] for L in layers]
     has = [_has(L) for L in layers]
+    y1 = [set(L.get('y100') or ()) for L in layers]
     order = list(order) if order else sorted(set().union(*has)) if has else []
     oi = {w: k for k, w in enumerate(order)}
     byw = []
@@ -955,6 +1017,8 @@ def analyze(layers, cfg, picks=None, order=None):
         for w in sorted(p['ws'], key=lambda w: oi.get(w, 1e9)):
             if byw[a].get(w) or not byw[b].get(w):
                 continue
+            if not any(byw[k].get(w) for k in range(a + 1)) and any(w in y1[k] for k in range(a + 1)):
+                continue        # 아래 Layer 가 YLD 100(결함 없음) = 자료 있음, 이 Layer 에서 처음(판정 못 함 아님)
             k, miss = a, (None if p['cur'] is not None else p)
             while not miss and k > 0 and not byw[k].get(w):
                 q = grp(k, w)

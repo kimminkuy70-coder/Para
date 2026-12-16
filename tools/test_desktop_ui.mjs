@@ -886,6 +886,7 @@ try{
      await pw.locator('.klm-pw-msg',{hasText:'사진 없음'}).first().waitFor();
      await pw.getByRole('button',{name:'사용법'}).click();await pw.locator('.hp-pop',{hasText:'Defect 박스'}).waitFor();
      await pw.close();}
+    await cdc.getByRole('button',{name:'▸ 리뷰PC 원문'}).click();await cdc.locator('.cwm-rvpre').waitFor();await cdc.getByRole('button',{name:'▾ 리뷰PC 원문 접기'}).click();   // 소유자 12-11 ④
     await cdc.getByRole('checkbox',{name:'없음',exact:true}).uncheck();await rowsN(1);
     await cdc.getByRole('button',{name:'필터 지우기'}).click();await rowsN(2);
     await cdc.getByLabel('Defect 검색').fill('c1.jpg');await cdc.getByLabel('Defect 검색').press('Enter');await rowsN(1);
@@ -988,7 +989,12 @@ z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state
    assert.deepEqual(await pw.locator('.cwm-pw-t').allInnerTexts(),['Gray 프레임 (노란 칸 = Crop 범위)','Color','Gray Crop']);
    assert(await cwm.locator('.klm-dlist').isVisible(),'사진 새 창을 열어도 처음 화면이 보임');
    assert.equal(await page.locator('.klm-pwfloat, .wm-viewer').count(),0);
+   await pw.locator('aside.cwm-pw-rv .cwm-rvpre').waitFor();   // 소유자 12-11 ④: 사진 새 창 오른쪽 = 리뷰PC 정보
+   await pw.getByRole('checkbox',{name:'리뷰PC 정보'}).uncheck();assert.equal(await pw.locator('aside.cwm-pw-rv').count(),0);await pw.getByRole('checkbox',{name:'리뷰PC 정보'}).check();
    await pw.close();}
+  // 소유자 12-11 ④: 리뷰PC 원문 = 새 창 아님, 펼치기 토글
+  await cwm.getByRole('button',{name:'▸ 원문 보기'}).click();await cwm.locator('.klm-info .cwm-rvpre').waitFor();assert.equal(await page.locator('.wm-viewer').count(),0,'원문은 창이 아님');
+  await cwm.getByRole('button',{name:'▾ 원문 접기'}).click();assert.equal(await cwm.locator('.klm-info .cwm-rvpre').count(),0);
   // Lot ⧉ 새 창(12-03 B8) = 같은 화면을 새 창에 그림(다시 읽지 않음), [창 닫기] = 그 창만 닫힘
   {const [lw]=await Promise.all([page.waitForEvent('popup'),cwm.locator('.klm-win').first().click()]);
    await lw.locator('section.cwm .klm-dlist tbody tr:not(.sp)').nth(1).waitFor();
@@ -1010,7 +1016,8 @@ z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state
   assert.equal(await cwm.locator('.klm-dlist tbody input.klm-ck:checked').count(),0);
   await cwmRows.first().locator('input.klm-ck').check();await cwm.locator('.klm-pkn',{hasText:'☑ 1 / 2개'}).waitFor();
   await cwm.getByRole('button',{name:'📊 엑셀 저장'}).click();await cwm.locator('.klm-xmsg',{hasText:'저장함'}).waitFor({timeout:30000});
-  await cwm.getByRole('button',{name:'💾 저장'}).click();await cwm.locator('.wme-hover',{hasText:'저장함'}).waitFor({timeout:15000});
+  await cwm.getByRole('button',{name:'💾 저장'}).click();await cwm.locator('.wm-saved',{hasText:'저장함'}).waitFor({timeout:15000});
+  await cwm.locator('.wm-saved').getByRole('button',{name:'저장 알림 닫기'}).click();await cwm.locator('.wm-saved').waitFor({state:'detached'});   // 소유자 12-11 ②
   {const dir=join(fixture,'local','CAMTEK WaferMap'),names=(await readdir(dir)).sort();
     assert.deepEqual(names,['LOT_A_defect1개.xlsx','LOT_A_반복스캔2개_wafer1장_defects.csv','LOT_A_반복스캔2개_wafer1장_map.png']);
     const L=(await readFile(join(dir,names[1]),'utf8')).replace(/^﻿/,'').trim().split(/\r\n/);

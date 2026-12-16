@@ -77,3 +77,19 @@ export function UpdateBanner({busy}:{busy:boolean}){
       </div></dialog>}
   </>;
 }
+
+/** 소유자 12-11: 맨 위 줄 [⏻ 종료] = 확인 창 뒤 완전 종료(알림 영역 상주, 자동 분석도 멈춤). 창 ✕ 는 그대로. */
+export function ExitButton(){
+  const box=useRef<HTMLDialogElement>(null),[open,setOpen]=useState(false),[going,setGoing]=useState(false);
+  useEffect(()=>{if(open&&box.current&&!box.current.open)box.current.showModal();},[open]);
+  return <>
+    <button type="button" className="topbar-exit" title="프로그램 완전 종료" onClick={()=>setOpen(true)}>⏻ 종료</button>
+    {open&&<dialog ref={box} className="update-banner exit-dlg" aria-label="프로그램 완전 종료" onCancel={()=>setOpen(false)}>
+      <h3>프로그램을 완전히 종료할까요?</h3>
+      <p className="hint">알림 영역 상주, 자동 분석 및 취합도 멈춥니다. 하던 작업은 저장 후 종료.</p>
+      <div className="actions">
+        <button type="button" onClick={()=>setOpen(false)}>취소</button>
+        <button type="button" className="danger" disabled={going} onClick={()=>{setGoing(true);void exitApp();}}>{going?'종료 중…':'완전 종료'}</button>
+      </div></dialog>}
+  </>;
+}

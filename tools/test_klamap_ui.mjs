@@ -244,7 +244,10 @@ try{
   // ⑧ 저장: 로컬 결과 폴더 KLA WaferMap\ 에 PNG + CSV, 필터 적용
   await flt.getByRole('checkbox',{name:'X',exact:true}).first().uncheck();
   await page.getByRole('button',{name:'💾 저장'}).click();
-  await page.locator('.wme-hover').filter({hasText:'저장함'}).waitFor();
+  await page.locator('.wm-saved').filter({hasText:'저장함'}).waitFor();
+  // 소유자 12-11 ②: 저장 뒤에도 지도 위 마우스 = 상태 줄에 die 위치(저장 알림은 따로 띠, ✕ 로 닫음)
+  {const bx=await page.getByRole('img',{name:'wafer map'}).first().boundingBox();await page.mouse.move(bx.x+bx.width/2,bx.y+bx.height/2);
+   await page.locator('.wme-hover').filter({hasText:'die'}).waitFor();assert.equal(await page.locator('.wm-saved').count(),1,'저장 알림은 그대로');}
   const outDir=await (async()=>{const found=[];const walk=async d=>{for(const e of await readdir(d,{withFileTypes:true})){const p=join(d,e.name);if(e.isDirectory()){if(e.name==='KLA WaferMap')found.push(p);else await walk(p);}}};
     await walk(fixture);assert.equal(found.length,1,'KLA WaferMap 폴더');return found[0];})();
   assert.ok(!relative(src,outDir).match(/^[^.]/)||relative(src,outDir).startsWith('..'),'결과 폴더는 원본 밖');

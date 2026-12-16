@@ -300,6 +300,7 @@ class DesktopWaferStack:
             kd = ('k' if v['eq'] == 'KLA' else 'c') + ('s' if v['sk'] == 'scan' else 'r') if v['eq'] else ''
             folders.append(dict(id=u['id'], root=u['root'], rel=u['rel'], name=u['name'], ev=u['ev'], auto=u['auto'], conf=u['conf'], ex=u['ex'],
                                 ven=v['eq'], kind=v['sk'], kd=kd, wafers=sorted(v['wafers']), slots=sorted({self.slots.get(w) for w in v['wafers']} - {None}),
+                                ys=sorted({self.slots.get(w) for w, x in v['wafers'].items() if x.get('y100')} - {None}),   # YLD 100 Slot(맵만, 사진 없음)
                                 at=_at(v['at']), atx=v['at'] or 0, files=v['files'], err=v.get('err', ''), **{'def': u['def_']}))
         return dict(roots=[{k: r.get(k) for k in ('id', 'p', 'lot', 'conder', 'say', 'tb')} for r in self.roots], folders=folders,
                     wid={str(s): w for w, s in self.slots.items() if s}, slotHow=self.slot_how, scans=self.scans, mem=mem,
@@ -442,8 +443,8 @@ class DesktopWaferStack:
             r.update(key=k, folder=os.path.basename(path), path=path, sk=v['sk'], has={w: own.get(w, '') for w in v['wafers']})
             for d in r['defects'] + r['excluded']:
                 d['tool'] = r['has'].get(d['w'], '')
-            if r['defects'] or r['excluded']:
-                layers.append(r)               # 자료가 아예 없는 Layer = 건너뜀(5B)
+            if r['defects'] or r['excluded'] or r['y100']:
+                layers.append(r)               # 자료가 아예 없는 Layer = 건너뜀(5B), YLD 100 만 있는 Layer = 자료 있음(결함 없음)
             old = m.setdefault('sigs', {}).get(k)
             if old and old.get('folder') == path and old.get('sig') != r['sig']:
                 changed.append(k)
@@ -496,7 +497,7 @@ class DesktopWaferStack:
             return guess, '어림'
         layers = [dict(key=L['key'], folder=L['folder'], path=L['path'], kind=L['kind'], eq=L['eq'], sk=L['sk'], files=L['files'], n=len(L['defects']),
                        nx=len(L['excluded']), flip=L['flip'], bad=L['bad'][:50], nbad=len(L['bad']), tools=sorted(set(L['has'].values())),
-                       has=L['has'], wafers=sorted({d['w'] for d in L['defects']}), maps={w: sorted(v) for w, v in L['maps'].items()},
+                       has=L['has'], y100=L['y100'], wafers=sorted({d['w'] for d in L['defects']}), maps={w: sorted(v) for w, v in L['maps'].items()},
                        nxw=dict(Counter(d['w'] for d in L['excluded'])),      # Wafer 마다 사진 없어 뺀 결함 수(Top view 머리)
                        **dict(zip(('pitch', 'pitchHow'), pitch(L))))
                   for L in self.layers]

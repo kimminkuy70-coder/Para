@@ -1,6 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import type {ReactNode} from 'react';
-import {createPortal} from 'react-dom';
 import {desktop,defectPick,defectRoot,fsWalk,fsFile,fsList,fsLazy} from './desktop';
 import {LoadE,HelpQ,lotTiles,useThrottle} from './DefectParts';
 import type {Load,LotCnt} from './DefectParts';
@@ -10,7 +9,7 @@ import {openPath} from './OpenPath';
 import {MACH_PAL} from './batchData';
 import {Range,SearchIcon} from './KlaWaferMap';
 import {toW,grayBmp,cropCanvas,cropRaw,frameCanvas,fileOf,clsN,RK,F0,PH,PHS,ROW_H,fmt,DistPanel,dVal} from './CamtekWaferMap';
-import {CamtekPhotoWin} from './CamtekPhotoWin';
+import {CamtekPhotoWin,RvLines} from './CamtekPhotoWin';
 import type {CpItem} from './CamtekPhotoWin';
 import type {W,D,Flt,RKey,Ph} from './CamtekWaferMap';
 import * as R6 from 'virtual:rev6core';
@@ -29,7 +28,6 @@ import './camtekdefectclass.css';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Fold={root:FsRoot;k:number;errs:string[]};
 type Lot={key:string;name:string;k:number;ws:W[];n:number};
-type Viewer={title:string;sub:string;body:ReactNode};
 type Sort={k:''|RKey;dir:1|-1};
 type PK='c'|'g'|'f'|'go'|'fo';
 type Pics={err:string[]}&Partial<Record<PK,XlPic|null>>;
@@ -333,7 +331,7 @@ function Result({ws,folds,prog,busy,onLink,addBtn,onRestart}:{ws:W[];folds:Fold[
       dropBmps(gc);})();
     return()=>{alive=false;urls.forEach(u=>URL.revokeObjectURL(u));};},[pageItems]);
   useEffect(()=>()=>dropBmps(bmps.current),[]);
-  const [vw,setVw]=useState<Viewer|null>(null);
+  const [rvShow,setRvShow]=useState(false);   // 소유자 12-11 ④: 리뷰PC 원문 = 펼치기(새 창 아님)
   /* ---------------- 사진 새 창(소유자 12-04 = Wafer Map 탭의 CamtekPhotoWin 그대로): ↑↓ = 리스트 차례(사진 없는 줄도), 사진 불러오기 전 Slot = 그 자리에서 그 Slot 만 */
   const [pw,setPw]=useState(0),pwUrl=useRef('');
   const openPhoto=(d:D)=>{pick(d);setPw(t=>t+1);};
@@ -342,16 +340,13 @@ function Result({ws,folds,prog,busy,onLink,addBtn,onRestart}:{ws:W[];folds:Fold[
     return{key:d.key+(wait?'~':''),wait,checked:pkOn(d),hasC:!!d.c,hasG:!!d.g,whyC:d.c?'':R6.colorWhy(x,d.w.s,R6.CTOL)||'Color 사진 없음',whyG:d.g?'':`Gray: ${G?R6.geoWhy(G):'위치 없음'}`,
       name:R6.cleanName(d.g?.frame.file||d.c?.c.file||'')||`ID ${x.no??x.id}`,path:d.w.s.name,
       head:<>Lot {d.w.lot}, {d.w.slot}, ID {x.no??x.id}, 리뷰 결과 <b>{d.cls} {clsName[d.cls]??''}</b>, Area {R6.fv(+d.area.toPrecision(6))} µm², Width {R6.fv(+d.wid.toPrecision(6))} µm</>,
+      rv:R6.rvText(d.d),
       ref:<>Area <b>{R6.fv(+d.area.toPrecision(6))} µm²</b>, Width <b>{R6.fv(+d.wid.toPrecision(6))} µm</b>, Length {R6.fv(d.len)}, Box {x.BoxWidth} × {x.BoxHeight}, µm 환산 픽셀 {R6.sizePix(d.w.s).pix}</>,
       pix:{g:G?R6.geoPix(G,x.recipe)||0:0,c:d.c?.c.psx||G?.rcpix?.get(x.recipe)||0.4674},
       color:async()=>{const cf=d.c&&fileOf(d.w.s,d.c.c.file);if(!cf)return null;
         try{const u=URL.createObjectURL(await cf.getFile());if(pwUrl.current)URL.revokeObjectURL(pwUrl.current);pwUrl.current=u;return u;}catch{return null;}},
       frame:async(box:boolean)=>{const b=await grayBmp(d,bmps.current);return b?frameCanvas(b,d,box):null;},
       crop:async(box:boolean)=>{const b=await grayBmp(d,bmps.current);return b?cropCanvas(b,d,box):null;}};})():null;
-  const rvOpen=(d:D)=>setVw({title:'리뷰PC 정보',sub:`${d.w.s.name}, ID ${d.d.no??d.d.id}`,body:<pre className="klm-pre">{R6.rvText(d.d).split('\n').map((l,i)=><div key={i}><i>{i+1}</i>{l}</div>)}</pre>});
-  const closeRef=useRef<HTMLButtonElement>(null);
-  useEffect(()=>{if(!vw)return;closeRef.current?.focus({preventScroll:true});
-    const k=(e:KeyboardEvent)=>{if(e.key==='Escape'){e.preventDefault();setVw(null);}};document.addEventListener('keydown',k);return()=>document.removeEventListener('keydown',k);},[vw]);
 
   /* ---------------- 저장(최종 목록 엑셀, 사진 zip — 로컬 CAMTEK Defect분류\) */
   const [orig,setOrig]=useState(false),[run,setRun]=useState<{t:string;done:number;n:number}|null>(null),halt=useRef(false),[msg,setMsg]=useState<ReactNode>(null);
@@ -464,7 +459,8 @@ function Result({ws,folds,prog,busy,onLink,addBtn,onRestart}:{ws:W[];folds:Fold[
           {sel.g?<div className="klm-photo dark"><span>Gray Crop (Defect 박스)</span>{ph.key===sel.key&&ph.gray?<button type="button" title="새 창으로 크게" onClick={()=>openPhoto(sel)}><img src={ph.gray} alt="Gray Crop"/></button>:ph.busy?'읽는 중…':'읽지 못함'}</div>
             :<div className="klm-photo"><span className="cwm-ph-t">Gray Crop</span>사진 없음</div>}
         </div>}
-        <div className="cdc-act"><button type="button" onClick={()=>openPhoto(sel)}>⧉ 새 창</button><button type="button" onClick={()=>rvOpen(sel)}>리뷰PC 원문</button></div>
+        <div className="cdc-act"><button type="button" onClick={()=>openPhoto(sel)}>⧉ 새 창</button><button type="button" aria-expanded={rvShow} className={rvShow?'on':''} onClick={()=>setRvShow(v=>!v)}>{rvShow?'▾ 리뷰PC 원문 접기':'▸ 리뷰PC 원문'}</button></div>
+        {rvShow&&<RvLines text={R6.rvText(sel.d)}/>}
         <dl className="klm-dl2"><dt>저장 목록</dt><dd>{pkOn(sel)?'들어감':'안 들어감 (Space = 넣기)'}</dd><dt>Contrast</dt><dd>{R6.fv(sel.ca)}</dd>
           <dt>Area</dt><dd>{R6.fv(+sel.area.toPrecision(6))} µm²</dd><dt>Width</dt><dd>{R6.fv(+sel.wid.toPrecision(6))} µm</dd><dt>Length</dt><dd>{R6.fv(sel.len)}</dd><dt>Zone</dt><dd>{sel.zn}</dd>
           <dt>리뷰 결과</dt><dd>{sel.cls} {clsName[sel.cls]??''}</dd><dt>장비 분류</dt><dd>{sel.org} {clsName[sel.org]??''}</dd><dt>Recipe</dt><dd>{sel.rcp}</dd>
@@ -505,9 +501,5 @@ function Result({ws,folds,prog,busy,onLink,addBtn,onRestart}:{ws:W[];folds:Fold[
 
     {pw>0&&<CamtekPhotoWin from={window} name="cdc_photo" title="Defect 사진, CAMTEK Defect 분류" n={dl.length} k={selIdx} item={pwItem} focus={pw} nChk={pkN}
       onCheck={()=>{if(sel)flipPk(sel);}} onClose={()=>setPw(0)} go={k=>{const to=dl[k];if(to){scrollTo.current=true;pick(to);}}}/>}
-    {vw&&createPortal(<div className="wm-viewer" role="dialog" aria-modal="true" aria-label={vw.title} onClick={e=>{if(e.target===e.currentTarget)setVw(null);}}><div className="wm-viewer-box klm-vw">
-      <div className="wme-dlg-h"><div><h3>{vw.title}<span className="klm-ro">읽기 전용</span></h3><p>{vw.sub}</p></div><button type="button" className="wme-x" ref={closeRef} aria-label="닫기" onClick={()=>setVw(null)}>✕</button></div>
-      <div className="wme-dlg-b">{vw.body}</div>
-      <div className="wme-dlg-f"><button type="button" onClick={()=>setVw(null)}>닫기</button></div></div></div>,document.body)}
   </>;
 }
