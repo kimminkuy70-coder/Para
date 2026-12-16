@@ -169,7 +169,7 @@ class FolderTest(unittest.TestCase):
             self.assertEqual([d['photo'] for d in r['defects']], [os.path.join('W001', '2500.9100.c.0.1.jpeg')] * 2 + [os.path.join('W001', 'Color', 'c2.jpg')])
             self.assertEqual([d['raw']['id'] for d in r['excluded']], [5])     # 사진 없는 결함 = 뺌(Q5)
             a = r['defects'][0]
-            self.assertEqual((a['die'], a['rec'], a['cls']), ((0, 2), '1, 2', '7'))   # Col 2 − cMin 2, rMax 6 − Row 4
+            self.assertEqual((a['die'], a['rec'], a['cls']), ((0, 2), '1, 2', 'Irregular Bump (7)'))   # Col 2 − cMin 2, rMax 6 − Row 4, 리뷰 결과 = 이름 (코드)
             self.assertEqual((a['raw']['BlobBreadth'], a['raw']['BlobLength'], a['raw']['area'], a['raw']['px']), (4.0, 10.0, 40.0, 0.5))
             self.assertAlmostEqual(a['pos'][0], 500.0)
             self.assertAlmostEqual(a['pos'][1], 1100.0)

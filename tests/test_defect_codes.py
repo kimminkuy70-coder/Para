@@ -1,6 +1,7 @@
 """Defect 코드 → 이름(Desc) 표(소유자 2026-11-25): Defect 분석 HTML(rev6 DEFECT_DESC)과 Wafer Map 수정하기(wafermap.DEFECT_CODES)가 같은 표인지,
 Wafer Map 범례가 표의 모든 코드를 싣는지, HTML 이 표에 없는 코드는 종전대로(ManReClassify 이름 → #코드) 쓰는지 확인한다."""
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -69,9 +70,22 @@ class DefectCodeTest(unittest.TestCase):
                      re.search(r"^function parseManRe\(text\)\{.*?\n  return m\}", s, re.M | re.S).group(0)]
             js = "const lower=s=>String(s).toLowerCase();\n" + "\n".join(parts) + r"""
 const m=parseManRe('[General]\r\n0=Accept,Good,0\r\n22=Scratch,Defect,9\r\n15=Line open,Defect,1\r\n40=,Defect,5\r\n[Customers]\r\n1=SINF3D\r\n');
-console.log(JSON.stringify([codeName(22,m),codeName(15,m),codeName(40,m),codeName(29,m),codeName(22,null),codeName(-9,m),codeName(777,m)]));"""
+console.log(JSON.stringify([codeName(22,m),codeName(15,m),codeName(40,m),codeName(29,m),codeName(22,null),codeName(-9,m),codeName(-22,m),codeName(777,m)]));"""
             out = subprocess.run([node, '-e', js], capture_output=True, text=True, check=True).stdout
-            self.assertEqual(json.loads(out), ['Scratch', 'Line open', 'Crack', 'B R Surface Dark', 'Passivation Scratch', None, None], p)
+            self.assertEqual(json.loads(out), ['Scratch', 'Line open', 'Crack', 'B R Surface Dark', 'Passivation Scratch', 'Over Sized Bump', 'Scratch', None], p)
+
+    def test_waferstack_cls_label(self):
+        """Wafer Stack(Camtek Surface.flt 만): 리뷰 결과 = '이름 (코드)', 음수는 부호 그대로(12-16 가), 이름 = Slot → 위 폴더 ManReClassify.ini → 표."""
+        import tempfile
+        from param_manager import waferstack as ws
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, 'L', 'S1'))
+            with open(os.path.join(d, 'L', 'ManReClassify.ini'), 'w', encoding='utf-8') as f:
+                f.write('[General]\r\n0=Accept,Good\r\n22=Scratch,Defect\r\n15=Line open,Defect\r\n')
+            m = ws._cls_names(d, os.path.join('L', 'S1'), {'surface.flt': 'Surface.flt'}, {'manreclassify.ini': 'ManReClassify.ini'})
+            self.assertEqual([ws.cls_label(c, m) for c in (0, -22, 15, -9, 29, 777)],
+                             ['Accept (0)', 'Scratch (-22)', 'Line open (15)', 'Over Sized Bump (-9)', 'B R Surface Dark (29)', '777'])
+            self.assertEqual(ws._cls_names(d, 'L', {}, None)[22], 'Passivation Scratch')   # 파일 없음 = 표
 
 
 if __name__ == '__main__':

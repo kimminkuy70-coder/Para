@@ -26,7 +26,7 @@ import re
 import struct
 from statistics import median
 
-from . import colorgray, klamap, wafermap
+from . import colorgray, klamap, manreclassify, wafermap
 from .desktop_tb500 import ORDER, PROC, STAGES, is_star, kind_of, stage_of
 
 # 판정 설정 창 3줄(4C, 12-09 넷째) = 바꿀 수 있음
@@ -610,6 +610,28 @@ def _colors(folder, dirs):
     return out
 
 
+def _cls_names(folder, rel, names, up):
+    """리뷰 결과 코드 → 이름: Slot(없으면 위 폴더)의 ManReClassify.ini, 못 읽거나 없는 코드는 wafermap.DEFECT_CODES(rev6 codeName 과 같은 차례)."""
+    out = dict(wafermap.DEFECT_CODES)
+    for r, nm in ((rel, names), (os.path.dirname(rel), up or {})):
+        if 'manreclassify.ini' in nm:
+            try:
+                rows = manreclassify.read_rows(os.path.join(folder, r, nm['manreclassify.ini']))
+            except (OSError, ValueError, UnicodeError):
+                continue
+            for row in rows:
+                if row.code.lstrip('-').isdigit() and row.desc.strip():
+                    out[int(row.code)] = row.desc.strip()
+            break
+    return out
+
+
+def cls_label(rc, cls_names):
+    """'이름 (코드)', 이름이 없으면 코드만. 음수 = 리뷰에서 결함으로 남긴 것(소유자 12-16 가: 부호 그대로, 이름 = 절댓값 코드)."""
+    n = cls_names.get(abs(rc))
+    return f'{n} ({rc})' if n else str(rc)
+
+
 def _cam_scan(folder, rel, names, wafer, dirs=None, up=None):
     """Surface.flt 결함 + Color 사진(좌표 CTOL 안 가장 가까운 것). dirs = Slot 폴더와 그 아래 폴더 {상대 경로: {소문자: 이름}}, up = 위 폴더 {소문자: 이름}."""
     ini = _ini(os.path.join(folder, rel, names['productinfo.ini'])) if 'productinfo.ini' in names else {}
@@ -619,6 +641,7 @@ def _cam_scan(folder, rel, names, wafer, dirs=None, up=None):
     except (KeyError, ValueError) as exc:
         raise ValueError('ProductInfo.ini 의 XDieIndex, YDieIndex, cMin, rMax 를 읽지 못함') from exc
     rows = surface_rows(os.path.join(folder, rel, names['surface.flt']))
+    cls_names = _cls_names(folder, rel, names, up)
     # 크기 µm = 값 × 픽셀(rev6 sizePix: RecipesInfo.ini 첫 레시피 Scan2DPixelSize, Slot 폴더 또는 그 위). 못 읽으면 rev6 기본 0.7708
     px = PIX0
     for r, nm in ((rel, names), (os.path.dirname(rel), up or {})):
@@ -651,7 +674,7 @@ def _cam_scan(folder, rel, names, wafer, dirs=None, up=None):
         if o:                                     # 위치가 완전히 같을 때만 결함 하나(2C)
             o['rec'] = f"{o['rec']}, {recipe}"
             continue
-        d = _defect(wafer, (col - cmin, rmax - row), (x - col * xd, y - row * yd), str(rc), photo(x, y), 'Camtek', f'{wafer}|flt:{k}',
+        d = _defect(wafer, (col - cmin, rmax - row), (x - col * xd, y - row * yd), cls_label(rc, cls_names), photo(x, y), 'Camtek', f'{wafer}|flt:{k}',
                     dict(X=col - cmin, Y=rmax - row, x=x - col * xd, y=y - row * yd, id=did, BlobBreadth=wd, BlobLength=ln, area=area, px=px), rec=str(recipe))
         same[(x, y)] = d
         out.append(d)
