@@ -108,7 +108,7 @@ A 에 자리가 없는 부품은 B 모양을 A 토큰으로 옮김. 12-11 다섯
    정리 문서 '피드백 때 볼 곳' 답 받기: ~~① 같은 결함 0 ~ 1개인 Layer 매칭(Lot 2 RDL1 ↔ FS UBM)은 2개를 못 골라 수동 보정 필요로 남음 = '관통 없음으로 정하기' 길이 필요한지~~(12-11 넷째 답 = 매칭 1개로 보정 + 따로 표시) ② 기본 값 밖 추천이 틀릴 수 있음(Die 전체 보정 초점 = 매칭 2개면 찾음, Lot 1 PIDS5 ↔ RDL2 = 11.4 mm, Wafer 1장) = 기본 값 밖 후보에 기준(Wafer 2장 등)을 둘지 ③ 사이 Layer 보정 값 없어 판정 못 한 Wafer 의 이유 글 없음. 시안을 고치면 정리 문서도 다시 만듦(`tools/waferstack_cases.mjs` → `tools/waferstack_cases.py`).
    전에 고칠 것 받는 법 = 3-2절 확인 + 고칠 것 받아 고침 → 확정. 고치는 법 = 시안 HTML 을 바로 고침(7절 코드 지도), 고친 뒤 시험 다시.
 5. ~~시안 확정~~(12-11 다섯째): ② = A, ③ 판정 못 함 이유 글 넣음, 정리 문서 '피드백 때 볼 곳' → '남은 한계'(실제 자료로 볼 것 하나).
-6. **지금 여기 = 시험판(11절)**: ~~11절 '물을 것' 다섯 개~~(12-11 답, 11절 '답'). 11절 차례대로: ~~1 엔진 판정(+ 답 4 판정 설정 저장, 중단 되살리기 엔진 쪽)~~(12-11 여섯째 끝) → ~~2 엔진 읽기~~(12-11 일곱째 끝) → ~~3 화면~~(12-11 열셋째 끝) → ~~4 시험 기록 schema 3~~(12-11 열넷째 끝) → ~~5 전부 시험~~(12-11 열다섯째 끝) → ~~1440 머리 줄 한 줄, 시험판 zip~~(12-11 열여섯째, 소유자 "한줄에 들어가도록해, 작업 끝나면 시험판 .zip 줘") → ~~시험판 피드백 9가지~~(12-11 열일곱째, 5절 기록, 시험판 zip 다시) → ~~시험판 2차 피드백 8가지 + KLA YLD 100~~(12-16, 5절 기록, 시험판 zip 다시, 3번 = 조사 결과만 보고) → ~~소유자 3번 답(필터 Zone, Recipe, 리뷰 결과 이름)~~(12-16 둘째 구현, 5절 기록, 시험판 zip 은 아직 안 만듦) → **고친 시험판으로 소유자가 써 봄(11절 차례 7 실제 자료로 볼 것), 새 시험판 zip 은 소유자가 말할 때**.
+6. **지금 여기 = 시험판(11절)**: ~~11절 '물을 것' 다섯 개~~(12-11 답, 11절 '답'). 11절 차례대로: ~~1 엔진 판정(+ 답 4 판정 설정 저장, 중단 되살리기 엔진 쪽)~~(12-11 여섯째 끝) → ~~2 엔진 읽기~~(12-11 일곱째 끝) → ~~3 화면~~(12-11 열셋째 끝) → ~~4 시험 기록 schema 3~~(12-11 열넷째 끝) → ~~5 전부 시험~~(12-11 열다섯째 끝) → ~~1440 머리 줄 한 줄, 시험판 zip~~(12-11 열여섯째, 소유자 "한줄에 들어가도록해, 작업 끝나면 시험판 .zip 줘") → ~~시험판 피드백 9가지~~(12-11 열일곱째, 5절 기록, 시험판 zip 다시) → ~~시험판 2차 피드백 8가지 + KLA YLD 100~~(12-16, 5절 기록, 시험판 zip 다시, 3번 = 조사 결과만 보고) → ~~소유자 3번 답(필터 Zone, Recipe, 리뷰 결과 이름)~~(12-16 둘째 구현, 5절 기록) → ~~시험판 zip~~(12-16 셋째, 브랜치 `ccr-95657e8e-ygnqub`) → **고친 시험판으로 소유자가 써 봄(11절 차례 7 실제 자료로 볼 것), 새 시험판 zip 은 소유자가 말할 때**.
    화면 = `frontend/src/wsf/view.ts`(시안 스크립트를 그대로 옮김, Shadow DOM, 1 단계 + 2 단계).
 
 ## 5. 기록
@@ -226,14 +226,17 @@ A 에 자리가 없는 부품은 B 모양을 A 토큰으로 옮김. 12-11 다섯
   실제 자료 확인(스크래치, 저장소에 안 넣음): 여러 레시피 Slot = 'PI_Bubble (1) / PI Opening (1) / Genesis V12' 13개, 'PI (2) / PI Opening (1)' 198개, `zoneLbl(63)` = 'Scan Area (63)'.
   시험: tests/test_recipe_count_filter.py(글 'PI (0)', 'Pad (2)'), tools/test_desktop_ui.mjs(범례 'Accept (0)') 고침, rev6 관련 Python 시험 전부, test_waferstack, test_no_middle_dot, test_desktop_ui 통과. 시험판 zip 은 만들지 않음(소유자가 말할 때).
 
+- 12-16 셋째(새 세션, 소유자 "시험판 작업 이어서 진행해" → 새 시험판 zip 고름): 코드 바꾸지 않음. `claude/pensive-lovelace-auvaje` `09c4dde` 를 세션 브랜치 `ccr-95657e8e-ygnqub` 로 가져옴(fast-forward), 시험 전부 다시 통과(test_waferstack 27, test_desktop_ipc, test_no_middle_dot, test_waferstack_ui, test_waferstack_final, test_desktop_ui, test_klamap_ui, `npm run build` = dist 같음).
+  시험판 zip = 워크플로 `v14.yml` 을 `ccr-95657e8e-ygnqub` 로 수동 실행(run 49730339225), 아티팩트 `AOI_Manager_v14.4.7_디자인시험판_1216_install`. 실제 자료로 볼 것(11절 차례 7)은 구글 드라이브 도구가 한 번에 파일 5개씩만 나열해 Lot 전체를 다시 만들기 어려움 = 소유자가 시험판으로 봄.
+
 ## 6. 다른 세션에서 이어서 하기 (이 글을 새 세션 첫 메시지로)
 
 ```
 Para 저장소 Wafer Stack 시험판 작업을 이어서 해. 최종 시안(12-11 확정)을 앱으로 옮기는 중이고, 11절 '물을 것' 다섯 개는 이미 답을 받았어(11절 '답').
-브랜치: claude/pensive-lovelace-auvaje (git fetch origin claude/pensive-lovelace-auvaje && git checkout -B claude/pensive-lovelace-auvaje origin/claude/pensive-lovelace-auvaje, 그다음 cd frontend && npm ci)
+브랜치: claude/pensive-lovelace-auvaje, 12-16 셋째부터 ccr-95657e8e-ygnqub(같은 내용 + 이 기록, 더 새로운 쪽을 씀) (git fetch origin ccr-95657e8e-ygnqub && git checkout -B ccr-95657e8e-ygnqub origin/ccr-95657e8e-ygnqub, 그다음 cd frontend && npm ci)
 먼저 읽을 것: CLAUDE.md 맨 위 줄, docs/feature/WaferStack_최종시안.md 0절(지킬 것), 3-2절, 4절 6번, 11절(차례와 답), 그다음 docs/feature/WaferStack_시험판_2단계_이식.md 전부(어디까지 했나, 시안 줄 범위, 엔진 연결 설계, 남은 차례).
 지금 상태: 11절 차례 3 화면, 차례 4 시험 기록 schema 3, 차례 5 전부 시험, 차례 6 시험판 zip 끝. 1 단계, 2 단계(세 칸, 두 띠, 사람이 정하는 창, 자세히 보기, 시험 기록, 판정 설정 저장 창, 중단 되살리기 창), Status 저장 HTML, 사진 새 창(앱 공통 창)을 frontend/src/wsf/ 에 옮기고, 시험 기록 = 시안 labRecord 그대로 + 엔진이 더한 값(schema 3), 앱 시험(tools/test_waferstack_ui.mjs, 가짜 Lot = tests/waferstack_ui_lot.py)에 전부 넣어 통과.
-첫 할 일: 11절 차례 6 까지 끝 + 시험판 피드백 9가지(5절 12-11 열일곱째) + 2차 피드백 8가지와 KLA YLD 100(5절 12-16) 반영, 시험판 zip 다시 줌. 12-16 ③ 필터 Zone, Recipe, 리뷰 결과 이름 = 12-16 둘째 구현 끝(5절, 이름 (숫자), Zone = Zones 폴더 ZoneID). 이 구현은 아직 시험판 zip 에 없음(소유자가 zip 을 말하면 build-desktop 워크플로로 다시). 소유자가 고친 시험판을 써 보고 고칠 것을 말하면 그것부터(11절 차례 7 = 실제 자료로 볼 것). 말이 없으면 아무것도 바꾸지 않음.
+첫 할 일: 11절 차례 6 까지 끝 + 시험판 피드백 9가지(5절 12-11 열일곱째) + 2차 피드백 8가지와 KLA YLD 100(5절 12-16) 반영, 시험판 zip 다시 줌. 12-16 ③ 필터 Zone, Recipe, 리뷰 결과 이름 = 12-16 둘째 구현 끝(5절, 이름 (숫자), Zone = Zones 폴더 ZoneID). 이 구현까지 든 시험판 zip = 12-16 셋째(브랜치 ccr-95657e8e-ygnqub, 5절). 소유자가 고친 시험판을 써 보고 고칠 것을 말하면 그것부터(11절 차례 7 = 실제 자료로 볼 것). 말이 없으면 아무것도 바꾸지 않음.
 규칙: 시안에 있는 것은 그대로 옮기고(글, 모양, 동작), 다르게 하고 싶거나 애매하면 그림을 넣어 먼저 물어봐. 판정은 엔진이 함(화면은 엔진 결과를 그림). 시험 기록(🧪) 기능은 유지. 실제 자료는 저장소에 넣지 않음. 보이는 글, 문서, 커밋 글에 중간점 금지.
 시험: python3 tests/test_waferstack.py, python3 tests/test_desktop_ipc.py, PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON=python3 node tools/test_waferstack_ui.mjs, 시안 시험 node tools/test_waferstack_final.mjs, python3 tests/test_no_middle_dot.py, 화면을 고치면 cd frontend && npm run build(dist 커밋).
 작업이 끝날 때마다 최종시안.md 4절(차례), 5절(기록), 11절과 이식 문서 1절, 5절을 고치고 커밋, push(이 브랜치만). 세션이 길어지면 끊기기 전에 같은 방식으로 정리하고 이 6절 글도 지금 상태에 맞게 고쳐 둠. 시험판 zip 만들기, 다른 브랜치 합치기, 판 올림, 릴리스 = 내가 말할 때만.
