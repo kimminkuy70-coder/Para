@@ -712,7 +712,7 @@ function Result({folds,solo,wid='',busy,busyLine,onAdd,onRemove,onRestart,onLotW
                 <td className="klm-cktd"><input type="checkbox" className="klm-ck" checked={on} tabIndex={-1} aria-label={`ID ${d.d.no??d.d.id} 저장 목록`} onMouseDown={e=>e.preventDefault()} onClick={e=>e.stopPropagation()} onChange={()=>flipChk(it)}/></td>
                 {!cmp&&vis.length>1&&<td>{labOf(d)}</td>}<td>{d.w.slot}</td><td>{d.d.no??d.d.id}</td><td>{R6.dieTxt(d.m)}</td>
                 {cmp&&<td className="cwm-hit">{scansC.map((_,k)=>it.mask>>k&1?<span key={k}>{ab(k)} </span>:<i key={k}>– </i>)}</td>}
-                <td title={nn(d.cls,clsName[d.cls])}><i className="klm-dot" style={{background:dotOf(it)}}/>{d.cls}</td><td title={clsName[d.org]}>{d.org}</td>
+                <td title={nn(d.cls,clsName[d.cls])}><i className="klm-dot" style={{background:dotOf(it)}}/>{nn(d.cls,clsName[d.cls])}</td><td>{nn(d.org,clsName[d.org])}</td>
                 <td>{R6.fv(d.ca)}</td><td>{R6.fv(+d.area.toPrecision(6))}</td><td>{R6.fv(+d.wid.toPrecision(6))}</td><td title={d.zn}>{d.d.zone}</td><td className="klm-ox" title={PH.find(p=>p[0]===d.ph)![1]}>{PHS[d.ph]}</td></tr>;})}
               {last<dl.length&&<tr className="sp" aria-hidden="true"><td colSpan={13} style={{height:(dl.length-last)*ROW_H}}/></tr>}</tbody></table>
           {!dl.length&&<p className="hint" style={{margin:10}}>맞는 defect 가 없습니다.</p>}

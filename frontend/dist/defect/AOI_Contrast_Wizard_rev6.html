@@ -2149,7 +2149,7 @@ function cgOf(s,i){const g=s.cg;if(!g||!g.plan)return {ci:-1,c:null,how:0,hit:nu
 //   소유자 Slot 29126432EWE3 은 reclassify 0(Accept) · orgReclassify 28 · 29 → 장비 스캔 분류 B R Other · 리뷰 결과 Accept. ManReClassify.ini = 매칭 폴더 → Slot → 위쪽 폴더.
 function parseManRe(text){const m=new Map();let sec='';
   for(const raw of String(text).split(/\r\n|\r|\n/)){const l=raw.trim();if(!l||l.startsWith(';'))continue;const h=/^\[(.+)\]$/.exec(l);if(h){sec=lower(h[1]);continue}
-    if(sec!=='general')continue;const q=/^(-?\d+)\s*=\s*(.*)$/.exec(l);if(!q)continue;const f=q[2].split(',');m.set(+q[1],{name:(f[0]||'').trim()||`#${q[1]}`,status:(f[1]||'').trim()})}
+    if(sec!=='general')continue;const q=/^(-?\d+)\s*=\s*(.*)$/.exec(l);if(!q)continue;const f=q[2].split(',');m.set(+q[1],{name:(f[0]||'').trim(),status:(f[1]||'').trim()})}
   return m}
 async function clsLoad(s,dir){let f=null,t=null;
   try{if(dir)f=await (dir.opt||dir.get)('ManReClassify.ini');if(!f)f=await fileFind(s,'ManReClassify.ini',true);
@@ -2165,10 +2165,10 @@ const rcp5=(s,i)=>rcpLbl(s.cols.rec[i],s);
 /** #73: CSV 끝 열(Step 3 CSV 와 같은 순서): Recipe · Zone · Region · 판정비트 · 분류코드 · Zone이름 · 판정종류. */
 const RV5_HEAD=['Recipe','Zone','Region','판정비트','분류코드','Zone이름','판정종류'];
 const rv5Cells=(s,i)=>{const v=rvInfo(bigDef(s,i));return [v.recipe,rawNum(v.zoneNo),v.region,rawNum(v.typeNo),rawNum(v.clsNo),v.zoneName,v.typeName]};
-/** 소유자 2026-11-25: Defect 코드 → 이름(Desc) 표(0 = Good, 나머지 = Defect). 화면 · 목록 · CSV · 엑셀 · 필터의 분류 이름은 이 표가 먼저,
-    표에 없는 코드는 종전대로(Slot 의 ManReClassify.ini 이름 → 없으면 #코드). Para param_manager/wafermap.py DEFECT_CODES 와 같은 표(tests/test_defect_codes.py). */
+/** 소유자 2026-11-25: Defect 코드 → 이름(Desc) 표(0 = Good, 나머지 = Defect). 12-16(소유자 "Slot 파일 이름 우선"): 분류 이름 = Slot 의 ManReClassify.ini 이름 먼저,
+    파일이 없거나 그 코드가 파일에 없을 때 이 표, 둘 다 없으면 #코드(장비가 실제로 쓰는 이름과 이 표가 다른 코드 = 22, 23, 40, 91 ~ 94). Para param_manager/wafermap.py DEFECT_CODES 와 같은 표(tests/test_defect_codes.py). */
 const DEFECT_DESC=new Map([[0,'Accept'],[1,'Undersized Bump'],[2,'Missing Bump'],[3,'Metal Residue'],[4,'Bridged Bumps'],[7,'Irregular Bump'],[9,'Over Sized Bump'],[14,'RDL Defect'],[22,'Passivation Scratch'],[23,'Passivation Damage'],[31,'Foreign Material'],[94,'Others'],[91,'Incoming Passivation Damaged - Metal Defect'],[92,'Passivation Defect'],[41,'Discolored'],[13,'Unfocused'],[90,'Coplanarity'],[93,'Incoming FM'],[42,'Height'],[40,'Crack'],[28,'B R Other'],[29,'B R Surface Dark'],[30,'B R Bump Missing'],[60,'B R Big Bump'],[50,'B R Bump Small'],[51,'B R Height LSL'],[52,'B R Height USL'],[53,'B R Cop'],[54,'B R Surface Bright'],[55,'B R Damage Bump'],[71,'CMP TSV breaking'],[72,'CMP FM under passivation'],[73,'CMP FM on passivation'],[74,'CMP TSV original defect'],[75,'CMP Bent Via defect'],[76,'CMP Scratch'],[77,'CMP Passivation peeled off'],[78,'CMP Crack'],[79,'CMP Discolor TSV'],[80,'CMP Unreveal TSV'],[81,'CMP Other'],[82,'Cu missing'],[83,'PTN reveal'],[84,'Cu short'],[85,'Cu shape'],[86,'Cu Smear'],[87,'FM on Cu'],[88,'Other']]);
-const codeName=(code,m)=>{if(code==null||code!==code)return null;const t=DEFECT_DESC.get(+code);if(t)return t;const x=m&&m.get(code);return x?x.name:null};
+const codeName=(code,m)=>{if(code==null||code!==code)return null;const x=m&&m.get(+code);return x&&x.name||DEFECT_DESC.get(+code)||null};   // 12-16(소유자): Slot 의 ManReClassify.ini 이름 먼저, 없으면 이 표
 const clsOf=(s,code)=>codeName(code,s.cls&&s.cls.names)||`#${code}`;
 /** 소유자 "분류 2열 — 각각 AND 필터": 장비 스캔 분류(종전 '첫번째 분류') = 리뷰 전 코드(orgReclassify, 0 = 리뷰에서 안 바뀜 → 지금 코드),
  *  리뷰 결과(종전 '재분류') = 지금 코드(reclassify). Para v14.1.5 소유자 "첫번째 분류 → 장비 스캔 분류, 재분류 → 리뷰 결과 — 모든 곳에서".

@@ -440,7 +440,7 @@ function Result({ws,folds,prog,busy,onLink,addBtn,onRestart}:{ws:W[];folds:Fold[
               {dl.slice(first,last).map(d=><tr key={d.key} className={d===sel?'sel':''} onClick={()=>pick(d)} onDoubleClick={()=>openPhoto(d)}>
                 <td><input type="checkbox" className="klm-ck" checked={pkOn(d)} aria-label="저장 목록" onClick={e=>e.stopPropagation()} onChange={()=>flipPk(d)}/></td>
                 <td>{d.w.lot}</td><td>{d.w.slot}</td><td>{d.d.no??d.d.id}</td>
-                <td title={nn(d.cls,clsName[d.cls])}><i className="klm-dot" style={{background:dot(d)}}/>{d.cls}</td><td title={clsName[d.org]}>{d.org}</td>
+                <td title={nn(d.cls,clsName[d.cls])}><i className="klm-dot" style={{background:dot(d)}}/>{nn(d.cls,clsName[d.cls])}</td><td>{nn(d.org,clsName[d.org])}</td>
                 <td>{R6.fv(d.ca)}</td><td>{R6.fv(+d.area.toPrecision(6))}</td><td>{R6.fv(+d.wid.toPrecision(6))}</td><td>{R6.fv(d.len)}</td><td title={d.zn}>{d.d.zone}</td><td>{d.rcp}</td>
                 <td className="klm-ox" title={d.w.ln?PH.find(p=>p[0]===d.ph)![1]:'사진 불러오기 전'}>{d.w.ln?PHS[d.ph]:'-'}</td></tr>)}
               {last<dl.length&&<tr className="sp" aria-hidden="true"><td colSpan={13} style={{height:(dl.length-last)*ROW_H}}/></tr>}</tbody></table>

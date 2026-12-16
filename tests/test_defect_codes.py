@@ -1,6 +1,9 @@
 """Defect 코드 → 이름(Desc) 표(소유자 2026-11-25): Defect 분석 HTML(rev6 DEFECT_DESC)과 Wafer Map 수정하기(wafermap.DEFECT_CODES)가 같은 표인지,
 Wafer Map 범례가 표의 모든 코드를 싣는지, HTML 이 표에 없는 코드는 종전대로(ManReClassify 이름 → #코드) 쓰는지 확인한다."""
+import json
 import re
+import shutil
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -54,6 +57,21 @@ class DefectCodeTest(unittest.TestCase):
         _, s = html_table(HTMLS[0])
         self.assertIn("const clsOf=(s,code)=>codeName(code,s.cls&&s.cls.names)||`#${code}`;", s)
         self.assertIn("cl=codeName(d.reclassify,r.cls)", s)
+
+    def test_slot_file_name_first(self):
+        """12-16(소유자 "Slot 파일 이름 우선"): Slot 의 ManReClassify.ini 이름 → 없으면 DEFECT_DESC → 없으면 null(호출하는 곳이 #코드)."""
+        node = shutil.which('node')
+        if not node:
+            self.skipTest('node 없음')
+        for p in HTMLS:
+            _, s = html_table(p)
+            parts = [re.search(r"^const DEFECT_DESC=.*$", s, re.M).group(0), re.search(r"^const codeName=.*$", s, re.M).group(0),
+                     re.search(r"^function parseManRe\(text\)\{.*?\n  return m\}", s, re.M | re.S).group(0)]
+            js = "const lower=s=>String(s).toLowerCase();\n" + "\n".join(parts) + r"""
+const m=parseManRe('[General]\r\n0=Accept,Good,0\r\n22=Scratch,Defect,9\r\n15=Line open,Defect,1\r\n40=,Defect,5\r\n[Customers]\r\n1=SINF3D\r\n');
+console.log(JSON.stringify([codeName(22,m),codeName(15,m),codeName(40,m),codeName(29,m),codeName(22,null),codeName(-9,m),codeName(777,m)]));"""
+            out = subprocess.run([node, '-e', js], capture_output=True, text=True, check=True).stdout
+            self.assertEqual(json.loads(out), ['Scratch', 'Line open', 'Crack', 'B R Surface Dark', 'Passivation Scratch', None, None], p)
 
 
 if __name__ == '__main__':
