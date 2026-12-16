@@ -64,6 +64,8 @@ export function cssVar(el:Element,name:string,fallback:string){const v=el.ownerD
 const realCol=(el:Element,c:string)=>c.startsWith('var(')?cssVar(el,c.slice(4,-1),'#5f6b7a'):c;
 export const fileOf=(s:any,name:string)=>name?s.files.get(R6.lower(R6.cleanName(name)))||null:null;
 export const clsN=(s:any,code:number)=>R6.codeName(code,s?.rv?.cls)||'';
+/** 12-16(소유자): 분류, Zone, Recipe 글 = 이름 (숫자)(rev6 withName 과 같음). 이름이 없으면 숫자만. */
+export const nn=(c:number,n?:string)=>n?`${n} (${c})`:String(c);
 const fOn=(f:Flt,cmp:boolean)=>RK.some(([k])=>f.r[k][0]!=null||f.r[k][1]!=null)||[f.ph,f.cls,f.org,f.rcp,f.zn].some(x=>x.size>0)||(cmp&&f.rg.size>0);
 const fCount=(f:Flt,cmp:boolean)=>RK.filter(([k])=>f.r[k][0]!=null||f.r[k][1]!=null).length+[f.ph,f.cls,f.org,f.rcp,f.zn,...(cmp?[f.rg]:[])].filter(x=>x.size).length;
 /** Lot ⧉ 새 창 = 이 화면을 그 창에 그림(같은 React 상태). 새 창 안 부품은 이 창으로 크기, 키, 그림 배율을 잼. */
@@ -78,7 +80,7 @@ export function toW(s:any,scan:number):W{
     const c=R6.linkColor(d,s,R6.CTOL),g=s.geo?R6.geoHit(s.geo,d.X,d.Y,d.recipe,d.frameIdx,d.xInFrame,d.yInFrame):null;
     const co=!!(c&&fileOf(s,c.c.file)),go=!!(g&&g.frame&&fileOf(s,g.frame.file)),m=R6.mapDie(d.X,d.Y,s);
     const ph:Ph=co&&go?'cg':co?'c':go?'g':'x',org=d.orgReclassify||d.reclassify;
-    const x:D={d,w,k:scan,key:`${s.id}:${d.i}`,X:d.X,Y:d.Y,slot:s.slot,m,c:co?c:null,g:go?g:null,ph,cls:d.reclassify,org,rcp:R6.rcpName(d),zn:R6.zoneLbl(d.zone,s),
+    const x:D={d,w,k:scan,key:`${s.id}:${d.i}`,X:d.X,Y:d.Y,slot:s.slot,m,c:co?c:null,g:go?g:null,ph,cls:d.reclassify,org,rcp:R6.rcpName(d),zn:R6.zoneLbl(d.zone,s,d.recipe),
       ca:d.Contrast,area:d.area*a2,wid:d.BlobBreadth*sp,len:d.BlobLength,hay:''};
     x.hay=[w.lot,w.slot,d.no??d.id,R6.dieTxt(m),d.reclassify,clsN(s,d.reclassify),org,clsN(s,org),x.zn,x.rcp,c?.c.file,g?.frame?.file].filter(v=>v!=null&&v!=='').join(' ').toLowerCase();
     w.D.push(x);if(ph!=='x')w.ph++;
@@ -338,8 +340,8 @@ function Result({folds,solo,wid='',busy,busyLine,onAdd,onRemove,onRestart,onLotW
   const rcpAll=useMemo(()=>[...new Set(all.map(it=>it.rep.rcp))].sort(R6.natCmp),[all]);
   const items=useMemo(()=>{const out:Item[]=[],P=(i:number)=>MACH_PAL[i%MACH_PAL.length],codes=Object.keys(clsColor).map(Number).sort((a,b)=>a-b);
     if(cmp)for(let h=N;h>=1;h--)out.push({k:'h'+h,name:hitName(h),color:`var(${hitVar(h)})`});
-    else if(axe==='cls'){codes.forEach(c=>out.push({k:'c'+c,name:`${c} ${clsName[c]??''}`.trim(),color:clsColor[c]}));out.push({k:'x',name:'사진 없음',color:GRAY});}
-    else if(axe==='org')codes.forEach(c=>out.push({k:'o'+c,name:`${c} ${clsName[c]??''}`.trim(),color:clsColor[c]}));
+    else if(axe==='cls'){codes.forEach(c=>out.push({k:'c'+c,name:nn(c,clsName[c]),color:clsColor[c]}));out.push({k:'x',name:'사진 없음',color:GRAY});}
+    else if(axe==='org')codes.forEach(c=>out.push({k:'o'+c,name:nn(c,clsName[c]),color:clsColor[c]}));
     else if(axe==='lot')vis.forEach((L,i)=>out.push({k:'l'+L.key,name:lab(L),color:P(i)}));
     else if(axe==='slot')vis.flatMap(L=>L.ws.map(w=>[L,w] as const)).filter(([,w])=>legN.get('w'+w.s.id)).forEach(([L,w],i)=>out.push({k:'w'+w.s.id,name:vis.length>1?`${lab(L)}, ${w.slot}`:w.slot,color:P(i)}));
     else rcpAll.forEach((r,i)=>out.push({k:'r'+r,name:r||'(없음)',color:P(i)}));
@@ -440,7 +442,7 @@ function Result({folds,solo,wid='',busy,busyLine,onAdd,onRemove,onRestart,onLotW
   const pwItem:CpItem|null=sel&&pwD?(()=>{const d=pwD,x=d.d,G=d.w.s.geo,L=lotBy.get(d.w.lk!);
     return{key:d.key,checked:chk.has(sel.key),hasC:!!d.c,hasG:!!d.g,whyC:d.c?'':R6.colorWhy(x,d.w.s,R6.CTOL)||'Color 사진 없음',whyG:d.g?'':`Gray: ${G?R6.geoWhy(G):'위치 없음'}`,
       name:R6.cleanName(d.g?.frame.file||d.c?.c.file||''),path:L?`${L.path}${L.path.includes('\\')?'\\':'/'}${d.w.slot}`:d.w.slot,
-      head:<>Lot {labOf(d)}, {d.w.slot}, ID {x.no??x.id}{cmp?`, 스캔 ${ab(kOf(d))}`:''}, 리뷰 결과 <b>{d.cls} {clsName[d.cls]??''}</b>, Area {R6.fv(+d.area.toPrecision(6))} µm², Width {R6.fv(+d.wid.toPrecision(6))} µm</>,
+      head:<>Lot {labOf(d)}, {d.w.slot}, ID {x.no??x.id}{cmp?`, 스캔 ${ab(kOf(d))}`:''}, 리뷰 결과 <b>{nn(d.cls,clsName[d.cls])}</b>, Area {R6.fv(+d.area.toPrecision(6))} µm², Width {R6.fv(+d.wid.toPrecision(6))} µm</>,
       rv:R6.rvText(d.d),
       ref:<>Area <b>{R6.fv(+d.area.toPrecision(6))} µm²</b>, Width <b>{R6.fv(+d.wid.toPrecision(6))} µm</b>, Length {R6.fv(d.len)}, Box {x.BoxWidth} × {x.BoxHeight}, µm 환산 픽셀 {R6.sizePix(d.w.s).pix}</>,
       pix:{g:G?R6.geoPix(G,x.recipe)||0:0,c:d.c?.c.psx||G?.rcpix?.get(x.recipe)||0.4674},
@@ -679,8 +681,8 @@ function Result({folds,solo,wid='',busy,busyLine,onAdd,onRemove,onRestart,onLotW
         <div className="frow"><span className="fh">값 범위</span><div className="fb frng">{RK.map(([k,t,u])=><Range key={k} label={t} unit={u} span={spans[k]} v0={flt.r[k][0]} v1={flt.r[k][1]}
           onChange={(a,b)=>setFlt(f=>({...f,r:{...f.r,[k]:[a,b]}}))}/>)}</div></div>
         <div className="frow"><span className="fh">사진</span><div className="fb"><div className="klf-chips">{PH.map(([v,t])=>chip(v,!flt.ph.has(v),t,chipN.ph[v],flipSet('ph',v)))}</div></div></div>
-        <div className="frow"><span className="fh">리뷰 결과</span><div className="fb"><div className="klf-chips">{codes(chipN.cls).map(c=>chip('c'+c,!flt.cls.has(c),`${c} ${clsName[c]??''}`.trim(),chipN.cls[c],flipSet('cls',c),clsColor[c]))}</div></div></div>
-        <div className="frow"><span className="fh">장비 스캔 분류</span><div className="fb"><div className="klf-chips">{codes(chipN.org).map(c=>chip('o'+c,!flt.org.has(c),`${c} ${clsName[c]??''}`.trim(),chipN.org[c],flipSet('org',c),clsColor[c]))}</div></div></div>
+        <div className="frow"><span className="fh">리뷰 결과</span><div className="fb"><div className="klf-chips">{codes(chipN.cls).map(c=>chip('c'+c,!flt.cls.has(c),nn(c,clsName[c]),chipN.cls[c],flipSet('cls',c),clsColor[c]))}</div></div></div>
+        <div className="frow"><span className="fh">장비 스캔 분류</span><div className="fb"><div className="klf-chips">{codes(chipN.org).map(c=>chip('o'+c,!flt.org.has(c),nn(c,clsName[c]),chipN.org[c],flipSet('org',c),clsColor[c]))}</div></div></div>
         <div className="frow"><span className="fh">Recipe</span><div className="fb"><div className="klf-chips">{strs(chipN.rcp).map(r=>chip('p'+r,!flt.rcp.has(r),r,chipN.rcp[r],flipSet('rcp',r)))}</div></div></div>
         <div className="frow"><span className="fh">Zone</span><div className="fb"><div className="klf-chips">{strs(chipN.zn).map(z=>chip('z'+z,!flt.zn.has(z),z,chipN.zn[z],flipSet('zn',z)))}</div></div></div>
       </div>
@@ -710,7 +712,7 @@ function Result({folds,solo,wid='',busy,busyLine,onAdd,onRemove,onRestart,onLotW
                 <td className="klm-cktd"><input type="checkbox" className="klm-ck" checked={on} tabIndex={-1} aria-label={`ID ${d.d.no??d.d.id} 저장 목록`} onMouseDown={e=>e.preventDefault()} onClick={e=>e.stopPropagation()} onChange={()=>flipChk(it)}/></td>
                 {!cmp&&vis.length>1&&<td>{labOf(d)}</td>}<td>{d.w.slot}</td><td>{d.d.no??d.d.id}</td><td>{R6.dieTxt(d.m)}</td>
                 {cmp&&<td className="cwm-hit">{scansC.map((_,k)=>it.mask>>k&1?<span key={k}>{ab(k)} </span>:<i key={k}>– </i>)}</td>}
-                <td title={`${d.cls} ${clsName[d.cls]??''}`}><i className="klm-dot" style={{background:dotOf(it)}}/>{d.cls}</td><td title={clsName[d.org]}>{d.org}</td>
+                <td title={nn(d.cls,clsName[d.cls])}><i className="klm-dot" style={{background:dotOf(it)}}/>{d.cls}</td><td title={clsName[d.org]}>{d.org}</td>
                 <td>{R6.fv(d.ca)}</td><td>{R6.fv(+d.area.toPrecision(6))}</td><td>{R6.fv(+d.wid.toPrecision(6))}</td><td title={d.zn}>{d.d.zone}</td><td className="klm-ox" title={PH.find(p=>p[0]===d.ph)![1]}>{PHS[d.ph]}</td></tr>;})}
               {last<dl.length&&<tr className="sp" aria-hidden="true"><td colSpan={13} style={{height:(dl.length-last)*ROW_H}}/></tr>}</tbody></table>
           {!dl.length&&<p className="hint" style={{margin:10}}>맞는 defect 가 없습니다.</p>}
@@ -729,7 +731,7 @@ function Result({folds,solo,wid='',busy,busyLine,onAdd,onRemove,onRestart,onLotW
           <dt>사진</dt><dd>{selD.ph==='x'?'없음':<>{R6.cleanName(selD.c?.c.file||selD.g?.frame.file||'')} <button type="button" className="wme-tb klm-pwopen" onClick={openPhoto}>⧉ 새 창</button></>}</dd>
           <dt>die</dt><dd title={R6.dieEq(selD.m)}>{R6.dieTxt(selD.m)}</dd><dt>위치</dt><dd>{(selD.X/1000).toFixed(3)}, {(selD.Y/1000).toFixed(3)} mm</dd>
           <dt>Area</dt><dd>{R6.fv(+selD.area.toPrecision(6))} µm²</dd><dt>Width</dt><dd>{R6.fv(+selD.wid.toPrecision(6))} µm</dd><dt>Length</dt><dd>{R6.fv(selD.len)}</dd><dt>Contrast</dt><dd>{R6.fv(selD.ca)}</dd>
-          <dt>리뷰 결과</dt><dd>{selD.cls} {clsName[selD.cls]??''}</dd><dt>장비 분류</dt><dd>{selD.org} {clsName[selD.org]??''}</dd><dt>Zone</dt><dd>{selD.zn}</dd><dt>Recipe</dt><dd>{selD.rcp}</dd>
+          <dt>리뷰 결과</dt><dd>{nn(selD.cls,clsName[selD.cls])}</dd><dt>장비 분류</dt><dd>{nn(selD.org,clsName[selD.org])}</dd><dt>Zone</dt><dd>{selD.zn}</dd><dt>Recipe</dt><dd>{selD.rcp}</dd>
           {cmp&&<><dt>잡은 스캔</dt><dd>{regName(sel.mask)}</dd><dt>거리</dt><dd>{sel.hit>1?`${sel.dist.toFixed(1)} µm`:'–'}</dd></>}
           <dt>리뷰PC</dt><dd><button type="button" className="klm-link" aria-expanded={rvShow} onClick={()=>setRvShow(v=>!v)}>{rvShow?'▾ 원문 접기':'▸ 원문 보기'}</button></dd><dt>µm 환산</dt><dd>{R6.sizePix(selD.w.s).pix}</dd></dl>
           {rvShow&&<RvLines text={R6.rvText(selD.d)}/>}</>}</div></div>

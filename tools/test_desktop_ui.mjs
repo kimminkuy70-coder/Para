@@ -966,7 +966,7 @@ z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state
   assert.deepEqual(await cwm.locator('.klm-row b').allInnerTexts(),['W01']);
   await cwm.locator('.wme-counts',{hasText:/Defect\s*2, 사진 1/}).waitFor();
   assert.equal(await cwm.locator('.wme-title h3').innerText(),'Lot LOT_A, W01');
-  assert.match(await cwm.locator('.klm-legend').innerText(),/0 Accept\s*1[\s\S]*사진 없음\s*1/);
+  assert.match(await cwm.locator('.klm-legend').innerText(),/Accept \(0\)\s*1[\s\S]*사진 없음\s*1/);
   assert.equal(await cwmRows.count(),2);
   await cwm.locator('.cwm-ph2 img[alt="Color"]').waitFor();await cwm.locator('.cwm-ph2 img[alt="Gray Crop"]').waitFor();   // 첫 defect = C1(Color, Gray 있음)
   await cwm.getByRole('checkbox',{name:'없음',exact:true}).uncheck();await cwm.locator('.wme-counts',{hasText:/Defect\s*1\s*\/\s*2/}).waitFor();

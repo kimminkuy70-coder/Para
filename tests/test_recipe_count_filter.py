@@ -17,7 +17,7 @@ const FLT_KEYS=[['c'],['a'],['w'],['l']];
 const LS={def:true};const lower=s=>s.toLowerCase();const f1=v=>v==null||!isFinite(v)?'':(+v).toFixed(1),f2=v=>v==null||!isFinite(v)?'':(+v).toFixed(2);const exv=v=>+(+v).toPrecision(12),fv=v=>v==null||v===''||!isFinite(v)?'':String(exv(v));const dieOf=()=>null,mapDie=()=>null;   // v14.3.12: 5-1 검색 글에 웨이퍼 맵 번호(여기서는 Die 없음)
 const natCmp=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true});
 const esc=s=>String(s);
-const withName=(v,n)=>v==null||v!==v?'-':n?`${v} (${n})`:String(v);
+const withName=(v,n)=>v==null||v!==v?'-':n?`${n} (${v})`:String(v);
 const S={};const opts=()=>({pix:1,coord:'wafer'});
 const UM={on:true},sizePix=()=>({pix:1,r:null,name:'',from:''}),umK=s=>{const u=UM.on?sizePix(s).pix:1;return [u*u,u]};   // v14.4.1 µm 환산 픽셀(여기서는 1 — 개수 시험)
 const clsFirst=(s,i)=>s.k1[i],clsName=(s,i)=>s.k2[i];
@@ -49,7 +49,7 @@ BIG.clsOff1.add('B');out.cls=run();BIG.clsOff1.clear();
 flt.vals.c0='25';out.contrast=run();flt.vals.c0='';
 BIG.q=['l1'];out.q=run();BIG.q=['30'];out.qnum=run();BIG.q=['l2','30'];out.q2=run();BIG.q=['zzz'];out.q0=run();BIG.q=[];
 scans[1].pk[0]=0;out.pk=run();scans[1].pk[0]=1;
-flt.vals.zn='2 (Pad)';out.zone=run();flt.vals.zn='';EL.rcp.value='1';out.rcpZn=run();EL.rcp.value='';
+flt.vals.zn='Pad (2)';out.zone=run();flt.vals.zn='';EL.rcp.value='1';out.rcpZn=run();EL.rcp.value='';
 EL.rcp.value='1';EL.lot.value='/L1';out.rcpLot=run();
 EL.rcp.value='2';out.keep=run();
 console.log(JSON.stringify(out));
@@ -67,6 +67,8 @@ class RecipeCountFollowsFilter(unittest.TestCase):
         t = html.read_text(encoding="utf-8")
         code = (cut(t, "function readFlt(", "/** 필터 줄 입력") + "\n"
                 + cut(t, "const rcp5=", "\n") + "\n"
+                + cut(t, "function rcpLbl(", "/** 판정 비트") + "\n"
+                + cut(t, "function zoneOf(", "/** own = Slot") + "\n"
                 + cut(t, "const fChip=", "/** Para #75: 5-1 Recipe") + "\n"
                 + cut(t, "function bigRcpFill(", "/** 필터 → 정렬") + "\n"
                 + cut(t, "function bigBuild(", "const bigAt="))
@@ -79,19 +81,19 @@ class RecipeCountFollowsFilter(unittest.TestCase):
         for html in HTMLS:
             with self.subTest(html=html.parent.parent.name):
                 o = self.run_js(html)
-                self.assertEqual(o["all"]["rc"], {"0 (PI)": 3, "1": 3, "2": 1})
+                self.assertEqual(o["all"]["rc"], {"PI (0)": 3, "1": 3, "2": 1})
                 self.assertEqual(o["all"]["m"], 7)
-                self.assertIn("0 (PI) (3)", o["all"]["opts"])
-                self.assertEqual(o["lot"]["rc"], {"0 (PI)": 2, "1": 1})            # Lot 필터
+                self.assertIn("PI (0) (3)", o["all"]["opts"])
+                self.assertEqual(o["lot"]["rc"], {"PI (0)": 2, "1": 1})            # Lot 필터
                 self.assertIn("1 (1)", o["lot"]["opts"])
                 self.assertNotIn("2 (", o["lot"]["opts"])
-                self.assertEqual(o["lotOff"]["rc"], {"0 (PI)": 1, "1": 2, "2": 1})  # Lot 제외
-                self.assertEqual(o["slot"]["rc"], {"0 (PI)": 1, "1": 2, "2": 1})    # Slot 필터
-                self.assertEqual(o["cls"]["rc"], {"0 (PI)": 2, "1": 2, "2": 1})     # 분류 끄기
+                self.assertEqual(o["lotOff"]["rc"], {"PI (0)": 1, "1": 2, "2": 1})  # Lot 제외
+                self.assertEqual(o["slot"]["rc"], {"PI (0)": 1, "1": 2, "2": 1})    # Slot 필터
+                self.assertEqual(o["cls"]["rc"], {"PI (0)": 2, "1": 2, "2": 1})     # 분류 끄기
                 self.assertEqual(o["contrast"]["rc"], {"1": 2, "2": 1})            # Contrast ≥ 25
                 # Recipe 를 고르면 목록은 그 Recipe 만, 개수는 다른 필터 기준(다른 Recipe 로 바꿀 수 있게)
                 self.assertEqual(o["rcpLot"]["m"], 1)
-                self.assertEqual(o["rcpLot"]["rc"], {"0 (PI)": 2, "1": 1})
+                self.assertEqual(o["rcpLot"]["rc"], {"PI (0)": 2, "1": 1})
                 # v14.1.4: Lot 제외 · 분류 칸 개수도 다른 필터를 따른다(자기 묶음은 빼고 셈)
                 self.assertEqual((o["all"]["lot"], o["all"]["c1"]), ({"/L1": 3, "/L2": 4}, {"A": 5, "B": 2}))
                 self.assertEqual(o["lotOff"]["lot"], {"/L1": 3, "/L2": 4})           # 끈 Lot 도 자기 개수는 보임
@@ -122,12 +124,12 @@ class RecipeCountFollowsFilter(unittest.TestCase):
         for html in HTMLS:
             with self.subTest(html=html.parent.parent.name):
                 o = self.run_js(html)
-                self.assertEqual(o["all"]["zn"], {"1 (Bump)": 3, "2 (Pad)": 4})
+                self.assertEqual(o["all"]["zn"], {"Bump (1)": 3, "Pad (2)": 4})
                 self.assertEqual(o["zone"]["m"], 4)
                 self.assertEqual(o["zone"]["rc"], {"1": 3, "2": 1})                 # Recipe 개수 = Zone 필터를 따름
-                self.assertEqual(o["zone"]["zn"], {"1 (Bump)": 3, "2 (Pad)": 4})    # Zone 칸 자신은 그대로
+                self.assertEqual(o["zone"]["zn"], {"Bump (1)": 3, "Pad (2)": 4})    # Zone 칸 자신은 그대로
                 self.assertEqual(o["zone"]["lot"], {"/L1": 1, "/L2": 3})
-                self.assertEqual(o["rcpZn"]["zn"], {"2 (Pad)": 3})                  # Recipe 1 을 고르면 Zone 개수가 따름
+                self.assertEqual(o["rcpZn"]["zn"], {"Pad (2)": 3})                  # Recipe 1 을 고르면 Zone 개수가 따름
 
     def test_search_and_pick(self):
         """v14.1.8: 검색 = 필터와 같이(개수 칸에도 반영) — 글 칸(Lot · Slot …)과 숫자 열(Contrast 등), 여러 단어 = 모두. ☑ 수 = np."""

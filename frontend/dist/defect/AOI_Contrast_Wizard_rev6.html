@@ -1134,7 +1134,7 @@ async function buildScan(name,own,opt){
   //  종전 Params_WaferInfo Center_X/Y 는 값이 없을 때 0 이라 중심을 (0, 0) 으로 잘못 읽었다(#82 — 맵이 1 ~ 2칸 밀린 원인) → 쓰지 않음.
   const w2=await text('Wafer2Table.ini');if(w2)s.w2t=parseW2T(w2);
   // Para #70: 리뷰PC 정보(Recipe 이름 · Zone 이름 · 판정 종류 이름 · 분류 이름) — 없어도 됨
-  await rvLoad(s,text);
+  await rvLoad(s,text,own);
   // Para #53: 스캔한 Die 목록(s_DieLocation.dat) — wafer map 검증용
   if(get('s_DieLocation.dat'))s.dieLoc=parseDieLoc(await get('s_DieLocation.dat').arrayBuffer(),await text('s_DieLocation.dat.md'));
   // Para #53: id 가 모두 같으면(실제 자료는 전부 1) 화면 ID = 기록 순서(0부터, ColorImageGrabingInfo Index 와 같음)
@@ -1555,7 +1555,7 @@ function readFlt(box){const v=k=>{const el=box.querySelector(`[data-f="${k}"]`),
 const inR=(v,lo,hi)=>{if(lo==null&&hi==null)return true;v=exv(v);return (lo==null||v>=lo)&&(hi==null||v<=hi)};   // 값이 없으면(NaN) 범위를 건 필터에서 빠진다
 const fltPass=(f,c,a,w,l)=>inR(c,f.c0,f.c1)&&inR(a,f.a0,f.a1)&&inR(w,f.w0,f.w1)&&inR(l,f.l0,f.l1);
 /** Zone 글(#83 후속) = 번호 + 그 Slot Zones.ini 이름. 번호가 없으면 '-'. */
-const zoneLbl=(z,s)=>{const r=s&&s.rv,n=r&&r.zones&&z!=null?r.zones.get(z):null;return withName(z,n)};
+const zoneLbl=(z,s,k)=>withName(z,zoneOf(s,z,k).name);
 /** 필터 줄 입력 → fn(0.2초 모아서). [필터 지우기] = 범위만 비운다(정렬은 그대로). */
 function fltBind(box,fn){let t=0;const run=()=>{clearTimeout(t);t=setTimeout(fn,200)};box.addEventListener('input',run);box.addEventListener('change',run);
   box.addEventListener('click',e=>{if(e.target.dataset.f!=='clear')return;box.querySelectorAll('input[data-f],select[data-f="rcp"],select[data-f="zn"]').forEach(el=>el.value='');clearTimeout(t);fn()})}
@@ -1885,10 +1885,26 @@ function parseZones(text){const zones=new Map(),algs=new Map();let sec='';
   for(const raw of String(text).split(/\r\n|\r|\n/)){const l=raw.trim();if(!l||l[0]===';')continue;const h=/^\[(.+)\]$/.exec(l);if(h){sec=lower(h[1]).trim();continue}
     const q=/^(\d+)\s*=\s*(.*)$/.exec(l);if(!q)continue;if(sec==='algname')zones.set(+q[1],q[2].trim());else if(sec==='alg')algs.set(+q[1],q[2].trim())}
   return {zones,algs}}
-async function rvLoad(s,text){const r={recipe:'',zones:new Map(),algs:new Map(),types:new Map(),cls:null};
+/** 12-16(소유자 "Zone 63 은 ScanArea.ini"): Surface.flt zone 값 = Zones 폴더 *.ini [General] ZoneID. Zones.ini [ALGName] 번호와 다를 수 있음(실제 Slot: Scan Area = ZoneID 63, ALGName 0).
+ *  zt = Zones.ini 글, files = [{id, name, alg}](그 레시피 Zones 폴더). ALGName 의 이름마다 같은 ZoneName 파일의 ZoneID(같은 ZoneID 파일이 둘이면 ALGName 에 있는 이름 = 실제 Recipe2-Zones 의 PI_Opening, PI Opening),
+ *  파일이 없는 이름은 ALGName 번호 그대로, ALGName 에 없는 파일은 번호가 비어 있을 때만. */
+function zoneMaps(zt,files){const z=zt?parseZones(zt):{zones:new Map(),algs:new Map()};if(!files||!files.length)return z;
+  const by=new Map(files.map(f=>[lower(f.name),f])),zones=new Map(),algs=new Map(),put=(id,n,a)=>{if(zones.has(id))return;zones.set(id,n);if(a)algs.set(id,a)};
+  for(const [k,n] of z.zones){const f=by.get(lower(n));put(f?f.id:k,n,(f&&f.alg)||z.algs.get(k))}
+  for(const f of files)put(f.id,f.name,f.alg);return {zones,algs}}
+/** Zone 이름, 알고리즘: Recipe 2 이상 = RecipeN-Zones(없으면 Zones), 0, 1 = Zones. */
+function zoneOf(s,z,k){const r=s&&s.rv,m=r&&((k>=2&&r.zby&&r.zby.get(k))||r);return {name:m&&m.zones&&z!=null?m.zones.get(z)||null:null,alg:m&&m.algs&&z!=null?m.algs.get(z)||null:null}}
+/** own = Slot 파일 [{path, file}](Zones, RecipeN-Zones 폴더의 *.ini 를 찾음, 없어도 됨). */
+async function rvLoad(s,text,own){const r={recipe:'',rnames:new Map(),zones:new Map(),algs:new Map(),zby:new Map(),types:new Map(),cls:null};
   try{const wi=await text('WaferInfo.ini');if(wi){const sec=parseIni(wi).find(x=>lower(x.name)==='recipe');if(sec&&sec.kv.name)r.recipe=sec.kv.name}
     if(!r.recipe){const pw=await text('Params_WaferInfo.ini');if(pw)for(const x of parseIni(pw))if(x.kv.recipename){r.recipe=x.kv.recipename;break}}
-    const zt=await text('Zones.ini');if(zt)Object.assign(r,parseZones(zt));
+    const ri=await text('RecipesInfo.ini');if(ri)r.rnames=parseRecipesInfo(ri).name;
+    const zf=new Map();   // 레시피(1 = 접두 없는 Zones 폴더) → [{id, name, alg}]
+    for(const e of own||[]){const p=String(e.path).split(/[\\/]/),q=/^(?:recipe(\d+)-)?zones$/i.exec(p[p.length-2]||'');if(!q||!/\.ini$/i.test(p[p.length-1]))continue;
+      try{const g=parseIni(await readText(e.file)).find(x=>lower(x.name)==='general'),id=g?parseInt(g.kv.zoneid,10):NaN;if(!(id>=0)||!g.kv.zonename)continue;
+        const k=q[1]?+q[1]:1;if(!zf.has(k))zf.set(k,[]);zf.get(k).push({id,name:g.kv.zonename,alg:g.kv.typename||''})}catch(err){}}
+    Object.assign(r,zoneMaps(await text('Zones.ini'),zf.get(1)));
+    for(const k of new Set([...zf.keys(),...r.rnames.keys()]))if(k>=2){const m=zoneMaps(await text(`Recipe${k}-Zones.ini`),zf.get(k));if(m.zones.size)r.zby.set(k,m)}
     const et=await text('EquipmentClassifications.ini');if(et)r.types=parseEqCls(et);
     const mt=await text('ManReClassify.ini');if(mt)r.cls=parseManRe(mt)}
   catch(e){s.warns.push('리뷰 정보 파일을 읽지 못함: '+(e.message||e))}
@@ -1899,13 +1915,15 @@ function rawNum(x){if(x==null||x!==x)return '-';return Number.isInteger(x)?Strin
 /** #73: Recipe 요약(표 칸) — groups = [[개수, i → Recipe 글]], 결과 '0 (PI_Bubble) 353 · 1 20'(많은 순). */
 function rcpSum(groups){const m=new Map();for(const [n,f] of groups)for(let i=0;i<n;i++){const k=f(i);m.set(k,(m.get(k)||0)+1)}
   return m.size?[...m].sort((a,b)=>b[1]-a[1]||String(a[0]).localeCompare(String(b[0]),'ko',{numeric:true})).map(([k,n])=>`${k} ${n.toLocaleString()}`).join(', '):'-'}
-function rcpName(d){const k=d.recipe,r=d.scan&&d.scan.rv,n=r&&r.recipe;if(k==null||k!==k)return '-';return k===0&&n?`0 (${n})`:String(k)}
+function rcpName(d){return rcpLbl(d.recipe,d.scan)}
+/** 12-16(소유자 "이름 (숫자)"): Recipe 글 = 'x20 (0)', 'PI_Bubble (1)'. 0 = WaferInfo 이름(없으면 RecipesInfo Recipe-1), 1 이상 = RecipesInfo.ini [Recipe-N] Name. 이름이 없으면 번호만. */
+function rcpLbl(k,s){const r=s&&s.rv;if(k==null||k!==k)return '-';return withName(k,r&&(k===0?r.recipe||(r.rnames&&r.rnames.get(1)):r.rnames&&r.rnames.get(k)))}
 /** 판정 비트 이름(EquipmentClassifications.ini). 이름이 없으면 ''. */
 function typeName(d){const t=d.Type>>>0;if(d.Type==null||!t)return '';const r=d.scan&&d.scan.rv,out=[];
   if(r&&r.types)for(const [b,n] of r.types)if((b&(b-1))===0&&(t&b)>>>0===b)out.push(n);return out.join(', ')}
-const withName=(v,n)=>v==null||v!==v?'-':n?`${v} (${n})`:String(v);
-function rvInfo(d){const s=d.scan||{},r=s.rv||{},die=d.X!=null&&s.product?mapDie(d.X,d.Y,s):null,cl=codeName(d.reclassify,r.cls),zn=r.zones&&r.zones.get(d.zone);
-  return {alg:(r.algs&&r.algs.get(d.zone))||'Surface',area:d.area,width:d.BlobBreadth,length:d.BlobLength,bw:d.BoxWidth,bh:d.BoxHeight,
+const withName=(v,n)=>v==null||v!==v?'-':n?`${n} (${v})`:String(v);   // 12-16(소유자): 이름 (숫자)
+function rvInfo(d){const s=d.scan||{},r=s.rv||{},die=d.X!=null&&s.product?mapDie(d.X,d.Y,s):null,cl=codeName(d.reclassify,r.cls),zo=zoneOf(s,d.zone,d.recipe),zn=zo.name;
+  return {alg:zo.alg||'Surface',area:d.area,width:d.BlobBreadth,length:d.BlobLength,bw:d.BoxWidth,bh:d.BoxHeight,
     recipe:rcpName(d),recipeNo:d.recipe,col:die?die.col:null,row:die?die.row:null,mx:die?die.x:null,my:die?die.y:null,
     clsNo:d.reclassify,clsName:cl||'',cls:withName(d.reclassify,cl),typeNo:d.Type==null?null:d.Type>>>0,typeName:typeName(d),type:withName(d.Type==null?null:d.Type>>>0,typeName(d)),
     zoneNo:d.zone,zoneName:zn||'',zone:withName(d.zone,zn),region:d.waferRegion==null?'-':String(d.waferRegion)}}
@@ -2143,7 +2161,7 @@ async function rv5Load(s,dir){
   const text=async n=>{try{let f=dir?await (dir.opt||dir.get)(n):null;if(!f)f=await fileFind(s,n,true);if(f)return readText(await (f.file?f.file():f.get()));return s.chain&&s.chain.length?await chainText(s,n):null}catch(e){return null}};
   await rvLoad(s,text)}
 /** #73: Step 5 Recipe 칸 = Surface.flt recipe 번호 그대로(0 이고 WaferInfo 이름이 있으면 '0 (이름)') — Step 1 ~ 4 rcpName 과 같은 글. */
-const rcp5=(s,i)=>{const k=s.cols.rec[i],n=s.rv&&s.rv.recipe;return k===0&&n?`0 (${n})`:String(k)};
+const rcp5=(s,i)=>rcpLbl(s.cols.rec[i],s);
 /** #73: CSV 끝 열(Step 3 CSV 와 같은 순서): Recipe · Zone · Region · 판정비트 · 분류코드 · Zone이름 · 판정종류. */
 const RV5_HEAD=['Recipe','Zone','Region','판정비트','분류코드','Zone이름','판정종류'];
 const rv5Cells=(s,i)=>{const v=rvInfo(bigDef(s,i));return [v.recipe,rawNum(v.zoneNo),v.region,rawNum(v.typeNo),rawNum(v.clsNo),v.zoneName,v.typeName]};
@@ -2553,7 +2571,7 @@ function bigBuild(noQ){
     const ka=sk==='id'?(s.idByOrder?null:C.id):sk==='c'?C.c:sk==='w'?C.w:sk==='l'?C.l:sk==='a'?C.area:sk==='x'?(act?C.ax:C.x):sk==='y'?(act?C.ay:C.y):null;
     const [uA,uW]=umK(s),ku=sk==='a'?uA:sk==='w'?uW:1,u1=sizePix(s).pix;   // v14.4.1: Area · Width = [µm 로 보기] 단위(Slot 마다 µm 환산 픽셀)
     for(let i=0;i<n;i++){if(f.on&&!fltPass(f,C.c[i],C.area[i]*uA,C.w[i]*uW,C.l[i]))continue;
-      const k1=clsFirst(s,i),k2=clsName(s,i),p1=!(off1&&off1.has(k1)),p2=!(off2&&off2.has(k2)),r=C.rec[i],rl=r===0&&nm?`0 (${nm})`:String(r),pr=!f.rcp||rl===f.rcp,zk=zl(i),pz=!f.zn||zk===f.zn;   // 글 = rcp5 와 같음
+      const k1=clsFirst(s,i),k2=clsName(s,i),p1=!(off1&&off1.has(k1)),p2=!(off2&&off2.has(k2)),r=C.rec[i],rl=rcpLbl(r,s),pr=!f.rcp||rl===f.rcp,zk=zl(i),pz=!f.zn||zk===f.zn;   // 글 = rcp5 와 같음
       if(T.length){let w=qb|qm(k1)|qm(k2)|qm(rl);   // 검색 = 다른 필터와 같이
         if(w!==full&&(tn&~w)){const X=act?C.ax[i]:C.x[i],Y=act?C.ay[i]:C.y[i],die=dieOf(X,Y,s.product),
             ns=`${s.idByOrder?i:C.id[i]} ${fv(C.c[i])} ${fv(C.area[i]*u1*u1)} ${fv(C.area[i])} ${fv(C.w[i])} ${fv(C.w[i]*u1)} ${fv(C.l[i])} ${f1(C.bw[i])}×${f1(C.bh[i])} ${f1(X)} ${f1(Y)}${die?` ${die.col}, ${die.row}`:''}${(m=>m&&m.x!=null?` ${m.x}, ${m.y}`:'')(mapDie(X,Y,s))}`;

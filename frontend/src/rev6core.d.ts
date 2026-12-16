@@ -32,7 +32,7 @@ declare module 'virtual:rev6core' {
   export const um2: (s: any) => number;
   export const rvText: (d: any) => string;
   export const codeName: (code: number, m?: any) => string|null;
-  export const zoneLbl: (z: number, s: any) => string;
+  export const zoneLbl: (z: number, s: any, k?: number) => string;
   export const rcpName: (d: any) => string;
   export const DEFECT_DESC: Map<number, string>;
   export const matchBySlot: (A: any[], B: any[], tol: number) => {keep: {a: any; b: any; d: number}[]; gone: any[]; added: any[]};

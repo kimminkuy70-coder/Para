@@ -8,7 +8,7 @@ import {notify,fail} from './ui';
 import {openPath} from './OpenPath';
 import {MACH_PAL} from './batchData';
 import {Range,SearchIcon} from './KlaWaferMap';
-import {toW,grayBmp,cropCanvas,cropRaw,frameCanvas,fileOf,clsN,RK,F0,PH,PHS,ROW_H,fmt,DistPanel,dVal} from './CamtekWaferMap';
+import {toW,grayBmp,cropCanvas,cropRaw,frameCanvas,fileOf,clsN,nn,RK,F0,PH,PHS,ROW_H,fmt,DistPanel,dVal} from './CamtekWaferMap';
 import {CamtekPhotoWin,RvLines} from './CamtekPhotoWin';
 import type {CpItem} from './CamtekPhotoWin';
 import type {W,D,Flt,RKey,Ph} from './CamtekWaferMap';
@@ -154,7 +154,13 @@ async function lightOf(R:FsRoot,sl:Slot,lists:Map<string,Lst>):Promise<Ent[]>{
     if(!e&&n==='Surface.flt.md')e=await sub(sl.rel,n,0);
     for(const u of upOf(sl.rel)){if(e)break;e=fromList(u,n);}
     return e;}));
-  return [ent(join(sl.rel,'Surface.flt'),sl.flt),...got.filter((e):e is Ent=>!!e)];
+  // 12-16(소유자 "Zone 63 은 ScanArea.ini"): Zone 이름 = Zones 폴더 *.ini 의 ZoneID(rev6 rvLoad). Recipe 2 이상 = RecipeN-Zones 폴더, 레시피 수 = RecipesInfo.ini.
+  const ri=got.find(e=>e&&/recipesinfo\.ini$/i.test(e.path));let ks=[1];
+  if(ri)try{ks=[...new Set([1,...[...(await ri.file.text()).matchAll(/^\s*\[recipe-?(\d+)\]/gim)].map(m=>+m[1])])];}catch{/* 없으면 Zones 만 */}
+  const sd=lists.get(sl.rel)?.dirs.map(x=>x.toLowerCase()),zs:Ent[]=[];
+  for(const k of ks){const n=k>=2?`Recipe${k}-Zones`:'Zones';if(sd&&!sd.includes(n.toLowerCase()))continue;const d=join(sl.rel,n),L=await list(d);
+    for(const f of L?.files||[])if(/\.ini$/i.test(f[0]))zs.push(ent(join(d,f[0]),fsLazy(R,join(d,f[0]),f[1],f[2])));}
+  return [ent(join(sl.rel,'Surface.flt'),sl.flt),...got.filter((e):e is Ent=>!!e),...zs];
 }
 /** ③ 사진 연결 = Slot 하나를 다 읽음: 그 Slot 폴더 아래 파일 목록(사진 이름 = 실제 있는지 확인) + 매칭 파일 + 위쪽 폴더 파일(사진 빼고) → rev6 buildScan → 같은 Defect 줄에 Color, Gray, 사진 O/X.
     D 는 그대로 두고 값만 바꿈(고른 줄, ☑ 이 그대로). 돌려줌 = 경고. */
@@ -339,7 +345,7 @@ function Result({ws,folds,prog,busy,onLink,addBtn,onRestart}:{ws:W[];folds:Fold[
   const pwItem:CpItem|null=sel?(()=>{const d=sel,x=d.d,G=d.w.s.geo,wait=!d.w.ln;
     return{key:d.key+(wait?'~':''),wait,checked:pkOn(d),hasC:!!d.c,hasG:!!d.g,whyC:d.c?'':R6.colorWhy(x,d.w.s,R6.CTOL)||'Color 사진 없음',whyG:d.g?'':`Gray: ${G?R6.geoWhy(G):'위치 없음'}`,
       name:R6.cleanName(d.g?.frame.file||d.c?.c.file||'')||`ID ${x.no??x.id}`,path:d.w.s.name,
-      head:<>Lot {d.w.lot}, {d.w.slot}, ID {x.no??x.id}, 리뷰 결과 <b>{d.cls} {clsName[d.cls]??''}</b>, Area {R6.fv(+d.area.toPrecision(6))} µm², Width {R6.fv(+d.wid.toPrecision(6))} µm</>,
+      head:<>Lot {d.w.lot}, {d.w.slot}, ID {x.no??x.id}, 리뷰 결과 <b>{nn(d.cls,clsName[d.cls])}</b>, Area {R6.fv(+d.area.toPrecision(6))} µm², Width {R6.fv(+d.wid.toPrecision(6))} µm</>,
       rv:R6.rvText(d.d),
       ref:<>Area <b>{R6.fv(+d.area.toPrecision(6))} µm²</b>, Width <b>{R6.fv(+d.wid.toPrecision(6))} µm</b>, Length {R6.fv(d.len)}, Box {x.BoxWidth} × {x.BoxHeight}, µm 환산 픽셀 {R6.sizePix(d.w.s).pix}</>,
       pix:{g:G?R6.geoPix(G,x.recipe)||0:0,c:d.c?.c.psx||G?.rcpix?.get(x.recipe)||0.4674},
@@ -434,7 +440,7 @@ function Result({ws,folds,prog,busy,onLink,addBtn,onRestart}:{ws:W[];folds:Fold[
               {dl.slice(first,last).map(d=><tr key={d.key} className={d===sel?'sel':''} onClick={()=>pick(d)} onDoubleClick={()=>openPhoto(d)}>
                 <td><input type="checkbox" className="klm-ck" checked={pkOn(d)} aria-label="저장 목록" onClick={e=>e.stopPropagation()} onChange={()=>flipPk(d)}/></td>
                 <td>{d.w.lot}</td><td>{d.w.slot}</td><td>{d.d.no??d.d.id}</td>
-                <td title={`${d.cls} ${clsName[d.cls]??''}`}><i className="klm-dot" style={{background:dot(d)}}/>{d.cls}</td><td title={clsName[d.org]}>{d.org}</td>
+                <td title={nn(d.cls,clsName[d.cls])}><i className="klm-dot" style={{background:dot(d)}}/>{d.cls}</td><td title={clsName[d.org]}>{d.org}</td>
                 <td>{R6.fv(d.ca)}</td><td>{R6.fv(+d.area.toPrecision(6))}</td><td>{R6.fv(+d.wid.toPrecision(6))}</td><td>{R6.fv(d.len)}</td><td title={d.zn}>{d.d.zone}</td><td>{d.rcp}</td>
                 <td className="klm-ox" title={d.w.ln?PH.find(p=>p[0]===d.ph)![1]:'사진 불러오기 전'}>{d.w.ln?PHS[d.ph]:'-'}</td></tr>)}
               {last<dl.length&&<tr className="sp" aria-hidden="true"><td colSpan={13} style={{height:(dl.length-last)*ROW_H}}/></tr>}</tbody></table>
@@ -463,7 +469,7 @@ function Result({ws,folds,prog,busy,onLink,addBtn,onRestart}:{ws:W[];folds:Fold[
         {rvShow&&<RvLines text={R6.rvText(sel.d)}/>}
         <dl className="klm-dl2"><dt>저장 목록</dt><dd>{pkOn(sel)?'들어감':'안 들어감 (Space = 넣기)'}</dd><dt>Contrast</dt><dd>{R6.fv(sel.ca)}</dd>
           <dt>Area</dt><dd>{R6.fv(+sel.area.toPrecision(6))} µm²</dd><dt>Width</dt><dd>{R6.fv(+sel.wid.toPrecision(6))} µm</dd><dt>Length</dt><dd>{R6.fv(sel.len)}</dd><dt>Zone</dt><dd>{sel.zn}</dd>
-          <dt>리뷰 결과</dt><dd>{sel.cls} {clsName[sel.cls]??''}</dd><dt>장비 분류</dt><dd>{sel.org} {clsName[sel.org]??''}</dd><dt>Recipe</dt><dd>{sel.rcp}</dd>
+          <dt>리뷰 결과</dt><dd>{nn(sel.cls,clsName[sel.cls])}</dd><dt>장비 분류</dt><dd>{nn(sel.org,clsName[sel.org])}</dd><dt>Recipe</dt><dd>{sel.rcp}</dd>
           <dt>die</dt><dd title={R6.dieEq(sel.m)}>{R6.dieTxt(sel.m)}</dd><dt>Color</dt><dd>{!sel.w.ln?'불러오기 전':sel.c?R6.cleanName(sel.c.c.file):'없음'}</dd><dt>Gray 프레임</dt><dd>{!sel.w.ln?'불러오기 전':sel.g?R6.cleanName(sel.g.frame.file):'없음'}</dd>
           <dt>폴더</dt><dd>{sel.w.s.name}</dd><dt>µm 환산</dt><dd>{R6.sizePix(sel.w.s).pix}</dd></dl></>}</div></div>
     </div>
@@ -479,8 +485,8 @@ function Result({ws,folds,prog,busy,onLink,addBtn,onRestart}:{ws:W[];folds:Fold[
           onChange={(a,b)=>setFlt(f=>({...f,r:{...f.r,[k]:[a,b]}}))}/>)}</div></div>
         <div className="frow"><span className="fh">사진</span><div className="fb">{nLn>0&&<div className="klf-chips">{PH.map(([v,t])=>chip(v,!flt.ph.has(v),t,chipN.ph[v],flipSet('ph',v)))}</div>}
           {chipN.un>0&&<span className="cdc-note">{nLn?`사진을 아직 안 불러온 Defect ${fmt(chipN.un)}개는 사진 필터를 쓰면 빠집니다`:'사진을 불러온 뒤 고를 수 있습니다'}</span>}</div></div>
-        <div className="frow"><span className="fh">리뷰 결과</span><div className="fb"><div className="klf-chips">{codes(chipN.cls).map(c=>chip('c'+c,!flt.cls.has(c),`${c} ${clsName[c]??''}`.trim(),chipN.cls[c],flipSet('cls',c),clsColor[c]))}</div></div></div>
-        <div className="frow"><span className="fh">장비 스캔 분류</span><div className="fb"><div className="klf-chips">{codes(chipN.org).map(c=>chip('o'+c,!flt.org.has(c),`${c} ${clsName[c]??''}`.trim(),chipN.org[c],flipSet('org',c)))}</div></div></div>
+        <div className="frow"><span className="fh">리뷰 결과</span><div className="fb"><div className="klf-chips">{codes(chipN.cls).map(c=>chip('c'+c,!flt.cls.has(c),nn(c,clsName[c]),chipN.cls[c],flipSet('cls',c),clsColor[c]))}</div></div></div>
+        <div className="frow"><span className="fh">장비 스캔 분류</span><div className="fb"><div className="klf-chips">{codes(chipN.org).map(c=>chip('o'+c,!flt.org.has(c),nn(c,clsName[c]),chipN.org[c],flipSet('org',c)))}</div></div></div>
         <div className="frow"><span className="fh">Recipe</span><div className="fb"><div className="klf-chips">{strs(chipN.rcp).map(r=>chip('p'+r,!flt.rcp.has(r),r,chipN.rcp[r],flipSet('rcp',r)))}</div></div></div>
         <div className="frow"><span className="fh">Zone</span><div className="fb"><div className="klf-chips">{strs(chipN.zn).map(z=>chip('z'+z,!flt.zn.has(z),z,chipN.zn[z],flipSet('zn',z)))}</div></div></div>
       </div>
