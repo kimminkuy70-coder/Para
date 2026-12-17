@@ -106,10 +106,12 @@ try{
   // YLD 100(소유자 12-16 8): PIDS5 W2 = 맵 W2.txt 만(모두 좋은 Bin, 사진 폴더 없음) = 칸 따로(자료 없음 빗금과 다름)
   const y5=page.locator('.wsf .r.ly[data-k="PIDS5"] .cel[data-s="2"]');
   assert.match(await y5.getAttribute('class'),/\br y\b/,'YLD 100 칸');
-  assert.match(await y5.getAttribute('aria-label'),/YLD 100 결함 없음 \(사진 없음\)/);
+  assert.match(await y5.getAttribute('aria-label'),/wafer map만 존재 \(결함 사진 없음\)/);
   assert.equal(await page.locator('.wsf .cel.y').count(),1);
-  assert.match(await page.locator('.wsf .foot .legend').innerText(),/YLD 100 \(결함 없음\)/);
-  await y5.hover();await page.locator('.wsf #hvl',{hasText:'YLD 100 (결함 없음, 사진 없음) = PIDS5'}).waitFor();
+  const lg=await page.locator('.wsf .foot .legend').innerText();   // 12-17: YLD 100 → wafer map만 존재, 없음 → wafer map 없음, Wafer 칸과 폴더 칩 나눔
+  assert.match(lg,/wafer map만 존재/);assert.match(lg,/wafer map 없음/);assert.doesNotMatch(lg,/YLD/);
+  assert.equal(await page.locator('.wsf .foot .legend .lg').count(),2,'범례 = Wafer 칸, 폴더 두 묶음');
+  await y5.hover();await page.locator('.wsf #hvl',{hasText:'wafer map만 존재 (결함 사진 없음) = PIDS5'}).waitFor();
 
   // ②-2 TB500 조회(폴더 화면 아래, 소유자 12-11 시험판 피드백 8): Lot 폴더 이름 '번호. Lot (S/M)' = 자동, 모르면 사람이 넣음.
   //   호기 = Layer 마다 고르기(스캔한 호기 전부) + ＋ 직접 넣기. Wafer 마다 호기가 다르면 Slot 칸 색이 다름(피드백 9)
@@ -130,6 +132,25 @@ try{
   assert.equal(await tbr.locator('[data-tsel="PIDS3"]').inputValue(),'*','Wafer 마다 다름');
   await page.locator('.wsf [data-tools="PIDS3"]').click();await page.locator('.wsf .menu [data-tset="PIDS3|@|"]').click();
   assert.equal(await page.locator('.wsf .r.ly[data-k="PIDS3"] .cel.tc').count(),0,'되돌리기');
+  // ②-3 (12-17) 폴더 목록 아래 = TB500 Review 조회 결과 그대로(tb500Parts, <slot name="tb500">, 빛 DOM): 표 + Lot History 창
+  const t5=page.locator('#wsTb5Slot');
+  await t5.locator('.tb5-table').waitFor();
+  assert.equal(await page.locator('.wsf slot[name="tb500"]').count(),1,'TB500 결과 자리 = 폴더 목록 아래');
+  assert.match(await t5.locator('.ws-tb5-h').innerText(),/TB500 Review 조회 결과/);
+  assert.match(await t5.locator('.tb5-table').innerText(),/A2417K/);
+  await t5.scrollIntoViewIfNeeded();await shot('1c_tb500');
+  await t5.locator('.tb5-table button',{hasText:'Lot History'}).first().click();
+  await t5.locator('dialog.tb5-win[open]').waitFor();
+  assert.match(await t5.locator('dialog.tb5-win[open]').innerText(),/A2417K, Lot History/);
+  await t5.locator('dialog.tb5-win[open] .tb5-whead button',{hasText:'닫기'}).click();
+  // ②-4 (12-17) [⚙ Wafer Map 환경 설정] = #wsDevDlg: 저장된 디바이스(내장 TB500), 지금 씀(자동)
+  await page.locator('.wsf #devBtn').click();
+  const dd=page.locator('#wsDevDlg[open]');await dd.waitFor();
+  await dd.locator('.devt tr',{hasText:'TB500'}).first().waitFor();
+  await shot('1d_dev');
+  assert.match(await dd.locator('.devt tr',{hasText:'TB500'}).first().innerText(),/내장/);
+  assert.equal(await dd.locator('.devt tr',{hasText:'TB500'}).first().locator('button',{hasText:'지우기'}).count(),0,'내장 = 지우기 없음');
+  await page.keyboard.press('Escape');await dd.waitFor({state:'detached'});
 
   // ③ 넣은 폴더 목록: 빼기 → 처음, 다시 넣기 = 같은 폴더(이 PC 기억은 [열기] 때 남김)
   await page.locator('.wsf #rootsBtn').click();
@@ -317,7 +338,7 @@ try{
   assert.ok(await page.locator('.wsf .side .bars .stc.one').count()>=1,'Layer 리스트 칩 = 수동 보정 (매칭 1개)');
   // YLD 100 Wafer(W2) = PIDS5 자료 있음, 결함 없음(자료 없음 아님)
   await page.locator('.wsf [data-w="1"]').first().click();
-  assert.match(await page.locator('.wsf .side .bars li',{hasText:'PIDS5'}).innerText(),/Camtek 리뷰, YLD 100/);
+  assert.match(await page.locator('.wsf .side .bars li',{hasText:'PIDS5'}).innerText(),/Camtek 리뷰, wafer map만 존재/);
   assert.equal(await page.locator('.wsf .side .bars li.no',{hasText:'PIDS5'}).count(),0,'자료 없음 아님');
   await page.locator('.wsf [data-w="0"]').first().click();
 

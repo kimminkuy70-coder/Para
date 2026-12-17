@@ -202,6 +202,9 @@
 .wsf .foot .hvl{font-weight:600;color:var(--text-1)}
 .wsf .legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin-left:auto}
 .wsf .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px}
+.wsf .legend .lg{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 14px}   /* 왼쪽 = Wafer 칸 상태, 오른쪽 = 폴더 칩(소유자 12-17 나눔) */
+.wsf .legend .lg+.lg{padding-left:14px;border-left:1px solid var(--line-strong)}
+.wsf .legend .lt{font-size:11px;font-weight:700;color:var(--text-3)}
 .wsf .legend .fc{width:auto;min-height:20px;padding:0 6px;cursor:default;pointer-events:none;font-size:11px}
 
 /* 아래 칸: 정하지 않음, 제외 */

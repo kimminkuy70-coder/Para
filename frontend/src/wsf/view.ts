@@ -121,7 +121,7 @@ function lstate(k, cs) {const f = info(k);
   return f.u.kind === 'scan' ? ['ok', n < 25 ? `스캔 결과 ${n}/25` : '스캔 결과'] : ['lim', n < 25 ? `리뷰 결과 ${n}/25` : '리뷰 결과'];}
 const isY = (u, s) => !!u && (u.ys || []).includes(s);   // YLD 100 = 맵만, 결함 없음(사진 없음), 자료 없음과 다름(소유자 12-16 8)
 const cellK = (c, u) => c.has ? (u.kind === 'scan' ? 's' : 'r') + (isY(u, c.s) ? ' y' : '') : 'none';
-const cellTxt = (c, f) => c.has ? f.u.name + (isY(f.u, c.s) ? ', YLD 100 결함 없음 (사진 없음)' : '') : f.u ? `${f.u.name} 에 이 Wafer 없음` : '쓰는 폴더 없음';
+const cellTxt = (c, f) => c.has ? f.u.name + (isY(f.u, c.s) ? ', wafer map만 존재 (결함 사진 없음)' : '') : f.u ? `${f.u.name} 에 이 Wafer 없음` : '쓰는 폴더 없음';
 
 // ===================================================================== 조각 (시안 1047)
 const kindB = u => u.kind === 'scan' ? '<span class="badge scan">스캔 결과</span>' : '<span class="badge rev">리뷰 결과</span>';
@@ -179,16 +179,16 @@ function gridHtml(cs, need) {
 }
 function footHtml() {
   return `<div class="foot"><span class="hvl" id="hvl">${hvLine()}</span>
-    <span class="legend"><span><i style="background:var(--slate-700)"></i>스캔 결과</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--slate-700)"></i>리뷰 결과</span>
-      <span title="리뷰 맵 파일 (.txt) 이 모두 좋은 Bin = 결함 없음, 사진 없음 (Camtek, KLA)"><i class="ym"></i>YLD 100 (결함 없음)</span>
-      <span><i style="background:repeating-linear-gradient(135deg,var(--grey-100) 0 3px,#fff 3px 6px);box-shadow:inset 0 0 0 1px var(--line)"></i>없음</span>
-      <span class="fc reg" aria-hidden="true"><span class="n">쓰는 폴더</span><span class="ck">✓</span></span><span class="fc off" aria-hidden="true"><span class="n">다른 후보</span></span></span></div>`;
+    <span class="legend"><span class="lg" role="group" aria-label="Wafer 칸"><span class="lt">Wafer</span><span><i style="background:var(--slate-700)"></i>스캔 결과</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--slate-700)"></i>리뷰 결과</span>
+      <span title="맵 파일 (.txt) 만 있고 결함 사진 없음 (Camtek, KLA)"><i class="ym"></i>wafer map만 존재</span>
+      <span><i style="background:repeating-linear-gradient(135deg,var(--grey-100) 0 3px,#fff 3px 6px);box-shadow:inset 0 0 0 1px var(--line)"></i>wafer map 없음</span></span>
+      <span class="lg" role="group" aria-label="폴더"><span class="lt">폴더</span><span class="fc reg" aria-hidden="true"><span class="n">쓰는 폴더</span><span class="ck">✓</span></span><span class="fc off" aria-hidden="true"><span class="n">다른 후보</span></span></span></span></div>`;
 }
 function hvLine() {
   if (!hvS) return 'Wafer에 마우스를 올리면 해당 Wafer의 자료가 나옵니다.';
   const s = hvS, miss = L.filter(l => !info(l.k).cov[s - 1].has).map(l => l.k), yl = L.filter(l => isY(info(l.k).u, s)).map(l => l.k);
   const hu = hvK && info(hvK).u, ht = hu && hu.slots.includes(s) ? `, ${hvK} 호기 ${tn(toolOf(hu, s))} (${toolSrc(hu, s)})` : '';
-  return `Slot ${two(s)}  ${WID[s - 1]}: 진한 칩 = Layer 마다 쓰는 폴더 하나${hvK ? `, 초록 = 마우스를 올린 ${hvK}` : ''}${ht}, 칸을 누르면 그 Layer 의 폴더, 호기 바꾸기${yl.length ? '. YLD 100 (결함 없음, 사진 없음) = ' + yl.join(', ') : ''}${miss.length ? '. 자료 없음 = ' + miss.join(', ') : ''}`;
+  return `Slot ${two(s)}  ${WID[s - 1]}: 진한 칩 = Layer 마다 쓰는 폴더 하나${hvK ? `, 초록 = 마우스를 올린 ${hvK}` : ''}${ht}, 칸을 누르면 그 Layer 의 폴더, 호기 바꾸기${yl.length ? '. wafer map만 존재 (결함 사진 없음) = ' + yl.join(', ') : ''}${miss.length ? '. 자료 없음 = ' + miss.join(', ') : ''}`;
 }
 function markUse(s) {   // 이 Wafer 를 가진 쓰는 폴더만 진하게, 마우스를 올린 칸의 Layer(hvK) 폴더는 더 강조
   work.classList.toggle('hvw', !!s); work.classList.toggle('hvk', !!(s && hvK)); work.querySelectorAll('.fg>.fc.use,.r.ly.hk').forEach(x => x.classList.remove('use', 'me', 'hk'));
@@ -227,7 +227,8 @@ function render() {
   $('need').className = 'need s1-only' + (cs.length ? '' : ' ok'); $('need').textContent = !has ? '' : cs.length ? `확인할 것 ${cs.length}개` : '✓ 확인 끝';
   $('openStack').disabled = !has; lotLine();
   work.classList.toggle('busy', !!loading);
-  work.innerHTML = (loading ? loadHtml() : '') + (has ? stripHtml(cs, need) + gridHtml(cs, need) + footHtml() + trayHtml(need) + tbHtml() : startHtml());
+  work.innerHTML = (loading ? loadHtml() : '') + (has ? stripHtml(cs, need) + gridHtml(cs, need) + footHtml() + trayHtml(need) + tbHtml() + '<slot name="tb500"></slot>' : startHtml());
+  io.tb5?.(ROOTS.filter(r => r.tb).map(r => ({lot: r.tb.lot, sm: r.tb.sm || '', folder: r.p})));
   if (loading) showLoad();
   if (!has) return;
   fitNames(); markUse(hvS);
@@ -379,7 +380,7 @@ on(work, 'keydown', e => {const b = e.target.closest?.('[data-f]'); if (!b) retu
 // ===================================================================== 마우스 정보 창 (시안 1253)
 const ftip = $('ftip'); let tipT = 0, tipFor = null;
 function showTip(b) {const u = byId(b.dataset.f), need = needIds(), [c, st] = stateOf(u, need); tipFor = b;
-  ftip.innerHTML = `<div class="path"></div><div class="meta"><span class="badge">${u.ven}</span>${kindB(u)}<span>Wafer ${u.slots.length}${u.ys && u.ys.length ? ` (YLD 100 ${u.ys.length})` : ''}</span><span>${esc(toolSum(u))}</span><span>${u.kind === 'scan' ? '결함 ' : '사진 '}${u.def == null ? '-' : fmt(u.def)}</span><span>${u.at}</span></div>
+  ftip.innerHTML = `<div class="path"></div><div class="meta"><span class="badge">${u.ven}</span>${kindB(u)}<span>Wafer ${u.slots.length}${u.ys && u.ys.length ? ` (wafer map만 존재 ${u.ys.length})` : ''}</span><span>${esc(toolSum(u))}</span><span>${u.kind === 'scan' ? '결함 ' : '사진 '}${u.def == null ? '-' : fmt(u.def)}</span><span>${u.at}</span></div>
     <div class="st ${c}">${esc(st)}</div><div class="why">${esc(whyU(u))}. 종류: ${esc(KD[u.kd] || KD[''])}${u.err ? '. 읽기 오류: ' + esc(u.err) : ''}</div>
     <div class="how">두 번 누르기 = 이 Layer 에 이 폴더 쓰기(다시 = 안 씀). 끌어서 다른 Layer, 제외로 옮기기. Layer 마다 폴더 하나만 씁니다</div>`;
   const pe = ftip.querySelector('.path');   // 한 줄: 넘치면 앞 폴더부터 … 로
@@ -432,6 +433,9 @@ on($('helpBtn'), 'click', () => {$('help').hidden = false; $('help').querySelect
 on($('help'), 'click', e => {if (e.target === $('help') || e.target.closest('[data-close]')) {$('help').hidden = true; $('helpBtn').focus();}});
 let rzT = 0; on(window, 'resize', () => {closeMenu(); clearTimeout(rzT); rzT = setTimeout(fitNames, 80);});
 // TB500 캐시 받기(소유자 12-11 답 3, 머리 줄 C) = TB500 Review 조회와 같은 요청 → 스캔 목록 다시 → 호기 다시 채움
+on($('devBtn'), 'click', () => io.devOpen?.());
+if (!io.devOpen) $('devBtn').hidden = true;
+on(host, 'ws:tb500cache', () => $('cacheBtn').click());   // 아래 TB500 결과의 [최신 캐시 받기] = 이 단추와 같은 일
 let caching = false;
 on($('cacheBtn'), 'click', async () => {
   if (caching || loading) return;
@@ -440,6 +444,7 @@ on($('cacheBtn'), 'click', async () => {
     const r = (await desktop.request('tb500_cache_update', {}, v => {if (v.message) b.title = v.message;}).promise).tb500;
     const line = (lab, x) => lab + ': ' + (x.status === 'imported' ? `${x.name} 받음` : x.status === 'latest' ? `이미 최신(${x.name})` : x.message || x.status);
     if (U0.length) {takeS1(await call('ws_rescan')); render();}
+    io.tb5?.(ROOTS.filter(x => x.tb).map(x => ({lot: x.tb.lot, sm: x.tb.sm || '', folder: x.p})), true);
     toast(line('Camtek', r.camtek) + ' / ' + line('KLA', r.kla) + (U0.length ? '. 호기를 다시 채웠습니다.' : ''));
   } catch (e) {fail(e);}
   finally {caching = false; b.disabled = false; b.textContent = t0; b.title = 'TB500 Review 조회의 [OneDrive 에서 최신 캐시 받기]와 같음. 받은 뒤 Wafer 마다 호기를 다시 채움';}
@@ -972,7 +977,7 @@ function paintTop(now=performance.now()){
   c.restore();
   if(v.f<.05){c.fillStyle=C.t2;c.font='400 12px Pretendard, "Malgun Gothic", sans-serif';c.textAlign='left';c.textBaseline='middle';c.fillText('Notch',v.cx+10,v.cy+WR*s-4);}
   if(!Wf().layers[q.l].fm&&v.f<.05){c.fillStyle=C.t2;c.textAlign='center';c.font='700 14px Pretendard, "Malgun Gothic", sans-serif';c.fillText(`${LAYERS[q.l]} ${LP.includes(q.l)?'자료 없음':'건너뜀'}`,v.cx,v.cy-10);c.font='400 12px Pretendard, "Malgun Gothic", sans-serif';c.fillText(LP.includes(q.l)?'쓰는 폴더에 이 Wafer 가 없습니다':'Lot 전체에 자료 없음, 관통 사슬은 건너뜀',v.cx,v.cy+12);}
-  else if(Wf().layers[q.l].y&&v.f<.05){c.fillStyle=C.t2;c.textAlign='center';c.font='700 14px Pretendard, "Malgun Gothic", sans-serif';c.fillText(`${LAYERS[q.l]} YLD 100`,v.cx,v.cy-10);c.font='400 12px Pretendard, "Malgun Gothic", sans-serif';c.fillText('결함 없음 (맵 파일, 사진 없음)',v.cx,v.cy+12);}
+  else if(Wf().layers[q.l].y&&v.f<.05){c.fillStyle=C.t2;c.textAlign='center';c.font='700 14px Pretendard, "Malgun Gothic", sans-serif';c.fillText(`${LAYERS[q.l]} wafer map만 존재`,v.cx,v.cy-10);c.font='400 12px Pretendard, "Malgun Gothic", sans-serif';c.fillText('결함 없음 (맵 파일, 사진 없음)',v.cx,v.cy+12);}
   c.globalAlpha=1;
 }
 const toMm=e=>{const r=tcv.getBoundingClientRect(),v=view();return[(e.clientX-r.left-v.cx)/v.sc,-(e.clientY-r.top-v.cy)/v.sc,v.sc];};
@@ -1215,7 +1220,7 @@ function renderSide(){
     const tabs=`<div class="seg stab" role="tablist" aria-label="Layer, Layer 매칭"><button type="button" role="tab" data-stab="lay" aria-selected="${sideTab==='lay'}">Layer</button><button type="button" role="tab" data-stab="pair" aria-selected="${sideTab==='pair'}">Layer 매칭</button></div>`;
     const lay=`<p class="cap">LAYER 관통 / 전체 DEFECT</p><ul class="bars">`+tr.stats.map((s,l)=>({s,l})).reverse().map(({s,l},i)=>{const x=w.layers[l],p=pairOf(l),ps=p&&pstat(p),sk=!LP.includes(l);
         const chip=sk?'<span class="stc none">건너뜀</span>':ps?`<span class="chips">${stc(ps)}${jcNow(p)?'<span class="stc jc">관통 판정 확인</span>':''}</span>`:'';
-        return`<li data-l="${l}" class="${l===layer?'now':''}${x.fm?'':' no'}" title="${esc(useTxt(x))}"><b>${LAYERS[l]}</b><span class="ven">${sk?'건너뜀':kindShort(x)+(x.y?', YLD 100':'')}</span>`+
+        return`<li data-l="${l}" class="${l===layer?'now':''}${x.fm?'':' no'}" title="${esc(useTxt(x))}"><b>${LAYERS[l]}</b><span class="ven">${sk?'건너뜀':kindShort(x)+(x.y?', wafer map만 존재':'')}</span>`+
         `<span class="bar"><i style="--i:${i};width:${s.inn/m*100}%"></i><i class="f" style="--i:${i};width:${s.fx/m*100}%"></i><i class="c" style="--i:${i};width:${s.jc/m*100}%"></i><i style="--i:${i};width:${(s.n-s.inn-s.fx-s.jc)/m*100}%"></i></span><em>${x.fm?(p?s.inn:'–')+' / '+s.n:'-'}</em>${chip}</li>`;}).join('')+`</ul>`+
       `<div class="key lkey"><span><i class="sq" style="--c:var(--map-carry)"></i>아래 Layer 에서 관통</span><span><i class="sq" style="--c:var(--fix)"></i>수동 보정 전 후보</span><span><i class="sq" style="--c:var(--chk)"></i>관통 판정 확인 필요</span><span><i class="sq" style="--c:var(--grey-300)"></i>이 Layer 에서 처음</span></div>`;
     const pair=`<p class="cap">LAYER 매칭 (아래 ↔ 위), LOT 전체</p><div class="lps">`+PR.slice().reverse().map(p=>{const s=pstat(p),c=counts(p),same=p.ua.ven===p.ub.ven;
@@ -1234,7 +1239,7 @@ function renderSide(){
     return;
   }
   const t=tr.tracks[sel.t],x=w.layers[sel.l],fm=x.fm,d=sel.k>=0?x.D[sel.k]:null,j=d?.j,lo=j?.lo||null,ll=j?.ll,g=d?groupOf(d):null;
-  const say=!d?`<b>${LAYERS[sel.l]}</b> 에는 이 자리 결함이 없습니다${fm?(x.y?'(YLD 100, 이 Wafer 결함 없음)':''):'(이 Wafer 자료 없음)'}.`
+  const say=!d?`<b>${LAYERS[sel.l]}</b> 에는 이 자리 결함이 없습니다${fm?(x.y?'(wafer map만 존재, 이 Wafer 결함 없음)':''):'(이 Wafer 자료 없음)'}.`
     :j?.st==='c'&&!j.bd?`<b>수동 보정 전 후보</b>: 이 Layer 매칭은 자동 보정이 안 됐습니다. 아래 <b>${LAYERS[ll]}</b> #${lo.id} 와 같은 결함인지 [수동 보정] 에서 정합니다. 관통 수에서 뺍니다.`
     :j?.st==='c'?`<b>관통 판정 확인 필요</b>: 보정한 자리에서 아래 <b>${LAYERS[ll]}</b> #${lo.id} 까지 ${dtx(j.dd)}(판정 경계). 같은 결함인지 [관통 판정 확인] 에서 정합니다. 관통 수에서 뺍니다.`
     :t.ls.length>1?`<b>${LAYERS[t.from]}</b> → <b>${LAYERS[t.to]}</b> 에서 detect${lkTxt(t)?` (${lkTxt(t).slice(2)})`:''}`
@@ -1253,13 +1258,13 @@ function renderSide(){
       :row('분류 (사진 이름)',esc(d.cls))+row('크기','없음, Camtek 리뷰 결과에 없음',1))+row('폴더',esc(d.src)):'')+`</dl>`+
     (t.ls.length>1?`<div class="seg ltab" role="tablist" aria-label="관통 Layer, 누르면 그 Layer 사진" style="--i:3">${t.ls.map((l,n)=>`<button type="button" role="tab" data-tl="${n}" aria-selected="${l===sel.l}">${LAYERS[l]}</button>`).join('')}</div>`:'')+
     `<div class="photo" style="--i:3"><div class="tb"><span>${d&&d.img.length?d.img.join(', '):'사진 없음'}</span><span class="sp"></span><button type="button" data-act="win">⧉ 사진 새 창</button></div>`+
-    `<div class="row">${fig(d,sel.l,[d?phName(fm,d):'이 Layer',fm?(x.y?'YLD 100, 이 Layer 에는 결함 없음':'이 Layer 에는 결함 없음'):'이 Wafer 자료 없음'])}`+
+    `<div class="row">${fig(d,sel.l,[d?phName(fm,d):'이 Layer',fm?(x.y?'wafer map만 존재, 이 Layer 에는 결함 없음':'이 Layer 에는 결함 없음'):'이 Wafer 자료 없음'])}`+
     `${lo?fig(lo,ll,[`아래 Layer, ${LAYERS[ll]}${j.st==='c'?` (${JT[stK(j)]})`:''}`,'']):`<figure><div class="none">${sel.l===LP[0]?'맨 아래 Layer':'아래 Layer 에 없음'}</div><figcaption>아래 Layer</figcaption></figure>`}</div></div>`+
     `<div style="--i:4"><p class="cap">LAYER 별 연결 (위 = 나중 공정, 누르면 그 Layer 의 이 결함)</p><ul class="chain">`+
     LAYERS.map((_,l)=>l).reverse().map((l,i)=>{const n=t.ls.indexOf(l),inn=n>=0,mid=!inn&&l>t.from&&l<t.to,dd=inn?w.layers[l].D[t.idx[n]]:null,
         k=mid?t.ls.findIndex((v,q)=>v<l&&t.ls[q+1]>l):-1,up=inn&&n<t.ls.length-1?t.lk[n]:mid?t.lk[k]:null,dn=inn&&n>0?t.lk[n-1]:mid?t.lk[k]:null;
       const cls=[inn?'in':'',inn&&!n&&t.ls.length>1?'first':'',up?'up':'',dn?'down':'',up==='c'?'cu':'',dn==='c'?'cd':'',up==='f'?'fu':'',dn==='f'?'fd':'',mid?'sk':'',l===sel.l?'now':''].join(' ');
-      const st=mid?(LP.includes(l)?(w.layers[l].y?'YLD 100, 건너뜀':'이 Wafer 자료 없음, 건너뜀'):'건너뜀'):!inn?(LP.includes(l)?(w.layers[l].fm?(w.layers[l].y?'YLD 100':'없음'):'자료 없음'):'건너뜀'):!n?(t.ls.length>1?'처음':'여기만'):dn==='c'?'관통 판정 확인 필요':dn==='f'?'수동 보정 전 후보':'관통';
+      const st=mid?(LP.includes(l)?(w.layers[l].y?'wafer map만 존재, 건너뜀':'이 Wafer 자료 없음, 건너뜀'):'건너뜀'):!inn?(LP.includes(l)?(w.layers[l].fm?(w.layers[l].y?'wafer map만 존재':'없음'):'자료 없음'):'건너뜀'):!n?(t.ls.length>1?'처음':'여기만'):dn==='c'?'관통 판정 확인 필요':dn==='f'?'수동 보정 전 후보':'관통';
       return`<li data-l="${l}" class="${cls}" style="--i:${i}"><span class="node"><i></i></span>${dd?(dd.photo&&phOk(dd)?`<span class="th" data-th="${l}"></span>`:'<span class="th none">사진<br>없음</span>'):'<span class="th none">없음</span>'}`+
         `<span><b>${LAYERS[l]}</b><small>${LP.includes(l)?kindShort(w.layers[l]):'건너뜀'}${dd?', #'+dd.id+', '+FM[w.layers[l].fm].sz(dd):''}</small></span><span class="st${dn==='c'&&inn?' chk':dn==='f'&&inn?' fx':''}">${st}</span></li>`;}).join('')+`</ul></div>`;
   side.querySelectorAll('[data-ph]').forEach(e=>e.replaceWith(photoCanvas(e.dataset.ph,e.dataset.k==='me'?d:lo,+e.dataset.l,160)));
@@ -1312,7 +1317,7 @@ function setWafer(w){
 function renderTopHead(){
   const s=Tr().stats[layer],x=Wf().layers[layer],p=pairOf(layer);
   $('topTitle').textContent=`${LAYERS[layer]} Top view`;
-  $('topVen').textContent=`${kindTxt(x)}, 공정 ${TB500.layers[layer][1]}${x.fm?', '+tn(x.tool):''}${x.y?', YLD 100 (결함 없음, 사진 없음)':''}`;
+  $('topVen').textContent=`${kindTxt(x)}, 공정 ${TB500.layers[layer][1]}${x.fm?', '+tn(x.tool):''}${x.y?', wafer map만 존재 (결함 사진 없음)':''}`;
   const wn=[!LP.includes(layer)?'건너뜀':x.kind==='review'?'리뷰한 결함만':'',x.flip?'좌우 반전해 봄 (Notch 아래 기준)':''].filter(Boolean).join(', ');$('topWarn').textContent=wn;$('topWarn').hidden=!wn;
   $('topStat').innerHTML=`결함 <b>${s.n}</b>, 관통 <b>${p?s.inn+' ('+pct(s.inn,s.n)+')':'-'}</b>${s.fx?`, 수동 보정 전 후보 <b>${s.fx}</b>`:''}${s.jc?`, 관통 판정 확인 필요 <b>${s.jc}</b>`:''}${s.np?`, 위치 없음 <b>${s.np}</b>`:''}${s.x?`, 사진 없어 뺌 <b>${s.x}</b>`:''}, 위로 관통 <b>${s.out===null?'-':s.out}</b>`;
   renderState();
@@ -1489,7 +1494,7 @@ function paintDv(){
   drawSel(c,px);
   c.restore();
   c.fillStyle=C.t2;c.font='400 12px Pretendard, "Malgun Gothic", sans-serif';c.textAlign='left';c.textBaseline='middle';c.fillText('Notch',cx+10,cy+WR*sc-4);
-  if(!D.length){c.textAlign='center';c.font='700 14px Pretendard, "Malgun Gothic", sans-serif';c.fillText(`${LAYERS[layer]} ${Wf().layers[layer].y?'YLD 100, 결함 없음':'자료 없음'}`,cx,cy);}
+  if(!D.length){c.textAlign='center';c.font='700 14px Pretendard, "Malgun Gothic", sans-serif';c.fillText(`${LAYERS[layer]} ${Wf().layers[layer].y?'wafer map만 존재, 결함 없음':'자료 없음'}`,cx,cy);}
   $('dvZoom').textContent=`확대 ${DV.k.toFixed(1)}×`;
 }
 function dvAt(e){const r=dcv.getBoundingClientRect(),W=r.width,H=r.height,sc=(Math.min(W,H)-40)/TB500.diameter*DV.k,x=(e.clientX-r.left-W/2-DV.px)/sc,y=-(e.clientY-r.top-H/2-DV.py)/sc,D=Wf().layers[layer].D;
@@ -1587,7 +1592,7 @@ function pwDv(){if(!sel||sel.k<0)return;const D=Wf().layers[layer].D;pwOpen(DVL.
 // 오른쪽 칸 = 'Layer 별 연결' 줄 차례(위 = 나중 공정, 소유자 12-11 답). 결함 없는 줄 = 그 줄 글(건너뜀, 이 Layer 에는 결함 없음, 이 Wafer 자료 없음)
 function pwSide(){if(!sel)return;const w=Wf(),t=Tr().tracks[sel.t];if(!t)return;const ls=LAYERS.map((_,l)=>l).reverse();
   pwOpen(ls.map(l=>{const n=t.ls.indexOf(l);if(l===sel.l&&sel.k>=0)return{d:w.layers[l].D[sel.k],l,w:wafer};if(n>=0)return{d:w.layers[l].D[t.idx[n]],l,w:wafer};
-    const mid=l>t.from&&l<t.to;return{d:null,l,w:wafer,why:mid?(LP.includes(l)?(w.layers[l].y?'YLD 100, 건너뜀':'이 Wafer 자료 없음, 건너뜀'):'건너뜀'):LP.includes(l)?(w.layers[l].fm?(w.layers[l].y?'YLD 100, 이 Layer 에는 결함 없음':'이 Layer 에는 결함 없음'):'이 Wafer 자료 없음'):'건너뜀'};}),ls.indexOf(sel.l),'side');}
+    const mid=l>t.from&&l<t.to;return{d:null,l,w:wafer,why:mid?(LP.includes(l)?(w.layers[l].y?'wafer map만 존재, 건너뜀':'이 Wafer 자료 없음, 건너뜀'):'건너뜀'):LP.includes(l)?(w.layers[l].fm?(w.layers[l].y?'wafer map만 존재, 이 Layer 에는 결함 없음':'이 Layer 에는 결함 없음'):'이 Wafer 자료 없음'):'건너뜀'};}),ls.indexOf(sel.l),'side');}
 const ckKey=i=>`${wafer}:${layer}:${i}`;
 function dvSay(m){DV.say=m;showMsg();}
 function showMsg(){const pre=`${wafer}:${layer}:`,on=new Set(DVL.map(i=>pre+i)),out=[...DV.chk].filter(k=>k.startsWith(pre)&&!on.has(k)).length,el=$('dvMsg');

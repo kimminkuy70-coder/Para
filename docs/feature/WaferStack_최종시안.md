@@ -249,6 +249,14 @@ A 에 자리가 없는 부품은 B 모양을 A 토큰으로 옮김. 12-11 다섯
   결과: 맵 25, 25, FS UBM `y100` 18 = CSV YLD 100% 18, 맵 불량 Bin Die 46 / 46, 11 / 11 모두 사진 Die(남은 bad_bins 0), 두 Layer `analyze` = 위 결함 13개 모두 관통 없음, `inspect_scan_folder` 세 갈래 모두 30 Die.
   발견(고치지 않음): 리뷰 `.txt` 분석 pitch = XDIES(Die 크기, 107.9 µm 작음), klaToCam 0, `TB500` 이름으로 저장하면 내장 TB500 을 덮음(Phase 3 설정창에서 정할 것), 반전 Layer 에 다른 pitch 가 없으면 Die 안 x 107.9 µm 어긋남(TB500 이 아닌 디바이스 + 프로파일 없음 + 다른 Layer 모두 Camtek 리뷰일 때).
 
+- 12-17 넷째 (Phase 3 = 1단계 화면, 디바이스 설정창, TB500 조회 결과 원본 디자인): `frontend/src/tb500Parts.tsx` = `Tb500.tsx` 의 `Results`, `HistoryView`, `ReportView`(타입, 도우미 포함)를 글자 그대로 옮김, `Tb500.tsx` 는 import 만(화면 같음).
+  1단계 폴더 목록 아래 = `<slot name="tb500">`(`view.ts` `render()`), 빛 DOM `#wsTb5Slot.tb5` 에 `WsTb500`(`WaferStack.tsx`): Lot 마다 `ws_tb500_lookup` → 원본 `Results`(폴더 열기, Lot History = `ws_tb500_history`, Report = `ws_tb500_report`, 창 = `dialog.tb5-win`), [OneDrive 에서 최신 캐시 받기] = 이벤트 `ws:tb500cache` → 1단계 `cacheBtn`, 캐시를 받으면 다시 조회(`io.tb5(…, true)`).
+  [⚙ Wafer Map 환경 설정](`#devBtn`, Status 파일 = 숨김) → `#wsDevDlg`(`DESIGN.md` 창 규칙: 모서리 20, 흐린 가림막, 열기 360 ms, Esc): 저장된 디바이스 표(지금 씀 (자동), Lot 이름에 맞음, [이것 쓰기] = `ws_dev_select`, [Lot 이름으로 자동], [지우기] 두 번 누름 = `ws_dev_delete`, 내장은 못 지움), 스캔 폴더 고르기 → `ws_dev_inspect` → Die 배치 미리보기(SVG) + 디바이스 이름 칸 → [저장] = `ws_dev_save`.
+  발견 (c) = 이름이 `TB500` 이면 '저장하면 내장 TB500 대신 이것을 모든 TB500 Lot 에 씀' 경고만(막지 않음, 소유자 정할 것), 리뷰 `.txt` 폴더 = 'XDIES, YDIES 는 Die 크기' 경고.
+  글: `YLD 100` 모두 → `wafer map만 존재`(초록 칸, 1단계, 2단계 글과 그림), 범례 = 두 묶음(Wafer: 스캔 결과, 리뷰 결과, wafer map만 존재, wafer map 없음 | 폴더: 쓰는 폴더, 다른 후보). `.tb5 .tb5-proc` 폭 100 px → 최소 100 px(공정 번호 넘침).
+  시험: `tools/test_waferstack_ui.mjs`(글 바꿈, 범례 두 묶음, ②-3 TB500 결과 표 + Lot History 창, ②-4 설정창 내장 TB500 + Esc, 스크린샷 `1c_tb500`, `1d_dev`). `npx tsc --noEmit` 0, `npm run build`(dist 커밋).
+  통과: test_no_middle_dot, test_waferstack, test_desktop_ipc, test_tb500, test_wafer_map_basis, test_deploy_files, test_waferstack_ui, test_desktop_ui, test_klamap_ui. 창 타이밍으로 한 번씩 실패한 것(test_waferstack_ui 스크린샷 차례, test_desktop_ui TimeoutError)은 다시 돌려 통과.
+
 ## 6. 다른 세션에서 이어서 하기 (이 글을 새 세션 첫 메시지로)
 
 ```
@@ -264,7 +272,7 @@ Para 저장소(`ccr-95657e8e-ygnqub` 브랜치)에서 진행하던 Wafer Stack �
 [이어서 할 남은 작업]
 1. Phase 2 마무리 (12-17 둘째 끝, 5절):
    - `frontend/src/desktop.ts`에 `fetchWsPhoto(layer, i, signal)` (`/api/ws/photo` 바이너리 조회 + `ws_photo` IPC 폴백) 및 `diagQuiet` 항목 추가
-2. Phase 3 (1단계 UI + 디바이스 설정창 + TB500 리뷰 결과 원본 디자인 배치):
+2. Phase 3 (1단계 UI + 디바이스 설정창 + TB500 리뷰 결과 원본 디자인 배치, 12-17 넷째 완료, 5절):
    - `frontend/src/Tb500.tsx`에서 `Results`, `HistoryView`, `ReportView`를 `frontend/src/tb500Parts.tsx`로 분리해 원본 디자인 그대로 재사용 (Lot History 창 포함 변경 금지)
    - `frontend/src/styles.css`: `.tb5-proc` 공정 번호 박스 글자 넘침 수정 (`DESIGN.md` 토큰 기준), `#wsTb5Slot` 및 `#wsDevDlg` 스타일 추가
    - 1단계 상단은 원래 디자인 유지하되 `[Wafer Map 환경 설정]` 버튼과 모달(`#wsDevDlg`, 스캔 폴더 분석 -> 디바이스명 수정 가능 -> Die 배치 미리보기 -> 저장/선택/삭제) 추가

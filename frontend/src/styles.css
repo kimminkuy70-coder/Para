@@ -977,7 +977,7 @@ dialog::backdrop{overscroll-behavior:contain}
 .tb5 .tb5-acts{white-space:nowrap}
 .tb5 .tb5-kind{display:inline-block;margin-left:5px;padding:1px 6px;border-radius:6px;font-size:11px;font-weight:800;vertical-align:1px}
 .tb5 .k-rescan{background:var(--grey-100);color:var(--slate-700)}.tb5 .k-rereview{background:var(--t5greenbg);color:var(--t5green)}.tb5 .k-skip{background:var(--t5amberbg);color:var(--t5amber)}
-.tb5 .tb5-proc{display:inline-flex;justify-content:center;width:100px;margin:2px;padding:3px 6px;border-radius:var(--r-s);font-size:11px;font-weight:800;white-space:nowrap}
+.tb5 .tb5-proc{display:inline-flex;justify-content:center;min-width:100px;margin:2px;padding:3px 6px;border-radius:var(--r-s);font-size:11px;font-weight:800;white-space:nowrap}
 .tb5 .tb5-proc.aoi{background:var(--slate-50);color:var(--slate-700);border:1px solid var(--slate-100)}.tb5 .tb5-proc.review{background:var(--bg-surface);color:var(--grey-700);border:1px solid var(--line-strong)}
 .tb5 .tb5-st{display:inline-flex;justify-content:center;min-width:86px;padding:4px 9px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap}
 .tb5 .tb5-st.done{background:var(--t5greenbg);color:var(--t5green)}.tb5 .tb5-st.need{background:var(--t5redbg);color:var(--t5red)}.tb5 .tb5-st.skip{background:var(--t5amberbg);color:var(--t5amber)}
@@ -1370,3 +1370,42 @@ main{padding-top:24px}
 @media (max-width:900px){.wme-head{flex-wrap:wrap}.wme-body{grid-template-columns:1fr;height:auto}.wme-body .wme-canvas{height:60vh}.wme-side{max-height:50vh}
   .wme-compare,.wme-sum{grid-template-columns:1fr}.wme-pickrow{grid-template-columns:1fr 1fr}.wme-pickrow .field{grid-column:1/-1}
   .wme-listbar{flex-wrap:wrap}.wm-panel .wme-search{flex:1 1 100%;width:auto}}
+
+/* ---- Wafer Stack 1 단계(WaferStack.tsx, 소유자 12-17): 폴더 목록 아래 TB500 Review 조회 결과(slot tb500 = .tb5 부품 그대로), Wafer Map 환경 설정 창 ---- */
+#wsTb5Slot{display:block;margin-top:16px}
+#wsTb5Slot .ws-tb5-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:10px}
+#wsTb5Slot .ws-tb5-h h3{margin:0;font-size:16px;font-weight:700;color:var(--text-1)}
+#wsTb5Slot .tb5-grow{flex:1}
+#wsDevDlg{width:min(980px,94vw);max-height:90vh;padding:24px;border:1px solid var(--line);border-radius:var(--r-xl);box-shadow:var(--sh-3);color:var(--text-1);display:none;flex-direction:column;gap:16px}
+#wsDevDlg[open]{display:flex;animation:sheet-in .36s var(--ease-out)}
+#wsDevDlg::backdrop{background:var(--scrim);backdrop-filter:blur(2px)}
+#wsDevDlg>header{display:flex;align-items:flex-start;gap:12px}
+#wsDevDlg>header>div{flex:1}
+#wsDevDlg h3{margin:0;font-size:20px;font-weight:700}
+#wsDevDlg .lead,#wsDevDlg .sub{margin:4px 0 0;font-size:13px;color:var(--text-2)}
+#wsDevDlg .x{min-height:32px;padding:4px 10px}
+#wsDevDlg .dbody{overflow:auto;min-height:0}
+#wsDevDlg h4{display:flex;align-items:center;gap:10px;margin:18px 0 8px;font-size:14px;font-weight:700}
+#wsDevDlg h4:first-child{margin-top:0}
+#wsDevDlg button.sm{min-height:30px;padding:4px 10px;font-size:12px}
+#wsDevDlg .devt{width:100%;border-collapse:collapse;font-size:13px}
+#wsDevDlg .devt th,#wsDevDlg .devt td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+#wsDevDlg .devt th{font-size:12px;color:var(--text-2);font-weight:700}
+#wsDevDlg .devt tr.on td{background:var(--accent-weak)}
+#wsDevDlg .devt .num{font-variant-numeric:tabular-nums}
+#wsDevDlg .devt .acts{display:flex;gap:6px;justify-content:flex-end}
+#wsDevDlg .tag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:var(--r-full);background:var(--grey-100);color:var(--text-2);font-size:11px;font-weight:700}
+#wsDevDlg .tag.on{background:var(--accent-weak);color:var(--accent-text)}
+#wsDevDlg .dinsp{display:grid;grid-template-columns:260px 1fr;gap:20px;align-items:start;margin-top:12px;padding:16px;border:1px solid var(--line);border-radius:var(--r-l)}
+#wsDevDlg .dprev{width:260px;height:260px}
+#wsDevDlg .dprev .wf{fill:var(--bg-sunken);stroke:var(--line-strong);stroke-width:1200}
+#wsDevDlg .dprev .die{fill:var(--emerald-100);stroke:var(--slate-700);stroke-width:500}
+#wsDevDlg .dprev .notch{fill:var(--slate-700)}
+#wsDevDlg .dform label{display:grid;gap:6px;font-size:13px;font-weight:700}
+#wsDevDlg .dform input{padding:8px 10px;border:1px solid var(--line-strong);border-radius:var(--r-s)}
+#wsDevDlg .dform dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:14px 0 0;font-size:13px}
+#wsDevDlg .dform dt{color:var(--text-2)}
+#wsDevDlg .dform dd{margin:0;font-variant-numeric:tabular-nums}
+#wsDevDlg .warn{margin:10px 0 0;font-size:12px}
+#wsDevDlg>footer{display:flex;justify-content:flex-end;gap:10px}
+@media(prefers-reduced-motion:reduce){#wsDevDlg[open]{animation:none}}

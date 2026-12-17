@@ -8,6 +8,7 @@ export const MARKUP=`<div class="wsm">
 <button type="button" class="s2-only" id="srcBtn" aria-haspopup="true">📁 <span id="srcTxt"></span> ▾</button>
 <span class="sp"></span>
 <span class="need s1-only" id="need"></span>
+<button type="button" class="s1-only" id="devBtn" title="디바이스마다 Die 크기(pitch), Die 배치, KLA ↔ Camtek 좌표">⚙ Wafer Map 환경 설정</button>
 <button type="button" class="s1-only" id="cacheBtn" title="TB500 Review 조회의 [OneDrive 에서 최신 캐시 받기]와 같음. 받은 뒤 Wafer 마다 호기를 다시 채움">⟳ TB500 캐시 받기</button>
 <button type="button" class="ghost s1-only" id="helpBtn" aria-label="자동으로 맞추는 규칙, 좌표 정확도">? 규칙</button>
 <button type="button" class="pri s1-only" id="openStack">Wafer Stack 열기 →</button>
