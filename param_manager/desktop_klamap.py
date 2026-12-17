@@ -186,7 +186,7 @@ class DesktopKlaMap:
             rows = klamap.rows(kl, names.get(top, set()))
             info = dict(key=f'{_key(p)}|{st.st_size}|{int(st.st_mtime)}', ts=h['ts'], orient=h['orient'], mirrored=h['mirrored'],
                         path=p, dir=top, file=name, kind=klamap.kind(p, h['wafer']), lot=h['lot'], wafer=h['wafer'], slot=h['slot'],
-                        device=h['device'], step=h['step'],
+                        device=h['device'], step=h['step'], station=h.get('station', ''),
                         map=dict(pitch=h['pitch'], center=h['center'], dies=len(h['plan'])) if h['pitch'] and h['center'] else None,
                         n=len(rows), photos=sum(r[14] for r in rows), size=st.st_size)
             new_w.append(dict(info=info, klarf=kl, header=h, rows=rows, photo_ok=[r[14] for r in rows]))

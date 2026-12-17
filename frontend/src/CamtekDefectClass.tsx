@@ -35,7 +35,7 @@ const ST:Record<Ph,'ok'|'color'|'gray'|'none'>={cg:'ok',c:'color',g:'gray',x:'no
 const PAGE=24,CHUNK=2_250_000;   // CHUNK = 한 번에 엔진에 보내는 바이트(base64 3 MB, 4 MB IPC 안)
 const stamp=()=>{const d=new Date(),z=(n:number)=>String(n).padStart(2,'0');return `${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`;};
 const b64=(u:Uint8Array)=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode(...u.subarray(i,i+0x8000));return btoa(s);};
-const clsTxt=(s:any,c:number)=>clsN(s,c)||`#${c}`;
+const clsTxt=(s:any,c:number)=>nn(c,clsN(s,c));
 type Bmps=Map<string,Promise<ImageBitmap|null>>;
 const dropBmps=(m:Bmps)=>{for(const p of m.values())void p.then(b=>b?.close());m.clear();};
 

@@ -22,7 +22,11 @@ MAX_KLARF = 64 * 1024 * 1024      # 한 파일 한도(실제 = 수 KB ~ 수백 K
 MAX_WALK = 2_000_000              # 걸어 볼 항목 한도(defect_fs 와 같음)
 MAX_PHOTO = 2_800_000             # 사진 한 장(base64 로 4 MB IPC 안)
 # KLARF 가 될 수 없는 것은 열지 않고 건너뜀(사진, .pass, Thumbs.db — 폴더 대부분이 사진이라 네트워크 폴더에서 빠르게).
-SKIP_EXT = {'.jpg', '.jpeg', '.png', '.bmp', '.gif', '.tif', '.tiff', '.pass', '.db'}
+SKIP_EXT = {
+    '.jpg', '.jpeg', '.png', '.bmp', '.gif', '.tif', '.tiff', '.pass', '.db',
+    '.txt', '.csv', '.xlsx', '.xls', '.ini', '.dat', '.flt', '.md', '.log',
+    '.zip', '.htm', '.html', '.xml', '.json', '.pdf',
+}
 # 화면에 보내는 defect 열(차례 = 화면 KlaWaferMap.tsx Row): ROW_COLS + 사진 이름 + 사진 있음 + ROW_MORE
 ROW_COLS = ('DEFECTID', 'X', 'Y', 'XREL', 'YREL', 'XINDEX', 'YINDEX', 'XSIZE', 'YSIZE',
             'CLASSNUMBER', 'CLUSTERNUMBER', 'CHANNELID', 'INTENSITY')
@@ -162,7 +166,10 @@ def header(k: dict) -> dict:
         pass
     size = h.get('SampleSize') or []
     slot = one('Slot')
+    station_toks = [v.strip().strip('"').strip("'") for v in (h.get('InspectionStationID') or []) if v.strip().strip('"').strip("'")]
+    station = station_toks[-1] if station_toks else ''
     return dict(ts=stamp(' '.join(h.get('ResultTimestamp') or [])), lot=one('LotID') or '', wafer=one('WaferID') or '', device=one('DeviceID') or '', step=one('StepID') or '',
+                station=station,
                 slot=int(slot) if slot and slot.isdigit() else None,
                 orient=(one('OrientationMarkLocation') or '').upper(), mirrored=(one('CoordinatesMirrored') or '').upper(),
                 pitch=pair('DiePitch'), center=pair('SampleCenterLocation'), origin=pair('DieOrigin') or [0, 0],
@@ -170,12 +177,17 @@ def header(k: dict) -> dict:
 
 
 def kind(path, wafer: str) -> str:
-    """'org' = 이름이 .001 로 끝남, 'rev' = 이름 = WaferID 이고 폴더 이름 = WaferID, 'unk' = 그 밖."""
+    """'org' = 이름이 .001 로 끝남, 'rev' = 이름 = WaferID 이고 폴더 이름 = WaferID (OCR 단축 포함), 'unk' = 그 밖."""
     name = os.path.basename(str(path))
     if name.lower().endswith('.001'):
         return 'org'
-    if wafer and name == wafer and os.path.basename(os.path.dirname(os.path.abspath(str(path)))) == wafer:
+    parent = os.path.basename(os.path.dirname(os.path.abspath(str(path))))
+    if wafer and name == wafer and parent == wafer:
         return 'rev'
+    if '.' not in name and parent and len(name) >= 6 and len(parent) >= 6:
+        if name == parent or name in parent or parent in name:
+            if not wafer or wafer in name or name in wafer or wafer in parent or parent in wafer:
+                return 'rev'
     return 'unk'
 
 

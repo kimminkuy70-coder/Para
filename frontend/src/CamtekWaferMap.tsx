@@ -12,6 +12,7 @@ import {PopWin,ls} from './KlaPhotoWin';
 import {CamtekPhotoWin,RvLines} from './CamtekPhotoWin';
 import type {CpItem} from './CamtekPhotoWin';
 import * as R6 from 'virtual:rev6core';
+import * as CR from './camtekReview';
 import './klawafermap.css';
 import './camtekwafermap.css';
 
@@ -88,16 +89,41 @@ export function toW(s:any,scan:number):W{
   return w;
 }
 
-/** 고른 wafer 들의 맵 틀(rev6 mapGeom 과 같은 계산, 화면 상태 없이): Die 칸(맵 번호), 칸 크기, 원 중심, Flat Pos. */
+/** 고른 wafer 들의 맵 틀(rev6 mapGeom 과 같은 계산, 화면 상태 없이): Die 칸(맵 번호), 칸 크기, 원 중심, Flat Pos, 복원 정보, 사진 없는 불량 Bin. */
 function mapGeo(ws:W[]){
-  const F=new Map<any,any>(),g={F,f0:null as any,dies:new Set<string>(),px:0,py:0,cols:0,rows:0,cx:0,cy:0,flat:new Set<number>()};
+  const F=new Map<any,any>(),restored=new Set<string>(),missing=new Set<string>(),
+    badBins=new Map<string,{code:string;count:number;wafers:string[]}>(),
+    g={F,f0:null as any,dies:new Set<string>(),px:0,py:0,cols:0,rows:0,cx:0,cy:0,flat:new Set<number>(),
+      fbCenter:null as {x:number;y:number;src:string}|null,restored:[] as string[],missing:[] as string[],badBins};
   let ax=0,ay=0,an=0;
-  for(const w of ws){const f=R6.mapFrame(w.s);if(!f)continue;if(f.flat!=null)g.flat.add(f.flat);if(!f.ok)continue;F.set(w.s,f);
+  for(const w of ws){
+    const f=R6.mapFrame(w.s);if(!f)continue;
+    if(f.flat!=null)g.flat.add(f.flat);
+    for(const r of (f.restored||[]))restored.add(r);
+    for(const m of (f.missing||[]))missing.add(m);
+    if(!f.ok){
+      if(f.cx!=null&&f.cy!=null&&!g.fbCenter)g.fbCenter={x:f.cx,y:f.cy,src:f.csrc||''};
+      continue;
+    }
+    F.set(w.s,f);
     if(!g.f0){g.f0=f;g.px=f.px;g.py=f.py;}
     g.cols=Math.max(g.cols,f.cMax-f.cMin+1);g.rows=Math.max(g.rows,f.rMax-f.rMin+1);
     if(f.cells)for(const k of f.cells){const [c,r]=k.split(',').map(Number);g.dies.add((c-f.cMin)+','+(f.rMax-r));}
-    if(f.cx!=null){const [mx,my]=R6.toMap(f.cx,f.cy,f);ax+=mx;ay+=my;an++;}}
+    if(f.cx!=null){const [mx,my]=R6.toMap(f.cx,f.cy,f);ax+=mx;ay+=my;an++;}
+  }
   if(an){g.cx=ax/an;g.cy=ay/an;}else{g.cx=g.cols*g.px/2;g.cy=g.rows*g.py/2;}
+  const photoDieAll=new Set<string>();
+  for(const w of ws)for(const d of w.D){if(d.m&&d.m.x!=null&&d.m.y!=null)photoDieAll.add(`${d.m.x},${d.m.y}`);}
+  for(const w of ws){
+    const bb:Map<string,string>|undefined=w.s?.badBinsNoPhoto;if(!bb)continue;
+    for(const [k,code] of bb){
+      if(photoDieAll.has(k))continue;
+      const cur=badBins.get(k);
+      if(!cur)badBins.set(k,{code,count:1,wafers:[w.slot]});
+      else{cur.count++;if(!cur.wafers.includes(w.slot))cur.wafers.push(w.slot);}
+    }
+  }
+  g.restored=[...restored];g.missing=[...missing];
   return g;
 }
 type Geo=ReturnType<typeof mapGeo>;
@@ -110,8 +136,8 @@ function paintMap(c:CanvasRenderingContext2D,W:number,H:number,o:Paint,el:Elemen
   const {g,view:v}=o,line=cssVar(el,'--line-strong','#cfd8e3'),surf=cssVar(el,'--bg-surface','#fff'),waf=cssVar(el,'--grey-50','#f7f9fb'),
     t2=cssVar(el,'--text-2','#5f6b7a'),brand=cssVar(el,'--brand','#31517c'),navy=cssVar(el,'--slate-800','#37474f');
   const P=o.its.map(it=>[posOf(g,it.rep),it] as [[number,number],It]);
-  // 웨이퍼 원은 늘 다 보이게(Die 틀이 없으면 원 중심 = 장비 좌표 0, 0)
-  const wx=g.px?g.cx:0,wy=g.px?g.cy:0;let x0=wx-R6.WAFER_R,y0=wy-R6.WAFER_R,x1=wx+R6.WAFER_R,y1=wy+R6.WAFER_R;
+  // 웨이퍼 원은 늘 다 보이게(Die 틀이 없을 때도 Wafer2Table 또는 분포 중심 사용)
+  const wx=g.px?g.cx:(g.fbCenter?.x??0),wy=g.px?g.cy:(g.fbCenter?.y??0);let x0=wx-R6.WAFER_R,y0=wy-R6.WAFER_R,x1=wx+R6.WAFER_R,y1=wy+R6.WAFER_R;
   if(g.px){x0=Math.min(x0,0);y0=Math.min(y0,0);x1=Math.max(x1,g.cols*g.px);y1=Math.max(y1,g.rows*g.py);}
   for(const [[X,Y]] of P){if(X<x0)x0=X;if(Y<y0)y0=Y;if(X>x1)x1=X;if(Y>y1)y1=Y;}
   const mx=(x0+x1)/2,my=(y0+y1)/2,sc=Math.min((W-44)/Math.max(x1-x0,1),(H-44)/Math.max(y1-y0,1))*v.k,ox=W/2+v.px,oy=H/2+v.py;
@@ -126,6 +152,7 @@ function paintMap(c:CanvasRenderingContext2D,W:number,H:number,o:Paint,el:Elemen
     c.lineWidth=1;c.strokeStyle=line;
     for(const k of g.dies){const [i,j]=k.split(',').map(Number),l=PX(i*g.px),t=PY((j+1)*g.py);c.fillStyle=surf;c.fillRect(l,t,pw,ph);
       if(has.has(k)){c.globalAlpha=R6.DIE_DEF_ALPHA;c.fillStyle=navy;c.fillRect(l,t,pw,ph);c.globalAlpha=1;}
+      else if(g.badBins.has(k)){c.globalAlpha=.72;c.fillStyle=CR.binColorHex(g.badBins.get(k)!.code);c.fillRect(l,t,pw,ph);c.globalAlpha=1;}
       if(pw>=4)c.strokeRect(l+.5,t+.5,pw,ph);}
   }
   if(R6.flatTag(g.flat).down){const nx=cx,ny=cy+R;c.beginPath();c.moveTo(nx-7,ny+1);c.lineTo(nx,ny-9);c.lineTo(nx+7,ny+1);c.closePath();
@@ -139,7 +166,7 @@ function paintMap(c:CanvasRenderingContext2D,W:number,H:number,o:Paint,el:Elemen
   c.globalAlpha=1;
   const s=o.sel&&pts.find(p=>p.it===o.sel);
   if(s){c.beginPath();c.arc(s.x,s.y,9,0,Math.PI*2);c.lineWidth=2;c.strokeStyle=brand;c.stroke();}
-  return {pts,sc,mx,my,ox,oy};
+  return {pts,sc,mx,my,ox,oy,g};
 }
 
 /* ------------------------------------------------------------------ 사진(rev6 cgCropCanvas, cgFrameCanvas 와 같은 그림, 측정 원 없음) */
@@ -181,15 +208,30 @@ async function walkTree(R:FsRoot,stop:{current:boolean},prog:(dirs:number,slot:s
   const L=new Map<string,{dirs:string[];files:[string,number,number][]}>(),q:[string,number][]=[['',0]];let dirs=0,active=0;
   await new Promise<void>(res=>{const next=()=>{
     while(!stop.current&&active<4&&q.length){const [rel,dp]=q.shift()!;active++;
-      fsList(R,rel).then(d=>{L.set(rel,d);dirs++;prog(dirs,d.files.some(f=>f[0].toLowerCase()==='surface.flt')?rel:null);
-        if(dp<30)for(const c of d.dirs)q.push([rel?rel+'/'+c:c,dp+1]);},()=>{dirs++;prog(dirs,null);}).finally(()=>{active--;next();});}   // 30 단계 = 링크 폴더 고리 막기(엔진은 경로로 막음)
+      fsList(R,rel).then(d=>{L.set(rel,d);dirs++;
+        const hit=d.files.some(f=>{const n=f[0].toLowerCase();return n==='surface.flt'||n.endsWith('.txt');});
+        prog(dirs,hit?rel:null);
+        if(dp<30)for(const c of d.dirs)q.push([rel?rel+'/'+c:c,dp+1]);},()=>{dirs++;prog(dirs,null);}).finally(()=>{active--;next();});}   // 30 단계 = 링크 폴더 고리 막기(엔진과 같음)
     if(!active&&(!q.length||stop.current))res();};next();});
   const entries:{path:string;file:ReturnType<typeof fsLazy>}[]=[];let truncated=false;
   const put=(rel:string)=>{const d=L.get(rel);if(!d||truncated)return;
     for(const [n,size,mt] of d.files){if(entries.length>=2_000_000){truncated=true;return;}const r=rel?rel+'/'+n:n;entries.push({path:R.name+'/'+r,file:fsLazy(R,r,size,mt)});}
     for(const c of d.dirs)put(rel?rel+'/'+c:c);};
-  put('');return {entries,truncated};
+  put('');return {entries,truncated,dirsMap:L};
 }
+
+function matchProfileForLot(lotPath:string,profiles:any[],scans:any[]){
+  const txt=[lotPath,...scans.map(s=>`${s?.lotName||''} ${s?.name||''} ${s?.product?.pitchX||''}`)].join(' ').toUpperCase();
+  const sorted=[...profiles].sort((a,b)=>((a.device||'').toUpperCase()==='TB500'?1:0)-((b.device||'').toUpperCase()==='TB500'?1:0));
+  for(const p of sorted){
+    const keys=[p.device,...(p.aliases||[])].filter(Boolean).map((k:string)=>k.toUpperCase());
+    if(keys.some((k:string)=>k.length>=2&&txt.includes(k)))return p;
+  }
+  return profiles.find((p:any)=>(p.device||'').toUpperCase()==='TB500')||profiles[0]||null;
+}
+
+const IMG_EXT_RE=/\.(jpe?g|png|bmp|tiff?)$/i;
+const DOC_TXT_RE=/^(?:readme|설명서|filelist|focus|dicelocation|diereg|debug)/i;
 
 /* ------------------------------------------------------------------ 화면 */
 export function CamtekWaferMap(){
@@ -197,7 +239,7 @@ export function CamtekWaferMap(){
   const [wins,setWins]=useState<{key:string;id:number;n:number}[]>([]);
   const [ld,setLd]=useState<Load|null>(null),job=useRef<()=>Load|null>(()=>null),[pathIn,setPathIn]=useState('');
   const flush=useThrottle(()=>setLd(job.current()));
-  /** 폴더 하나 더하기: 폴더마다 나열(이름만, 4개씩, 진행 보임) → Slot 마다 rev6 buildScan(4개씩) → Lot 폴더마다 묶고 폴더 생성 날짜. */
+  /** 폴더 하나 더하기: 스캔(Surface.flt) + 리뷰({Wafer}.txt, 사진)를 함께 읽고 형제 Wafer 및 디바이스 환경으로 복원. */
   async function addRoot(R:FsRoot){
     if(folds.some(f=>f.root.path.toLowerCase()===R.path.toLowerCase()))return notify('이미 넣은 폴더입니다.','info');
     stop.current=false;const t0=performance.now(),P={ph:0,dirs:0,found:0,done:0,n:0,nd:0,lot:0,nl:0,lots:new Map<string,LotCnt>(),news:t0};
@@ -208,18 +250,96 @@ export function CamtekWaferMap(){
       pct:P.ph===0?null:P.ph===1?P.done/Math.max(1,P.n)*95:95+P.lot/Math.max(1,P.nl)*5});
     setLd(job.current());setPathIn(R.path);
     try{
-      const Wk=await walkTree(R,stop,(d,rel)=>{P.dirs=d;if(rel!=null){P.found++;lotOf(rel).n++;}tick();}),{units}=R6.planUnits(Wk.entries);
-      if(!units.length)return notify(stop.current?'멈췄습니다.':'이 폴더에서 스캔 결과를 찾지 못했습니다. Lot 폴더나 그 위 폴더를 고르세요.',stop.current?'info':'error');
-      const k=++seq.current,known=new Map<string,any>(),ws:W[]=[],errs:string[]=[];let i=0;
-      Object.assign(P,{ph:1,n:units.length});flush(true);
+      const dtMod=await import('./desktop') as Record<string,any>;
+      const profs:any[]=typeof dtMod.wsDevList==='function'?await dtMod.wsDevList().catch(()=>[]):[];
+      const Wk=await walkTree(R,stop,(d,rel)=>{P.dirs=d;if(rel!=null){P.found++;lotOf(rel).n++;}tick();});
+      const {units}=R6.planUnits(Wk.entries);
+      const scanDirs=new Set(units.map((u:any)=>u.dir.replace(/\/$/,'').toLowerCase()));
+      // Camtek 리뷰(.txt 맵 + 리뷰 사진) 수집 (KLA KLARF 폴더와 스캔 폴더 제외)
+      const revTasks:{rel:string;wafer:string;txtRel:string|null;photos:{name:string;file:File}[]}[]=[];
+      for(const [rel,dirData] of Wk.dirsMap){
+        const fullKey=(rel?R.name+'/'+rel:R.name).toLowerCase();
+        if([...scanDirs].some(sd=>sd===fullKey||fullKey.startsWith(sd+'/')||sd.startsWith(fullKey+'/')))continue;
+        if(dirData.files.some(([n])=>n.toLowerCase().endsWith('.001')))continue;
+        const txts=dirData.files.filter(([n])=>n.toLowerCase().endsWith('.txt')&&!DOC_TXT_RE.test(n));
+        const seenW=new Set<string>();
+        for(const [fn] of txts){
+          const wName=fn.slice(0,-4),subRel=rel?rel+'/'+wName:wName,sub=Wk.dirsMap.get(subRel);
+          if(sub&&sub.files.some(([sn])=>sn.toLowerCase().endsWith('.001')||(sn===wName&&!sn.includes('.'))))continue;
+          seenW.add(wName);
+          const photos:{name:string;file:File}[]=[];
+          if(sub)for(const [sn,sz,mt] of sub.files)if(IMG_EXT_RE.test(sn))photos.push({name:sn,file:fsLazy(R,subRel+'/'+sn,sz,mt) as unknown as File});
+          revTasks.push({rel,wafer:wName,txtRel:rel?rel+'/'+fn:fn,photos});
+        }
+        // txt 없이 리뷰 사진만 있는 하위 폴더
+        const wDir=dirData.dirs.length?rel:'';
+        void wDir;
+        if(!txts.length&&!dirData.files.some(([n])=>n.toLowerCase().endsWith('.001'))){
+          const base=rel.split('/').pop()||'';
+          const hasCamPhoto=dirData.files.some(([n])=>IMG_EXT_RE.test(n)&&!!CR.parseCamtekReviewPhoto(n,base));
+          if(hasCamPhoto&&!seenW.has(base)&&!dirData.files.some(([n])=>n===base&&!n.includes('.'))){
+            const photos=dirData.files.filter(([n])=>IMG_EXT_RE.test(n)).map(([sn,sz,mt])=>({name:sn,file:fsLazy(R,rel?rel+'/'+sn:sn,sz,mt) as unknown as File}));
+            revTasks.push({rel:rel.includes('/')?rel.slice(0,rel.lastIndexOf('/')):'',wafer:base,txtRel:null,photos});
+          }
+        }
+      }
+      const totalTasks=units.length+revTasks.length;
+      if(!totalTasks)return notify(stop.current?'멈췄습니다.':'이 폴더에서 스캔 또는 리뷰 결과를 찾지 못했습니다. Lot 폴더나 그 위 폴더를 고르세요.',stop.current?'info':'error');
+      const k=++seq.current,known=new Map<string,any>(),builtScans:{s:any;lotRel:string}[]=[],errs:string[]=[];
+      let ui=0,ri=0;
+      Object.assign(P,{ph:1,n:totalTasks});flush(true);
       if(Wk.truncated)errs.push('파일이 너무 많아 일부만 받았습니다. 더 아래 폴더를 고르세요.');
-      const one=async()=>{while(i<units.length&&!stop.current){const u=units[i++];
-        try{const s=await R6.buildScan(u.dir.replace(/\/$/,'')||R.name,u.files);R6.applyUnit(s,u,known);s.ents=u.files;   // ents = 전체 경로(엑셀)용
+      const oneScan=async()=>{while(ui<units.length&&!stop.current){const u=units[ui++];
+        try{const s=await R6.retryRead(()=>R6.buildScan(u.dir.replace(/\/$/,'')||R.name,u.files));R6.applyUnit(s,u,known);s.ents=u.files;
           for(const e of [...s.errors,...s.warns])errs.push(`${s.slotName}: ${e}`);
-          if(!s.errors.length){const w=toW(s,k);ws.push(w);P.nd+=w.D.length;}}catch(e){errs.push(`${u.dir}: ${(e as Error).message}`);}
+          if(!s.errors.length){const rel=u.dir.slice(R.name.length+1).replace(/\/$/,'');builtScans.push({s,lotRel:rel});P.nd+=s.defects.length;}}catch(e){errs.push(`${u.dir}: ${(e as Error).message}`);}
         P.done++;lotOf(u.dir.slice(R.name.length+1).replace(/\/$/,'')).read++;tick();}};
-      await Promise.all(Array.from({length:Math.min(4,units.length)},one));   // rev6 5-1 과 같은 4개씩
+      await Promise.all(Array.from({length:Math.min(4,Math.max(1,units.length))},oneScan));
+
+      const baseProf=matchProfileForLot(R.path,profs,builtScans.map(b=>b.s));
+      const oneRev=async()=>{while(ri<revTasks.length&&!stop.current){const rt=revTasks[ri++];
+        try{
+          let txtText:string|null=null;
+          if(rt.txtRel){const lf=Wk.dirsMap.get(rt.rel)?.files.find(([n])=>n===rt.wafer+'.txt');
+            const fh=fsLazy(R,rt.txtRel,lf?.[1]||0,lf?.[2]||0) as any;
+            txtText=await R6.retryRead(async()=>((typeof fh.getFile==='function'?await fh.getFile():fh) as Blob).text());
+          }
+          const lotDirRel=rt.rel;
+          const lotPath=lotDirRel?R.name+'/'+lotDirRel:R.name;
+          const lotName=lotDirRel?lotDirRel.split('/').pop()||R.name:R.name;
+          const prof=matchProfileForLot(R.path+'/'+rt.rel,profs,builtScans.map(b=>b.s))||baseProf;
+          const s=CR.buildCamtekReviewScan({id:++seq.current,seq:seq.current,name:rt.wafer,lotPath,lotName,waferName:rt.wafer,txtText,photos:rt.photos,profile:prof});
+          if(s){builtScans.push({s,lotRel:rt.rel});P.nd+=s.defects.length;}
+        }catch(e){errs.push(`${rt.wafer}: ${(e as Error).message}`);}
+        P.done++;lotOf(rt.rel).read++;tick();}};
+      if(revTasks.length)await Promise.all(Array.from({length:Math.min(4,revTasks.length)},oneRev));
+
       if(stop.current)errs.unshift('읽기를 멈췄습니다. 그때까지 읽은 Slot 만 보입니다.');
+      // B안: 동일 Lot 내 정상 형제 Wafer s_DieLocation / DieLut / ExportData / Product 전파 + 디바이스 환경 폴백
+      const byLotRaw=new Map<string,any[]>();
+      for(const {s} of builtScans){
+        const lp=s.lotPath||s.lotName;
+        if(!byLotRaw.has(lp))byLotRaw.set(lp,[]);
+        byLotRaw.get(lp)!.push(s);
+      }
+      for(const [lp,grp] of byLotRaw){
+        const prof=matchProfileForLot(R.path+' '+lp,profs,grp);
+        const peerWithLoc=grp.find(s=>s.dieLoc&&s.dieLoc.length)||grp.find(s=>s.dieLut&&s.dieLut.length);
+        const peerProd=grp.find(s=>s.product);
+        const peerBox=grp.find(s=>s.product?.exp)?.product?.exp||(peerWithLoc?R6.mapFrame(peerWithLoc):null);
+        for(const s of grp){
+          if(prof&&!s._profileFrame)s._profileFrame=prof;
+          if(!s.product&&peerProd){s.product=peerProd.product;s.warns.push('ProductInfo.ini 누락 -> 형제 Wafer 정보로 복원');}
+          if(!(s.dieLoc&&s.dieLoc.length)&&!(s.dieLut&&s.dieLut.length)&&peerWithLoc){
+            s._peerDieLoc=peerWithLoc.dieLoc?.length?peerWithLoc.dieLoc:peerWithLoc.dieLut;
+          }
+          if(!s.product?.exp&&peerBox&&peerBox.cMin!=null){
+            s._peerBox={cMin:peerBox.cMin,cMax:peerBox.cMax,rMin:peerBox.rMin,rMax:peerBox.rMax};
+          }
+          s._mf=undefined;
+        }
+      }
+      const ws:W[]=builtScans.map(({s})=>toW(s,k));
       if(!ws.length)return notify(stop.current?'멈췄습니다.':'읽은 Slot 이 없습니다'+(errs[0]?`: ${errs[0]}`:'.'),stop.current?'info':'error');
       const by=new Map<string,W[]>();for(const w of ws){const p=w.s.lotPath||w.lot;if(!by.has(p))by.set(p,[]);by.get(p)!.push(w);}
       Object.assign(P,{ph:2,nl:by.size});flush(true);
@@ -247,7 +367,7 @@ export function CamtekWaferMap(){
   return <section className="panel wm-panel cwm">
     {!folds.length?<>
       <div className="section-heading"><div><span className="step">CAMTEK</span><h2>Wafer Map<HelpQ k="cwm"/></h2></div><span className="count">원본 읽기 전용</span></div>
-      <p className="hint">스캔 결과 폴더를 고르세요. Lot 폴더나 그 위 폴더 모두 가능합니다. 자세한 사용법은 제목 옆 [?] 참고하세요.</p>
+      <p className="hint">스캔 결과 또는 리뷰 결과 폴더를 고르세요. Lot 폴더나 그 위 폴더 모두 가능합니다. 자세한 사용법은 제목 옆 [?] 참고하세요.</p>
       <div className="wme-pickrow">
         <label className="field">폴더 경로<input aria-label="폴더 경로" value={pathIn} disabled={!!ld} placeholder="경로를 붙여 넣거나 [📁 폴더 고르기]"
           onChange={e=>setPathIn(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();void typedAdd();}}}/></label>
@@ -552,6 +672,12 @@ function Result({folds,solo,wid='',busy,busyLine,onAdd,onRemove,onRestart,onLotW
   const lotDot=(L:Lot)=>!cmp&&axe==='lot'&&col.get('l'+L.key)?<i className="klm-dot" style={{background:col.get('l'+L.key)}}/>:null;
   const flipLot=(key:string)=>setHide(h=>{const n=new Set(h);if(n.has(key))n.delete(key);else n.add(key);return n;});
   const LO=openLot===null?lots[0]:lots.find(L=>L.key===openLot);
+  const cellRest=[...new Set(cells.flatMap(c=>c.geo.restored))];
+  const lotRest=(L:Lot)=>[...new Set(L.ws.flatMap(w=>(w.s?R6.mapFrame(w.s)?.restored:[])||[]))];
+  const lotMiss=(L:Lot)=>[...new Set(L.ws.flatMap(w=>(w.s?R6.mapFrame(w.s)?.missing:[])||[]))];
+  const allRest=[...new Set(vis.flatMap(lotRest))];
+  const badLeg=new Map<string,number>();
+  for(const c of cells)for(const info of c.geo.badBins.values())badLeg.set(info.code,(badLeg.get(info.code)||0)+info.count);
   const legend=(flat:boolean)=>nW>0&&<div className={'klm-leg'+(flat?' flat':'')}>
     <div className="klm-leg-h"><b>범례, {cmp?'잡은 횟수':AXES.find(a=>a[0]===axe)![1]}</b>
       <label className={'klm-sw'+(only?' on':'')} title="켜면 범례에서 고른 항목의 점만 지도에 그립니다 (고른 항목이 없으면 모두). 끄면 나머지는 흐리게.">
@@ -561,7 +687,9 @@ function Result({folds,solo,wid='',busy,busyLine,onAdd,onRemove,onRestart,onLotW
       onClick={()=>setHi(h=>{const s=new Set(h);if(s.has(x.k))s.delete(x.k);else s.add(x.k);return s;})}><i style={{background:x.color}}/><span>{x.name}</span><em>{fmt(n)}{cmp?` (${stats.n?Math.round(n*100/stats.n):0}%)`:''}</em></button></li>;})}</ul>
     {only&&!hiOn.size&&<p className="klm-leg-note">범례 줄을 누르면 그 항목만 보입니다</p>}
     {!cmp&&axe!=='cls'&&<p className="klm-leg-note">● 사진 있음, ○ 사진 없음</p>}
-    {cells.some(c=>c.geo.dies.size)&&<p className="klm-leg-note"><span className="cwm-leg-die"/>Defect 있는 Die</p>}</div>;
+    {cells.some(c=>c.geo.dies.size)&&<p className="klm-leg-note"><span className="cwm-leg-die"/>Defect 있는 Die</p>}
+    {badLeg.size>0&&<p className="klm-leg-note">사진 없는 불량 Bin: {[...badLeg.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([code,n])=>
+      <span key={code} style={{marginRight:8}}><i style={{display:'inline-block',width:9,height:9,borderRadius:2,background:CR.binColorHex(code),border:'1px solid var(--line-strong)',marginRight:4,verticalAlign:-1}}/>{code} {CR.binMeaningKo(code)} ({n})</span>)}</p>}</div>;
   const paneEl=(c:Cell)=><MapPane key={c.key} {...paint(c)} setView={setView} onHover={setHover} onPick={choose}/>;
   const seg=!solo&&<span className="wme" style={{display:'inline-flex'}}><span className="wme-seg" role="tablist" aria-label="보기">
     <button type="button" role="tab" aria-selected={!cmp} className={cmp?'':'on'} onClick={()=>setMode('map')}>Wafer Map</button>
@@ -581,7 +709,8 @@ function Result({folds,solo,wid='',busy,busyLine,onAdd,onRemove,onRestart,onLotW
     <div className="klm-sum">
       <div>{cmp?<><span className="klm-kind org">반복 스캔</span> {N}개 <span className="klm-kind rev">같은 Slot</span> {nW}장 <span className="klm-kind">허용오차</span> {tol} µm</>
         :<><span className="klm-kind org">Recipe</span> {recipes||'-'} <span className="klm-kind">µm 환산</span> {[...new Set(vis.flatMap(L=>L.ws.map(w=>R6.sizePix(w.s).pix)))].join(', ')||'-'}</>}</div>
-      <div>{errs.length>0&&<details className="klm-bad"><summary>경고, 읽지 못한 것 {errs.length}개</summary>{errs.slice(0,300).map((e,k)=><p key={k}>{e}</p>)}</details>}</div>
+      <div>{(errs.length>0||allRest.length>0)&&<details className="klm-bad"><summary>경고, 복원 및 읽지 못한 것 {errs.length+allRest.length}개</summary>
+        {allRest.map((r,k)=><p key={'r'+k}>맵 복원: {r}</p>)}{errs.slice(0,300).map((e,k)=><p key={k}>{e}</p>)}</details>}</div>
     </div>
 
     {cmp&&<div className="klm-flt cwm-scans"><div className="klf-body">
@@ -612,7 +741,7 @@ function Result({folds,solo,wid='',busy,busyLine,onAdd,onRemove,onRestart,onLotW
               <span className="klm-id"><b>{nm}</b><em>{scansC.map((L,j)=>L.ws.some(w=>w.key===k)?ab(j):'–').join(' ')}</em></span>{cntHits(hitCnt.get(k))}</div>;})}</div>
           {venn&&<Venn n={N} names={scansC.map(lab)} counts={chipN.rg} off={flt.rg} onToggle={m=>flipSet('rg',m)()}/>}
         </div>}
-        {lots.map(L=>{const open=!cmp&&L===LO,onMap=!hide.has(L.key),k=kIx.get(L.key),won=L.ws.filter(w=>isOn(L,w)).length;
+        {lots.map(L=>{const open=!cmp&&L===LO,onMap=!hide.has(L.key),k=kIx.get(L.key),won=L.ws.filter(w=>isOn(L,w)).length,lr=lotRest(L),lm=lotMiss(L);
           return <div key={L.key} className={'klm-lot'+(open?' open':'')+(onMap?'':' off')}>
             <div className="klm-lot-head">
               {!solo&&<input type="checkbox" className="klm-ck" checked={onMap} aria-label={`Lot ${lab(L)} ${cmp?'비교에 넣기':'지도에 보기'}`} title={cmp?'비교에 넣기':'지도에 보기'} onChange={()=>flipLot(L.key)}/>}
@@ -623,6 +752,7 @@ function Result({folds,solo,wid='',busy,busyLine,onAdd,onRemove,onRestart,onLotW
             <div className="klm-lot-meta">{stat('Recipe',L.rcp.join(', ')||'-')}
               <span className="klm-st-g">{stat('wafer',won===L.ws.length?`${L.ws.length}장`:`${won} / ${L.ws.length}장`)}{stat('defect',fmt(L.n))}</span></div>
             <div className="klm-lot-dir"><span className="p"><span aria-hidden="true">📁</span>{dirBtn(L.path,shortPath(L.path,9,24))}</span><span className="at" title="Lot 폴더를 만든 날짜 (Windows 폴더 속성)">폴더 생성 {dt(L.made)}</span></div>
+            {lr.length>0&&<p className="klm-lot-note warn">복원됨: {lr.join(', ')}{lm.length?` (누락: ${lm.join(', ')})`:''}</p>}
             {open&&<>
               <div className="klm-tools"><button type="button" className="wme-tb" onClick={()=>setOnOf(L,()=>new Set(L.ws.map(w=>w.s.id)))}>전체 선택</button>
                 <button type="button" className="wme-tb" onClick={()=>setOnOf(L,()=>new Set())}>전체 해제</button><em>{won}장 선택</em></div>
@@ -648,19 +778,20 @@ function Result({folds,solo,wid='',busy,busyLine,onAdd,onRemove,onRestart,onLotW
           <button type="button" className="wme-tb" title="휠 = 확대, 끌기 = 이동" onClick={()=>setView({k:1,px:0,py:0})}>⤢ 전체 보기</button>
           <span className="wme-zoom">확대 {view.k.toFixed(1)}×{multi?', 칸 모두 같이':''}</span></div>
         {byMap&&<p className="klm-bymap">Die 배치가 다른 맵 {cells.length}종은 칸을 나눠 그립니다.</p>}
+        {cellRest.length>0&&<p className="klm-bymap">누락된 맵 정보 복원: {cellRest.join(', ')}</p>}
         {multi&&legend(true)}
         <div className="wme-canvas" ref={area} style={{background:'var(--bg-surface)'}}>
           {!multi?<>
-            {nW>0&&<span className={'klm-tag'+(tag.ok?'':' unk')}>{tag.txt}</span>}
+            {nW>0&&<span className={'klm-tag'+(tag.ok&&!cellRest.length?'':' unk')}>{tag.txt}{cellRest.length?` (복원: ${cellRest.join(', ')})`:''}</span>}
             {mapLetter.size>0&&cells[0]?.sig&&mapLetter.get(cells[0].sig)&&<span className="klm-tag klm-tag2" title={mapTitle(cells[0].sig)}>{mapName(cells[0].sig)}</span>}
             {!nW&&<p className="klm-empty-map">{cmp?'비교할 wafer 없음':vis.length?'선택한 wafer 없음':'지도에 보이는 Lot 없음'}</p>}
             {paneEl(cells[0])}
             {legend(false)}
           </>:<div className="klm-grid" style={{gridTemplateColumns:`repeat(${gridCols(cells.length)},minmax(0,1fr))`}}>
-            {cells.map(c=>{const t=R6.flatTag(c.geo.flat),L=c.lots[0];return <div key={c.key} className="klm-cell">
+            {cells.map(c=>{const t=R6.flatTag(c.geo.flat),L=c.lots[0],cr=c.geo.restored;return <div key={c.key} className="klm-cell">
               {grid?<div className="klm-cellh">{lotDot(L)}<b>{lab(L)}</b>{mapTag(c.sig)}<em>wafer {c.ws.length}장, defect {fmt(c.its.length)}</em>{winBtn(L)}</div>
                 :<div className="klm-cellh">{mapTag(c.sig)}<span className="lots" title={c.lots.map(lab).join(', ')}>{c.lots.length>1?`Lot ${c.lots.length}개 겹침: `:''}{c.lots.map(lab).join(', ')}</span><em>wafer {c.ws.length}장, defect {fmt(c.its.length)}</em></div>}
-              <div className="klm-cellm"><span className={'klm-tag'+(t.ok?'':' unk')}>{t.txt}</span>{paneEl(c)}</div></div>;})}
+              <div className="klm-cellm"><span className={'klm-tag'+(t.ok&&!cr.length?'':' unk')}>{t.txt}{cr.length?` (복원: ${cr.join(', ')})`:''}</span>{paneEl(c)}</div></div>;})}
           </div>}
         </div>
         <SavedNote msg={msg} close={()=>setMsg(null)}/>
@@ -761,9 +892,11 @@ function MapPane({setView,onHover,onPick,...o}:Paint&{setView:React.Dispatch<Rea
     if(dg){const dx=e.clientX-dg.x,dy=e.clientY-dg.y;if(Math.abs(dx)+Math.abs(dy)>4)dg.moved=true;if(dg.moved)setView(v=>({...v,px:dg.px+dx,py:dg.py+dy}));return;}
     const G=geo.current;if(!G){onHover(null);return;}
     const g=o.g,X=G.mx+(mx-G.ox)/G.sc,Y=G.my-(my-G.oy)/G.sc,f=g.f0;
-    let die='없음';if(g.px){const i=Math.floor(X/g.px),j=Math.floor(Y/g.py);if(g.dies.has(i+','+j))die=`${i}, ${j}`;}
+    let die='없음',binInfo='';
+    if(g.px){const i=Math.floor(X/g.px),j=Math.floor(Y/g.py),k=i+','+j;
+      if(g.dies.has(k)){die=`${i}, ${j}`;const bb=g.badBins?.get(k);if(bb)binInfo=`, 사진 없는 불량 Bin ${bb.code} (${CR.binMeaningKo(bb.code)})`;}}
     const wx=f?X+f.p.offX+f.cMin*f.px:X,wy=f?f.p.offY+(f.rMax+1)*f.py-Y:-Y;
-    onHover(<>die <b>{die}</b>, X <b>{(wx/1000).toFixed(2)}</b> mm, Y <b>{(wy/1000).toFixed(2)}</b> mm</>);
+    onHover(<>die <b>{die}</b>{binInfo}, X <b>{(wx/1000).toFixed(2)}</b> mm, Y <b>{(wy/1000).toFixed(2)}</b> mm</>);
   }
   function pup(e:React.PointerEvent){
     const was=drag.current;drag.current=null;if(!was||was.moved||!geo.current)return;

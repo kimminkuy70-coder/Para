@@ -670,18 +670,27 @@ function dieOf(x,y,p){
 /** Wafer2Table.ini [WAFER ALIGNMENT] Wafer2Table_X/Y = a b tx / c e ty(table = A·wafer + t) → table (0, 0) 이 되는 wafer 좌표 {x, y} µm(= wafer 중심). 없으면 null. */
 function parseW2T(text){const g=k=>{const m=new RegExp('^\\s*'+k+'\\s*=([^\\r\\n]*)','im').exec(text);return m?m[1].trim().split(/\s+/).map(Number):null};
   const X=g('Wafer2Table_X'),Y=g('Wafer2Table_Y');if(!X||!Y||X.length<3||Y.length<3||[...X,...Y].some(v=>!isFinite(v)))return null;
-  const [a,b,tx]=X,[c,e,ty]=Y,det=a*e-b*c;if(!det)return null;return {x:(-tx*e+b*ty)/det,y:(-a*ty+c*tx)/det}}
+  const [a,b,tx]=X,[c,e,ty]=Y,det=a*e-b*c;if(!det)return null;const x=(-tx*e+b*ty)/det,y=(-a*ty+c*tx)/det;if(Math.abs(x)<1&&Math.abs(y)<1)return null;return {x,y}}
 /** s_DieLocation.dat(+ .md) → 스캔한 Die 의 중심 좌표 [{x, y, sx, sy}] (Para #53: 실제 결과 폴더에서 확인 — 128 byte 레코드,
  *  x/y = Die 중심 Wafer 좌표 µm, DieSizeX/Y = Die 크기). 없거나 크기가 맞지 않으면 null. */
 function parseDieLoc(buf,mdText){
   let rec=128,off={x:8,y:16,sx:116,sy:120};
-  const m=mdText&&/RecordSize\s+Size="(\d+)"/.exec(mdText);if(m)rec=+m[1];
-  if(mdText)for(const [k,n] of [['x','x'],['y','y'],['sx','DieSizeX'],['sy','DieSizeY']]){const r=new RegExp('Name="'+n+'"[^>]*Offset="(\\d+)"').exec(mdText);if(r)off[k]=+r[1]}
-  if(!buf||!buf.byteLength||buf.byteLength%rec)return null;
+  const m=mdText&&/RecordSize[^>]*Size="(\d+)"/.exec(mdText);if(m)rec=+m[1];
+  if(mdText){for(const tag of mdText.match(/<Field\b[^>]*>/g)||[]){const nm=/\bName="([^"]+)"/.exec(tag),of=/\bOffset="(\d+)"/.exec(tag);if(!nm||!of)continue;
+    for(const [k,n] of [['x','x'],['y','y'],['sx','DieSizeX'],['sy','DieSizeY']]){if(nm[1]===n)off[k]=+of[1]}}}
+  if(!buf||!buf.byteLength||rec<=0||buf.byteLength%rec||off.x+8>rec||off.y+8>rec)return null;
   const dv=new DataView(buf),out=[];
   for(let i=0;i<buf.byteLength/rec;i++){const o=i*rec;out.push({x:dv.getFloat64(o+off.x,true),y:dv.getFloat64(o+off.y,true),
     sx:off.sx+4<=rec?dv.getFloat32(o+off.sx,true):null,sy:off.sy+4<=rec?dv.getFloat32(o+off.sy,true):null})}
   return out.filter(d=>isFinite(d.x)&&isFinite(d.y));
+}
+function parseDieLutXml(text){
+  if(!text)return [];const seen=new Set(),out=[];
+  for(const tag of String(text).match(/<DieLutData\b[^>]*>/g)||[]){
+    const cm=/\bCol="(-?\d+)"/.exec(tag),rm=/\bRow="(-?\d+)"/.exec(tag);if(!cm||!rm)continue;
+    const c=+cm[1],r=+rm[1],k=c+','+r;if(seen.has(k))continue;seen.add(k);out.push({col:c,row:r});
+  }
+  return out;
 }
 /** ScanLog / ProductionInfo 글에서 Surface defect 수를 찾는다(교차 검증, 참고). */
 function surfaceCount(text){const k=/^\s*SurfaceDefects\s*=\s*(\d+)/im.exec(text);if(k)return +k[1];   // Para #53: ScanLog.ini [2D] SurfaceDefects=
@@ -1136,7 +1145,12 @@ async function buildScan(name,own,opt){
   // Para #70: 리뷰PC 정보(Recipe 이름 · Zone 이름 · 판정 종류 이름 · 분류 이름) — 없어도 됨
   await rvLoad(s,text,own);
   // Para #53: 스캔한 Die 목록(s_DieLocation.dat) — wafer map 검증용
-  if(get('s_DieLocation.dat'))s.dieLoc=parseDieLoc(await get('s_DieLocation.dat').arrayBuffer(),await text('s_DieLocation.dat.md'));
+  s.hasDieLocFile=!!get('s_DieLocation.dat');
+  if(s.hasDieLocFile){s.dieLoc=parseDieLoc(await get('s_DieLocation.dat').arrayBuffer(),await text('s_DieLocation.dat.md'));
+    if(!s.dieLoc||!s.dieLoc.length)s.warns.push('s_DieLocation.dat 읽기 실패 또는 빈 파일')}
+  const dl=await text('DieLut.dat');if(dl)s.dieLut=parseDieLutXml(dl);
+  if(!(s.dieLoc&&s.dieLoc.length)&&!(s.dieLut&&s.dieLut.length)&&!(s.product&&s.product.exp)){
+    s.warns.push('ExportData 및 Die 위치 파일(s_DieLocation / DieLut) 누락')}
   // Para #53: id 가 모두 같으면(실제 자료는 전부 1) 화면 ID = 기록 순서(0부터, ColorImageGrabingInfo Index 와 같음)
   const ids=new Set(s.defects.map(d=>d.id));s.idByOrder=s.defects.length>1&&ids.size<s.defects.length;
   for(const d of s.defects)d.no=s.idByOrder?d.i:d.id;
@@ -1408,19 +1422,55 @@ const COL={keep:'--keep',gone:'--gone',new:'--new'};
 const WAFER_R=150000;
 function mapFrame(s){
   if(!s)return null;if(s._mf!==undefined)return s._mf;const p=s.product;if(!p)return s._mf=null;
-  let cells=null,box=null;
-  if(s.dieLoc&&s.dieLoc.length){cells=new Set();let c0=Infinity,c1=-Infinity,r0=Infinity,r1=-Infinity;
+  let cells=null,box=null,dieSrc='',restored=[],missing=[];
+  const ex=p.exp,warns=[];
+  if(!ex)missing.push('ExportData');
+  if(!(s.dieLoc&&s.dieLoc.length))missing.push(s.hasDieLocFile?'s_DieLocation.dat(손상)':'s_DieLocation.dat');
+  if(s.dieLoc&&s.dieLoc.length){
+    cells=new Set();let c0=Infinity,c1=-Infinity,r0=Infinity,r1=-Infinity;
     for(const d of s.dieLoc){const q=dieOf(d.x,d.y,p);cells.add(q.col+','+q.row);if(q.col<c0)c0=q.col;if(q.col>c1)c1=q.col;if(q.row<r0)r0=q.row;if(q.row>r1)r1=q.row}
-    box={cMin:c0,cMax:c1,rMin:r0,rMax:r1}}
-  const ex=p.exp,warns=[];let f=null,src='';
+    box={cMin:c0,cMax:c1,rMin:r0,rMax:r1};dieSrc='s_DieLocation';
+  }else if(s.dieLut&&s.dieLut.length){
+    cells=new Set();let c0=Infinity,c1=-Infinity,r0=Infinity,r1=-Infinity;
+    for(const d of s.dieLut){const c=d.col!=null?d.col:d[0],r=d.row!=null?d.row:d[1];if(!isFinite(c)||!isFinite(r))continue;
+      cells.add(c+','+r);if(c<c0)c0=c;if(c>c1)c1=c;if(r<r0)r0=r;if(r>r1)r1=r}
+    if(cells.size){box={cMin:c0,cMax:c1,rMin:r0,rMax:r1};dieSrc='DieLut.dat';restored.push('DieLut.dat XML 복원')}
+  }else if(s._peerDieLoc&&s._peerDieLoc.length){
+    cells=new Set();let c0=Infinity,c1=-Infinity,r0=Infinity,r1=-Infinity;
+    for(const d of s._peerDieLoc){
+      const q=(d.col!=null&&d.row!=null)?{col:d.col,row:d.row}:dieOf(d.x,d.y,p);
+      cells.add(q.col+','+q.row);if(q.col<c0)c0=q.col;if(q.col>c1)c1=q.col;if(q.row<r0)r0=q.row;if(q.row>r1)r1=q.row}
+    if(cells.size){box={cMin:c0,cMax:c1,rMin:r0,rMax:r1};dieSrc='형제 Wafer 복원';restored.push('형제 Wafer s_DieLocation 복원')}
+  }else if(s._profileFrame&&s._profileFrame.dies&&s._profileFrame.dies.length){
+    const pf=s._profileFrame;cells=new Set();let c0=Infinity,c1=-Infinity,r0=Infinity,r1=-Infinity;
+    for(const d of pf.dies){const c=d[0],r=d[1];cells.add(c+','+r);if(c<c0)c0=c;if(c>c1)c1=c;if(r<r0)r0=r;if(r>r1)r1=r}
+    if(cells.size){box={cMin:c0,cMax:c1,rMin:r0,rMax:r1};dieSrc='디바이스 환경';restored.push('디바이스 Wafer Map 환경 복원')}
+  }
+  let f=null,src='';
   if(ex){f=ex;src='ProductInfo [ExportData]';
-    if(box&&(box.cMin!==ex.cMin||box.cMax!==ex.cMax||box.rMin!==ex.rMin||box.rMax!==ex.rMax))warns.push(`[ExportData] Col ${ex.cMin}~${ex.cMax}, Row ${ex.rMin}~${ex.rMax} ≠ s_DieLocation Col ${box.cMin}~${box.cMax}, Row ${box.rMin}~${box.rMax}`)}
-  else if(box){f=box;src='s_DieLocation 범위([ExportData] 없음)'}
+    if(box&&(box.cMin!==ex.cMin||box.cMax!==ex.cMax||box.rMin!==ex.rMin||box.rMax!==ex.rMax))warns.push(`[ExportData] Col ${ex.cMin}~${ex.cMax}, Row ${ex.rMin}~${ex.rMax} ≠ s_DieLocation Col ${box.cMin}~${box.cMax}, Row ${box.rMin}~${box.rMax}`);
+    if(restored.length)src+=` (${restored[0]})`;
+  }else if(box){f=box;src=`${dieSrc} 범위([ExportData] 없음)`;if(!restored.length)restored.push('ExportData 누락 -> s_DieLocation 범위 복원')}
+  else if(s._peerBox){f=s._peerBox;src='형제 Wafer ExportData 복원';restored.push('형제 Wafer ExportData 복원')}
+  else if(s._profileFrame&&s._profileFrame.cMax>=s._profileFrame.cMin){const pf=s._profileFrame;f={cMin:pf.cMin,cMax:pf.cMax,rMin:pf.rMin,rMax:pf.rMax};src='디바이스 환경';restored.push('디바이스 Wafer Map 환경 복원')}
   let cx=null,cy=null,csrc='';
-  if(s.w2t){cx=s.w2t.x;cy=s.w2t.y;csrc='Wafer2Table'}
-  else if(p.centerX&&p.centerY){cx=p.centerX;cy=p.centerY;csrc='ProductInfo'}
-  else if(box){cx=(box.cMin+box.cMax+1)*p.pitchX/2+p.offX;cy=(box.rMin+box.rMax+1)*p.pitchY/2+p.offY;csrc='Die 묶음 가운데'}
-  return s._mf={p,px:p.pitchX,py:p.pitchY,...(f||{}),ok:!!f,src,cells,cx,cy,csrc,flat:p.flatPos,warns};
+  const bCx=box?(box.cMin+box.cMax+1)*p.pitchX/2+p.offX:(f?(f.cMin+f.cMax+1)*p.pitchX/2+p.offX:null);
+  const bCy=box?(box.rMin+box.rMax+1)*p.pitchY/2+p.offY:(f?(f.rMin+f.rMax+1)*p.pitchY/2+p.offY:null);
+  if(s.w2t){
+    const badW2T=bCx!=null&&bCy!=null&&Math.hypot(s.w2t.x-bCx,s.w2t.y-bCy)>200000;
+    if(!badW2T){cx=s.w2t.x;cy=s.w2t.y;csrc='Wafer2Table'}
+    else{warns.push('Wafer2Table 중심 이상치(>200 mm) 감지 -> 대체 중심 사용');missing.push('Wafer2Table 이상치')}
+  }
+  if(cx==null){
+    if(p.centerX&&p.centerY){cx=p.centerX;cy=p.centerY;csrc='ProductInfo';if(s.w2t)restored.push('ProductInfo 중심 복원')}
+    else if(bCx!=null&&bCy!=null){cx=bCx;cy=bCy;csrc='Die 묶음 가운데';if(missing.length||!f||s.w2t)restored.push('Die 묶음 중심 복원')}
+    else if(s._profileFrame&&s._profileFrame.centerX){cx=s._profileFrame.centerX;cy=s._profileFrame.centerY;csrc='디바이스 환경';restored.push('디바이스 환경 중심 복원')}
+    else{const dp=s.defects||s.pts;if(dp&&dp.length){
+      let ax=0,ay=0,cnt=0;for(const pt of dp){const qx=pt.x??pt.X,qy=pt.y??pt.Y;if(isFinite(qx)&&isFinite(qy)){ax+=qx;ay+=qy;cnt++}}
+      if(cnt){cx=ax/cnt;cy=ay/cnt;csrc='Defect 분포 중심';restored.push('Defect 분포 중심 보정')}
+    }}
+  }
+  return s._mf={p,px:p.pitchX,py:p.pitchY,...(f||{}),ok:!!f,src,cells,cx,cy,csrc,flat:p.flatPos,warns,restored,missing};
 }
 /** Wafer 좌표(µm) → {x, y = 웨이퍼 맵 번호(없으면 null), col, row = 장비 번호, dx, dy = Die 안 위치(맵 방향, 그 Die 왼쪽 아래에서 µm), inDie}. */
 function mapDie(X,Y,s){const f=mapFrame(s);if(!f||X==null||Y==null||!isFinite(X)||!isFinite(Y))return null;const q=dieOf(X,Y,f.p);if(!q)return null;
@@ -1466,7 +1516,7 @@ function paintMap(cv,opt){
   if(!S.cmp)return null;
   const css=getComputedStyle(document.documentElement),cl=n=>css.getPropertyValue(n).trim(),col=c=>c&&c.startsWith('--')?cl(c):c;
   const g=mapGeom(),fr=new Map(g.frames),f0=g.frames.length?g.frames[0][1]:null;
-  const pos=it=>{const s=scanOfPt(it);return toMap(it.X,it.Y,s?fr.get(s)||null:f0)};
+  const pos=it=>{const s=scanOfPt(it);return toMap(it.X,it.Y,s?(fr.get(s)||f0):f0)};
   const pts=(opt.pts||[]).map(it=>[pos(it),it]);
   let vx0=Infinity,vy0=Infinity,vx1=-Infinity,vy1=-Infinity;
   if(g.px){vx0=Math.min(0,g.cx-WAFER_R);vy0=Math.min(0,g.cy-WAFER_R);vx1=Math.max(g.cols*g.px,g.cx+WAFER_R);vy1=Math.max(g.rows*g.py,g.cy+WAFER_R)}

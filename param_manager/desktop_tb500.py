@@ -235,9 +235,11 @@ def _walk(path, entries, seconds, on_folder, cancel):
 
 
 def folder_equipment(names):
-    """한 폴더의 파일 이름으로(소유자 12-06 차례): 1 KLARF + `.pass` 짝(`W` 또는 `W.001` 과 `W.pass`) = KLA, 2 사진 이름 숫자 꼴."""
+    """한 폴더의 파일 이름으로(소유자 12-06 차례): 1 Camtek Scan(Surface.flt/ProductInfo.ini), KLA(.001 또는 KLARF+.pass 짝), 2 사진 이름 숫자 꼴."""
     low = {n.lower() for n in names}
-    if any(n.endswith(".pass") and (n[:-5] in low or n[:-5] + ".001" in low) for n in low):
+    if "surface.flt" in low or "productinfo.ini" in low:
+        return "Camtek"
+    if any(n.endswith(".001") for n in low) or any(n.endswith(".pass") and (n[:-5] in low or n[:-5] + ".001" in low) for n in low):
         return "KLA"
     for n in names:
         if n.lower().endswith(IMAGE_EXT):
@@ -682,30 +684,41 @@ class DesktopTb500:
         lot, sm = lot_of_folder(folder) or (folder.split("(")[0].strip(), sm_of_folder(folder))
         return self.scans_of(lot, sm, layer)
 
-    def scans_of(self, lot, sm, layer):
-        """Lot 이름 + S/M 으로 그 Layer 스캔(Wafer Stack 12-11 시험판 피드백 8: 넣은 Lot 폴더 이름으로 조회, Conder Scan 밖도). 로컬 캐시만."""
-        st = next((x for x in STAGES if x["key"] == layer), None)
-        if st is None:
-            return []
+    def scans_of_lot(self, lot, sm, layers=None):
+        """Lot 이름 + S/M 으로 여러 Layer 스캔을 캐시 1회 로드로 일괄 조회."""
+        layer_list = list(layers) if layers is not None else [x["key"] for x in STAGES]
+        out = {k: [] for k in layer_list}
         code = lotmodel.lot_code(sm or "") or ""
-        out = []
         if code:
             camtek = _camtek_index(self._local())
             for ref in camtek.by_code.get(code, []):
-                if any(rx.search(camtek.refs[ref][3]) for rx in st["keys"]):
-                    d = camtek.detail(ref)
-                    cells = [c for c in d["cells"] if c[2] != "S"]
-                    out.append(dict(vendor="Camtek", machine=d["machine"], at=d["at"],
-                                    wids={c[1] for c in cells if c[1] and not SLOT_ONLY.fullmatch(c[1])},
-                                    slots={c[0] for c in cells if c[0] is not None}))
+                job = camtek.refs[ref][3]
+                matched = [st["key"] for st in STAGES if st["key"] in out and any(rx.search(job) for rx in st["keys"])]
+                if not matched:
+                    continue
+                d = camtek.detail(ref)
+                cells = [c for c in d["cells"] if c[2] != "S"]
+                item = dict(vendor="Camtek", machine=d["machine"], at=d["at"],
+                            wids={c[1] for c in cells if c[1] and not SLOT_ONLY.fullmatch(c[1])},
+                            slots={c[0] for c in cells if c[0] is not None})
+                for lk in matched:
+                    out[lk].append(dict(item, wids=set(item["wids"]), slots=set(item["slots"])))
         try:
             kla = _kla_index(self.config_path)
         except (OSError, ValueError):
             kla = KlaIndex(dict(sources=[]))
+        by_aoi = {st["aoi"]: st["key"] for st in STAGES if st["key"] in out}
         for k in kla.by_lot.get(lot.lower(), []) if lot else []:
-            if k["proc"] == st["aoi"]:
-                out.append(dict(vendor="KLA", machine=k["machine"], at=k["at"], wids=set(), slots=set(k["nos"])))
+            lk = by_aoi.get(k["proc"])
+            if lk:
+                out[lk].append(dict(vendor="KLA", machine=k["machine"], at=k["at"], wids=set(), slots=set(k["nos"])))
         return out
+
+    def scans_of(self, lot, sm, layer):
+        """Lot 이름 + S/M 으로 그 Layer 스캔(Wafer Stack 12-11 시험판 피드백 8: 넣은 Lot 폴더 이름으로 조회, Conder Scan 밖도). 로컬 캐시만."""
+        if not next((x for x in STAGES if x["key"] == layer), None):
+            return []
+        return self.scans_of_lot(lot, sm, [layer]).get(layer, [])
 
     def lot_sm(self, lot):
         """사람이 넣은 Lot 이름 → (Lot, S/M): `Lot (S/M)` 이면 그대로, Lot 만이면 TB500 조회처럼 Conder Scan 의 Lot 폴더 이름에서 S/M(못 읽으면 '')."""
@@ -728,20 +741,15 @@ class DesktopTb500:
             raise ValueError("Lot 을 다시 고르세요")
         return self._last["results"][i]
 
-    def history(self, params):
-        """이 Lot 의 모든 스캔(Camtek: S/M 코드가 같은 Batch Report, KLA: Lot 이름@공정번호 폴더)을 시간순으로 + wafer 판정."""
-        if set(params) != {"lot"}:
-            raise ValueError("요청을 확인하세요")
-        r = self._result(params)
-        camtek, kla = self._last["camtek"], self._last["kla"]
+    def _build_history(self, lot, folder, sm, code, camtek, kla):
         rows = []
-        for ref in camtek.by_code.get(r["code"], []) if r["code"] else []:
+        for ref in camtek.by_code.get(code, []) if code else []:
             d = camtek.detail(ref)
             st = stage_of(d["job"])
             rows.append(dict(vendor="Camtek", id=d["id"], machine=d["machine"], at=d["at"], layer=st["key"] if st else "?",
                              what=f"{d['job']} / {d['setup']}, S/M {d['sm']}", sm=d["sm"], scan=d["scan"], src=d["file"],
                              cells=d["cells"]))
-        for k in kla.by_lot.get(r["lot"].lower(), []):
+        for k in kla.by_lot.get((lot or "").lower(), []):
             st = PROC.get(k["proc"])
             kind = (("Review " if k["proc"] == st["rev"] else "AOI ") + k["proc"]) if st else "공정 " + (k["proc"] or "?")
             rows.append(dict(vendor="KLA", machine=k["machine"], at=k["at"] if st else k["day"], layer=st["key"] if st else "?",
@@ -751,7 +759,91 @@ class DesktopTb500:
         for h in rows:
             h.pop("cells", None)
         layers = sorted({h["layer"] for h in rows}, key=lambda k: ORDER.get(k, len(ORDER)))
-        return dict(lot=r["lot"], folder=r["folder"], sm=r["sm"], code=r["code"], rows=rows, groups=groups, layers=layers)
+        return dict(lot=lot, folder=folder, sm=sm, code=code, rows=rows, groups=groups, layers=layers)
+
+    def lookup_direct(self, lot="", folder_path=None, sm=""):
+        """단독 TB500 탭의 self._last 를 건드리지 않고 Lot / 폴더 1건의 TB500 결과를 반환한다."""
+        started = time.monotonic()
+        self.cancel.clear()
+        camtek = _camtek_index(self._local())
+        try:
+            kla = _kla_index(self.config_path)
+            kla_error = ""
+        except (OSError, ValueError) as exc:
+            kla, kla_error = KlaIndex(dict(sources=[])), str(exc)
+
+        lot = str(lot or "").strip()
+        sm = str(sm or "").strip()
+        root_used = ""
+        if folder_path and os.path.isdir(folder_path):
+            ap = os.path.abspath(folder_path)
+            base = os.path.basename(ap)
+            parent = os.path.dirname(ap)
+            root_used = parent
+            parsed = lot_of_folder(base)
+            use_lot = lot or (parsed[0] if parsed else base.split("(")[0].strip())
+            row = self._look(use_lot, parent, [base], camtek, kla)
+            if sm and not row.get("sm"):
+                row["sm"] = sm
+                row["code"] = lotmodel.lot_code(sm) or ""
+            if lot and row.get("lot") != lot:
+                row["lot"] = lot
+        else:
+            if not lot:
+                raise ValueError("조회할 Lot 이름이 없습니다")
+            conder = self.conder()
+            root_used = conder
+            try:
+                names = _dirs(conder)
+            except OSError as exc:
+                raise ValueError(f"Conder Scan 폴더를 열지 못했습니다 — {conder} ({exc.strerror or exc})") from exc
+            row = self._look(lot, conder, names, camtek, kla)
+
+        layers = [ly for ly in row.get("layers") or []]
+        return dict(
+            conder=root_used, lots=1, done=1, stopped=False, results=[row],
+            elapsed=round(time.monotonic() - started, 1),
+            summary=dict(
+                lots=1, missing=1 if row.get("missing") else 0, layers=len(layers),
+                done=sum(1 for ly in layers if ly["status"] == STATUS_DONE),
+                need=sum(1 for ly in layers if ly["status"] == STATUS_NEED),
+                skip=sum(1 for ly in layers if ly["status"] == STATUS_SKIP),
+            ),
+            cache=dict(
+                camtek_reports=camtek.reports, camtek_machines=len(camtek.machines), camtek_bad=camtek.bad_files,
+                kla_lots=kla.lots, kla_machines=len(kla.machines), kla_at=kla.updated_at, kla_error=kla_error,
+            ),
+        )
+
+    def history_for(self, lot, sm="", folder="", code=""):
+        """단독 TB500 탭 상태를 바꾸지 않고 Lot History 를 반환한다."""
+        lot = str(lot or "").strip()
+        if not lot:
+            raise ValueError("Lot 이름이 없습니다")
+        sm = str(sm or "").strip() or (sm_of_folder(folder) if folder else "")
+        code = str(code or "").strip() or (lotmodel.lot_code(sm) or "" if sm else "")
+        camtek = _camtek_index(self._local())
+        try:
+            kla = _kla_index(self.config_path)
+        except (OSError, ValueError):
+            kla = KlaIndex(dict(sources=[]))
+        return self._build_history(lot, folder, sm, code, camtek, kla)
+
+    def report_by_id(self, report_id):
+        """단독 TB500 탭 상태를 바꾸지 않고 Camtek Batch Report 상세를 반환한다."""
+        if type(report_id) is not int or report_id < 0:
+            raise ValueError("리포트 번호를 확인하세요")
+        camtek = _camtek_index(self._local())
+        if report_id >= camtek.reports:
+            raise ValueError("해당 Batch Report 를 찾을 수 없습니다")
+        return camtek.report(report_id)
+
+    def history(self, params):
+        """이 Lot 의 모든 스캔(Camtek: S/M 코드가 같은 Batch Report, KLA: Lot 이름@공정번호 폴더)을 시간순으로 + wafer 판정."""
+        if set(params) != {"lot"}:
+            raise ValueError("요청을 확인하세요")
+        r = self._result(params)
+        return self._build_history(r["lot"], r["folder"], r["sm"], r["code"], self._last["camtek"], self._last["kla"])
 
     def report(self, params):
         if set(params) != {"id"} or type(params["id"]) is not int:

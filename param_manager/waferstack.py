@@ -119,25 +119,43 @@ def camtek_photo(name, wafer):
     return dict(X=int(tok[0]), Y=int(tok[1]), x=xy[0], y=xy[1], cls=cls, engr=engr)
 
 
-def kla_to_cam(xrel, yrel):
-    return (xrel + KLA_TO_CAM[0], KLA_TO_CAM[1] - yrel)
+def kla_to_cam(xrel, yrel, k2c=None):
+    kx, ky = k2c if k2c is not None else KLA_TO_CAM
+    return (xrel + kx, ky - yrel)
 
 
-def cam_to_kla(x, y):
-    return (x - KLA_TO_CAM[0], KLA_TO_CAM[1] - y)
+def cam_to_kla(x, y, k2c=None):
+    kx, ky = k2c if k2c is not None else KLA_TO_CAM
+    return (x - kx, ky - y)
 
 
-def map_read(path):
-    """맵 {Wafer}.txt → (Die 칸 {(X, Y)}(왼쪽 0, 아래 0, `___` = Die 없음), YLD 100). 못 읽으면 None.
-    YLD 100 = Die 가 모두 좋은 Bin(머리 BCEQU, 없으면 000) = Camtek 리뷰는 사진 폴더 없음(소유자 12-16, Lot 요약 csv OAY YLD 와 같음)."""
+def map_read_detail(path):
+    """맵 {Wafer}.txt -> (Die 칸 {(X, Y)}, all_good, bad_bins {'X,Y': code}, meta). 못 읽으면 None."""
     try:
         m = wafermap.parse_txt(path)
     except (OSError, ValueError):
         return None
     rows, n = m['rows'], m['row_count']
-    good = m['meta'].get('BCEQU') or '000'
-    dies = {(c, n - 1 - r) for r, row in enumerate(rows) for c, t in enumerate(row) if t != '___'}
-    return dies, bool(dies) and all(t == good for row in rows for t in row if t != '___')
+    if not rows or not n:
+        return None
+    meta = m.get('meta') or {}
+    good = (meta.get('BCEQU') or '000').strip() or '000'
+    dies, bad_bins = set(), {}
+    for r, row in enumerate(rows):
+        y = n - 1 - r
+        for c, t in enumerate(row):
+            if t == '___':
+                continue
+            dies.add((c, y))
+            if t != good:
+                bad_bins[f'{c},{y}'] = t
+    return dies, bool(dies) and not bad_bins, bad_bins, meta
+
+
+def map_read(path):
+    """맵 {Wafer}.txt -> (Die 칸 {(X, Y)}(왼쪽 0, 아래 0, `___` = Die 없음), all_good). 못 읽으면 None."""
+    r = map_read_detail(path)
+    return None if r is None else (r[0], r[1])
 
 
 def map_dies(path):
@@ -146,25 +164,25 @@ def map_dies(path):
 
 
 def _y100_maps(folder, tree, dirs, skip):
-    """dirs 안 맵 {Wafer}.txt 중 YLD 100 → {Wafer: (상대 폴더, 이름, Die 칸)}. skip = 사진이 있는 Wafer(맵만 보면 됨)."""
+    """dirs 안 유효한 맵 {Wafer}.txt -> {Wafer: (상대 폴더, 이름, Die 칸, all_good, bad_bins, meta)}. skip = 사진/KLARF가 있는 Wafer."""
     out = {}
     for rel in sorted(dirs):
         for n, _, _ in tree.get(rel, ()):
             w = n[:-4]
             if not n.lower().endswith('.txt') or not w or w in skip or w in out:
                 continue
-            r = map_read(os.path.join(folder, rel, n))
-            if r and r[1]:
-                out[w] = (rel, n, r[0])
+            r = map_read_detail(os.path.join(folder, rel, n))
+            if r and r[0]:
+                out[w] = (rel, n, r[0], r[1], r[2], r[3])
     return out
 
 
 def _add_y100(folder, tree, wafer_dirs, wafers):
-    """맵만 있고 Wafer 폴더(사진, KLARF) 없는 Wafer = YLD 100(결함 없음), 자료 없음과 다름(소유자 12-16, Camtek, KLA 같음).
-    wafers 에 더함, Slot 차례(Camtek 만인 Lot) = 맵 파일이 생긴 시각. → 더한 수."""
+    """사진/KLARF 없이 유효한 .txt 맵만 있는 Wafer = wafer map만 존재(자료 없음과 다름).
+    wafers 에 더함, Slot 차례 = 맵 파일이 생긴 시각. -> 더한 수."""
     got = _y100_maps(folder, tree, _map_dirs(tree, wafer_dirs), set(wafers))
-    for w, (rel, n, _) in got.items():
-        wafers[w] = dict(slot=None, born=_born(os.path.join(folder, rel, n)), y100=True)
+    for w, (rel, n, _, all_good, bad_bins, _meta) in got.items():
+        wafers[w] = dict(slot=None, born=_born(os.path.join(folder, rel, n)), y100=True, all_good=all_good, bad_bins=bad_bins)
     return len(got)
 
 
@@ -261,14 +279,32 @@ def _born(path):
     return getattr(st, 'st_birthtime', None) or st.st_ctime
 
 
-def kla_head(path):
-    """KLARF 머리만 → (WaferID, Slot | None). 결함 목록은 읽지 않음."""
+_HEAD_STATION = re.compile(rb'(?im)^\s*InspectionStationID\s+([^\r\n;]+);')
+
+
+def _parse_station(raw_bytes: bytes) -> str:
+    m = _HEAD_STATION.search(raw_bytes)
+    if not m:
+        return ''
+    toks = [t.strip().strip('"').strip("'") for t in m.group(1).decode('latin-1', 'replace').split()]
+    toks = [t for t in toks if t]
+    return toks[-1] if toks else ''
+
+
+def kla_head_detail(path):
+    """KLARF 머리만 -> (WaferID, Slot | None, Station). 결함 목록은 읽지 않음."""
     with open(path, 'rb') as f:
         b = f.read(KLA_HEAD)
     end = b.find(b'DefectList')
     b = b[:end] if end >= 0 else b
     w, sl = HEAD_WAFER.search(b), HEAD_SLOT.search(b)
-    return (w.group(1).decode('latin-1').strip() if w else ''), (int(sl.group(1)) if sl else None)
+    return (w.group(1).decode('latin-1').strip() if w else ''), (int(sl.group(1)) if sl else None), _parse_station(b)
+
+
+def kla_head(path):
+    """KLARF 머리만 -> (WaferID, Slot | None). 결함 목록은 읽지 않음."""
+    w, sl, _ = kla_head_detail(path)
+    return w, sl
 
 
 def _klarfs(folder, tree, bad=None):
@@ -288,15 +324,18 @@ def _klarfs(folder, tree, bad=None):
 def survey(folder, cancel=None):
     """1 단계 둘러보기(파일 이름 + KLARF 머리만): {eq KLA | Camtek | '', sk scan | review | '', wafers {Wafer: {slot, born}}, at, files, tree, sig}.
 
-    KLA = KLARF(.pass 있으면 리뷰), Camtek 스캔 = Slot 폴더에 Surface.flt, Camtek 리뷰 = 사진 이름. tree 는 읽기(read_layer)가 다시 씀.
+    KLA = .001 이면 스캔(.pass 가 같이 있어도 scan), 그 외 .pass/Wafer폴더면 리뷰. Camtek 스캔 = Surface.flt, Camtek 리뷰 = 사진 이름/.txt.
     """
     tree = _walk(folder, cancel)
     low = {rel: {n.lower() for n, _, _ in fs} for rel, fs in tree.items()}
     wafers, eq, sk = {}, '', ''
 
-    def add(w, rel, slot=None):
+    def add(w, rel, slot=None, station=''):
         if w and w not in wafers:
-            wafers[w] = dict(slot=slot, born=_born(os.path.join(folder, rel)), rel=rel)
+            wafers[w] = dict(slot=slot, born=_born(os.path.join(folder, rel)), rel=rel, station=station or '')
+        elif w and station and not wafers[w].get('station'):
+            wafers[w]['station'] = station
+
     scan = sorted(rel for rel, names in low.items() if 'surface.flt' in names)
     if scan:
         eq, sk = 'Camtek', 'scan'
@@ -306,20 +345,23 @@ def survey(folder, cancel=None):
         klarfs = _klarfs(folder, tree)
         if klarfs:
             eq = 'KLA'
-            sk = 'review' if any(n.endswith('.pass') for names in low.values() for n in names) else 'scan'
+            has_org = any(n.lower().endswith('.001') for _, n in klarfs)
+            has_pass = any(n.endswith('.pass') for names in low.values() for n in names)
+            sk = 'scan' if has_org else ('review' if has_pass else 'scan')
             for rel, n in klarfs:
                 try:
-                    w, sl = kla_head(os.path.join(folder, rel, n))
+                    w, sl, stn = kla_head_detail(os.path.join(folder, rel, n))
                 except OSError:
                     continue
-                add(w or os.path.basename(rel) or os.path.splitext(n)[0], rel, sl)
-            # KLA 는 YLD 100 Wafer 도 KLARF(결함 목록 빈 것) + .pass 폴더가 있음(실제 자료 12-16): 사진 없고 맵이 모두 좋은 Bin = YLD 100
-            for w, (rel, n, _) in _y100_maps(folder, tree, _map_dirs(tree, [r for r, _ in klarfs]), set()).items():
+                add(w or os.path.basename(rel) or os.path.splitext(n)[0], rel, sl, stn)
+            for w, (rel, n, _, all_good, bad_bins, _meta) in _y100_maps(folder, tree, _map_dirs(tree, [r for r, _ in klarfs]), set()).items():
                 x = wafers.get(w)
-                if x is None:            # 맵만 있음(KLARF 없음)
-                    wafers[w] = dict(slot=None, born=_born(os.path.join(folder, rel, n)), y100=True)
+                if x is None:
+                    wafers[w] = dict(slot=None, born=_born(os.path.join(folder, rel, n)), y100=True, all_good=all_good, bad_bins=bad_bins)
                 elif not any(q.endswith(IMAGE_EXT) for q in low.get(x['rel'], ())):
                     x['y100'] = True
+                    x['all_good'] = all_good
+                    x['bad_bins'] = bad_bins
         else:
             for rel, fs in sorted(tree.items()):
                 w = os.path.basename(rel)
@@ -350,16 +392,79 @@ def slot_order(seqs):
     return out
 
 
+def _edit_le_1(a: str, b: str) -> bool:
+    if a == b:
+        return True
+    la, lb = len(a), len(b)
+    if abs(la - lb) > 1:
+        return False
+    if la == lb:
+        return sum(1 for x, y in zip(a, b) if x != y) <= 1
+    if la > lb:
+        a, b = b, a
+        la, lb = lb, la
+    i = j = diff = 0
+    while i < la and j < lb:
+        if a[i] == b[j]:
+            i += 1
+            j += 1
+        else:
+            diff += 1
+            if diff > 1:
+                return False
+            j += 1
+    return True
+
+
+def _ocr_similar(a: str, b: str) -> bool:
+    if a == b or len(a) < 6 or len(b) < 6:
+        return False
+    if a in b or b in a:
+        return True
+    return _edit_le_1(a, b)
+
+
+def merge_ocr_wafers(surveys):
+    """같은 Slot 에 OCR 단축/오인식(길이 6자 이상, 부분문자열 또는 편집거리 <= 1) Wafer ID 를 대표 ID 로 통합.
+    -> (remap {별칭: 대표}, merged_info [{'from', 'to', 'slot'}]).
+    """
+    freq = {}
+    by_slot = {}
+    for v in surveys:
+        for w, x in (v.get('wafers') or {}).items():
+            freq[w] = freq.get(w, 0) + 1
+            sl = x.get('slot')
+            if v.get('eq') == 'KLA' and sl is not None:
+                by_slot.setdefault(sl, []).append(w)
+    remap, info = {}, []
+    for sl in sorted(by_slot):
+        ids = list(dict.fromkeys(by_slot[sl]))
+        if len(ids) < 2:
+            continue
+        ids.sort(key=lambda w: (-len(w), -freq.get(w, 0), w))
+        canon = ids[0]
+        for w in ids[1:]:
+            if _ocr_similar(w, canon):
+                remap[w] = canon
+                info.append({'from': w, 'to': canon, 'slot': sl})
+    return remap, info
+
+
 def slots_of(surveys):
-    """Wafer → Slot(12-10 넷째 4): KLA = KLARF Slot(Camtek = 같은 Wafer ID), Lot 이 모두 Camtek = 폴더 생성 차례(먼저 = 25, 빠진 Wafer = 다른 Layer 차례로 빈칸 맞춤).
+    """Wafer → Slot(12-10 넷째 4): KLA = KLARF Slot(OCR 단축 ID 통합 포함), Lot 이 모두 Camtek = 폴더 생성 차례.
     → ({Wafer: Slot | None}, 'kla' | 'born')."""
     if any(v['eq'] == 'KLA' for v in surveys):
+        remap, _ = merge_ocr_wafers(surveys)
         out = {}
         for v in surveys:
             for w, x in v['wafers'].items():
-                if v['eq'] == 'KLA' and x['slot'] is not None and out.get(w) is None:
+                cw = remap.get(w, w)
+                if v['eq'] == 'KLA' and x['slot'] is not None and out.get(cw) is None:
+                    out[cw] = x['slot']
+                if cw != w and x['slot'] is not None and out.get(w) is None:
                     out[w] = x['slot']
-                out.setdefault(w, None)
+                out.setdefault(cw, None)
+                out.setdefault(w, out.get(cw))
         return out, 'kla'
     seqs = [sorted(v['wafers'], key=lambda w: (v['wafers'][w]['born'], w)) for v in surveys if v['wafers']]
     return {w: 25 - i if i < 25 else None for i, w in enumerate(slot_order(seqs))}, 'born'
@@ -451,106 +556,246 @@ def _defect(w, die, pos, cls, photo, tool, key, raw, rec=None, engr=False):
     return dict(w=w, die=die, pos=pos, cls=cls, photo=photo, tool=tool, key=key, raw=raw, rec=rec, engr=engr)
 
 
-def read_layer(folder, cancel=None, tree=None, flip=False):
-    """Layer 폴더 하나 → {kind, eq, defects, excluded, maps, sig, files, bad, pitch, flip, y100}. kind = cam_scan | kla | cam_rev | empty. y100 = 결함 없는 Wafer(맵 YLD 100).
-
-    pitch = Die 크기 (x, y) µm(Camtek 스캔 = ProductInfo XDieIndex, YDieIndex, KLA = KLARF DiePitch), Camtek 리뷰 = None.
-    사진 없는 결함 = Lot 에서 뺌(Q5): defects = 사진 있는 결함만, excluded = 뺀 결함(시험 기록). tree = survey 가 읽은 목록(없으면 다시 읽음).
-    flip = 좌우 반전해 봄(FS UBM): Die X = 맵 가로 범위 안에서 반전, Die 안 x = Die 크기 − x, raw 그대로.
+def read_layer(folder, cancel=None, tree=None, flip=False, pitch_fallback=None, k2c=None, profile=None, wafer_remap=None):
+    """Layer 폴더 하나 -> {kind, eq, defects, excluded, maps, sig, files, bad, pitch, flip, y100, bad_bins, stations}.
+    flip = 좌우 반전해 봄(FS UBM): Die X = 맵 가로 범위 안에서 반전, Die 안 x = Die 크기 - x, raw 그대로.
     """
-    out = _read(folder, cancel, tree)
-    out['y100'] = sorted(out.get('y100', set()) - {d['w'] for d in out['defects']})   # YLD 100 = 맵이 모두 좋은 Bin 이고 결함(사진 없는 것도) 없는 Wafer
+    out = _read(folder, cancel, tree, k2c=k2c, profile=profile)
+    if wafer_remap:
+        for d in out['defects']:
+            d['w'] = wafer_remap.get(d['w'], d['w'])
+        new_maps, new_y1, new_ag, new_bb, new_st = {}, set(), set(), {}, {}
+        for w, m in out.get('maps', {}).items():
+            cw = wafer_remap.get(w, w)
+            new_maps[cw] = new_maps.get(cw) or m
+        for w in out.get('y100', set()):
+            new_y1.add(wafer_remap.get(w, w))
+        for w in out.get('all_good', set()):
+            new_ag.add(wafer_remap.get(w, w))
+        for w, bb in out.get('bad_bins', {}).items():
+            cw = wafer_remap.get(w, w)
+            new_bb.setdefault(cw, {}).update(bb)
+        for w, st in out.get('stations', {}).items():
+            cw = wafer_remap.get(w, w)
+            if st and cw not in new_st:
+                new_st[cw] = st
+        out['maps'], out['y100'], out['all_good'], out['bad_bins'], out['stations'] = new_maps, new_y1, new_ag, new_bb, new_st
+
+    out['y100'] = sorted(out.get('y100', set()) - {d['w'] for d in out['defects']})
+    if pitch_fallback:
+        out['pitch_fallback'] = tuple(pitch_fallback)
     for n, d in enumerate(out['defects'], 1):
-        d['row'] = n                       # 읽은 차례(그 Layer 폴더, 사진 없는 결함 포함, 1부터) = 시험 기록 row
+        d['row'] = n
     out['flip'] = bool(flip)
     if flip:
-        _mirror(out)
+        _mirror(out, k2c=k2c)
     out['excluded'] = [d for d in out['defects'] if not d['photo']]
     out['defects'] = [d for d in out['defects'] if d['photo']]
+    photo_dies = {(d['w'], d['die']) for d in out['defects'] if d['die'] is not None}
+    for w in list(out.get('bad_bins', ())):
+        bb = out['bad_bins'][w]
+        for k in list(bb):
+            ps = k.split(',')
+            if len(ps) == 2 and (w, (int(ps[0]), int(ps[1]))) in photo_dies:
+                del bb[k]
+        if not bb:
+            del out['bad_bins'][w]
     return out
 
 
-def _mirror(L):
-    """Notch 아래 기준 세로 줄로 좌우 반전(시안 MIR, mir): 맵 가로 범위(없으면 결함 Die 범위)의 가운데, Die 안 x = Die 크기 − x."""
+def _mirror(L, k2c=None):
+    """Notch 아래 기준 세로 줄로 좌우 반전: 맵 가로 범위 가운데, Die 안 x = Die 크기 - x."""
     xs = [x for m in L['maps'].values() for x, _ in m] or [d['die'][0] for d in L['defects']]
     if not xs:
         return
     s = min(xs) + max(xs)
     L['maps'] = {w: {(s - x, y) for x, y in m} for w, m in L['maps'].items()}
-    if L['pitch'] is None and any(d['pos'] for d in L['defects']):
+    if L.get('bad_bins'):
+        mir_bb = {}
+        for w, bb in L['bad_bins'].items():
+            nb = {}
+            for k, code in bb.items():
+                ps = k.split(',')
+                nb[f'{s - int(ps[0])},{ps[1]}'] = code
+            mir_bb[w] = nb
+        L['bad_bins'] = mir_bb
+    eff_pitch = L['pitch'] or L.get('pitch_fallback') or L.get('txt_pitch')
+    if eff_pitch is None and any(d['pos'] for d in L['defects']):
         L['bad'].append(dict(path='', why='Die 크기를 몰라 Die 안 좌표는 반전 못 함 (Die 번호만 반전)'))
     for d in L['defects']:
-        d['raw0'] = (d['die'], d['pos'])     # 반전 전 = 장비가 적은 Die, Die 안 좌표(시험 기록 excluded)
+        d['raw0'] = (d['die'], d['pos'])
         d['die'] = (s - d['die'][0], d['die'][1])
-        if d['pos'] is not None and L['pitch']:
-            if L['eq'] == 'KLA':                 # KLA = 장비 값(XREL)을 반전한 뒤 Camtek 좌표로
-                d['pos'] = kla_to_cam(L['pitch'][0] - d['raw']['XREL'], d['raw']['YREL'])
+        if d['pos'] is not None and eff_pitch:
+            if L['eq'] == 'KLA':
+                if d.get('mirrored') == 'YES':
+                    continue
+                d['pos'] = kla_to_cam(eff_pitch[0] - d['raw']['XREL'], d['raw']['YREL'], k2c)
             else:
-                d['pos'] = (L['pitch'][0] - d['pos'][0], d['pos'][1])
+                d['pos'] = (eff_pitch[0] - d['pos'][0], d['pos'][1])
 
 
 def _under(r, q):
     return q == '' or r == q or r.startswith(q + os.sep)
 
 
-def _read(folder, cancel=None, tree=None):
+def _txt_pitch_of(meta):
+    if not meta:
+        return None
+    dutms = str(meta.get('DUTMS') or '').strip().lower()
+    for kx, ky in (('XDIES', 'YDIES'), ('DIEPITCHX', 'DIEPITCHY'), ('DIESIZEX', 'DIESIZEY')):
+        vx_s, vy_s = str(meta.get(kx) or '').strip(), str(meta.get(ky) or '').strip()
+        if vx_s and vy_s:
+            try:
+                vx, vy = float(vx_s), float(vy_s)
+            except ValueError:
+                continue
+            if dutms == 'mm' or (0 < vx < 500 and 0 < vy < 500):
+                vx *= 1000.0
+                vy *= 1000.0
+            if vx > 0 and vy > 0:
+                return (vx, vy)
+    return None
+
+
+def _dieloc_cells(folder, rel, names, xd, yd, ox=0.0, oy=0.0):
+    dn = names.get('s_dielocation.dat')
+    if not dn:
+        return None
+    p = os.path.join(folder, rel, dn)
+    try:
+        with open(p, 'rb') as f:
+            buf = f.read(MAX_FLT)
+    except OSError:
+        return None
+    md_name = names.get('s_dielocation.dat.md')
+    rec, o_x, o_y = 128, 8, 16
+    if md_name:
+        try:
+            with open(os.path.join(folder, rel, md_name), 'rb') as mf:
+                md_txt = mf.read(65536).decode('utf-8', 'replace')
+            rm = re.search(r'RecordSize[^>]*\bSize="(\d+)"', md_txt)
+            if rm:
+                rec = max(16, int(rm.group(1)))
+            for tag in re.finditer(r'<Field\b[^>]*>', md_txt):
+                chunk = tag.group(0)
+                nm = re.search(r'\bName="([^"]+)"', chunk)
+                of = re.search(r'\bOffset="(\d+)"', chunk)
+                if nm and of:
+                    if nm.group(1) == 'x':
+                        o_x = int(of.group(1))
+                    elif nm.group(1) == 'y':
+                        o_y = int(of.group(1))
+        except OSError:
+            pass
+    if not buf or rec <= 0 or len(buf) % rec != 0 or o_x + 8 > rec or o_y + 8 > rec:
+        return None
+    cells = set()
+    for i in range(len(buf) // rec):
+        base = i * rec
+        x = struct.unpack_from('<d', buf, base + o_x)[0]
+        y = struct.unpack_from('<d', buf, base + o_y)[0]
+        if math.isfinite(x) and math.isfinite(y):
+            cells.add((math.floor((x - ox) / xd), math.floor((y - oy) / yd)))
+    return cells or None
+
+
+def _dielut_cells(folder, rel, names):
+    dn = names.get('dielut.dat')
+    if not dn:
+        return None
+    try:
+        with open(os.path.join(folder, rel, dn), 'rb') as f:
+            txt = f.read(2_000_000).decode('utf-8', 'replace')
+    except OSError:
+        return None
+    cells = set()
+    for tag in re.finditer(r'<DieLutData\b[^>]*>', txt):
+        chunk = tag.group(0)
+        cm = re.search(r'\bCol="(-?\d+)"', chunk)
+        rm = re.search(r'\bRow="(-?\d+)"', chunk)
+        if cm and rm:
+            cells.add((int(cm.group(1)), int(rm.group(1))))
+    return cells or None
+
+
+def _read(folder, cancel=None, tree=None, k2c=None, profile=None):
     tree = tree if tree is not None else _walk(folder, cancel)
     sig = signature(tree)
     nfiles = sum(len(v) for v in tree.values())
     low = {rel: {n.lower(): n for n, _, _ in fs} for rel, fs in tree.items()}
     bad, defects, maps, pitch, y100 = [], [], {}, None, set()
+    all_good, bad_bins, stations, txt_pitch = set(), {}, {}, None
+    ini_cache = {}
 
     def add_map(wafer, rel_dirs):
+        nonlocal txt_pitch
         for rel in rel_dirs:
             n = low.get(rel, {}).get(wafer.lower() + '.txt')
             if n:
-                r = map_read(os.path.join(folder, rel, n))
+                r = map_read_detail(os.path.join(folder, rel, n))
                 if r is not None:
-                    maps[wafer] = r[0]
-                    if r[1]:
+                    dies, is_good, bb, meta = r
+                    maps[wafer] = dies
+                    if is_good:
+                        all_good.add(wafer)
+                    if bb:
+                        bad_bins[wafer] = bb
+                    if dies:
                         y100.add(wafer)
+                    txt_pitch = txt_pitch or _txt_pitch_of(meta)
                     return
 
     scan_dirs = [rel for rel, names in low.items() if 'surface.flt' in names]
     if scan_dirs:
         for rel in sorted(scan_dirs):
             wafer = os.path.basename(rel) or os.path.basename(os.path.normpath(folder))
-            # Color 사진 찾는 곳 = 이 Slot 폴더와 그 아래(다른 Slot 폴더 안은 뺌)
             subs = {r: low[r] for r in low if _under(r, rel) and not any(q != rel and _under(q, rel) and _under(r, q) for q in scan_dirs)}
+            cam_map = None
             try:
-                got, pt = _cam_scan(folder, rel, low[rel], wafer, subs, low.get(os.path.dirname(rel)) if rel else None)
+                got, pt, cam_map = _cam_scan(folder, rel, low[rel], wafer, subs, low.get(os.path.dirname(rel)) if rel else None, ini_cache=ini_cache, profile=profile)
                 defects += got
                 pitch = pitch or pt
             except (OSError, ValueError) as exc:
                 bad.append(dict(path=rel, why=str(exc)))
             add_map(wafer, [rel, os.path.dirname(rel)])
-        return dict(kind='cam_scan', eq='Camtek', defects=defects, maps=maps, sig=sig, files=nfiles, bad=bad, pitch=pitch, y100=y100)
+            if wafer not in maps and cam_map:
+                maps[wafer] = cam_map
+        return dict(kind='cam_scan', eq='Camtek', defects=defects, maps=maps, sig=sig, files=nfiles, bad=bad,
+                    pitch=pitch, y100=y100, all_good=all_good, bad_bins=bad_bins, stations=stations, txt_pitch=txt_pitch)
 
     klarfs = _klarfs(folder, tree, bad)
     if klarfs:
         seen = {}
         for rel, n in klarfs:
             try:
-                got = _kla(folder, rel, n, set(x for x, _, _ in tree[rel]))
+                got = _kla(folder, rel, n, set(x for x, _, _ in tree[rel]), k2c=k2c)
             except (OSError, ValueError) as exc:
                 bad.append(dict(path=os.path.join(rel, n), why=str(exc)))
                 continue
             wafer = got['wafer']
-            if wafer in seen:            # 같은 Wafer KLARF 둘 = 수정 시각이 나중 것
+            if wafer in seen:
                 bad.append(dict(path=os.path.join(rel, n), why=f'같은 Wafer {wafer} 의 KLARF 가 또 있음 (나중 파일만 씀)'))
                 if got['mtime'] <= seen[wafer]['mtime']:
                     continue
                 defects = [d for d in defects if d['w'] != wafer]
             seen[wafer] = got
+            if got.get('station'):
+                stations[wafer] = got['station']
             pitch = pitch or got['pitch']
             defects += got['defects']
             add_map(wafer, [rel, os.path.dirname(rel)])
             if wafer not in maps and got['plan']:
                 maps[wafer] = got['plan']
-        for w, (_, _, dies) in _y100_maps(folder, tree, _map_dirs(tree, [r for r, _ in klarfs]), set(seen)).items():
+        for w, (_, _, dies, is_good, bb, meta) in _y100_maps(folder, tree, _map_dirs(tree, [r for r, _ in klarfs]), set(seen)).items():
             maps[w] = dies
             y100.add(w)
-        return dict(kind='kla', eq='KLA', defects=defects, maps=maps, sig=sig, files=nfiles, bad=bad, pitch=pitch, y100=y100)
+            if is_good:
+                all_good.add(w)
+            if bb:
+                bad_bins[w] = bb
+            txt_pitch = txt_pitch or _txt_pitch_of(meta)
+        return dict(kind='kla', eq='KLA', defects=defects, maps=maps, sig=sig, files=nfiles, bad=bad,
+                    pitch=pitch, y100=y100, all_good=all_good, bad_bins=bad_bins, stations=stations, txt_pitch=txt_pitch)
 
     photo_dirs = []
     for rel, fs in sorted(tree.items()):
@@ -566,7 +811,7 @@ def _read(folder, cancel=None, tree=None):
                 continue
             k = (p['X'], p['Y'], p['x'], p['y']) if p['x'] is not None else (p['X'], p['Y'], n)
             o = here.get(k)
-            if o:                                 # 같은 자리 여러 분류 = 결함 하나, 분류 쉼표, 사진 한 장(12-06)
+            if o:
                 if p['cls'] and p['cls'] not in o['cls'].split(', '):
                     o['cls'] = f"{o['cls']}, {p['cls']}" if o['cls'] else p['cls']
                 o['engr'] = o['engr'] or p['engr']
@@ -578,10 +823,16 @@ def _read(folder, cancel=None, tree=None):
             defects += list(here.values())
             photo_dirs.append(rel)
             add_map(wafer, [os.path.dirname(rel), rel])
-    for w, (_, _, dies) in _y100_maps(folder, tree, _map_dirs(tree, photo_dirs), {os.path.basename(r) for r in photo_dirs}).items():
+    for w, (_, _, dies, is_good, bb, meta) in _y100_maps(folder, tree, _map_dirs(tree, photo_dirs), {os.path.basename(r) for r in photo_dirs}).items():
         maps[w] = dies
         y100.add(w)
-    return dict(kind='cam_rev' if defects or y100 else 'empty', eq='Camtek', defects=defects, maps=maps, sig=sig, files=nfiles, bad=bad, pitch=None, y100=y100)
+        if is_good:
+            all_good.add(w)
+        if bb:
+            bad_bins[w] = bb
+        txt_pitch = txt_pitch or _txt_pitch_of(meta)
+    return dict(kind='cam_rev' if defects or y100 else 'empty', eq='Camtek', defects=defects, maps=maps, sig=sig, files=nfiles, bad=bad,
+                pitch=None, y100=y100, all_good=all_good, bad_bins=bad_bins, stations=stations, txt_pitch=txt_pitch)
 
 
 def _colors(folder, dirs):
@@ -632,27 +883,67 @@ def cls_label(rc, cls_names):
     return f'{n} ({rc})' if n else str(rc)
 
 
-def _cam_scan(folder, rel, names, wafer, dirs=None, up=None):
-    """Surface.flt 결함 + Color 사진(좌표 CTOL 안 가장 가까운 것). dirs = Slot 폴더와 그 아래 폴더 {상대 경로: {소문자: 이름}}, up = 위 폴더 {소문자: 이름}."""
-    ini = _ini(os.path.join(folder, rel, names['productinfo.ini'])) if 'productinfo.ini' in names else {}
+def _cached_ini(cache, folder, rel, fname):
+    key = (rel, fname)
+    if key in cache:
+        return cache[key]
+    v = _ini(os.path.join(folder, rel, fname))
+    cache[key] = v
+    return v
+
+
+def _cam_scan(folder, rel, names, wafer, dirs=None, up=None, ini_cache=None, profile=None):
+    """Surface.flt 결함 + Color 사진(좌표 CTOL 안 가장 가까운 것). ExportData 누락 시 s_DieLocation.dat -> DieLut.dat -> profile 로 복원."""
+    ic = ini_cache if ini_cache is not None else {}
+    ini = _cached_ini(ic, folder, rel, names['productinfo.ini']) if 'productinfo.ini' in names else {}
     try:
-        xd, yd = float(ini['xdieindex']), float(ini['ydieindex'])
+        xd = float(ini.get('xdieindex') or (profile and profile.get('pitchX')) or 0)
+        yd = float(ini.get('ydieindex') or (profile and profile.get('pitchY')) or 0)
+        if not (xd > 0 and yd > 0):
+            raise ValueError('XDieIndex/YDieIndex 없음')
+    except (TypeError, ValueError) as exc:
+        raise ValueError('ProductInfo.ini 의 XDieIndex, YDieIndex 를 읽지 못함') from exc
+
+    ox = float(ini.get('offset x') or ini.get('offsetx') or 0.0)
+    oy = float(ini.get('offset y') or ini.get('offsety') or 0.0)
+    die_cells = _dieloc_cells(folder, rel, names, xd, yd, ox, oy) or _dielut_cells(folder, rel, names)
+
+    cmin = rmax = None
+    try:
         cmin, rmax = int(float(ini['cmin'])), int(float(ini['rmax']))
-    except (KeyError, ValueError) as exc:
-        raise ValueError('ProductInfo.ini 의 XDieIndex, YDieIndex, cMin, rMax 를 읽지 못함') from exc
+    except (KeyError, ValueError):
+        if die_cells:
+            cmin = min(c for c, _ in die_cells)
+            rmax = max(r for _, r in die_cells)
+        elif profile and profile.get('cMin') is not None and profile.get('rMax') is not None:
+            cmin = int(profile['cMin'])
+            rmax = int(profile['rMax'])
+        else:
+            raise ValueError('ProductInfo.ini 의 cMin, rMax 및 DieLocation/DieLut 를 읽지 못함')
+
     rows = surface_rows(os.path.join(folder, rel, names['surface.flt']))
-    cls_names = _cls_names(folder, rel, names, up)
-    # 크기 µm = 값 × 픽셀(rev6 sizePix: RecipesInfo.ini 첫 레시피 Scan2DPixelSize, Slot 폴더 또는 그 위). 못 읽으면 rev6 기본 0.7708
+    if 'manreclassify.ini' in names:
+        cls_names = _cls_names(folder, rel, names, up)
+    elif up and 'manreclassify.ini' in up:
+        ck = ('__cls__', os.path.dirname(rel))
+        if ck not in ic:
+            ic[ck] = _cls_names(folder, rel, names, up)
+        cls_names = ic[ck]
+    else:
+        cls_names = _cls_names(folder, rel, names, up)
+
     px = PIX0
     for r, nm in ((rel, names), (os.path.dirname(rel), up or {})):
-        try:
-            v = float(_ini(os.path.join(folder, r, nm['recipesinfo.ini'])).get('scan2dpixelsize', '')) if 'recipesinfo.ini' in nm else 0
-        except ValueError:
-            v = 0
-        if v > 0:
-            px = v
-            break
-    # shortcut: Color 사진 = 결함 좌표와 Fault 좌표가 CTOL 안일 때만(rev6 의 일정한 어긋남 추정, Index 규칙 없음), 실제 Slot 에서 사진이 많이 빠지면 rev6 colorModel 을 옮길 것
+        if 'recipesinfo.ini' in nm:
+            ri = _cached_ini(ic, folder, r, nm['recipesinfo.ini'])
+            try:
+                v = float(ri.get('scan2dpixelsize', ''))
+            except ValueError:
+                v = 0
+            if v > 0:
+                px = v
+                break
+
     grid = {}
     for c in _colors(folder, dirs or {rel: names}):
         grid.setdefault((math.floor(c[0] / 10), math.floor(c[1] / 10)), []).append(c)
@@ -667,27 +958,32 @@ def _cam_scan(folder, rel, names, wafer, dirs=None, up=None):
                     if q <= bd:
                         best, bd = n, q
         return best
+
     out, same = [], {}
     for k, (x, y, did, recipe, rc, area, wd, ln) in enumerate(rows):
-        col, row = math.floor(x / xd), math.floor(y / yd)
+        col, row = math.floor((x - ox) / xd), math.floor((y - oy) / yd)
         o = same.get((x, y))
-        if o:                                     # 위치가 완전히 같을 때만 결함 하나(2C)
+        if o:
             o['rec'] = f"{o['rec']}, {recipe}"
             continue
-        d = _defect(wafer, (col - cmin, rmax - row), (x - col * xd, y - row * yd), cls_label(rc, cls_names), photo(x, y), 'Camtek', f'{wafer}|flt:{k}',
-                    dict(X=col - cmin, Y=rmax - row, x=x - col * xd, y=y - row * yd, id=did, BlobBreadth=wd, BlobLength=ln, area=area, px=px), rec=str(recipe))
+        d = _defect(wafer, (col - cmin, rmax - row), (x - ox - col * xd, y - oy - row * yd), cls_label(rc, cls_names), photo(x, y), 'Camtek', f'{wafer}|flt:{k}',
+                    dict(X=col - cmin, Y=rmax - row, x=x - ox - col * xd, y=y - oy - row * yd, id=did, BlobBreadth=wd, BlobLength=ln, area=area, px=px), rec=str(recipe))
         same[(x, y)] = d
         out.append(d)
-    return out, (xd, yd)
+    cam_map = {(c - cmin, rmax - r) for c, r in die_cells} if die_cells else None
+    return out, (xd, yd), cam_map
 
 
-def _kla(folder, rel, n, here):
+def _kla(folder, rel, n, here, k2c=None):
     path = os.path.join(folder, rel, n)
     k = klamap.parse(klamap.read_text(path))
     h = klamap.header(k)
     wafer = h['wafer'] or os.path.basename(rel) or os.path.splitext(n)[0]
-    station = k['hdr'].get('InspectionStationID') or []
-    tool = klamap._unq(station[-1]) if station else 'KLA'
+    tool = h.get('station') or 'KLA'
+    if not h.get('station'):
+        station = k['hdr'].get('InspectionStationID') or []
+        tool = klamap._unq(station[-1]) if station else 'KLA'
+    mirrored = (h.get('mirrored') or '').upper()
     plan = h['plan']
     mx = min((p[0] for p in plan), default=0)
     my = min((p[1] for p in plan), default=0)
@@ -698,18 +994,21 @@ def _kla(folder, rel, n, here):
             v = klamap._num(d.get(c))
             return v if isinstance(v, (int, float)) else None
         xi, yi, xr, yr, did = num('XINDEX'), num('YINDEX'), num('XREL'), num('YREL'), num('DEFECTID')
-        more = {c: num(c) for c in ('XSIZE', 'YSIZE', 'INTENSITY', 'CHANNELID', 'CLUSTERNUMBER', 'CLASSNUMBER')}   # 자세히 보기 열, 필터
+        more = {c: num(c) for c in ('XSIZE', 'YSIZE', 'INTENSITY', 'CHANNELID', 'CLUSTERNUMBER', 'CLASSNUMBER')}
         if xi is None or yi is None:
             continue
         img = d['image'] if d['IMAGECOUNT'] > 0 and d['image'] else ''
         photo = os.path.join(rel, img) if img and (img in here or img.lower() in low) else ''
         cn = num('CLASSNUMBER')
         cls = h['classes'].get(cn, str(cn) if cn is not None else '')
-        pos = kla_to_cam(xr, yr) if xr is not None and yr is not None else None
-        out.append(_defect(wafer, (int(xi) - mx, int(yi) - my), pos, cls, photo, tool, f'{wafer}|{n}|{did}',
-                           dict(XINDEX=int(xi), YINDEX=int(yi), XREL=xr, YREL=yr, DEFECTID=did, **more)))
-    return dict(wafer=wafer, defects=out, plan={(p[0] - mx, p[1] - my) for p in plan}, mtime=os.path.getmtime(path),
-                pitch=tuple(h['pitch']) if h['pitch'] and min(h['pitch']) > 0 else None)
+        pos = kla_to_cam(xr, yr, k2c) if xr is not None and yr is not None else None
+        df = _defect(wafer, (int(xi) - mx, int(yi) - my), pos, cls, photo, tool, f'{wafer}|{n}|{did}',
+                     dict(XINDEX=int(xi), YINDEX=int(yi), XREL=xr, YREL=yr, DEFECTID=did, **more))
+        if mirrored == 'YES':
+            df['mirrored'] = 'YES'
+        out.append(df)
+    return dict(wafer=wafer, station=tool, mirrored=mirrored, defects=out, plan={(p[0] - mx, p[1] - my) for p in plan},
+                mtime=os.path.getmtime(path), pitch=tuple(h['pitch']) if h['pitch'] and min(h['pitch']) > 0 else None)
 
 
 # ---------------------------------------------------------------------------
@@ -740,22 +1039,40 @@ def _spot(x):
 
 
 def focus(R):
-    """보정 초점: 25 µm 원 안 결함 자리가 가장 많은 매칭 → 50 µm 안 가운데 값 두 번. 없으면 None. m = 보정 초점에 모인 매칭."""
+    """보정 초점: 25 µm 원 안 결함 자리가 가장 많은 매칭 -> 50 µm 안 가운데 값 두 번. 없으면 None. m = 보정 초점에 모인 매칭."""
     if not R:
         return None
     grid = {}
     for k, x in enumerate(R):
         grid.setdefault((math.floor(x['d'][0] / CIRC), math.floor(x['d'][1] / CIRC)), []).append(k)
+    cell_spots = {cell: {_spot(R[k]) for k in ks} for cell, ks in grid.items()}
 
     def near(c, r):
         gx, gy, n = math.floor(c[0] / CIRC), math.floor(c[1] / CIRC), math.ceil(r / CIRC)
         ks = [k for i in range(gx - n, gx + n + 1) for j in range(gy - n, gy + n + 1) for k in grid.get((i, j), ())]
         return [R[k] for k in sorted(ks) if dist(R[k]['d'], c) <= r]     # 차례 = R 차례(시안과 같은 가운데 값, 같은 동점)
+
     best, bn = None, 0
+    seen_cands = set()
     for a in R:
-        n = len({_spot(b) for b in near(a['d'], CIRC)})
+        d0 = a['d']
+        if d0 in seen_cands:
+            continue
+        seen_cands.add(d0)
+        gx, gy = math.floor(d0[0] / CIRC), math.floor(d0[1] / CIRC)
+        ub = sum(len(cell_spots.get((i, j), ())) for i in (gx - 1, gx, gx + 1) for j in (gy - 1, gy, gy + 1))
+        if ub <= bn:
+            continue
+        spots = set()
+        for i in (gx - 1, gx, gx + 1):
+            for j in (gy - 1, gy, gy + 1):
+                for k in grid.get((i, j), ()):
+                    sp = _spot(R[k])
+                    if sp not in spots and dist(R[k]['d'], d0) <= CIRC:
+                        spots.add(sp)
+        n = len(spots)
         if n > bn:
-            bn, best = n, a['d']
+            bn, best = n, d0
     c = best
     for _ in range(2):
         m = near(c, INCL)
@@ -937,14 +1254,9 @@ def _has(L):
     return out
 
 
-def analyze(layers, cfg, picks=None, order=None):
-    """Lot 하나 판정(시안 buildLot + rejudge). layers = [{key, defects, maps, has?}](아래 → 위, 자료 있는 Layer 만 = Lot 전체에 자료 없는 Layer 는 건너뜀).
-
-    picks = {Layer 매칭 id: {'fix': {아래 결함 key: 위 결함 key | None}, 'jc': {…}, 'done': 수동 보정 [확인] 함}}.
-    order = Wafer 차례(Slot 차례), 없으면 이름 차례.
-    Layer 매칭 = 자료 있는 이웃 Layer 둘 × 호기 짝(12-09: 같은 호기 = 보정 초점 하나, 호기가 다르면 짝마다 따로).
-    → {pairs, res: {Layer: {번호: {st, lo, ll, dd, bd?, out?, y?, gap?, nj?}}}, base: {Layer: {Wafer: (x, y)}}, chains, cfg, cls: {Layer 매칭 id: classify 결과}}
-    base = 맨 아래 Layer 기준까지 더한 보정 값(Wafer 마다, 보정 값 없는 Layer 매칭 = 0 더함).
+def analyze(layers, cfg, picks=None, order=None, skip_map_only=False):
+    """Lot 하나 판정(시안 buildLot + rejudge). layers = [{key, defects, maps, has?}](아래 -> 위, 자료 있는 Layer 만).
+    skip_map_only=True 면 결함 사진 없이 wafer map만 있는 중간 Layer 를 건너뛰고 이웃 결함 Layer 를 직접 비교한다.
     """
     cfg, picks = check_cfg(cfg), picks or {}
     keys = [L['key'] for L in layers]
@@ -952,15 +1264,21 @@ def analyze(layers, cfg, picks=None, order=None):
     y1 = [set(L.get('y100') or ()) for L in layers]
     order = list(order) if order else sorted(set().union(*has)) if has else []
     oi = {w: k for k, w in enumerate(order)}
-    byw = []
+    byw, byw_die = [], []
     for L in layers:
-        m = {}
+        m, md = {}, {}
         for i, d in enumerate(L['defects']):
             m.setdefault(d['w'], []).append(i)
+            if d['pos'] is not None:
+                md.setdefault((d['w'], d['die']), []).append(i)
         byw.append(m)
+        byw_die.append(md)
+
+    work_idx = [i for i, L in enumerate(layers) if not (skip_map_only and not L['defects'] and L.get('y100'))]
+    work_pos = {li: idx_p for idx_p, li in enumerate(work_idx)}
     PR = []
-    for a in range(len(layers) - 1):
-        b = a + 1
+    for m_idx in range(len(work_idx) - 1):
+        a, b = work_idx[m_idx], work_idx[m_idx + 1]
         G = {}
         for w in order:
             if w in has[a] and w in has[b]:
@@ -990,7 +1308,7 @@ def analyze(layers, cfg, picks=None, order=None):
                     out[i] = lk[p['b']][b_] if b_ is not None else None
             return out
         p['pick'], p['jpick'] = idx(got.get('fix')), idx(got.get('jc'))
-        p['applied'] = bool(got.get('done'))           # 수동 보정 [확인] 함(시안 DONE). 보정 값은 수동 보정 필요일 때만
+        p['applied'] = bool(got.get('done'))
         p['corr'], p['mode'], p['drop'] = None, None, []
         if p['applied'] and is_man(C):
             dof = {(x['lo'], x['up']): x for x in C['all']}
@@ -1000,7 +1318,6 @@ def analyze(layers, cfg, picks=None, order=None):
                 p['pick'][x['lo']] = None
                 p['drop'].append(x['lo'])
         p['cur'] = C['F']['c'] if C['st'] == 'auto' else p['corr'] if p['applied'] and is_man(C) else None
-    # 판정: Layer 매칭마다 → 여러 Layer 한 자리(맨 아래 Layer 기준 + 보정 값 더하기) → 건너뛴 비교, 판정 못 함
     res = {L['key']: {i: dict(st='p' if d['pos'] is None else 'n') for i, d in enumerate(L['defects'])} for L in layers}
     for p in PR:
         up = layers[p['b']]
@@ -1012,8 +1329,12 @@ def analyze(layers, cfg, picks=None, order=None):
                 r['ll'] = keys[p['a']]
         res[keys[p['b']]].update(R)
 
+    by_b = {}
+    for p in PR:
+        by_b.setdefault(p['b'], []).append(p)
+
     def grp(b, w):
-        Gs = [p for p in PR if p['b'] == b]
+        Gs = by_b.get(b)
         if not Gs:
             return None
         g = next((p for p in Gs if w in p['ws']), None)
@@ -1022,52 +1343,53 @@ def analyze(layers, cfg, picks=None, order=None):
         a = Gs[0]['a']
         m = [p for p in Gs if (w not in has[a] or p['ta'] == (has[a][w] or '')) and (w not in has[b] or p['tb'] == (has[b][w] or ''))]
         return max(m or Gs, key=lambda p: len(p['ws']))
+
     base = {k: {} for k in keys}
     for w in order:
         c = [0.0, 0.0]
         for k in range(len(keys)):
-            if k:
+            if k in by_b:
                 g = grp(k, w)
                 v = g['cur'] if g else None
                 if v is not None:
                     c[0] += v[0]
                     c[1] += v[1]
             base[keys[k]][w] = (c[0], c[1])
-    # 바로 아래 Layer 에 이 Wafer 결함이 없음 = 그 아래 결함 있는 Layer 와 한 자리 좌표로 비교(사이 Layer 매칭이 모두 보정 값 있을 때만)
-    # shortcut: 같은 Die 끼리만 비교(시안 = Die 칸 자리로 옆 Die 도), Die 경계 50 µm 안 결함이 실제로 나오면 Die 크기로 한 자리 좌표를 만들 것
+
     for p in PR:
         a, b = p['a'], p['b']
+        a_wpos = work_pos[a]
         for w in sorted(p['ws'], key=lambda w: oi.get(w, 1e9)):
             if byw[a].get(w) or not byw[b].get(w):
                 continue
-            if not any(byw[k].get(w) for k in range(a + 1)) and any(w in y1[k] for k in range(a + 1)):
-                continue        # 아래 Layer 가 YLD 100(결함 없음) = 자료 있음, 이 Layer 에서 처음(판정 못 함 아님)
-            k, miss = a, (None if p['cur'] is not None else p)
-            while not miss and k > 0 and not byw[k].get(w):
-                q = grp(k, w)
+            if (not skip_map_only and w in y1[a]) or (not any(byw[k_i].get(w) for k_i in range(b)) and any(w in y1[k_i] for k_i in range(b))):
+                continue        # 아래 Layer 가 wafer map만 존재(결함 없음) = 자료 있음, 이 Layer 에서 처음(판정 못 함 아님)
+            k_pos, miss = a_wpos, (None if p['cur'] is not None else p)
+            while not miss and k_pos > 0 and not byw[work_idx[k_pos]].get(w):
+                q = grp(work_idx[k_pos], w)
                 if q is None or q['cur'] is None:
                     miss = q or p
-                k -= 1
+                k_pos -= 1
+            k = work_idx[k_pos]
             if miss or not byw[k].get(w):
                 for j in byw[b][w]:
                     r = res[keys[b]][j]
                     if layers[b]['defects'][j]['pos'] is not None and r['st'] == 'n':
-                        r['nj'] = miss['id'] if miss else '-'     # '-' = 아래 Layer 에 이 Wafer 자료 없음
+                        r['nj'] = miss['id'] if miss else '-'
                 continue
 
-            def B(L, d):
-                c = base[keys[L]][w]
-                return (d['pos'][0] - c[0], d['pos'][1] - c[1])
+            cb = base[keys[b]][w]
+            ck = base[keys[k]][w]
+            cand_lo = byw_die[k]
             for j in byw[b][w]:
                 u = layers[b]['defects'][j]
                 if u['pos'] is None:
                     continue
+                bu = (u['pos'][0] - cb[0], u['pos'][1] - cb[1])
                 best, bd = None, cfg['judge']
-                for i in byw[k][w]:
+                for i in cand_lo.get((w, u['die']), ()):
                     d = layers[k]['defects'][i]
-                    if d['pos'] is None or d['die'] != u['die']:
-                        continue
-                    q = dist(B(b, u), B(k, d))
+                    q = dist(bu, (d['pos'][0] - ck[0], d['pos'][1] - ck[1]))
                     if q <= bd:
                         bd, best = q, i
                 if best is not None:
@@ -1078,7 +1400,7 @@ def analyze(layers, cfg, picks=None, order=None):
             if r['st'] in ('t', 'f', 'c') and r.get('lo') is not None:
                 links[(k, j)] = (r['ll'], r['lo'], r['st'] != 't')
     out = [_pair_out(p, layers, res, cfg, oi) for p in PR]
-    return dict(pairs=out, res=res, base=base, chains=chains(keys, links), cfg=cfg, cls={p['id']: p['C'] for p in PR})   # cls = 시험 기록(all, Q)
+    return dict(pairs=out, res=res, base=base, chains=chains(keys, links), cfg=cfg, cls={p['id']: p['C'] for p in PR})
 
 
 def _focus_out(F, lo, up):
@@ -1089,8 +1411,9 @@ def _focus_out(F, lo, up):
 
 
 def _cards(p, layers, res, cfg, kind):
-    """사진 매칭 창 기준 사진: fix = 후보 Q 의 아래 결함(추천 = 가장 가까운 위 결함), jc = 관통 판정 확인 필요 결함의 아래 결함.
-    후보 = 같은 Wafer, 같은 Die 위 결함 중 수동 보정시 사진 매칭 후보 범위 안, 가까운 순(fix = 기본 값 또는 보정 초점에서, jc = 보정한 자리에서)."""
+    """사진 매칭 창 기준 사진: fix = 후보 Q 의 아래 결함, jc = 관통 판정 확인 필요 결함의 아래 결함.
+    (w, die) 색인으로 O(|lo| + |up|) 조회.
+    """
     C, lo, up = p['C'], layers[p['a']]['defects'], layers[p['b']]['defects']
     by = {}
     if kind == 'fix':
@@ -1103,17 +1426,20 @@ def _cards(p, layers, res, cfg, kind):
         for j, r in res[layers[p['b']]['key']].items():
             if up[j]['w'] in p['ws'] and r['st'] == 'c' and r.get('ll') == ll and r.get('lo') is not None and r['lo'] not in by:
                 by[r['lo']] = (r['lo'], j)
+    up_wd = {}
+    for j, u in enumerate(up):
+        if u['pos'] is not None and u['w'] in p['ws']:
+            up_wd.setdefault((u['w'], u['die']), []).append((j, u))
     out = []
     for i, rec in by.values():
         L = lo[i]
         cs = []
-        for j, u in enumerate(up):
-            if u['w'] != L['w'] or u['die'] != L['die'] or u['pos'] is None or L['pos'] is None:
-                continue
-            d = _d(L, u)
-            dd = dist(d, p['cur']) if kind == 'jc' else q_dist(C, d)
-            if dd <= cfg['chk']:
-                cs.append((dd, j, kind != 'jc' and math.hypot(*d) > cfg['chk']))
+        if L['pos'] is not None:
+            for j, u in up_wd.get((L['w'], L['die']), ()):
+                d = _d(L, u)
+                dd = dist(d, p['cur']) if kind == 'jc' else q_dist(C, d)
+                if dd <= cfg['chk']:
+                    cs.append((dd, j, kind != 'jc' and math.hypot(*d) > cfg['chk']))
         cs.sort(key=lambda t: t[0])
         out.append(dict(lo=i, rec=rec, cands=[[j, round(dd, 1), out_] for dd, j, out_ in cs]))
     return out
@@ -1140,16 +1466,11 @@ def _pair_out(p, layers, res, cfg, oi):
                 count=cnt, cards=cards, need=dict(fix=man and not p['applied'], jc=p['cur'] is not None and cnt['c'] > 0))
 
 
-def plan_preview(layers, cfg, picks, pid, kind, sel):
-    """사진 매칭 창 [확인] 전(시안 refreshPick): 이 창에서 고른 것 sel = {아래 key: 위 key | None} → 보정 값, 두 곳, 적은 쪽, 확인하면 관통 수, 막는 까닭.
-
-    fix: 2개 이상 = [확인]. 못 고르면 기준 사진을 모두 정했을 때만 1개 = 매칭 1개로 보정, 0개 = 관통 없음. 기본 값 밖 사진 1개만 = 막음(12-11 다섯째).
-    jc: 보정 값 그대로, 고르지 않은 기준 사진 = 매칭 없음.
-    → {mode, corr, n(고른 매칭 수), tie(곳마다 아래 key), drop(아래 key), t(확인하면 관통 수, 이 Layer 매칭), un(고르지 않은 기준 사진 수), ok, block(막는 까닭: 'few' | 'out1' | 'tie' | ''),
-       win(확인하면 저장할 매칭 {아래 key: 위 key | None}, 적은 쪽 = None)}
-    """
+def plan_preview(layers, cfg, picks, pid, kind, sel, cur=None, skip_map_only=False):
+    """사진 매칭 창 [확인] 전: 이 창에서 고른 sel -> 보정 값, 관통 수 등 반환. cur 을 넘기면 재분석을 건너뛴다."""
     cfg = check_cfg(cfg)
-    cur = analyze(layers, cfg, picks)
+    if cur is None:
+        cur = analyze(layers, cfg, picks, skip_map_only=skip_map_only)
     p = next((x for x in cur['pairs'] if x['id'] == pid), None)
     if p is None or kind not in ('fix', 'jc') or (kind == 'fix' and p['st'] not in ('few', 'far')) or (kind == 'jc' and p['corr'] is None):
         raise ValueError('Layer 매칭을 확인하세요')
@@ -1177,19 +1498,37 @@ def plan_preview(layers, cfg, picks, pid, kind, sel):
             block = 'out1'
         elif pl['mode'] == 'tie':
             block = 'tie'
-        trial = {**picks, pid: dict(fix=dict(win), done=True)}
+        trial = {**(picks or {}), pid: dict(fix=dict(win), done=True)}
     else:
         pl = dict(mode='keep', corr=p['corr'])
-        old = picks.get(pid) or {}
-        trial = {**picks, pid: {**old, 'jc': win}}
+        old = (picks or {}).get(pid) or {}
+        trial = {**(picks or {}), pid: {**old, 'jc': win}}
     for x in pl.get('drop') or ():
         win[lo[x['lo']]['key']] = None
     t = None
     if block in ('', 'tie') and pl['mode'] != 'tie':
-        after = analyze(layers, cfg, trial)
-        q = next(x for x in after['pairs'] if x['id'] == pid)
-        t = q['count']['t']
-    r = dict(mode=pl['mode'], corr=list(pl['corr']) if pl.get('corr') is not None else None, n=yes, un=un, ok=not block, block=block, t=t, win=win)
+        C = (cur.get('cls') or {}).get(pid)
+        ws_set = set(p['wafers'])
+        lo_w = {d['w'] for d in lo if d['w'] in ws_set}
+        up_w = {d['w'] for d in up if d['w'] in ws_set}
+        p_lo_idx = next((idx_i for idx_i, x in enumerate(layers) if x['key'] == p['lo']), 0)
+        needs_gap = kind == 'fix' and p_lo_idx > 0 and any(w not in lo_w for w in up_w)
+        if C is not None and not needs_gap:
+            ups = [(j, d) for j, d in enumerate(up) if d['w'] in ws_set]
+            win_idx = {lk[a_]: (uk[b_] if b_ is not None else None) for a_, b_ in win.items() if a_ in lk and (b_ is None or b_ in uk)}
+            if kind == 'fix':
+                pk_after = win_idx
+            else:
+                fix_idx = {lk[a_]: (uk[b_] if b_ is not None else None) for a_, b_ in (p.get('picks') or {}).items() if a_ in lk and (b_ is None or b_ in uk)}
+                pk_after = {**fix_idx, **win_idx} if p.get('applied') else win_idx
+            corr_after = tuple(pl['corr']) if pl['corr'] is not None else None
+            r_after = judge(C, ups, corr_after, pk_after or None, cfg)
+            t = sum(1 for r_v in r_after.values() if r_v['st'] == 't')
+        else:
+            after = analyze(layers, cfg, trial, skip_map_only=skip_map_only)
+            q = next(x for x in after['pairs'] if x['id'] == pid)
+            t = q['count']['t']
+    r = dict(mode=pl['mode'], corr=list(pl['corr']) if pl['corr'] is not None else None, n=yes, un=un, ok=not block, block=block, t=t, win=win)
     if pl['mode'] == 'tie':
         r['tie'] = [[lo[x['lo']]['key'] for x in g] for g in pl['groups']]
         r['tn'] = pl['n']
@@ -1211,4 +1550,4 @@ def check_cfg(cfg):
 
 __all__ = ['CFG0', 'MSG', 'STAGES', 'lot_folders', 'default_choice', 'camtek_photo', 'read_layer', 'pairs_of', 'focus', 'enough',
            'classify', 'is_man', 'q_dist', 'pick_plan', 'judge', 'chains', 'status', 'check_cfg', 'kla_to_cam', 'cam_to_kla', 'analyze',
-           'plan_preview']
+           'plan_preview', 'merge_ocr_wafers', 'map_read_detail', 'kla_head_detail']

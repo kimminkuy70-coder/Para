@@ -7,7 +7,7 @@ import {parseAst} from 'vite';
 
 export const REV6 = new URL('./public/defect/AOI_Contrast_Wizard_rev6.html', import.meta.url);
 export const EXPORTS = ['planUnits', 'applyUnit', 'buildScan', 'natCmp', 'lower', 'cleanName', 'CA_RE',
-  'mapFrame', 'mapDie', 'toMap', 'flatTag', 'WAFER_R', 'DIE_DEF_ALPHA', 'dieTxt', 'dieEq',
+  'mapFrame', 'mapDie', 'toMap', 'flatTag', 'parseDieLutXml', 'WAFER_R', 'DIE_DEF_ALPHA', 'dieTxt', 'dieEq',
   'linkColor', 'colorWhy', 'CTOL', 'geoHit', 'geoWhy', 'geoPix', 'cgCropSize', 'hitW', 'hitH', 'cgDefHalf', 'cgDefBox', 'boxK',
   'sizePix', 'um2', 'rvText', 'codeName', 'zoneLbl', 'rcpName', 'DEFECT_DESC',
   'matchBySlot', 'buildVenn', 'VENN_SHAPES', 'inEll', 'exv', 'fv', 'inR',

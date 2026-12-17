@@ -196,6 +196,7 @@ class WebServer:
         self.natives = natives_factory(self)
         from .defect_fs import Roots
         self.fsroots = Roots()
+        self.ws_photo_provider = None    # Wafer Stack 사진 (layer, i) -> (bytes, mime, name), 엔진이 연결(desktop_ipc.serve)
 
     @property
     def url(self) -> str:
@@ -297,6 +298,8 @@ def _handler(server: WebServer):
                 return self._events(parse_qs(parts.query).get("t", [""])[0])
             if parts.path.startswith("/api/fs/"):
                 return self._fs(parts.path[8:], parse_qs(parts.query))
+            if parts.path == "/api/ws/photo":
+                return self._ws_photo(parse_qs(parts.query))
             if parts.path.startswith("/api/"):
                 return self._json(404, {"error": "not_found"})
             rel = "index.html" if parts.path in ("", "/") else parts.path.lstrip("/")
@@ -336,6 +339,23 @@ def _handler(server: WebServer):
                 pass
             finally:
                 server.bridge.unsubscribe(q)
+
+        def _ws_photo(self, q):
+            """Wafer Stack 결함 사진 바이트(읽기만). 고른 Layer 폴더 안 파일만(desktop_waferstack.photo_bytes 가 확인)."""
+            if not server.token_ok(self.headers.get("X-Para-Token")):
+                return self._json(403, {"error": "token"})
+            provider = server.ws_photo_provider
+            if provider is None:
+                return self._json(503, {"error": "engine"})
+            try:
+                layer, i = q.get("layer", [""])[0], int(q.get("i", ["-1"])[0])
+            except ValueError:
+                return self._json(400, {"error": "args"})
+            try:
+                data, mime, _name = provider(layer, i)
+            except (ValueError, OSError):
+                return self._json(404, {"error": "not_found"})
+            return self._reply(200, data, mime)
 
         def _fs(self, kind, q):
             """v14 Defect 분석 — read-only folder access below a picked root (defect_fs)."""
@@ -465,6 +485,6 @@ def run_engine(server: WebServer, loader, diag=None, startup_prefix="엔진 시�
         ipc = load_with_progress(loader, frames, server.bridge, diag)
         if diag is not None:
             diag.stop_import_timer()
-        ipc.serve(frames, server.bridge, startup=f"{startup_prefix} — 모듈 로딩 {time.perf_counter() - started:.1f}s")
+        ipc.serve(frames, server.bridge, startup=f"{startup_prefix} — 모듈 로딩 {time.perf_counter() - started:.1f}s", server=server)
     finally:
         server.shutdown()

@@ -37,7 +37,7 @@ import threading
 from collections import Counter
 from pathlib import Path
 
-from . import atomicfile, batchreport_store, desktop_progress, localdirs, waferstack as ws
+from . import atomicfile, batchreport_store, desktop_progress, localdirs, wafermap_profiles, waferstack as ws
 from . import desktop_waferstack_lab as lab
 from datetime import datetime
 from .desktop_tb500 import ORDER, STAGES, lot_of_folder
@@ -49,11 +49,13 @@ MAX_LOTS = 300                 # 기억하는 Lot 수(오래된 것부터 지움
 MAX_PHOTO = 2_800_000          # 사진 한 장(base64 로 4 MB IPC 안)
 MAX_PART = 3_000_000           # 저장 조각 글자 수
 MAX_ROWS = 40_000              # ws_layer 한 번에 결함 줄 수
+MAX_LAYER_BYTES = 2_400_000    # ws_layer JSON 4 MB IPC 안전 한도
 MAX_LAB = 400_000_000          # 시험 기록 JSON 하나(화면이 조각으로 보냄)
 CFG_NAME = {'cand': '사진 매칭 후보 범위', 'judge': '관통 판정 범위', 'chk': '수동 보정시 사진 매칭 후보 범위'}
 BLOCK = {'few': '수동 보정 = 매칭 2개 이상. 못 고르면 기준 사진을 모두 정하세요(매칭, 매칭 없음)',
          'out1': '기본 값 밖 사진 1개만으로는 보정하지 않습니다. 매칭을 더 고르거나 매칭 없음으로 정하세요',
          'tie': '고른 매칭이 두 곳(같은 수)입니다. 매칭을 하나 더 고르거나 둘 중 하나를 고르세요'}
+_ALLOWED_ROOTS: set[str] = set()
 
 
 def _key(p):
@@ -123,6 +125,14 @@ def _brief(p):
 
 
 class DesktopWaferStack:
+    @classmethod
+    def allows(cls, path) -> bool:
+        try:
+            target = os.path.normcase(os.path.realpath(str(path)))
+        except OSError:
+            return False
+        return any(target == r or target.startswith(r.rstrip(os.sep) + os.sep) for r in _ALLOWED_ROOTS)
+
     def __init__(self, config=None, tb500=None):
         self.config = config
         self.tb500 = tb500         # TB500 조회(desktop_tb500): Conder Scan 폴더, 로컬 캐시의 스캔마다 호기
@@ -146,6 +156,87 @@ class DesktopWaferStack:
         self.lab_log = []          # 시험 결과지: 읽기 뒤 사람이 한 일(Lot 을 열면 비움)
         self.verdicts = {}         # 시험 결과지: Layer 매칭 id → {v, memo, at}
         self._lab_buf = None       # 시험 결과지: 화면이 보내는 중인 조각
+        self._profiles = wafermap_profiles.ProfileStore(self._cfg_dict)
+        self._device = None
+        self._skip_map_only = False
+        self._layer_cache = {}
+        self._ocr_remap = {}
+        self._ocr_merged = []
+        self._active_profile, self._profile_hit, self._prof_pitch = None, False, None
+        self._active_k2c = list(ws.KLA_TO_CAM)
+
+    def _cfg_dict(self):
+        if not self.config:
+            return {}
+        out = {}
+        try:
+            raw = self.config.read() if hasattr(self.config, 'read') else {}
+            if isinstance(raw, dict):
+                out.update(raw)
+        except Exception:
+            pass
+        try:
+            loc = self.config.local_state()
+            if isinstance(loc, dict) and loc.get('root'):
+                out['local_dir'] = str(loc['root'])
+        except Exception:
+            pass
+        return out
+
+    def _match_profile(self, lot_text='', layers=None):
+        prof = self._profiles.match_for_lot(lot_text, layers, self._device, fallback_tb500=True)
+        return prof or wafermap_profiles.builtin_tb500()
+
+    # ------------------------------------------------------------ 디바이스별 Wafer Map 환경 + TB500 직접 조회
+    def dev_list(self, params=None):
+        profs = self._profiles.list_profiles()
+        share_dir, local_dir = self._profiles.dirs()
+        lot_txt = (self.lot or '') + ' ' + ' '.join(r.get('p', '') for r in self.roots)
+        matched = self._match_profile(lot_txt, self.layers)
+        return dict(profiles=profs, selected=self._device, matched=matched['device'], shareDir=share_dir, localDir=local_dir)
+
+    def dev_inspect(self, params):
+        folder = (params or {}).get('folder')
+        if not isinstance(folder, str) or not folder.strip():
+            raise ValueError('분석할 스캔 폴더를 고르세요')
+        return wafermap_profiles.inspect_scan_folder(folder.strip())
+
+    def dev_save(self, params):
+        data = (params or {}).get('profile') or params
+        res = self._profiles.save_profile(data)
+        self._layer_cache.clear()
+        self._device = res['profile']['device']
+        return dict(res, **self.dev_list())
+
+    def dev_delete(self, params):
+        dev = (params or {}).get('device')
+        res = self._profiles.delete_profile(dev)
+        if self._device and self._device.upper() == str(dev or '').strip().upper():
+            self._device = None
+        self._layer_cache.clear()
+        return dict(res, **self.dev_list())
+
+    def dev_select(self, params):
+        dev = (params or {}).get('device')
+        self._device = wafermap_profiles.clean_device_name(dev) or None
+        return self.dev_list()
+
+    def tb500_lookup(self, params):
+        if not self.tb500:
+            raise ValueError('TB500 조회가 연결되지 않았습니다')
+        p = params or {}
+        return self.tb500.lookup_direct(lot=p.get('lot', ''), folder_path=p.get('folder'), sm=p.get('sm', ''))
+
+    def tb500_history(self, params):
+        if not self.tb500:
+            raise ValueError('TB500 조회가 연결되지 않았습니다')
+        p = params or {}
+        return self.tb500.history_for(p.get('lot', ''), sm=p.get('sm', ''), folder=p.get('folder', ''), code=p.get('code', ''))
+
+    def tb500_report(self, params):
+        if not self.tb500:
+            raise ValueError('TB500 조회가 연결되지 않았습니다')
+        return self.tb500.report_by_id((params or {}).get('id'))
 
     # ------------------------------------------------------------ 기억(이 PC 로컬 Cache)
     def _memo_path(self):
@@ -190,6 +281,7 @@ class DesktopWaferStack:
         path = os.path.normpath(path.strip())
         if not os.path.isdir(path):
             raise ValueError(f'폴더가 없습니다: {path}')
+        _ALLOWED_ROOTS.add(os.path.normcase(os.path.realpath(path)))
         self.cancel.clear()
         lot, found = ws.result_folders(path)
         rid, kids, nf = 'r' + _hid(path), [], 0
@@ -268,13 +360,15 @@ class DesktopWaferStack:
         self.scans.pop(root['id'], None)
         tb = root.get('tb')
         if tb and self.tb500:
-            out = {}
-            for s in STAGES:
-                try:
-                    out[s['key']] = [dict(x, wids=sorted(x['wids']), slots=sorted(x['slots'])) for x in self.tb500.scans_of(tb['lot'], tb['sm'], s['key'])]
-                except (OSError, ValueError):
-                    out[s['key']] = []
-            self.scans[root['id']] = out
+            keys = [s['key'] for s in STAGES]
+            try:
+                if hasattr(self.tb500, 'scans_of_lot'):
+                    got = self.tb500.scans_of_lot(tb['lot'], tb['sm'])     # 캐시 1회 로드로 Layer 전부
+                else:
+                    got = {k: self.tb500.scans_of(tb['lot'], tb['sm'], k) for k in keys}
+            except (OSError, ValueError):
+                got = {}
+            self.scans[root['id']] = {k: [dict(x, wids=sorted(x['wids']), slots=sorted(x['slots'])) for x in got.get(k) or []] for k in keys}
 
     def _survey(self, path):
         k = _key(path)
@@ -293,18 +387,29 @@ class DesktopWaferStack:
     def _step1(self, mem=None):
         """1 단계 화면 자료(시안 ROOTS, U0, WID, TB 꼴). 놓을 곳, 쓰는 폴더, 호기 고치기 = 화면이 쥠(ws_load 때 보냄)."""
         live = self._live()
-        self.slots, self.slot_how = ws.slots_of([self._survey(u['path']) for u in live])
+        surveys = [self._survey(u['path']) for u in live]
+        self._ocr_remap, self._ocr_merged = ws.merge_ocr_wafers(surveys)
+        self.slots, self.slot_how = ws.slots_of(surveys)
+        rm = self._ocr_remap
         folders = []
-        for u in live:
-            v = self._survey(u['path'])
+        for u, v in zip(live, surveys):
             kd = ('k' if v['eq'] == 'KLA' else 'c') + ('s' if v['sk'] == 'scan' else 'r') if v['eq'] else ''
+            ws_ = v['wafers']
             folders.append(dict(id=u['id'], root=u['root'], rel=u['rel'], name=u['name'], ev=u['ev'], auto=u['auto'], conf=u['conf'], ex=u['ex'],
-                                ven=v['eq'], kind=v['sk'], kd=kd, wafers=sorted(v['wafers']), slots=sorted({self.slots.get(w) for w in v['wafers']} - {None}),
-                                ys=sorted({self.slots.get(w) for w, x in v['wafers'].items() if x.get('y100')} - {None}),   # YLD 100 Slot(맵만, 사진 없음)
+                                ven=v['eq'], kind=v['sk'], kd=kd, wafers=sorted({rm.get(w, w) for w in ws_}),
+                                slots=sorted({self.slots.get(rm.get(w, w)) for w in ws_} - {None}),
+                                ys=sorted({self.slots.get(rm.get(w, w)) for w, x in ws_.items() if x.get('y100')} - {None}),   # wafer map만 존재 Slot(사진 없음)
+                                badBinWafers=sorted({rm.get(w, w) for w, x in ws_.items() if x.get('bad_bins')}),
+                                stations={rm.get(w, w): x['station'] for w, x in ws_.items() if x.get('station')},
                                 at=_at(v['at']), atx=v['at'] or 0, files=v['files'], err=v.get('err', ''), **{'def': u['def_']}))
+        try:
+            device = self.dev_list()
+        except (OSError, ValueError):
+            device = None
         return dict(roots=[{k: r.get(k) for k in ('id', 'p', 'lot', 'conder', 'say', 'tb')} for r in self.roots], folders=folders,
                     wid={str(s): w for w, s in self.slots.items() if s}, slotHow=self.slot_how, scans=self.scans, mem=mem,
-                    stages=[dict(k=s['key'], aoi=s['aoi'], rev=s['rev']) for s in STAGES], flip=sorted(ws.FLIP), keep=self._keep())
+                    stages=[dict(k=s['key'], aoi=s['aoi'], rev=s['rev']) for s in STAGES], flip=sorted(ws.FLIP), keep=self._keep(),
+                    ocrMerged=self._ocr_merged, device=device)
 
     # ------------------------------------------------------------ 판정 설정 저장(12-11 답 4: 사람이 저장하지 않으면 처음 설정)
     def _saved(self):
@@ -408,6 +513,10 @@ class DesktopWaferStack:
             raise ValueError('호기를 확인하세요')
         if mem is not None and (not isinstance(mem, dict) or len(json.dumps(mem)) > 500_000):
             raise ValueError('1 단계 기억을 확인하세요')
+        if 'skip_map_only' in params:
+            if type(params['skip_map_only']) is not bool:
+                raise ValueError('wafer map만 존재 Layer 건너뛰기 설정을 확인하세요')
+            self._skip_map_only = params['skip_map_only']
         self.cancel.clear()
         roots = {r['id']: r for r in self.roots}
         used = [roots[self.found[f]['root']] for f in use.values()]
@@ -429,26 +538,60 @@ class DesktopWaferStack:
         self.recover_mem = dict(roots=[r['p'] for r in self.roots], tools=tools, mem=mem,
                                 names={r['p']: self.lot_names[_key(r['p'])] for r in self.roots if _key(r['p']) in self.lot_names})
         keys = sorted(self.use, key=ORDER.get)
-        layers, changed = [], []
-        for n, k in enumerate(keys):
+        lot_txt = f"{lot['p']} {_lot_name(lot['p'])} " + ' '.join(self.use.values())
+        hit = self._profiles.match_for_lot(lot_txt, None, self._device, fallback_tb500=False)
+        prof = hit or wafermap_profiles.builtin_tb500()
+        k2c = tuple(hit['klaToCam']) if hit and len(hit.get('klaToCam') or ()) == 2 else None
+        prof_pitch = (hit['pitchX'], hit['pitchY']) if hit and (hit.get('pitchX') or 0) > 0 and (hit.get('pitchY') or 0) > 0 else None
+        self._active_profile, self._profile_hit, self._prof_pitch = prof, bool(hit), prof_pitch
+        self._active_k2c = list(k2c) if k2c else list(ws.KLA_TO_CAM)
+        remap = dict(self._ocr_remap)
+        remap.update(ws.merge_ocr_wafers([self._survey(p) for p in self.use.values()])[0])
+        rkey = tuple(sorted(remap.items()))
+        pkey = (prof['device'], prof.get('updatedAt')) if hit else None
+        got, changed, live_pitch = {}, [], None
+        read_order = [k for k in keys if k not in ws.FLIP] + [k for k in keys if k in ws.FLIP]
+        for n, k in enumerate(read_order):
             desktop_progress.report(f'{k} 읽는 중 ({n + 1} / {len(keys)})')
             path = self.use[k]
             v = self._survey(path)
+            flip = k in ws.FLIP
+            fb = (live_pitch or prof_pitch) if flip else prof_pitch
             try:
-                # 폴더 목록 = 둘러볼 때 읽은 것을 첫 읽기에 한 번 씀(네트워크 목록 두 번 안 읽음), 다음 읽기는 새로
-                r = ws.read_layer(path, self.cancel.is_set, tree=v.pop('tree', None), flip=k in ws.FLIP)
+                # 폴더 목록 = 둘러볼 때 읽은 것을 첫 읽기에 한 번 씀(네트워크 목록 두 번 안 읽음), 다음 읽기는 새로(바뀐 자료 알림 6D)
+                tree = v.pop('tree', None)
+                if tree is None:
+                    tree = ws._walk(path, self.cancel.is_set)
+                ck = (_key(path), ws.signature(tree), flip, fb, k2c, pkey, rkey)
+                if ck in self._layer_cache:
+                    r = copy.deepcopy(self._layer_cache[ck])          # 같은 자료 = 다시 해석하지 않음(목록만 새로 읽음)
+                else:
+                    r = ws.read_layer(path, self.cancel.is_set, tree=tree, flip=flip, pitch_fallback=fb, k2c=k2c,
+                                      profile=hit, wafer_remap=remap or None)
+                    self._layer_cache[ck] = copy.deepcopy(r)
+                    while len(self._layer_cache) > 32:
+                        self._layer_cache.pop(next(iter(self._layer_cache)))
             except InterruptedError:
                 raise ValueError('멈춤') from None
-            own = tools.get(k) or {}
-            r.update(key=k, folder=os.path.basename(path), path=path, sk=v['sk'], has={w: own.get(w, '') for w in v['wafers']})
+            if not flip and r.get('pitch'):
+                live_pitch = live_pitch or tuple(r['pitch'])
+            stn = r.get('stations') or {}
+            if k in tools:                     # 화면이 정한 호기(빈 값 = 모름) 그대로
+                own = tools[k] or {}
+                has = {remap.get(w, w): own.get(remap.get(w, w)) or own.get(w) or '' for w in v['wafers']}
+            else:                              # 화면이 안 보냄 = KLARF 호기(STATION) 또는 모름
+                has = {remap.get(w, w): stn.get(remap.get(w, w), '') for w in v['wafers']}
+            r.update(key=k, folder=os.path.basename(path), path=path, sk=v['sk'], has=has)
             for d in r['defects'] + r['excluded']:
                 d['tool'] = r['has'].get(d['w'], '')
-            if r['defects'] or r['excluded'] or r['y100']:
-                layers.append(r)               # 자료가 아예 없는 Layer = 건너뜀(5B), YLD 100 만 있는 Layer = 자료 있음(결함 없음)
+            got[k] = r
             old = m.setdefault('sigs', {}).get(k)
             if old and old.get('folder') == path and old.get('sig') != r['sig']:
                 changed.append(k)
             m['sigs'][k] = dict(folder=path, sig=r['sig'])
+        # 자료가 아예 없는 Layer = 건너뜀(5B), wafer map만 존재 Layer = 자료 있음(결함 없음)
+        layers = [got[k] for k in keys if got[k]['defects'] or got[k]['excluded'] or got[k]['y100']]
+        changed = [k for k in keys if k in changed]
         self._write_memo()
         self.layers, self.out, self.lab_log, self.verdicts, self._lab_buf = layers, None, [], {}, None
         self.skipped = [k for k in keys if k not in {L['key'] for L in layers}]
@@ -465,7 +608,7 @@ class DesktopWaferStack:
         return {L['key']: {d['key']: i for i, d in enumerate(L['defects'])} for L in self.layers}
 
     def _result(self, changed=None):
-        self.out = ws.analyze(self.layers, self.cfg, self.picks, order=self._order())
+        self.out = ws.analyze(self.layers, self.cfg, self.picks, order=self._order(), skip_map_only=self._skip_map_only)
         idx = self._ix()
         pairs = []
         for p in self.out['pairs']:
@@ -494,11 +637,15 @@ class DesktopWaferStack:
                 return [_r(v) for v in L['pitch']], '장비 값'
             if known:
                 return [_r(v) for v in known], '다른 Layer'
+            if self._profile_hit and self._prof_pitch:
+                return [_r(v) for v in self._prof_pitch], '디바이스 환경'
             return guess, '어림'
         layers = [dict(key=L['key'], folder=L['folder'], path=L['path'], kind=L['kind'], eq=L['eq'], sk=L['sk'], files=L['files'], n=len(L['defects']),
                        nx=len(L['excluded']), flip=L['flip'], bad=L['bad'][:50], nbad=len(L['bad']), tools=sorted(set(L['has'].values())),
                        has=L['has'], y100=L['y100'], wafers=sorted({d['w'] for d in L['defects']}), maps={w: sorted(v) for w, v in L['maps'].items()},
                        nxw=dict(Counter(d['w'] for d in L['excluded'])),      # Wafer 마다 사진 없어 뺀 결함 수(Top view 머리)
+                       badBins=L.get('bad_bins') or {},                       # 사진 없는 불량 Bin Die(Wafer → {"X,Y": Bin})
+                       stations=L.get('stations') or {},
                        **dict(zip(('pitch', 'pitchHow'), pitch(L))))
                   for L in self.layers]
         base = {k: {w: [_r(v[0]), _r(v[1])] for w, v in b.items()} for k, b in self.out['base'].items()}
@@ -507,7 +654,9 @@ class DesktopWaferStack:
                     order=order, slots={w: self.slots.get(w) for w in order}, slotHow=self.slot_how, conder=self.lot_conder,
                     base=base, chains=[dict(root=list(c['root']), steps=c['steps']) for c in self.out['chains']], cfg=self.out['cfg'],
                     cfg0=ws.CFG0, fixed=dict(circ=ws.CIRC, incl=ws.INCL, minDef=ws.MIN_DEF, minWaf=ws.MIN_WAF, border=ws.BORDER),
-                    msg=ws.MSG, changed=changed or [], k2c=list(ws.KLA_TO_CAM), keep=self._keep())   # k2c = 화면이 KLA, Camtek 좌표를 둘 다 보임
+                    msg=ws.MSG, changed=changed or [], k2c=list(self._active_k2c), keep=self._keep(),   # k2c = 화면이 KLA, Camtek 좌표를 둘 다 보임
+                    skipMapOnly=self._skip_map_only, ocrMerged=self._ocr_merged,
+                    deviceProfile=self._active_profile, deviceHit=self._profile_hit)
 
     def _need_layers(self):
         if not self.layers:
@@ -522,7 +671,14 @@ class DesktopWaferStack:
         start = params.get('start', 0)
         if type(start) is not int or start < 0:
             raise ValueError('시작 줄을 확인하세요')
-        return dict(key=L['key'], start=start, total=len(L['defects']), rows=_rows(L['defects'][start:start + MAX_ROWS]),
+        rows, size = [], 0
+        for row in _rows(L['defects'][start:start + MAX_ROWS]):
+            n = len(json.dumps(row, ensure_ascii=False).encode('utf-8')) + 1
+            if rows and size + n > MAX_LAYER_BYTES:
+                break                      # 나머지 = 화면이 다음 start 로 받음(4 MB IPC 안)
+            rows.append(row)
+            size += n
+        return dict(key=L['key'], start=start, total=len(L['defects']), rows=rows,
                     raw=list(L['defects'][0]['raw']) if L['defects'] else [])
 
     def judge(self, params):
@@ -530,6 +686,10 @@ class DesktopWaferStack:
         act = params.get('act', '다시 계산')
         if act not in ('다시 계산', '되돌리기'):
             raise ValueError('act = 다시 계산, 되돌리기')
+        if 'skip_map_only' in params:
+            if type(params['skip_map_only']) is not bool:
+                raise ValueError('wafer map만 존재 Layer 건너뛰기 설정을 확인하세요')
+            self._skip_map_only = params['skip_map_only']
         self.cfg = ws.check_cfg(params.get('cfg') or {})
         r = self._result()
         self._changed()
@@ -555,7 +715,7 @@ class DesktopWaferStack:
 
     def _plan(self, params):
         p, kind, sel = self._picks(params)
-        return p, kind, ws.plan_preview(self.layers, self.cfg, self.picks, p['id'], kind, sel)
+        return p, kind, ws.plan_preview(self.layers, self.cfg, self.picks, p['id'], kind, sel, cur=self.out, skip_map_only=self._skip_map_only)
 
     def plan(self, params):
         p, kind, r = self._plan(params)
@@ -687,10 +847,10 @@ class DesktopWaferStack:
     def lab_pack(self, params):
         return lab.pack(self._out_dir())
 
-    def photo(self, params):
+    def photo_bytes(self, layer_key, i):
+        """그 결함 사진 (bytes, mime, 파일 이름): 고른 Layer 폴더 안 파일만 읽기(HTTP /api/ws/photo, ws_photo 같이 씀)."""
         self._need_layers()
-        L = next((x for x in self.layers if x['key'] == params.get('layer')), None)
-        i = params.get('i')
+        L = next((x for x in self.layers if x['key'] == layer_key), None)
         if L is None or type(i) is not int or not 0 <= i < len(L['defects']) or not L['defects'][i]['photo']:
             raise ValueError('사진을 확인하세요')
         p = os.path.normpath(os.path.join(L['path'], L['defects'][i]['photo']))
@@ -703,7 +863,11 @@ class DesktopWaferStack:
             data = f.read()
         ext = os.path.splitext(p)[1].lower().lstrip('.')
         mime = {'jpg': 'jpeg', 'jpeg': 'jpeg', 'png': 'png', 'bmp': 'bmp', 'gif': 'gif'}.get(ext, 'jpeg')
-        return dict(mime=f'image/{mime}', data=base64.b64encode(data).decode('ascii'), name=os.path.basename(p))
+        return data, f'image/{mime}', os.path.basename(p)
+
+    def photo(self, params):
+        data, mime, name = self.photo_bytes(params.get('layer'), params.get('i'))
+        return dict(mime=mime, data=base64.b64encode(data).decode('ascii'), name=name)
 
     # ------------------------------------------------------------ 6 Status 저장
     def _out_dir(self):

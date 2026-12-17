@@ -22,7 +22,7 @@ type Kind='org'|'rev'|'unk';
 /** lot = .001 LotID(정보), lotDir = Lot 폴더, layerDir = Layer 폴더(리뷰만, 원본 = ''), lotAt = Lot 폴더 만든 날짜, map = die 배치(.001 머리). */
 /** key = 파일 서명(경로, 크기, 수정 시각, 확인 필요 결정을 기억하는 열쇠), ts = ResultTimestamp, orient, mirrored = .001 값 그대로. */
 type WInfo={id:number;key:string;ts:string;orient:string;mirrored:string;path:string;dir:string;folder:string;file:string;kind:Kind;lot:string;wafer:string;slot:number|null;
-  device:string;step:string;layer:string;lotDir:string;layerDir:string;lotAt:string;map:{pitch:[number,number];center:[number,number];dies:number}|null;
+  device:string;step:string;station?:string;layer:string;lotDir:string;layerDir:string;lotAt:string;map:{pitch:[number,number];center:[number,number];dies:number}|null;
   n:number;photos:number;size:number;src:string};
 type Bad={path:string;folder:string;file:string;why:string;src:string};
 /** 엔진 세션 전체: 넣은 폴더(roots), 그 아래 .001 전부(id = 세션 안 번호, 폴더를 빼도 다른 번호는 그대로). */
@@ -696,7 +696,7 @@ function LotView({scan,solo,busy,stop,onBrowse,onRemove,onRestart,onFix,onClose}
       onMouseEnter={()=>setHov(ix)} onMouseLeave={()=>setHov(h=>h===ix?null:h)}>
       <input type="checkbox" className="klm-ck" checked={on.has(ix)} disabled={pd} aria-label={w.wafer} tabIndex={-1} onClick={e=>e.stopPropagation()} onChange={()=>toggle(ix)}/>
       <span className="sn">{sn}</span>
-      <span className="klm-id"><b>{w.wafer}</b>{nd>0&&<button type="button" className={'klm-dup'+(pd?' pend':'')} data-dup={i} title={pd?'지도에 사용할 파일 고르기 (비교 창)':`같은 ${eg?.org?'Lot':'Layer'} 폴더 안 같은 slot 에 .001 이 ${nd+1}개, 눌러서 비교`}
+      <span className="klm-id"><b>{w.wafer}</b>{w.station&&<em title="호기">{w.station}</em>}{nd>0&&<button type="button" className={'klm-dup'+(pd?' pend':'')} data-dup={i} title={pd?'지도에 사용할 파일 고르기 (비교 창)':`같은 ${eg?.org?'Lot':'Layer'} 폴더 안 같은 slot 에 .001 이 ${nd+1}개, 눌러서 비교`}
         onClick={e=>{e.stopPropagation();openCmp(i);}}>{pd?'중복, 고르기':'중복'}</button>}</span>{pd?<span className="klm-cnt">그리지 않음</span>:cnt(w)}</div>;};
   const chip=(key:string,on:boolean,label:string,n:number,flip:()=>void,dot?:string)=><label key={key} className={'klf-chip'+(on?'':' off')}>
     <input type="checkbox" className="klm-ck" checked={on} aria-label={label} onChange={flip}/>{dot&&<i className="klm-dot" style={{background:dot}}/>}<span className="nm">{label}</span><em>{fmt(n||0)}</em></label>;

@@ -120,6 +120,9 @@ class DesktopOpen:
         from .desktop_tb500 import DesktopTb500
         if path.is_dir() and DesktopTb500(self.config_path).allows(path):
             return path      # TB500 Review 조회 결과 폴더(설정한 Conder Scan 폴더 안, v14.4.2)
+        from .desktop_waferstack import DesktopWaferStack
+        if path.is_dir() and DesktopWaferStack.allows(path):
+            return path      # Wafer Stack 에 불러온 폴더
         real = path.resolve()
         if not any(real == root.resolve() or real.is_relative_to(root.resolve()) for root in self._roots()):
             raise ValueError("저장폴더 또는 로컬 결과 폴더 안의 파일만 열 수 있습니다")
