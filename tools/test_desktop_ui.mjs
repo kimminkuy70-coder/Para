@@ -959,7 +959,7 @@ z=zipfile.ZipFile(p);print(json.dumps({'n':len(rows),'head':rows[0][8:11],'state
   // 폴더 고르기(Windows 창) → Lot 상자 → 지도, 범례 → 리스트 ↔ 사진(Color + Gray Crop) → 필터, 검색 → 사진 새 창 → Lot ⧉ 새 창 → [+ 폴더 추가] + 반복 스캔 비교 → ☑ 엑셀, 💾 저장(로컬 CAMTEK WaferMap\)
   await page.getByRole('tab',{name:'Wafer Map',exact:true}).click();
   const cwm=page.locator('section.cwm'),cwmRows=cwm.locator('.klm-dlist tbody tr:not(.sp)');
-  await cwm.getByText(/스캔 결과 폴더를 고르세요/).waitFor();
+  await cwm.getByText(/스캔 결과 또는 리뷰 결과 폴더를 고르세요/).waitFor();
   await writeFile(join(fixture,'pick_folder.txt'),join(recipe,'SETUP1','LOT_A'));
   await cwm.getByRole('button',{name:'📁 폴더 고르기'}).click();
   await cwm.locator('.klm-row').first().waitFor({timeout:30000});

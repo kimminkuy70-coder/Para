@@ -1144,6 +1144,8 @@ const FLY={5:fly5,6:fly6,7:fly7,8:fly8,9:fly9,10:fly10};
 // ===================================================================== 사진 = 엔진 ws_photo(작업 자리 하나 = 한 장씩, 새로 부른 것 먼저). 손에 쥐는 사진 = 300장(Wafer Map 탭 PHOTO_KEEP 과 같음), 시안 2111 가짜 사진 자리
 const PH=new Map(),PQ=[],PW=360,PHH=313;let phGen=0,phBusy=false;
 const b64u8=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;};
+// 앱 = io.fetchWsPhoto(HTTP 바이트), Status 파일 = 파일 안 자료(ws_photo 자리)
+const wsPhoto=io.fetchWsPhoto||(async(layer,i)=>{const r=await call('ws_photo',{layer,i});return new File([b64u8(r.data)],r.name,{type:r.mime});});
 function phDrop(k){const e=PH.get(k);PH.delete(k);e?.p.then(v=>{if(v)URL.revokeObjectURL(v.url);});}
 function phReset(){phGen++;PQ.length=0;for(const k of [...PH.keys()])phDrop(k);thReset();}
 // 사진 매칭 창 사진 = 작게 만든 그림(큰 사진을 창마다 다시 풀지 않아 렉 없게, 소유자 12-11 시험판 피드백 4). 2000장까지 기억
@@ -1163,7 +1165,7 @@ function phGet(d){const k=d.l+':'+d.ei;let e=PH.get(k);
   void phPump();return e.p;}
 async function phPump(){if(phBusy)return;phBusy=true;
   try{while(PQ.length){const q=PQ.pop();if(q.g!==phGen){q.res(null);continue;}
-    let v=null;try{const r=await call('ws_photo',{layer:LAYERS[q.d.l],i:q.d.ei}),blob=new Blob([b64u8(r.data)],{type:r.mime});v={url:URL.createObjectURL(blob),blob,mime:r.mime,name:r.name};}catch{v=null;}
+    let v=null;try{const blob=await wsPhoto(LAYERS[q.d.l],q.d.ei);v={url:URL.createObjectURL(blob),blob,mime:blob.type,name:blob.name};}catch{v=null;}
     if(q.g!==phGen){if(v)URL.revokeObjectURL(v.url);q.res(null);continue;}
     if(!v&&PH.has(q.k))PH.delete(q.k);q.res(v);}}
   finally{phBusy=false;}}

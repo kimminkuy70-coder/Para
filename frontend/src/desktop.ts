@@ -94,6 +94,15 @@ export async function fsFile(R: FsRoot, rel: string): Promise<LazyFile|null> {
     await new Promise(z => setTimeout(z, 150));
   }
 }
+/** Wafer Stack 결함 사진 = File(이름 = 사진 파일 이름, type = mime). GET /api/ws/photo = 바이트 그대로(base64 없이), 엔진이 HTTP 를 아직 못 줌(503) = ws_photo IPC 로. 사진 없음, 못 읽음 = 오류. */
+export async function fetchWsPhoto(layer: string, i: number, signal?: AbortSignal): Promise<File> {
+  const r = await fetch(`/api/ws/photo?layer=${encodeURIComponent(layer)}&i=${i}`, {headers: {'X-Para-Token': TOKEN}, cache: 'no-store', signal});
+  if (r.ok) { const b = await r.blob(); return new File([b], decodeURIComponent(r.headers.get('X-Para-Name') || ''), {type: b.type}); }
+  if (r.status !== 503) throw new Error(`ws_photo (${r.status})`);
+  const v = (await desktop.request('ws_photo', {layer, i}).promise).waferstack as {data: string; mime: string; name: string};
+  signal?.throwIfAborted();
+  return new File([Uint8Array.from(atob(v.data), c => c.charCodeAt(0))], v.name, {type: v.mime});
+}
 /** Files dragged onto the window (issue #29). A browser gives the file contents, not its path,
  * so a dropped .zip is uploaded to the engine (local Temp) and listeners get that local path. */
 export type FileDrop = {kind: 'enter'|'leave'|'drop'; paths?: string[]};
@@ -174,7 +183,7 @@ class DesktopClient {
   private diag: {t: number; text: string}[] = [{t: performance.timeOrigin, text: '화면(웹뷰) 로딩 시작'}];
   private diagTimer?: number;
   private diagQuiet = new Set(['table_page','recipe_page','form_page','document_page','history_page','commonality_page',
-    'cmrun_page','cmwatch_page','formnew_page','open_path','cgm_read','cgm_put']);
+    'cmrun_page','cmwatch_page','formnew_page','open_path','cgm_read','cgm_put','ws_layer','ws_photo']);
   private note(text: string) {
     if (this.diag.length < 400) this.diag.push({t: Date.now(), text});
     if (!this.diagTimer) this.diagTimer = window.setTimeout(() => { this.diagTimer = undefined; this.flushDiag(); }, 5000);

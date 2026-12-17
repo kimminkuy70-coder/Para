@@ -31,7 +31,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, quote, urlsplit
 
 MAX_FRAME = 4 * 1024 * 1024            # same as desktop_ipc.MAX_FRAME
 MAX_UPLOAD = 2 * 1024 * 1024 * 1024    # dropped cache zip (written to local Temp only)
@@ -352,10 +352,10 @@ def _handler(server: WebServer):
             except ValueError:
                 return self._json(400, {"error": "args"})
             try:
-                data, mime, _name = provider(layer, i)
+                data, mime, name = provider(layer, i)
             except (ValueError, OSError):
                 return self._json(404, {"error": "not_found"})
-            return self._reply(200, data, mime)
+            return self._reply(200, data, mime, {"X-Para-Name": quote(name)})   # 사진 zip 안 파일 이름
 
         def _fs(self, kind, q):
             """v14 Defect 분석 — read-only folder access below a picked root (defect_fs)."""

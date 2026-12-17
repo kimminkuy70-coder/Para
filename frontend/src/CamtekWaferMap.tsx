@@ -290,7 +290,7 @@ export function CamtekWaferMap(){
       Object.assign(P,{ph:1,n:totalTasks});flush(true);
       if(Wk.truncated)errs.push('파일이 너무 많아 일부만 받았습니다. 더 아래 폴더를 고르세요.');
       const oneScan=async()=>{while(ui<units.length&&!stop.current){const u=units[ui++];
-        try{const s=await R6.retryRead(()=>R6.buildScan(u.dir.replace(/\/$/,'')||R.name,u.files));R6.applyUnit(s,u,known);s.ents=u.files;
+        try{const s=await R6.buildScan(u.dir.replace(/\/$/,'')||R.name,u.files);R6.applyUnit(s,u,known);s.ents=u.files;
           for(const e of [...s.errors,...s.warns])errs.push(`${s.slotName}: ${e}`);
           if(!s.errors.length){const rel=u.dir.slice(R.name.length+1).replace(/\/$/,'');builtScans.push({s,lotRel:rel});P.nd+=s.defects.length;}}catch(e){errs.push(`${u.dir}: ${(e as Error).message}`);}
         P.done++;lotOf(u.dir.slice(R.name.length+1).replace(/\/$/,'')).read++;tick();}};
@@ -302,7 +302,7 @@ export function CamtekWaferMap(){
           let txtText:string|null=null;
           if(rt.txtRel){const lf=Wk.dirsMap.get(rt.rel)?.files.find(([n])=>n===rt.wafer+'.txt');
             const fh=fsLazy(R,rt.txtRel,lf?.[1]||0,lf?.[2]||0) as any;
-            txtText=await R6.retryRead(async()=>((typeof fh.getFile==='function'?await fh.getFile():fh) as Blob).text());
+            txtText=await ((typeof fh.getFile==='function'?await fh.getFile():fh) as Blob).text();
           }
           const lotDirRel=rt.rel;
           const lotPath=lotDirRel?R.name+'/'+lotDirRel:R.name;

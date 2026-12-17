@@ -211,7 +211,7 @@ export function buildCamtekReviewScan({
   const photoDieKeys = new Set<string>();
   const clsMap = new Map<number, string>();
   const codeByName = new Map<string, number>();
-  for (const [code, desc] of (R6.DEFECT_DESC || []) as [number, string][]) {
+  for (const [code, desc] of R6.DEFECT_DESC) {
     clsMap.set(code, desc);
     codeByName.set(desc.toLowerCase(), code);
   }

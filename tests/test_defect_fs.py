@@ -7,6 +7,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import urllib.parse
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -124,6 +125,26 @@ class WebFsTest(unittest.TestCase):
         st, data = self.req("POST", "/api/native", {"command": "defect_pick", "args": {}})
         self.assertEqual(st, 200)
         return json.loads(data)["result"]
+
+    def test_ws_photo_route(self):
+        """Wafer Stack 사진 = 바이트 그대로(화면 fetchWsPhoto). 503 = 엔진이 아직 연결 안 함 → 화면이 ws_photo IPC 로."""
+        q = "/api/ws/photo?layer=RDL2&i=3"
+        self.assertEqual(self.req("GET", q, token=False)[0], 403)
+        self.assertEqual(self.req("GET", q)[0], 503)
+
+        def provider(layer, i):
+            if (layer, i) != ("RDL2", 3):
+                raise ValueError("사진을 확인하세요")
+            return b"\xff\xd8jpeg", "image/jpeg", "W1_사진 1.jpg"
+        self.srv.ws_photo_provider = provider
+        c = http.client.HTTPConnection("127.0.0.1", self.srv.port, timeout=5)
+        c.request("GET", q, headers={"X-Para-Token": self.srv.token})
+        r = c.getresponse()
+        self.assertEqual((r.status, r.read(), r.getheader("Content-Type")), (200, b"\xff\xd8jpeg", "image/jpeg"))
+        self.assertEqual(urllib.parse.unquote(r.getheader("X-Para-Name")), "W1_사진 1.jpg")   # 사진 zip 안 이름
+        c.close()
+        self.assertEqual(self.req("GET", "/api/ws/photo?layer=RDL2&i=4")[0], 404)
+        self.assertEqual(self.req("GET", "/api/ws/photo?layer=RDL2&i=x")[0], 400)
 
     def test_typed_path_root_same_rules(self):
         """12-04: 사람이 적은 경로 = 고르기 창과 같은 규칙(있는 폴더만 뿌리, 그 안만 읽음). 없는 경로, 파일, 빈 칸 = None."""

@@ -238,6 +238,12 @@ A 에 자리가 없는 부품은 B 모양을 A 토큰으로 옮김. 12-11 다섯
   검증: `tests/test_waferstack.py`, `tests/test_tb500.py`, `tests/test_desktop_ipc.py`, `tests/test_klamap.py`, `tests/test_camtekmap.py`, `tests/test_defect_codes.py`, `tests/test_deploy_files.py`, `tests/test_no_middle_dot.py`(Python) 통과. `tests/test_wafer_map_basis.py`의 `test_dist_matches_public` 1건만 `frontend/dist` 미빌드(Phase 5에서 `npm run build` 예정)로 남아 있음.
   남은 작업: Phase 2 마무리(`frontend/src/desktop.ts` `fetchWsPhoto`), Phase 3(1단계 원래 디자인 유지 + `#devBtn`/`#wsDevDlg` 디바이스 설정 + 폴더 아래 `TB500 Review 조회` 결과/Lot History/Report 원본 디자인 그대로 배치 + `.tb5-proc` 넘침 수정 + 문구/범례 수정), Phase 4(2단계 원래 디자인 유지 + 다중 디바이스 `mkDie` + 사진 없는 불량 Bin 표시 + `skip_map_only` 토글 + 5개 UI 버그 수정 + 프런트엔드 렉 최적화), Phase 5(`npm ci && npx tsc --noEmit && npm run build` 및 `dist` 커밋 + 익명화 테스트 추가 + 전체 Python/Playwright 시험 + Drive 실데이터 임시공간 회귀 검증 + `v14.yml` 시험판 `.zip` 빌드 및 다운로드 링크 전달).
 
+- 12-17 둘째 (Phase 2 마무리, 세션 브랜치 `ccr-d22a07c3-a3uugt` = `cc2bedb` 위): `frontend/src/desktop.ts` `fetchWsPhoto(layer, i, signal)` = `GET /api/ws/photo` 바이트 그대로 + 파일 이름(머리 `X-Para-Name`), 503(엔진 연결 전) = `ws_photo` IPC, 답 = `File`(이름 = 사진 zip 안 이름). `diagQuiet` 에 `ws_layer`, `ws_photo`.
+  화면 사진 = `io.fetchWsPhoto`(`WaferStack.tsx` 가 넘김, Status 파일 = 넘기지 않아 파일 안 자료 그대로). 6병렬, AbortController 는 Phase 4.
+  Phase 1 고침: `CamtekWaferMap.tsx` 가 `R6.retryRead` 를 불렀는데 `virtual:rev6core` 에 없음(화면 상태 `BUSY` 를 써서 뽑을 수 없음) = Slot 마다 오류, Camtek Wafer Map 이 아무것도 못 읽었음 → 바로 읽기(앱 읽기 = 엔진 HTTP, DOMException 이 아니라 rev6 다시 읽기는 원래 안 돌았음). `camtekReview.ts` `DEFECT_DESC` 타입(`npx tsc --noEmit` 0).
+  시험: `tests/test_defect_fs.py` `test_ws_photo_route`(토큰 403, 엔진 전 503, 바이트, 이름 머리, 없음 404, 틀린 값 400), `tools/test_desktop_ui.mjs` Camtek Wafer Map 빈 화면 글(Phase 1 에서 '스캔 결과 또는 리뷰 결과 폴더를 고르세요' 로 바뀜). `npm run build`(dist 커밋).
+  통과: test_waferstack, test_desktop_ipc, test_defect_fs, test_tb500, test_klamap, test_camtekmap, test_defect_codes, test_deploy_files, test_no_middle_dot, test_wafer_map_basis, test_waferstack_ui(두 번), test_desktop_ui, test_klamap_ui. 창 타이밍으로 한 번씩 실패한 것(test_waferstack_ui 수동 보정 창, test_desktop_ui 즉시 확인 알림)은 다시 돌려 통과.
+
 ## 6. 다른 세션에서 이어서 하기 (이 글을 새 세션 첫 메시지로)
 
 ```
@@ -251,7 +257,7 @@ Para 저장소(`ccr-95657e8e-ygnqub` 브랜치)에서 진행하던 Wafer Stack �
 - Phase 2 백엔드 완료: `param_manager/waferstack.py`, `param_manager/desktop_open.py`, `param_manager/desktop_tb500.py`, `param_manager/desktop_waferstack.py`, `param_manager/webserver.py` (`GET /api/ws/photo`), `param_manager/desktop_ipc.py` (`ws_dev_*`, `ws_tb500_*`, `skip_map_only`), `tests/test_waferstack.py`
 
 [이어서 할 남은 작업]
-1. Phase 2 마무리:
+1. Phase 2 마무리 (12-17 둘째 끝, 5절):
    - `frontend/src/desktop.ts`에 `fetchWsPhoto(layer, i, signal)` (`/api/ws/photo` 바이너리 조회 + `ws_photo` IPC 폴백) 및 `diagQuiet` 항목 추가
 2. Phase 3 (1단계 UI + 디바이스 설정창 + TB500 리뷰 결과 원본 디자인 배치):
    - `frontend/src/Tb500.tsx`에서 `Results`, `HistoryView`, `ReportView`를 `frontend/src/tb500Parts.tsx`로 분리해 원본 디자인 그대로 재사용 (Lot History 창 포함 변경 금지)
