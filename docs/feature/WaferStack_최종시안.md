@@ -244,6 +244,11 @@ A 에 자리가 없는 부품은 B 모양을 A 토큰으로 옮김. 12-11 다섯
   시험: `tests/test_defect_fs.py` `test_ws_photo_route`(토큰 403, 엔진 전 503, 바이트, 이름 머리, 없음 404, 틀린 값 400), `tools/test_desktop_ui.mjs` Camtek Wafer Map 빈 화면 글(Phase 1 에서 '스캔 결과 또는 리뷰 결과 폴더를 고르세요' 로 바뀜). `npm run build`(dist 커밋).
   통과: test_waferstack, test_desktop_ipc, test_defect_fs, test_tb500, test_klamap, test_camtekmap, test_defect_codes, test_deploy_files, test_no_middle_dot, test_wafer_map_basis, test_waferstack_ui(두 번), test_desktop_ui, test_klamap_ui. 창 타이밍으로 한 번씩 실패한 것(test_waferstack_ui 수동 보정 창, test_desktop_ui 즉시 확인 알림)은 다시 돌려 통과.
 
+- 12-17 셋째 (Phase 3 전 실제 자료 중간 점검, 소유자 "Drive 점검 먼저, 다른 AI 도 검증하게 status 상세하게"): 자세히 = **`docs/feature/WaferStack_Drive검증_status.md`**(접근 방법과 한계, 쓴 자료와 자리 채움, 숫자, 확인 안 한 것), 다시 돌리기 = `tools/waferstack_drive_check.py`. 엔진 고친 것 없음.
+  Drive = 이 세션 MCP 도구로 읽기만, 나열 한 번 5 ~ 10개, 사진은 받으면 대화에 들어가 1장만 → Lot 하나의 RDL4 재리뷰(KLA), FS UBM(Camtek 리뷰) 두 Layer 의 맵, KLARF, CSV + 다른 Lot 의 Camtek 스캔 Slot 하나(프로파일 파일 4개)만.
+  결과: 맵 25, 25, FS UBM `y100` 18 = CSV YLD 100% 18, 맵 불량 Bin Die 46 / 46, 11 / 11 모두 사진 Die(남은 bad_bins 0), 두 Layer `analyze` = 위 결함 13개 모두 관통 없음, `inspect_scan_folder` 세 갈래 모두 30 Die.
+  발견(고치지 않음): 리뷰 `.txt` 분석 pitch = XDIES(Die 크기, 107.9 µm 작음), klaToCam 0, `TB500` 이름으로 저장하면 내장 TB500 을 덮음(Phase 3 설정창에서 정할 것), 반전 Layer 에 다른 pitch 가 없으면 Die 안 x 107.9 µm 어긋남(TB500 이 아닌 디바이스 + 프로파일 없음 + 다른 Layer 모두 Camtek 리뷰일 때).
+
 ## 6. 다른 세션에서 이어서 하기 (이 글을 새 세션 첫 메시지로)
 
 ```
@@ -278,7 +283,7 @@ Para 저장소(`ccr-95657e8e-ygnqub` 브랜치)에서 진행하던 Wafer Stack �
 4. Phase 5 (빌드, 실데이터 회귀 검증, 전체 테스트, 문서, push, 시험판 .zip):
    - `cd frontend && npm ci && npx tsc --noEmit && npm run build` (`frontend/dist` 포함 커밋)
    - 익명화 단위 테스트(`tests/test_wafermap_profiles.py` 등) 추가 및 UI 테스트 갱신 후 전체 Python 테스트(`PYTHONPATH=vendor python3 -m unittest discover -s tests -p "test_*.py" -v`) + Playwright UI 테스트(`tools/test_waferstack_ui.mjs`, `tools/test_desktop_ui.mjs`, `tools/test_klamap_ui.mjs`) 전부 통과
-   - Google Drive 실데이터(`회사/프로젝트`, `gdrive readonly`, 세션 임시 폴더 전용) 회귀 검증 후 익명화 수치만 보고
+   - Google Drive 실데이터(`프로젝트 > wafer stack 프로젝트`, 이 세션 Drive 도구로 읽기만, 세션 임시 폴더 전용) 회귀 검증 후 익명화 수치만 보고(방법, 한계, 12-17 셋째 숫자 = `docs/feature/WaferStack_Drive검증_status.md`, `tools/waferstack_drive_check.py`)
    - `docs/feature/WaferStack_최종시안.md` 갱신 후 `ccr-95657e8e-ygnqub`에만 push
    - `gh workflow run v14.yml --ref ccr-95657e8e-ygnqub` 실행 후 시험판 `.zip` 빌드 성공 확인 및 다운로드 링크 전달
 
