@@ -989,7 +989,6 @@ function paintTop(now=performance.now()){
   c.restore();
   if(v.f<.05){c.fillStyle=C.t2;c.font='400 12px Pretendard, "Malgun Gothic", sans-serif';c.textAlign='left';c.textBaseline='middle';c.fillText('Notch',v.cx+10,v.cy+WR*s-4);}
   if(!Wf().layers[q.l].fm&&v.f<.05){c.fillStyle=C.t2;c.textAlign='center';c.font='700 14px Pretendard, "Malgun Gothic", sans-serif';c.fillText(`${LAYERS[q.l]} ${LP.includes(q.l)?'자료 없음':'건너뜀'}`,v.cx,v.cy-10);c.font='400 12px Pretendard, "Malgun Gothic", sans-serif';c.fillText(LP.includes(q.l)?'쓰는 폴더에 이 Wafer 가 없습니다':'Lot 전체에 자료 없음, 관통 사슬은 건너뜀',v.cx,v.cy+12);}
-  else if(Wf().layers[q.l].y&&v.f<.05){c.fillStyle=C.t2;c.textAlign='center';c.font='700 14px Pretendard, "Malgun Gothic", sans-serif';c.fillText(`${LAYERS[q.l]} wafer map만 존재`,v.cx,v.cy-10);c.font='400 12px Pretendard, "Malgun Gothic", sans-serif';c.fillText('결함 없음 (맵 파일, 사진 없음)',v.cx,v.cy+12);}
   c.globalAlpha=1;
 }
 const toMm=e=>{const r=tcv.getBoundingClientRect(),v=view();return[(e.clientX-r.left-v.cx)/v.sc,-(e.clientY-r.top-v.cy)/v.sc,v.sc];};
@@ -1507,7 +1506,7 @@ function paintDv(){
   drawSel(c,px);
   c.restore();
   c.fillStyle=C.t2;c.font='400 12px Pretendard, "Malgun Gothic", sans-serif';c.textAlign='left';c.textBaseline='middle';c.fillText('Notch',cx+10,cy+WR*sc-4);
-  if(!D.length){c.textAlign='center';c.font='700 14px Pretendard, "Malgun Gothic", sans-serif';c.fillText(`${LAYERS[layer]} ${Wf().layers[layer].y?'wafer map만 존재, 결함 없음':'자료 없음'}`,cx,cy);}
+  if(!D.length&&!Wf().layers[layer].y){c.textAlign='center';c.font='700 14px Pretendard, "Malgun Gothic", sans-serif';c.fillText(`${LAYERS[layer]} 자료 없음`,cx,cy);}   // wafer map만 존재 = 지도 위 글 없음(소유자 12-18, 오류처럼 보임)
   $('dvZoom').textContent=`확대 ${DV.k.toFixed(1)}×`;
 }
 function dvAt(e){const r=dcv.getBoundingClientRect(),W=r.width,H=r.height,sc=(Math.min(W,H)-40)/TB500.diameter*DV.k,x=(e.clientX-r.left-W/2-DV.px)/sc,y=-(e.clientY-r.top-H/2-DV.py)/sc,D=Wf().layers[layer].D;
