@@ -108,7 +108,7 @@ A 에 자리가 없는 부품은 B 모양을 A 토큰으로 옮김. 12-11 다섯
    정리 문서 '피드백 때 볼 곳' 답 받기: ~~① 같은 결함 0 ~ 1개인 Layer 매칭(Lot 2 RDL1 ↔ FS UBM)은 2개를 못 골라 수동 보정 필요로 남음 = '관통 없음으로 정하기' 길이 필요한지~~(12-11 넷째 답 = 매칭 1개로 보정 + 따로 표시) ② 기본 값 밖 추천이 틀릴 수 있음(Die 전체 보정 초점 = 매칭 2개면 찾음, Lot 1 PIDS5 ↔ RDL2 = 11.4 mm, Wafer 1장) = 기본 값 밖 후보에 기준(Wafer 2장 등)을 둘지 ③ 사이 Layer 보정 값 없어 판정 못 한 Wafer 의 이유 글 없음. 시안을 고치면 정리 문서도 다시 만듦(`tools/waferstack_cases.mjs` → `tools/waferstack_cases.py`).
    전에 고칠 것 받는 법 = 3-2절 확인 + 고칠 것 받아 고침 → 확정. 고치는 법 = 시안 HTML 을 바로 고침(7절 코드 지도), 고친 뒤 시험 다시.
 5. ~~시안 확정~~(12-11 다섯째): ② = A, ③ 판정 못 함 이유 글 넣음, 정리 문서 '피드백 때 볼 곳' → '남은 한계'(실제 자료로 볼 것 하나).
-6. **지금 여기 = 시험판(11절)**: ~~11절 '물을 것' 다섯 개~~(12-11 답, 11절 '답'). 11절 차례대로: ~~1 엔진 판정(+ 답 4 판정 설정 저장, 중단 되살리기 엔진 쪽)~~(12-11 여섯째 끝) → ~~2 엔진 읽기~~(12-11 일곱째 끝) → ~~3 화면~~(12-11 열셋째 끝) → ~~4 시험 기록 schema 3~~(12-11 열넷째 끝) → ~~5 전부 시험~~(12-11 열다섯째 끝) → ~~1440 머리 줄 한 줄, 시험판 zip~~(12-11 열여섯째, 소유자 "한줄에 들어가도록해, 작업 끝나면 시험판 .zip 줘") → ~~시험판 피드백 9가지~~(12-11 열일곱째, 5절 기록, 시험판 zip 다시) → ~~시험판 2차 피드백 8가지 + KLA YLD 100~~(12-16, 5절 기록, 시험판 zip 다시, 3번 = 조사 결과만 보고) → ~~소유자 3번 답(필터 Zone, Recipe, 리뷰 결과 이름)~~(12-16 둘째 구현, 5절 기록) → ~~시험판 zip~~(12-16 셋째, 브랜치 `ccr-95657e8e-ygnqub`) → ~~Camtek 리뷰 결과 이름(리스트 이름 (숫자), Slot 파일 이름 먼저)~~(12-16 넷째, 5절) → ~~음수 리뷰 결과 코드~~(12-16 다섯째, 답 가, 5절) → ~~시험판 zip~~(12-16 다섯째) → **고친 시험판으로 소유자가 써 봄(11절 차례 7 실제 자료로 볼 것), 새 시험판 zip 은 소유자가 말할 때**.
+6. **지금 여기 = 시험판(11절)**: ~~11절 '물을 것' 다섯 개~~(12-11 답, 11절 '답'). 11절 차례대로: ~~1 엔진 판정(+ 답 4 판정 설정 저장, 중단 되살리기 엔진 쪽)~~(12-11 여섯째 끝) → ~~2 엔진 읽기~~(12-11 일곱째 끝) → ~~3 화면~~(12-11 열셋째 끝) → ~~4 시험 기록 schema 3~~(12-11 열넷째 끝) → ~~5 전부 시험~~(12-11 열다섯째 끝) → ~~1440 머리 줄 한 줄, 시험판 zip~~(12-11 열여섯째, 소유자 "한줄에 들어가도록해, 작업 끝나면 시험판 .zip 줘") → ~~시험판 피드백 9가지~~(12-11 열일곱째, 5절 기록, 시험판 zip 다시) → ~~시험판 2차 피드백 8가지 + KLA YLD 100~~(12-16, 5절 기록, 시험판 zip 다시, 3번 = 조사 결과만 보고) → ~~소유자 3번 답(필터 Zone, Recipe, 리뷰 결과 이름)~~(12-16 둘째 구현, 5절 기록) → ~~시험판 zip~~(12-16 셋째, 브랜치 `ccr-95657e8e-ygnqub`) → ~~Camtek 리뷰 결과 이름(리스트 이름 (숫자), Slot 파일 이름 먼저)~~(12-16 넷째, 5절) → ~~음수 리뷰 결과 코드~~(12-16 다섯째, 답 가, 5절) → ~~시험판 zip~~(12-16 다섯째) → ~~고친 시험판으로 소유자가 써 봄~~ → **Wafer Stack 및 Camtek/KLA Wafer Map 개편(12-17 ~): Phase 1, 2, Drive 중간 점검, Phase 3 끝(12-17 넷째), 다음 = Phase 4, Phase 5(6절)**.
    화면 = `frontend/src/wsf/view.ts`(시안 스크립트를 그대로 옮김, Shadow DOM, 1 단계 + 2 단계).
 
 ## 5. 기록
@@ -257,46 +257,54 @@ A 에 자리가 없는 부품은 B 모양을 A 토큰으로 옮김. 12-11 다섯
   시험: `tools/test_waferstack_ui.mjs`(글 바꿈, 범례 두 묶음, ②-3 TB500 결과 표 + Lot History 창, ②-4 설정창 내장 TB500 + Esc, 스크린샷 `1c_tb500`, `1d_dev`). `npx tsc --noEmit` 0, `npm run build`(dist 커밋).
   통과: test_no_middle_dot, test_waferstack, test_desktop_ipc, test_tb500, test_wafer_map_basis, test_deploy_files, test_waferstack_ui, test_desktop_ui, test_klamap_ui. 창 타이밍으로 한 번씩 실패한 것(test_waferstack_ui 스크린샷 차례, test_desktop_ui TimeoutError)은 다시 돌려 통과.
 
-## 6. 다른 세션에서 이어서 하기 (이 글을 새 세션 첫 메시지로)
+## 6. 다른 세션에서 이어서 하기 (이 글을 새 세션 첫 메시지로, 12-17 넷째 고침)
 
 ```
-Para 저장소(`ccr-95657e8e-ygnqub` 브랜치)에서 진행하던 Wafer Stack 및 Camtek/KLA Wafer Map 개편 작업을 이어서 완료하고 시험판 .zip 빌드 다운로드 링크까지 전달해 줘.
+Para 저장소에서 진행하던 Wafer Stack 및 Camtek/KLA Wafer Map 개편 작업(Phase 4, Phase 5)을 이어서 완료하고 시험판 .zip 빌드 다운로드 링크까지 전달해 줘. 각 Phase 가 끝나면 나한테 보고하고 다음 Phase 로 넘어갈지 물어봐.
 
-브랜치: `ccr-95657e8e-ygnqub` (`git fetch origin ccr-95657e8e-ygnqub && git checkout -B ccr-95657e8e-ygnqub origin/ccr-95657e8e-ygnqub`, 그다음 `cd frontend && npm ci`)
-먼저 읽을 것: `CLAUDE.md` 맨 위 v14 절, `DESIGN.md`, `docs/feature/WaferStack_최종시안.md` 5절 맨 아래(12-17 중간 저장).
+브랜치: 가장 새로운 작업 = `ccr-d22a07c3-a3uugt`(`1ecdbee`, `ccr-95657e8e-ygnqub` 의 `cc2bedb` 위에 커밋 3개).
+  받기 = `git fetch origin ccr-d22a07c3-a3uugt && git checkout -B <이 세션 작업 브랜치> origin/ccr-d22a07c3-a3uugt`, 그다음 `cd frontend && npm ci`.
+  push = 이 세션에 정해진 작업 브랜치에만. `ccr-95657e8e-ygnqub` 로도 옮길지는 소유자에게 물음(12-17 넷째에 물었고 아직 답 없음).
+먼저 읽을 것: `CLAUDE.md` 맨 위 v14 절, `DESIGN.md`, `docs/feature/WaferStack_최종시안.md` 5절 맨 아래(12-17, 12-17 둘째, 셋째, 넷째), `docs/feature/WaferStack_Drive검증_status.md`.
 
-[현재 상태 (이미 커밋/push 완료)]
-- Phase 1 완료: `param_manager/wafermap_profiles.py`, `param_manager/klamap.py`, `param_manager/desktop_klamap.py`, `frontend/rev6core.mjs`, `frontend/public/defect/AOI_Contrast_Wizard_rev6.html`, `frontend/src/CamtekDefectClass.tsx`, `frontend/src/camtekReview.ts`, `frontend/src/CamtekWaferMap.tsx`, `frontend/src/KlaWaferMap.tsx`
-- Phase 2 백엔드 완료: `param_manager/waferstack.py`, `param_manager/desktop_open.py`, `param_manager/desktop_tb500.py`, `param_manager/desktop_waferstack.py`, `param_manager/webserver.py` (`GET /api/ws/photo`), `param_manager/desktop_ipc.py` (`ws_dev_*`, `ws_tb500_*`, `skip_map_only`), `tests/test_waferstack.py`
+[끝난 것 (커밋, push 완료)]
+- Phase 1 (`cc2bedb`): `param_manager/wafermap_profiles.py`(디바이스 프로파일: 내장 TB500 + 저장한 것, 같은 이름이면 저장한 것이 이김), `param_manager/klamap.py`, `param_manager/desktop_klamap.py`, `frontend/rev6core.mjs`, rev6 HTML, `CamtekDefectClass.tsx`, `camtekReview.ts`, `CamtekWaferMap.tsx`, `KlaWaferMap.tsx`
+- Phase 2 (`cc2bedb` 백엔드, `c86cb2c` 마무리): `waferstack.py`, `desktop_waferstack.py`, `desktop_tb500.py`, `desktop_open.py`, `webserver.py` `GET /api/ws/photo`, `desktop_ipc.py`(`ws_dev_list`, `ws_dev_inspect`, `ws_dev_save`, `ws_dev_delete`, `ws_dev_select`, `ws_tb500_lookup`, `ws_tb500_history`, `ws_tb500_report`, 판정 설정 `skip_map_only`), `desktop.ts` `fetchWsPhoto(layer, i, signal)`(HTTP 바이트, 503 = `ws_photo` IPC), Camtek Wafer Map 읽기 고침(`R6.retryRead` 없음)
+- Drive 실데이터 중간 점검 (`bf94da4`): `docs/feature/WaferStack_Drive검증_status.md`(방법, 한계, 숫자, 확인 안 한 것, 발견 (a) ~ (e)), 다시 돌리기 `tools/waferstack_drive_check.py`. 엔진 안 고침.
+- Phase 3 (`1ecdbee`, 5절 12-17 넷째): `frontend/src/tb500Parts.tsx`(TB500 결과 표, Lot History, Report 를 두 화면이 같이 씀), 1단계 폴더 목록 아래 TB500 조회 결과(`<slot name="tb500">`, `#wsTb5Slot`), [⚙ Wafer Map 환경 설정](`#devBtn` → `#wsDevDlg`), `YLD 100` → `wafer map만 존재`, 범례 두 묶음, `.tb5-proc` 넘침
+
+[소유자가 정할 것 (12-17 넷째 보고에 적음, 아직 답 없음)]
+- 발견 (c): 설정 창에서 이름을 `TB500` 으로 저장하면 내장 TB500 대신 그것을 모든 TB500 Lot 에 씀. 지금 = 경고만, 막지 않음.
+- 발견 (e): 반전 Layer(Camtek 리뷰)에 다른 pitch 가 없으면 Die 안 x 가 107.9 µm 어긋남(TB500 이 아닌 디바이스 + 프로파일 없음 + 다른 Layer 모두 Camtek 리뷰일 때). TB500 Lot 은 내장 pitch 라 괜찮음. 안 고침.
+- 발견 (a), (b), (d) = status 문서 5절(리뷰 `.txt` pitch = XDIES, 리뷰 경로 klaToCam 0, slotCount 폴더 차례).
+- push 대상: 위 브랜치 줄.
 
 [이어서 할 남은 작업]
-1. Phase 2 마무리 (12-17 둘째 끝, 5절):
-   - `frontend/src/desktop.ts`에 `fetchWsPhoto(layer, i, signal)` (`/api/ws/photo` 바이너리 조회 + `ws_photo` IPC 폴백) 및 `diagQuiet` 항목 추가
-2. Phase 3 (1단계 UI + 디바이스 설정창 + TB500 리뷰 결과 원본 디자인 배치, 12-17 넷째 완료, 5절):
-   - `frontend/src/Tb500.tsx`에서 `Results`, `HistoryView`, `ReportView`를 `frontend/src/tb500Parts.tsx`로 분리해 원본 디자인 그대로 재사용 (Lot History 창 포함 변경 금지)
-   - `frontend/src/styles.css`: `.tb5-proc` 공정 번호 박스 글자 넘침 수정 (`DESIGN.md` 토큰 기준), `#wsTb5Slot` 및 `#wsDevDlg` 스타일 추가
-   - 1단계 상단은 원래 디자인 유지하되 `[Wafer Map 환경 설정]` 버튼과 모달(`#wsDevDlg`, 스캔 폴더 분석 -> 디바이스명 수정 가능 -> Die 배치 미리보기 -> 저장/선택/삭제) 추가
-   - 1단계 폴더 목록 아래에 `TB500 Review 조회` 결과 화면 원본 디자인 그대로 배치 (`<slot name="tb500">`, 최신 캐시 받기, 폴더 열기, Lot History, Report 포함)
-   - 문구/범례 수정: `YLD 100` 삭제 -> `wafer map만 존재`(초록), Wafer 없음 `없음` -> `wafer map 없음`, 범례 왼쪽(Wafer 상태)과 오른쪽(쓰는 폴더 / 다른 후보) 시각 분리
-3. Phase 4 (2단계 원래 디자인 유지 + 다중 디바이스 + 사진 없는 불량 Bin + 5개 버그 수정 + 렉 최적화):
+1. Phase 4 (2단계 원래 디자인 유지 + 다중 디바이스 + 사진 없는 불량 Bin + 5개 버그 수정 + 렉 최적화):
    - 2단계 디자인은 원래대로 유지
-   - 다중 디바이스 `mkDie()` 동적 생성, 사진 없는 불량 Bin Die 색칠 및 툴팁(`face`, `drawWafer`, `paintDv`, `#topStat`, `.chain`), 판정 설정에 `[wafer map만 존재 Layer 건너뛰어 비교]` 옵션 추가
+   - 다중 디바이스 `mkDie()` 동적 생성, 사진 없는 불량 Bin Die 색칠 및 툴팁(`face`, `drawWafer`, `paintDv`, `#topStat`, `.chain`), 판정 설정에 `[wafer map만 존재 Layer 건너뛰어 비교]` 옵션(엔진 `skip_map_only` 는 Phase 2 에서 넣음, 실제 자료에서는 결과가 같아 안 돌려 봄)
    - 5개 버그 수정:
      1) `.wsf.ro`에 `[data-jc1]` 숨김 추가
      2) `paintStack()` `P.nodes` 스트로크 전 `strokeStyle`/`globalAlpha` 재설정
      3) 2단계 첫 진입 시 3D Stack 회색 원판 및 `#waferBadge` 미표시 수정
      4) `Top View 자세히 보기` 팝업(`openDv`/`openPop`) 빈 화면 및 닫힘 경합 수정
      5) Layer별 연결 문구 `여기만` -> `있음`
-   - 프런트엔드 렉 최적화: 6병렬 `fetchWsPhoto` + `AbortController` + Blob URL 해제, `GRP_MAP` O(1) 조회, `dirtyStack`/`dirtyTop` 캔버스 분리 및 `KEEP` 탭 비활성 시 슬립, `fcv` 해제, `paintDv` `Path2D` 캐시 및 `#dvTb` 가상 스크롤
-4. Phase 5 (빌드, 실데이터 회귀 검증, 전체 테스트, 문서, push, 시험판 .zip):
+   - 프런트엔드 렉 최적화: 6병렬 `fetchWsPhoto`(지금 6병렬, AbortController 없음) + `AbortController` + Blob URL 해제, `GRP_MAP` O(1) 조회, `dirtyStack`/`dirtyTop` 캔버스 분리 및 `KEEP` 탭 비활성 시 슬립, `fcv` 해제, `paintDv` `Path2D` 캐시 및 `#dvTb` 가상 스크롤
+2. Phase 5 (빌드, 실데이터 회귀 검증, 전체 테스트, 문서, push, 시험판 .zip):
    - `cd frontend && npm ci && npx tsc --noEmit && npm run build` (`frontend/dist` 포함 커밋)
    - 익명화 단위 테스트(`tests/test_wafermap_profiles.py` 등) 추가 및 UI 테스트 갱신 후 전체 Python 테스트(`PYTHONPATH=vendor python3 -m unittest discover -s tests -p "test_*.py" -v`) + Playwright UI 테스트(`tools/test_waferstack_ui.mjs`, `tools/test_desktop_ui.mjs`, `tools/test_klamap_ui.mjs`) 전부 통과
-   - Google Drive 실데이터(`프로젝트 > wafer stack 프로젝트`, 이 세션 Drive 도구로 읽기만, 세션 임시 폴더 전용) 회귀 검증 후 익명화 수치만 보고(방법, 한계, 12-17 셋째 숫자 = `docs/feature/WaferStack_Drive검증_status.md`, `tools/waferstack_drive_check.py`)
-   - `docs/feature/WaferStack_최종시안.md` 갱신 후 `ccr-95657e8e-ygnqub`에만 push
-   - `gh workflow run v14.yml --ref ccr-95657e8e-ygnqub` 실행 후 시험판 `.zip` 빌드 성공 확인 및 다운로드 링크 전달
+   - Google Drive 실데이터 회귀: 앞 세션의 내려받은 자료는 그 세션 임시 폴더에만 있었음(새 세션에 없음) → status 문서 6절대로 다시 받음(이 세션 Drive 도구로 읽기만, 세션 임시 폴더 전용, 사진은 빈 파일로 자리 채움) → `python3 -I tools/waferstack_drive_check.py ...` 숫자가 status 문서 4절과 같은지 + Phase 4 화면을 그 자료로 열어 봄 → 익명화 수치만 보고, 끝나면 임시 폴더의 실자료 지움
+   - `docs/feature/WaferStack_최종시안.md` 5절 기록 + 이 6절 갱신 후 작업 브랜치에 push
+   - 시험판 zip: `gh workflow run` 은 이 환경에서 막힘 → `gh api -X POST repos/kimminkuy70-coder/Para/actions/workflows/v14.yml/dispatches -f ref=<작업 브랜치>`(v14.yml 에 workflow_dispatch 있음, `version_v14` 가 아니면 zip 이름 = `디자인시험판_월일`, Release 안 만듦) → `gh api repos/kimminkuy70-coder/Para/actions/runs?branch=<작업 브랜치>` 로 성공 확인 → artifact 링크 전달
+
+[시험할 때 알아 둘 것]
+- Python 시험 = `PYTHONPATH=vendor python3 tests/<이름>.py`. 화면 시험 = `PARA_TEST_NODE_MODULES=/opt/node-tools/node_modules CODEX_PRIMARY_RUNTIME_PYTHON=python3 node tools/<이름>.mjs`, Wafer Stack 화면 사진 = `PARA_WS_SHOTS=<폴더>`(1440 폭, 배율 2).
+- 창 타이밍으로 한 번씩 실패함(test_waferstack_ui 수동 보정 창, 스크린샷 차례, test_desktop_ui TimeoutError, 즉시 확인 알림) → 다시 돌려 통과하면 됨.
+- `tools/test_desktop_ui.mjs` 는 `docs/screenshots/*.png` 를 다시 씀 → 커밋 전에 `git checkout -- docs/screenshots`.
+- 실제 Lot 이름처럼 보이는 `A2417K` 는 저장소의 가짜 시험 자료(`tests/waferstack_ui_lot.py` 등)라 써도 됨.
 
 [절대 가드레일]
-- `ccr-95657e8e-ygnqub` 외 다른 브랜치(`main`, `version_v14`, `version_rev1` 등) 수정/push/병합 금지, `__version__` 변경 금지
+- 이 세션 작업 브랜치 외 다른 브랜치(`main`, `version_v14`, `version_rev1`, `ccr-95657e8e-ygnqub` 등) 수정/push/병합 금지(`ccr-95657e8e-ygnqub` 는 소유자가 말하면), `__version__` 변경 금지
 - 실제 Drive 파일, 이미지, 실제 Lot/Wafer/S-M/고객 ID 절대 저장소 커밋 금지
 - 화면, 문서, 주석, 커밋 메시지에 중간점(U+00B7) 금지, 화면 문구에 GitHub 표기 금지, `DESIGN.md` 토큰 준수
 - `param_manager/desktop_waferstack.py`의 쓰기 `open()`은 `save()`의 2개(`'ab'`, `'xb'`)만 유지 (`test_adapter_writes_only_local` 준수)
