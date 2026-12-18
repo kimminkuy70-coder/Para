@@ -52,7 +52,7 @@ export const MARKUP=`<div class="wsm">
 <section class="card top-card" style="--i:2">
 <div class="card-h"><h3 id="topTitle"></h3><span class="badge ven" id="topVen"></span><span class="badge warn" id="topWarn" hidden></span><span class="sp"></span><button type="button" id="fitBtn">⤢ 처음 구도</button><button type="button" id="dvBtn" title="새 창으로 열림">자세히 보기 ⧉</button></div>
 <div class="card-h" style="margin-bottom:6px"><p class="stat" id="topStat" aria-live="polite"></p><span class="sp"></span>
-<div class="key"><span><i class="ring" style="--c:var(--map-carry)"></i>관통</span><span><i class="fxr"></i>수동 보정 전 후보</span><span><i class="hol" style="--c:var(--chk)"></i>관통 판정 확인 필요</span><span><i style="--c:var(--map-new)"></i>이 Layer 에서 처음</span><span><i class="dsh" style="--c:var(--text-2)"></i>같은 위치</span></div></div>
+<div class="key"><span><i class="ring" style="--c:var(--map-carry)"></i>관통</span><span><i class="fxr"></i>수동 보정 전 후보</span><span><i class="hol" style="--c:var(--chk)"></i>관통 판정 확인 필요</span><span><i style="--c:var(--map-new)"></i>이 Layer 에서 처음</span><span><i class="dsh" style="--c:var(--text-2)"></i>같은 위치</span><span id="keyBb" hidden><i class="sq" style="--c:var(--map-bad)"></i>사진 없는 불량 Bin Die</span></div></div>
 <div class="tvs" id="tvState"></div>
 <div class="topv"><canvas aria-label="선택한 Layer 의 Top view Wafer Map"></canvas><div class="tip"></div></div>
 <p class="hint">결함을 누르면 오른쪽에 사진과 관통한 Layer 가 나옵니다. 휠 = 확대(크게 확대하면 고른 결함의 관통 판정 범위 원), 끌기 = 이동. 위치 없음 = 지도 밖, 개수만. 필터, Defect 리스트, 사진 저장 = 자세히 보기(새 창).</p>

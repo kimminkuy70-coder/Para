@@ -103,7 +103,7 @@ try{
   await page.locator('.wsf [data-tools="RDL3"]').click();
   assert.match(await page.locator('.wsf .menu').innerText(),/RDL3 호기, WAFER 마다/);
   await page.keyboard.press('Escape');
-  // YLD 100(소유자 12-16 8): PIDS5 W2 = 맵 W2.txt 만(모두 좋은 Bin, 사진 폴더 없음) = 칸 따로(자료 없음 빗금과 다름)
+  // YLD 100(소유자 12-16 8): PIDS5 W2 = 맵 W2.txt 만(사진 폴더 없음, 불량 Bin Die 2개) = 칸 따로(자료 없음 빗금과 다름)
   const y5=page.locator('.wsf .r.ly[data-k="PIDS5"] .cel[data-s="2"]');
   assert.match(await y5.getAttribute('class'),/\br y\b/,'YLD 100 칸');
   assert.match(await y5.getAttribute('aria-label'),/wafer map만 존재 \(결함 사진 없음\)/);
@@ -340,7 +340,15 @@ try{
   await page.locator('.wsf [data-w="1"]').first().click();
   assert.match(await page.locator('.wsf .side .bars li',{hasText:'PIDS5'}).innerText(),/Camtek 리뷰, wafer map만 존재/);
   assert.equal(await page.locator('.wsf .side .bars li.no',{hasText:'PIDS5'}).count(),0,'자료 없음 아님');
-  await page.locator('.wsf [data-w="0"]').first().click();
+  {// 사진 없는 불량 Bin(맵에만 있는 불량 Die) = Top view 개수 + 범례, Layer 별 연결 = 그 Bin
+    await page.locator('.wsf .side .bars li',{hasText:'PIDS5'}).click();
+    await page.locator('.wsf #topStat',{hasText:'사진 없는 불량 Bin Die 2'}).waitFor();
+    assert.ok(await page.locator('.wsf #keyBb').isVisible(),'범례 = 사진 없는 불량 Bin Die');
+    await page.locator('.wsf .side .tracks li[data-t]').first().click();
+    assert.match(await page.locator('.wsf .side .chain li',{hasText:'PIDS5'}).innerText(),/불량 Bin 011 \(사진 없음\)/);
+    await page.locator('.wsf [data-w="0"]').first().click();
+    assert.ok(await page.locator('.wsf #keyBb').isHidden(),'불량 Bin 없는 Wafer = 범례 숨김');
+  }
 
   // ⑩ 오른쪽 칸: 길게 관통한 결함 = KLA 리뷰 RDL4 → PIDS5. 위치 = 줄마다 Die, Camtek 기준, KLA 기준, 관통 [?] = 보정한 자리와 거리
   await page.locator('.wsf .side .tracks li[data-t]').first().click();
@@ -399,6 +407,14 @@ try{
   await page.locator('.wsf #cfgBan #undoRecalc').click();
   await toast('되돌리기 완료');
   assert.equal(await txt('#tolBadge'),'관통 판정 범위 50 µm');
+  // ⑫-2 판정 설정 [wafer map만 존재 Layer 건너뛰어 비교] = 엔진 skip_map_only(켬 → 다시 계산 → 되돌리기)
+  await page.locator('.wsf #cfgBtn').click();await page.locator('.wsf #cf-skip').check();await page.locator('.wsf #cgSave').click();
+  assert.match(await txt('#cfgBan'),/wafer map만 존재 Layer 건너뛰어 비교 끔 → 켬/);
+  await page.locator('.wsf #cfgBan #recalc').click();
+  await toast('다시 계산 완료(wafer map만 존재 Layer 건너뛰어 비교 끔 → 켬)');
+  await page.locator('.wsf #cfgBtn').click();assert.ok(await page.locator('.wsf #cf-skip').isChecked(),'엔진 skipMapOnly = 켬');await page.locator('.wsf #cgOv [data-cclose]').first().click();
+  await page.locator('.wsf #cfgBan #undoRecalc').click();
+  await page.locator('.wsf #cfgBan').waitFor({state:'hidden'});
   // ⑬ 🧪 시험 기록: 사람 판정 → 저장(로컬 시험 폴더)
   await page.locator('.wsf #labBtn').click();
   await page.locator('.wsf #labRows [data-v="맞음"]').first().click();

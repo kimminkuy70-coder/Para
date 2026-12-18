@@ -266,16 +266,29 @@ A 에 자리가 없는 부품은 B 모양을 A 토큰으로 옮김. 12-11 다섯
   화면 `wsf/markup.ts` `#pitchBan`(`.ban`, `#cfgBan` 아래) + `view.ts` `renderPitchBan`(buildLot 에서): '디바이스 설정 필요', 그 Layer 이름, 어긋날 수 있다는 글, [⚙ Wafer Map 환경 설정](`io.devOpen`) [다시 읽기](`askKeep` → `readStack(usedUnits())`, 프로파일이 바뀌면 Layer 캐시 키 `pkey`, `fb` 가 달라 새로 읽음). 반전 값은 그대로(경고만).
   시험: `test_waferstack.py` `test_flip`(KLA = 경고 없음, Camtek 리뷰 pitch 없음 = `flip_guess` + 맵 Die 크기로 반전, `pitch_fallback` 있음 = 경고 없음), `test_waferstack_ui.mjs`(시험 자료 = 실제 pitch 있음 = `#pitchBan` 숨김). 경고가 뜨는 화면은 시험 자료가 없어 눌러 보지 않음.
   통과: test_waferstack, test_desktop_ipc, test_no_middle_dot, test_deploy_files, test_waferstack_ui, `npx tsc --noEmit`, `npm run build`.
+- 12-18 셋째 (Phase 4, 브랜치 `ccr-fd0f48ce-xpxny2` = `ccr-95657e8e-ygnqub` 에서 빨리 감기): 2단계 디자인 그대로, 아래만 고침.
+  버그 5개: 1 `.wsf.ro [data-jc1]` 숨김(`wsf.css`). 2 `paintStack` 마디 고리 = `lines()` 가 남긴 색, 흐림 위에 그려 빨강, 흐림 = 고리 전에 `nodes()` 가 관통 색, 흐림 다시 정함.
+  3 2단계 첫 화면 회색 판, `#waferBadge` 빈 칸 = 시험 자료로는 다시 나지 않음. `setWafer` 를 `show(2)` 보다 먼저(판 그림, 배지 먼저, refresh 가 막혀도 빈 판 아님, 앱 읽기와 Status 둘 다). 원인 확인 못 함.
+  4 [자세히 보기], 스택 [⧉ 새 창] = 창 이름이 늘 같아 닫히는 옛 창을 다시 잡고, 옛 창 `pagehide` 가 새 창을 닫음 → 창 이름에 번호(`popN`), `pagehide` 는 그 창일 때만 닫음. 5 Layer 별 연결 '여기만' → '있음'.
+  다중 디바이스(`mkDie`): 이름, 지름, Die 크기 = 엔진 `deviceProfile`(Lot 에 맞춘 Wafer Map 환경 설정, 없으면 TB500). Die 크기 차례 = 장비 값 Layer → 저장된 디바이스(`deviceHit`) → 다른 Layer → TB500. `WR`, `MM` = 지름에 따라, 맵 없을 때 채우는 원 = 지름 / 2 − 3 mm. Lot 줄 'Device 이름' = 그 디바이스.
+  사진 없는 불량 Bin(엔진 `badBins`, 반전 Layer 는 엔진이 반전): Layer 마다 `bb` = Map(Die → Bin), 색 `--map-bad`(= `--grey-300`) 로 스택 판(`face`), Top view(`drawWafer`), 자세히 보기(`paintDv`) 에 Die 채움. 결함 없는 자리에 마우스 = 툴팁 'Die (X, Y), Bin 코드'(Top view, 자세히 보기).
+  `#topStat` 끝에 '사진 없는 불량 Bin Die n', 범례 `#keyBb`(있을 때만), Layer 별 연결 = 결함 없는 Layer 인데 같은 Die 가 불량 Bin 이면 '불량 Bin 코드 (사진 없음)'.
+  판정 설정 창 넷째 줄 = 체크 [wafer map만 존재 Layer 건너뛰어 비교](`CFL` `skip`, `ws_judge` `skip_map_only`, 엔진 `skipMapOnly` 를 화면이 읽음). 숫자 셋과 같이 바뀜 표시, 띠, [다시 계산], [↶ 되돌리기], 시험 기록 `cfg.skip`. 엔진 세션 값이라 Lot 마다 저장하지는 않음.
+  렉: 그리기 = 스택(1), Top view(2) 따로(`kick(m)`, 스프링마다 `m`, 기울어진 Top view 는 스택 각도를 따라 같이), 탭이 숨으면 고리 쉼(`para:tab` 에서 다시). 사진 = 6장 같이(`PHN`) + Lot 을 바꾸면 `AbortController` 로 끊음, Blob URL 은 종전대로 놓음.
+  Die 칸 경로 `DIEM` = Lot 마다 한 번(Top view, 자세히 보기가 그릴 때마다 만들던 것). 날아가는 판 캔버스 = 끝나면 0 × 0. 자세히 보기 = 고른 결함만 바뀌면 리스트를 다시 만들지 않음(`JV` = 판정 차례).
+  안 한 것: `GRP_MAP`(grpOf 는 그릴 때 몇 번만 부름, 느린 곳 아님), `#dvTb` 가상 스크롤(위 고침으로 리스트를 다시 만드는 일이 Wafer, Layer, 거르기 바꿀 때만 남음, 키보드 이동과 얽혀 큼).
+  시험: 가짜 Lot `tests/waferstack_ui_lot.py` PIDS5 W2 맵에 불량 Bin 011 Die 2개, `tools/test_waferstack_ui.mjs` = 불량 Bin 개수, 범례, Layer 별 연결 글 + 판정 설정 체크 켬 → 다시 계산 → 되돌리기. 툴팁은 눌러 보지 않음(사진으로만 봄).
+  통과: `npx tsc --noEmit`, `npm run build`, test_no_middle_dot, test_waferstack, test_desktop_ipc, test_deploy_files, test_wafer_map_basis, test_waferstack_ui, test_desktop_ui.
 
-## 6. 다른 세션에서 이어서 하기 (이 글을 새 세션 첫 메시지로, 12-17 넷째 고침)
+## 6. 다른 세션에서 이어서 하기 (이 글을 새 세션 첫 메시지로, 12-18 셋째 고침)
 
 ```
-Para 저장소에서 진행하던 Wafer Stack 및 Camtek/KLA Wafer Map 개편 작업(Phase 4, Phase 5)을 이어서 완료하고 시험판 .zip 빌드 다운로드 링크까지 전달해 줘. 각 Phase 가 끝나면 나한테 보고하고 다음 Phase 로 넘어갈지 물어봐.
+Para 저장소에서 진행하던 Wafer Stack 및 Camtek/KLA Wafer Map 개편 작업(Phase 5)을 이어서 완료하고 시험판 .zip 빌드 다운로드 링크까지 전달해 줘. 각 Phase 가 끝나면 나한테 보고하고 다음 Phase 로 넘어갈지 물어봐.
 
-브랜치: 가장 새로운 작업 = `ccr-95657e8e-ygnqub` = `ccr-d22a07c3-a3uugt`(12-18, 두 브랜치 같은 커밋).
-  받기 = `git fetch origin ccr-95657e8e-ygnqub && git checkout -B <이 세션 작업 브랜치> origin/ccr-95657e8e-ygnqub`, 그다음 `cd frontend && npm ci`.
+브랜치: 가장 새로운 작업 = `ccr-fd0f48ce-xpxny2`(12-18 셋째, Phase 4). `ccr-95657e8e-ygnqub` 도 같은 커밋이면 그것, 아니면 `ccr-fd0f48ce-xpxny2`.
+  받기 = `git fetch origin ccr-fd0f48ce-xpxny2 && git checkout -B <이 세션 작업 브랜치> origin/ccr-fd0f48ce-xpxny2`, 그다음 `cd frontend && npm ci`.
   push = 이 세션 작업 브랜치 + `ccr-95657e8e-ygnqub`(소유자 12-18 "다른 AI 가 수정 내용을 보게 push", 빨리 감기만, 강제 push 금지).
-먼저 읽을 것: `CLAUDE.md` 맨 위 v14 절, `DESIGN.md`, `docs/feature/WaferStack_최종시안.md` 5절 맨 아래(12-17, 12-17 둘째, 셋째, 넷째), `docs/feature/WaferStack_Drive검증_status.md`.
+먼저 읽을 것: `CLAUDE.md` 맨 위 v14 절, `DESIGN.md`, `docs/feature/WaferStack_최종시안.md` 5절 맨 아래(12-17 ~ 12-18 셋째), `docs/feature/WaferStack_Drive검증_status.md`.
 
 [끝난 것 (커밋, push 완료)]
 - Phase 1 (`cc2bedb`): `param_manager/wafermap_profiles.py`(디바이스 프로파일: 내장 TB500 + 저장한 것, 같은 이름이면 저장한 것이 이김), `param_manager/klamap.py`, `param_manager/desktop_klamap.py`, `frontend/rev6core.mjs`, rev6 HTML, `CamtekDefectClass.tsx`, `camtekReview.ts`, `CamtekWaferMap.tsx`, `KlaWaferMap.tsx`
@@ -284,22 +297,13 @@ Para 저장소에서 진행하던 Wafer Stack 및 Camtek/KLA Wafer Map 개편 �
 - Phase 3 (`1ecdbee`, 5절 12-17 넷째): `frontend/src/tb500Parts.tsx`(TB500 결과 표, Lot History, Report 를 두 화면이 같이 씀), 1단계 폴더 목록 아래 TB500 조회 결과(`<slot name="tb500">`, `#wsTb5Slot`), [⚙ Wafer Map 환경 설정](`#devBtn` → `#wsDevDlg`), `YLD 100` → `wafer map만 존재`, 범례 두 묶음, `.tb5-proc` 넘침
 - 디바이스 설정 저장 = 처음 한 번, 같은 이름은 [덮어쓰기](5절 12-18).
 - 발견 (e) 경고 = 2단계 띠 '디바이스 설정 필요' + [⚙ Wafer Map 환경 설정] [다시 읽기](5절 12-18 둘째).
+- Phase 4 (5절 12-18 셋째): 버그 5개, 다중 디바이스 `mkDie`, 사진 없는 불량 Bin 색칠과 툴팁, 판정 설정 [wafer map만 존재 Layer 건너뛰어 비교], 렉(그리기 나눔, 사진 6장 같이 + 끊기, Die 경로 한 번, 자세히 보기 리스트). 안 한 것 = `GRP_MAP`, `#dvTb` 가상 스크롤(이유 5절).
 
 [소유자가 정할 것 (12-17 넷째 보고에 적음, 아직 답 없음)]
 - 발견 (a), (b), (d) = status 문서 5절(리뷰 `.txt` pitch = XDIES, 리뷰 경로 klaToCam 0, slotCount 폴더 차례).
 
 [이어서 할 남은 작업]
-1. Phase 4 (2단계 원래 디자인 유지 + 다중 디바이스 + 사진 없는 불량 Bin + 5개 버그 수정 + 렉 최적화):
-   - 2단계 디자인은 원래대로 유지
-   - 다중 디바이스 `mkDie()` 동적 생성, 사진 없는 불량 Bin Die 색칠 및 툴팁(`face`, `drawWafer`, `paintDv`, `#topStat`, `.chain`), 판정 설정에 `[wafer map만 존재 Layer 건너뛰어 비교]` 옵션(엔진 `skip_map_only` 는 Phase 2 에서 넣음, 실제 자료에서는 결과가 같아 안 돌려 봄)
-   - 5개 버그 수정:
-     1) `.wsf.ro`에 `[data-jc1]` 숨김 추가
-     2) `paintStack()` `P.nodes` 스트로크 전 `strokeStyle`/`globalAlpha` 재설정
-     3) 2단계 첫 진입 시 3D Stack 회색 원판 및 `#waferBadge` 미표시 수정
-     4) `Top View 자세히 보기` 팝업(`openDv`/`openPop`) 빈 화면 및 닫힘 경합 수정
-     5) Layer별 연결 문구 `여기만` -> `있음`
-   - 프런트엔드 렉 최적화: 6병렬 `fetchWsPhoto`(지금 6병렬, AbortController 없음) + `AbortController` + Blob URL 해제, `GRP_MAP` O(1) 조회, `dirtyStack`/`dirtyTop` 캔버스 분리 및 `KEEP` 탭 비활성 시 슬립, `fcv` 해제, `paintDv` `Path2D` 캐시 및 `#dvTb` 가상 스크롤
-2. Phase 5 (빌드, 실데이터 회귀 검증, 전체 테스트, 문서, push, 시험판 .zip):
+1. Phase 5 (빌드, 실데이터 회귀 검증, 전체 테스트, 문서, push, 시험판 .zip):
    - `cd frontend && npm ci && npx tsc --noEmit && npm run build` (`frontend/dist` 포함 커밋)
    - 익명화 단위 테스트(`tests/test_wafermap_profiles.py` 등) 추가 및 UI 테스트 갱신 후 전체 Python 테스트(`PYTHONPATH=vendor python3 -m unittest discover -s tests -p "test_*.py" -v`) + Playwright UI 테스트(`tools/test_waferstack_ui.mjs`, `tools/test_desktop_ui.mjs`, `tools/test_klamap_ui.mjs`) 전부 통과
    - Google Drive 실데이터 회귀: 앞 세션의 내려받은 자료는 그 세션 임시 폴더에만 있었음(새 세션에 없음) → status 문서 6절대로 다시 받음(이 세션 Drive 도구로 읽기만, 세션 임시 폴더 전용, 사진은 빈 파일로 자리 채움) → `python3 -I tools/waferstack_drive_check.py ...` 숫자가 status 문서 4절과 같은지 + Phase 4 화면을 그 자료로 열어 봄 → 익명화 수치만 보고, 끝나면 임시 폴더의 실자료 지움
