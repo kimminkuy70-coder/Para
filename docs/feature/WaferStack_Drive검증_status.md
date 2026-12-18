@@ -119,3 +119,12 @@ Lot 폴더 안 Layer 폴더 = 12개(재리뷰 폴더, ★ SPLIT 폴더, Map 변�
 - 발견 (e) 다시: 위 Layer 를 `pitch_fallback` 없이 읽으면 결함 13개 모두 x 가 107.9 µm 어긋나고 `flip_guess` 가 켜짐(경고 띠 조건), 있으면 꺼짐. 그대로.
 - 앱 화면(로컬 서버 + `frontend/dist`, Playwright, 시험용 설정 폴더): 1단계 폴더 추가 = 결과 폴더 2개, 확인할 것 없음 → 2단계 = Wafer 25, Layer 2, 결함 82(사진 없어 뺌 0), 띠 = '수동 보정 필요 없음, 관통 판정 확인 필요 없음', 디바이스 설정 필요 띠 없음(TB500), 사진 없는 불량 Bin 0(맵 불량 Die 가 모두 사진 Die), 화면 오류 0, 받은 Lot 폴더 = 열기 전과 바이트, 시각 같음.
 - 여전히 확인 못 한 것 = 7절 그대로(Lot 전체, 사진 바이트, OCR 통합, 건너뛰기, 사진 없는 불량 Bin 은 이 자료에 해당 경우 0).
+
+## 10. 흑백 사진만 있는 Camtek 스캔 Slot (12-18 다섯째, 브랜치 `ccr-fd0f48ce-xpxny2`)
+
+- 받은 것 = Camtek 스캔 Slot 하나(12-06 자료)의 작은 파일 5개(Surface.flt 결함 5개, ScanResultImageList.txt 프레임 8개, frameToChuckPlane.ini, ProductInfo.ini, s_DieLocation.dat) + Gray 프레임 1장. Color 사진, ColorImageGrabingInfo.ini 는 받지 않음(= 흑백만 Slot), 나머지 프레임 7장 = 이름만 빈 파일.
+- 고치기 전 = `read_layer` 결함 0, 뺌 5(Color 없음). Camtek Wafer Map 은 같은 자료로 Defect 5, 사진 5, 사진 칸 'Gray 만'.
+- 고친 뒤 = 결함 5, 뺌 0. 다섯 모두 Gray 프레임(서로 다른 프레임 5장), 프레임 크기 2848 × 1024(변환 파일 offset, 받은 실제 프레임 크기와 같음), Gray 픽셀 0.3842 µm, Color 시야 1679 × 1260 Gray 픽셀(RecipesInfo.ini 없음 = Color 픽셀 기본 0.4674).
+- 앱 화면(로컬 서버 + `frontend/dist`, Playwright): Wafer 1, Layer 1, 결함 5(뺌 0), 자세히 보기 사진 칸 = Gray Crop + Defect 박스, 사진 새 창 = 같은 그림, 실제 프레임 1장에서 Defect 박스가 프레임 안 다른 모양 bump 위(엔진 px, py 와 그림이 맞음), 화면 오류 0.
+- 확인 못 한 것: 장비 프레임 기록(s_FrameData, 34 MB 라 안 받음) 쪽 고르기, Recipe 2 이상 Slot, 흑백만 Layer 와 다른 Layer 의 실제 관통 판정(이 Slot 은 Layer 하나만 받음, 관통 판정은 가짜 Lot 으로만).
+- 받은 자료(도구 결과 폴더의 바이트, 세션 임시 폴더의 Slot, 화면 사진)는 점검 뒤 모두 지움.

@@ -4,6 +4,7 @@
 // 그림 = Shadow DOM 안(앱 CSS 가 안 번짐, 시안 CSS = wsf.css 생성 파일). 시안을 고치면 여기도 같이.
 import css from './wsf.css?inline';
 import {MARKUP} from './markup';
+import {cgDefBox} from 'virtual:rev6core';
 
 // io = 엔진 연결(앱 = WaferStack.tsx 의 desktop, Status 파일 = status.ts 가 안에 넣은 자료). io.st = Status 파일 자료(보기만)
 export function mount(host: HTMLElement, io): () => void {
@@ -558,9 +559,9 @@ function buildLot(r,R){
     const fm=x.eq==='KLA'?'K':x.sk==='scan'?'CS':'CR',u={name:x.folder,kind:x.sk,ven:x.eq,path:x.path},{rows,raw}=R[k],pm=x.pitchHow==='장비 값',r1=a=>Math.round(a*10)/10;
     let s=0;if(x.flip){let a=Infinity,b=-Infinity;const see=v=>{if(v<a)a=v;if(v>b)b=v;};for(const m of Object.values(x.maps||{}))for(const [X] of m)see(X);if(a===Infinity)for(const q of rows)see(q[1]);s=a+b;}
     const per=new Map();
-    rows.forEach((q,ei)=>{const [wid,X,Y,cx,cy,cls,ph,rec,engr,tool,rv,row]=q,w=WIX[wid];if(w==null)return;
+    rows.forEach((q,ei)=>{const [wid,X,Y,cx,cy,cls,ph,rec,engr,tool,rv,row,g]=q,w=WIX[wid];if(w==null)return;
       const noPos=cx==null||cy==null,v=n=>rv[raw.indexOf(n)];
-      const d={l,w,ei,i:0,id:0,row,X,Y,die:DIX.get(X+','+Y),pos:noPos?[NaN,NaN]:C2K([cx,cy]),noPos,photo:true,file:ph,img:[ph],src:x.folder,rec,engr:!!engr,tool,x:NaN,y:NaN,j:null};
+      const d={l,w,ei,i:0,id:0,row,X,Y,die:DIX.get(X+','+Y),pos:noPos?[NaN,NaN]:C2K([cx,cy]),noPos,photo:true,file:ph,img:[ph],src:x.folder,rec,engr:!!engr,tool,x:NaN,y:NaN,j:null,g:g||null};   // g = 흑백 프레임만(엔진 gray)
       if(fm==='K'){const cn=v('CLASSNUMBER')??0;Object.assign(d,{did:v('DEFECTID'),xs:v('XSIZE'),ys:v('YSIZE'),it:v('INTENSITY'),ch:v('CHANNELID'),clu:v('CLUSTERNUMBER')||0,cls:cn});
         if(!(cn in KCN)||!KCN[cn])KCN[cn]=String(cls)!==String(cn)?String(cls):'';ks.K.add(cn);}
       else if(fm==='CS'){const px=v('px')||0;Object.assign(d,{file:'Surface.flt',wd:r1((v('BlobBreadth')||0)*px),ln:r1((v('BlobLength')||0)*px),ar:r1((v('area')||0)*px*px),cls:String(cls)});ks.CS.add(d.cls);}
@@ -1181,9 +1182,21 @@ function phGet(d){const k=d.l+':'+d.ei;let e=PH.get(k);
   phPump();return e.p;}
 function phPump(){while(phRun<PHN&&PQ.length){phRun++;void phOne(PQ.pop()).finally(()=>{phRun--;phPump();});}}
 async function phOne(q){if(q.g!==phGen){q.res(null);return;}
-  let v=null;try{const blob=await wsPhoto(LAYERS[q.d.l],q.d.ei,phAC.signal);v={url:URL.createObjectURL(blob),blob,mime:blob.type,name:blob.name};}catch{v=null;}
+  let v=null;try{let blob=await wsPhoto(LAYERS[q.d.l],q.d.ei,phAC.signal);if(q.d.g&&!RO)blob=await grayCrop(blob,q.d);v={url:URL.createObjectURL(blob),blob,mime:blob.type,name:blob.name};}catch{v=null;}
   if(q.g!==phGen){if(v)URL.revokeObjectURL(v.url);q.res(null);return;}
   if(!v&&PH.has(q.k))PH.delete(q.k);q.res(v);}
+// 흑백 프레임만(Color 없음, 소유자 12-18) = Gray Crop(Defect 박스): Camtek Wafer Map cropCanvas 와 같은 그림. 엔진 g = [px, py, 프레임 W, H, Color 시야 cw, ch, Gray 픽셀 µm, Defect 박스 µm 가로, 세로].
+// Color 시야만큼 잘라(밖 = 검정) Color 크기 1380 × 1036 으로 늘림, 흑백, Defect 박스. Status 파일 = 자른 그림을 넣어 둠(다시 자르지 않음, RO)
+async function grayCrop(blob,d){const [px,py,W,H,cw0,ch0,gp,bw,bh]=d.g,b=await createImageBitmap(blob);
+  try{const sx=b.width/W,sy=b.height/H,x=px*sx,y=py*sy,cw=Math.max(1,Math.round(cw0*sx)),ch=Math.max(1,Math.round(ch0*sy)),left=Math.round(x-cw/2),top=Math.round(y-ch/2),ow=1380,oh=1036;   // 사진 픽셀 = 프레임 픽셀 × sx(실제 프레임 = 같은 크기)
+    const raw=document.createElement('canvas');raw.width=cw;raw.height=ch;const r=raw.getContext('2d');r.fillStyle='#000';r.fillRect(0,0,cw,ch);
+    const sl=Math.max(0,left),st=Math.max(0,top),sr2=Math.min(b.width,left+cw),sb=Math.min(b.height,top+ch);
+    if(sr2>sl&&sb>st)r.drawImage(b,sl,st,sr2-sl,sb-st,sl-left,st-top,sr2-sl,sb-st);
+    const c=document.createElement('canvas');c.width=ow;c.height=oh;const o=c.getContext('2d');o.imageSmoothingQuality='high';o.filter='grayscale(1)';o.drawImage(raw,0,0,ow,oh);o.filter='none';
+    const fx=ow/cw,fy=oh/ch,hw=Math.max(1,bw/gp*sx)/2,hh=Math.max(1,bh/gp*sy)/2;cgDefBox(o,(x-left)*fx,(y-top)*fy,hw*fx,hh*fy,Math.max(ow,oh));
+    const out=await new Promise(res=>c.toBlob(res,'image/jpeg',.92));if(!out)throw new Error('Gray Crop');
+    return new File([out],String(blob.name||'gray').replace(/\.[^.]+$/,'')+'_crop.jpg',{type:'image/jpeg'});}
+  finally{b.close();}}
 const phImg=d=>phGet(d).then(v=>v&&new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src=v.url;}));
 // 캔버스 = 먼저 '사진 읽는 중', 사진이 오면 그 자리에 그림(비율 유지)
 function photoCanvas(kind,d,l,w){const c=document.createElement('canvas');c.width=w*2;c.height=Math.round(w*2*PHH/PW);const g=c.getContext('2d');
@@ -1469,7 +1482,7 @@ function renderDvData(){
   $('dvN').textContent=DVL.length===D.length?`${fmt(D.length)}개`:`${fmt(DVL.length)} / ${fmt(D.length)}개`;
   $('dvCnt').innerHTML=`Defect <b>${fmt(DVL.length)}</b>${DVL.length<D.length?` / ${fmt(D.length)}`:''}, 사진 ${fmt(DVL.filter(i=>D[i].photo).length)}`;
   $('dvTb').innerHTML=DVL.map(i=>{const d=D[i],[ci,cj]=dieXY(d),sl=sel&&sel.k===i?' class="sel"':'',tr=trackTxt(layer,i)||'<span class="na">-</span>',dot=`<i class="dot" style="--c:${dvCol(d,i)}"></i>`;
-    return`<tr data-i="${i}"${sl}><td class="ck"><input type="checkbox" data-ck="${i}" tabindex="-1"${DV.chk.has(ckKey(i))?' checked':''} aria-label="${d.id} 저장 목록"></td>${f.td(d,`${ci}, ${cj}`,dot).map(v=>`<td>${v}</td>`).join('')}<td class="ox">${d.photo?'O':'X'}</td><td>${tr}</td></tr>`;}).join('')||
+    return`<tr data-i="${i}"${sl}><td class="ck"><input type="checkbox" data-ck="${i}" tabindex="-1"${DV.chk.has(ckKey(i))?' checked':''} aria-label="${d.id} 저장 목록"></td>${f.td(d,`${ci}, ${cj}`,dot).map(v=>`<td>${v}</td>`).join('')}<td class="ox"${d.g?' title="Gray 만, Color 사진 없음"':''}>${d.g?'G':d.photo?'O':'X'}</td><td>${tr}</td></tr>`;}).join('')||
     `<tr><td colspan="10" class="na" style="padding:12px">${D.length?'맞는 Defect 가 없습니다.':'이 Wafer 의 이 Layer 는 자료가 없습니다.'}</td></tr>`;
   keepIn($('dvTw'),$('dvTb').querySelector('tr.sel'),30);
   renderPick();renderDvInfo();paintDv();
@@ -1482,7 +1495,7 @@ function renderDvInfo(){
     :fm==='CS'?pr('Recipe',d.rec)+pr('분류 (장비 스캔)',d.cls)+pr('크기',FM.CS.sz(d))+pr('Area',`${fmt(d.ar)} µm²`)
     :pr('분류 (사진 이름)',esc(d.cls))+pr('크기, INTENSITY','없음, Camtek 리뷰 결과에 없음',1,1));
   el.innerHTML=`<h4>${fm==='K'?'DEFECTID':'Defect'} ${d.id}<em>${w.id}, ${LAYERS[layer]}</em></h4><div class="in"><div class="ph${d.photo?' has':''}" id="dvPh"${d.photo?' data-pw title="두 번 누르면 사진 새 창"':''}>${d.photo?'':FM[fm].noPh}</div><dl>`+
-    pr('Lot',LOT.lot)+pr('Wafer',`${w.id}, Slot ${sl(w.slot)}`)+pr('Layer',`${LAYERS[layer]}, 공정 ${TB500.layers[layer][1]}, ${kindTxt(x)}`,0,1)+pr('사진',d.photo?`<span class="pwn" data-pw title="두 번 누르면 사진 새 창">${esc(d.img[d.img.length-1])}</span>`:'없음',!d.photo,1)+
+    pr('Lot',LOT.lot)+pr('Wafer',`${w.id}, Slot ${sl(w.slot)}`)+pr('Layer',`${LAYERS[layer]}, 공정 ${TB500.layers[layer][1]}, ${kindTxt(x)}`,0,1)+pr('사진',d.photo?`${d.g?'Gray Crop (Defect 박스), Color 사진 없음, Gray 프레임 ':''}<span class="pwn" data-pw title="두 번 누르면 사진 새 창">${esc(d.img[d.img.length-1])}</span>`:'없음',!d.photo,1)+
     body+pr('폴더',esc(d.src),0,1)+(d.rv?pr('리뷰 결과',esc(d.rv.join(', ')),0,1):'')+pr('관통',tr,0,1)+`</dl></div>`;
   if(d.photo)$('dvPh').append(photoCanvas(FM[fm].ph,d,layer,220));
 }
@@ -1585,8 +1598,8 @@ let PWIN=null,pwFocus=0;   // {list:[{d,l,w,why}], k, at:'dv'|'side'}
 const pwKey=d=>`${d.w}:${d.l}:${d.i}`;
 function pwItem(o){const {d,l,w}=o,x=LOT.wafers[w].layers[l],f=FM[x.fm],wid=LOT.wafers[w].id;
   if(!d)return{key:`${w}:${l}:-`,b:`${LAYERS[l]}`,t:wid,name:'',path:'',ref:'',checked:false,why:o.why,load:()=>Promise.resolve(null)};
-  const rw=LOT.R[LAYERS[l]],rv=rw?.rows[d.ei]?.[10]||[],u=x.u||{},sep=(u.path||'').includes('\\')?'\\':'/',nm=d.file&&d.file!=='Surface.flt'?d.file:'';
-  return{key:pwKey(d),b:`${LAYERS[l]} #${d.id}`,t:`${wid}, Die (${d.X}, ${d.Y}) ${f.cls(d)}, ${jName(d,T[w].tracks[T[w].tid[l][d.i]])}`,
+  const rw=LOT.R[LAYERS[l]],rv=rw?.rows[d.ei]?.[10]||[],u=x.u||{},sep=(u.path||'').includes('\\')?'\\':'/',nm=d.photo?d.img[d.img.length-1]||'':'';   // Camtek 스캔 file = Surface.flt, 사진 이름 = img
+  return{key:pwKey(d),b:`${LAYERS[l]} #${d.id}`,t:`${wid}, Die (${d.X}, ${d.Y}) ${f.cls(d)}, ${jName(d,T[w].tracks[T[w].tid[l][d.i]])}${d.g?', Gray Crop (Defect 박스), Color 사진 없음':''}`,
     name:nm,path:nm&&u.path?u.path.replace(/[\\/]+$/,'')+sep+nm.replace(/[\\/]/g,sep):'',ref:(rw?.raw||[]).map((n,k)=>`${n} ${rv[k]??''}`).join(', '),
     checked:DV.chk.has(pwKey(d)),why:!nm?(f.noPh||'사진 파일 없음'):!phOk(d)?'Status 파일: 관통, 후보 사진만':undefined,load:()=>phGet(d).then(v=>v?v.url:null)};}
 function pwShow(){
@@ -1634,7 +1647,7 @@ async function picOf(d,orig){const v=await phGet(d),im=v&&await new Promise(res=
 const toBytes=(c,type,q)=>new Promise(r=>c.toBlob(b=>r(b),type,q)).then(async b=>new Uint8Array(await b.arrayBuffer()));
 const tags=v=>String(v).replace(/<[^>]+>/g,'');
 function rowVals(i){const w=Wf(),x=w.layers[layer],d=x.D[i],[ci,cj]=dieXY(d);   // CSV, 엑셀 같은 줄 = 리스트 열 + 앞뒤 정보
-  return[LOT.lot,w.id,sl(w.slot),LAYERS[layer],kindTxt(x),...FF().td(d,`${ci}, ${cj}`,'').map(tags),d.photo?'O':'X',d.photo?d.img.join(', '):'',trackTxt(layer,i)||'이 Layer 만',d.src];}
+  return[LOT.lot,w.id,sl(w.slot),LAYERS[layer],kindTxt(x),...FF().td(d,`${ci}, ${cj}`,'').map(tags),d.g?'G':d.photo?'O':'X',d.photo?d.img.join(', '):'',trackTxt(layer,i)||'이 Layer 만',d.src];}
 const rowHead=()=>['Lot','Wafer','Slot','Layer','자료',...FF().th.slice(0,-2),'사진','사진 파일','관통','폴더'];
 async function saveView(){
   if(DV.busy||!Fm())return;const name=baseName();

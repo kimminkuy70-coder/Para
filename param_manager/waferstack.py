@@ -48,6 +48,10 @@ CNAME = re.compile(r'^(-?\d+(?:\.\d+)?)\.(-?\d+(?:\.\d+)?)\.c\.[^\\/]*\.(?:jpe?g
 COLOR_INFO = 'colorimagegrabinginfo.ini'
 CTOL = 5.0
 PIX0 = 0.7708                      # Camtek 스캔 크기 픽셀 µm(RecipesInfo.ini 가 없을 때, rev6 기본)
+# 흑백 프레임(Color 사진 없는 결함, 소유자 12-18 = Camtek Wafer Map 과 같이 Gray Crop 으로 봄): 프레임 목록, rev6 GEO_W, GEO_H, GEO_PIX, cgCropSize 기본 Color 크기, 픽셀
+GRAY_LIST = 'scanresultimagelist.txt'
+GEO0 = (3168, 1024, 0.7698455822)
+COLOR0 = (1380, 1036, 0.4674)
 FLIP = {'FS UBM'}                  # 뒤집어 스캔한 Layer = Notch 아래 기준 좌우 반전해 봄(12-10 넷째 8, 장비 값 raw 는 그대로)
 KLA_HEAD = 256 * 1024              # 둘러보기 = KLARF 머리(DefectList 앞)만 읽음
 HEAD_WAFER = re.compile(rb'WaferID\s+"([^"]*)"')
@@ -209,7 +213,8 @@ def _ini(path):
 
 
 def surface_rows(path):
-    """Surface.flt → [(x, y, id, recipe, reclassify, area, BlobBreadth, BlobLength)] (rev6 FLT_FIELDS: x@8, y@16, id@40, recipe@62, reclassify@0, area@80, BlobBreadth@88, BlobLength@96, 크기 = 픽셀)."""
+    """Surface.flt → [(x, y, id, recipe, reclassify, area, BlobBreadth, BlobLength, BoxWidth, BoxHeight)]
+    (rev6 FLT_FIELDS: x@8, y@16, id@40, recipe@62, reclassify@0, BoxWidth@64, BoxHeight@72, area@80, BlobBreadth@88, BlobLength@96, 크기 = 픽셀)."""
     size = os.path.getsize(path)
     if size > MAX_FLT:
         raise ValueError(f'Surface.flt 가 너무 큽니다 ({size:,} byte)')
@@ -225,8 +230,8 @@ def surface_rows(path):
         rc, = struct.unpack_from('<h', b, o)
         x, y = struct.unpack_from('<dd', b, o + 8)
         did, = struct.unpack_from('<i', b, o + 40)
-        area, wd, ln = struct.unpack_from('<ddd', b, o + 80)
-        out.append((x, y, did, b[o + 62], rc, area, wd, ln))
+        bw, bh, area, wd, ln = struct.unpack_from('<ddddd', b, o + 64)
+        out.append((x, y, did, b[o + 62], rc, area, wd, ln, bw, bh))
     return out
 
 
@@ -894,6 +899,79 @@ def _cached_ini(cache, folder, rel, fname):
     return v
 
 
+def _tf_size(inv, off):
+    """rev6 tfSize: 프레임 좌표 = 가운데 → 프레임 (W, H) 픽셀. 값이 이상하면(예: offset 0) None."""
+    (a, b), (c, d) = inv
+    w, h = -2 * (a * off[0] + b * off[1]), -2 * (c * off[0] + d * off[1])
+    W, H = round(w), round(h)
+    return (W, H) if 64 <= W <= 20000 and 64 <= H <= 20000 and abs(w - W) < 2 and abs(h - H) < 2 else None
+
+
+def _grays(folder, rel, dirs, up):
+    """Color 사진 없는 결함의 흑백 프레임(rev6 geoLoad, geoChoose, cgCropSize 와 같은 계산).
+    → find(x, y, recipe) = (프레임 상대 경로, [px, py, W, H, cw, ch, gp]) | None.
+    px, py = 프레임 안 픽셀, W, H = 프레임 크기, cw, ch = Color 시야(잘라 낼 Gray 픽셀), gp = Gray 픽셀 µm. _cam_scan 이 Defect 박스 µm 를 더함.
+    shortcut: 장비 프레임 기록(s_FrameData), 좌표 기준 고르기(colorgray.COORD_MODES)는 보지 않음(실제 Slot = 그대로 맞음), 안 맞는 장비가 나오면 rev6 geoHit 처럼 넣을 것."""
+    files, frames, tfs = {}, [], {}
+    for r, nm in sorted(dirs.items()):
+        for low, real in nm.items():
+            files.setdefault(low, os.path.join(r, real))
+        if not frames and GRAY_LIST in nm:
+            try:
+                frames = colorgray.parse_frames(os.path.join(folder, r, nm[GRAY_LIST]))
+            except OSError:
+                frames = []
+        if not tfs:
+            tfs = colorgray.transform_files(os.path.join(folder, r), nm)
+    frames = [f for f in frames if str(f['file']).lower() in files]
+    if not frames or not tfs:
+        return None
+    rinfo = {}
+    for r, nm in ((rel, dirs.get(rel) or {}), (os.path.dirname(rel), up or {})):
+        if 'recipesinfo.ini' in nm:
+            try:
+                rows = colorgray.parse_colors(os.path.join(folder, r, nm['recipesinfo.ini']))
+            except OSError:
+                rows = []
+            for row in rows:
+                m = re.match(r'(?i)^recipe-?(\d+)$', str(row.get('file', '')).strip())
+                if m:
+                    kv = {k.lower(): v for k, v in row.items()}
+                    rinfo[int(m.group(1))] = tuple(_num(kv.get(k)) for k in ('scan2dpixelsize', 'colorpixelsize'))
+            break
+    memo = {}
+
+    def geo(recipe):
+        if recipe not in memo:
+            try:
+                inv, off = colorgray.parse_transform(colorgray.transform_for(tfs, recipe))
+            except (OSError, ValueError):
+                memo[recipe] = None
+                return None
+            det = abs(inv[0][0] * inv[1][1] - inv[0][1] * inv[1][0])
+            sp, cp = rinfo.get(recipe, (None, None))
+            gp = 1 / math.sqrt(det) if det > 0 and 0.05 < 1 / math.sqrt(det) < 20 else sp if sp and 0.05 < sp < 20 else GEO0[2]
+            cp = cp if cp and 0.02 < cp < 20 else COLOR0[2]
+            memo[recipe] = (inv, off, _tf_size(inv, off) or GEO0[:2], gp, max(1, round(COLOR0[0] * cp / gp)), max(1, round(COLOR0[1] * cp / gp)))
+        return memo[recipe]
+
+    def find(x, y, recipe):
+        g = geo(recipe)
+        if g is None:
+            return None
+        inv, off, (W, H), gp, cw, ch = g
+        f, px, py, _ = colorgray.choose_frame({'RecipeNumber': recipe}, frames, inv, off, (x, y), (W, H))
+        return None if f is None else (files[str(f['file']).lower()], [round(px, 1), round(py, 1), W, H, cw, ch, round(gp, 6)])
+    return find
+
+
+def _num(v):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
+
+
 def _cam_scan(folder, rel, names, wafer, dirs=None, up=None, ini_cache=None, profile=None):
     """Surface.flt 결함 + Color 사진(좌표 CTOL 안 가장 가까운 것). ExportData 누락 시 s_DieLocation.dat -> DieLut.dat -> profile 로 복원."""
     ic = ini_cache if ini_cache is not None else {}
@@ -961,15 +1039,21 @@ def _cam_scan(folder, rel, names, wafer, dirs=None, up=None, ini_cache=None, pro
                         best, bd = n, q
         return best
 
+    gray = None if all(photo(x, y) for x, y, *_ in rows) else _grays(folder, rel, dirs or {rel: names}, up)
     out, same = [], {}
-    for k, (x, y, did, recipe, rc, area, wd, ln) in enumerate(rows):
+    for k, (x, y, did, recipe, rc, area, wd, ln, bw, bh) in enumerate(rows):
         col, row = math.floor((x - ox) / xd), math.floor((y - oy) / yd)
         o = same.get((x, y))
         if o:
             o['rec'] = f"{o['rec']}, {recipe}"
             continue
-        d = _defect(wafer, (col - cmin, rmax - row), (x - ox - col * xd, y - oy - row * yd), cls_label(rc, cls_names), photo(x, y), 'Camtek', f'{wafer}|flt:{k}',
+        ph, g = photo(x, y), None
+        if not ph and gray:                # Color 없음 = 흑백 프레임 안이면 사진 있음(Gray Crop), 둘 다 없을 때만 뺌
+            ph, g = gray(x, y, recipe) or ('', None)
+        d = _defect(wafer, (col - cmin, rmax - row), (x - ox - col * xd, y - oy - row * yd), cls_label(rc, cls_names), ph, 'Camtek', f'{wafer}|flt:{k}',
                     dict(X=col - cmin, Y=rmax - row, x=x - ox - col * xd, y=y - oy - row * yd, id=did, BlobBreadth=wd, BlobLength=ln, area=area, px=px), rec=str(recipe))
+        if g:                              # + Defect 박스 µm(BoxWidth, BoxHeight × Slot 픽셀, 값이 없으면 4 픽셀 = rev6 cgDefHalf)
+            d['gray'] = g + [round((bw or 4) * px, 3), round((bh or 4) * px, 3)]
         same[(x, y)] = d
         out.append(d)
     cam_map = {(c - cmin, rmax - r) for c, r in die_cells} if die_cells else None

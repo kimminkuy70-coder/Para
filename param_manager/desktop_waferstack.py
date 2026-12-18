@@ -71,7 +71,7 @@ def _rows(defects):
     for d in defects:
         p = d['pos'] or (None, None)
         out.append([d['w'], d['die'][0], d['die'][1], _r(p[0]), _r(p[1]), d['cls'], os.path.basename(d['photo']) if d['photo'] else '', d['rec'], 1 if d['engr'] else 0,
-                    d['tool'], _raw(d), d.get('row')])
+                    d['tool'], _raw(d), d.get('row'), d.get('gray')])   # gray = 흑백 프레임만(Color 없음): [px, py, W, H, cw, ch, gp], 화면이 Gray Crop 으로 자름
     return out
 
 

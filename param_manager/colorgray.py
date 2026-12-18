@@ -276,9 +276,11 @@ def map_xy(mode, fx, fy, rect):
     return fx, y0 + y1 - fy
 
 
-def choose_frame(color, frames, inverse, offset, xy=None):
+def choose_frame(color, frames, inverse, offset, xy=None, size=None):
     """Gray frame whose image contains the fault, preferring the one where it lies
-    farthest from the frame edge. Returns (frame, px, py, candidate_count)."""
+    farthest from the frame edge. Returns (frame, px, py, candidate_count).
+    size = 프레임 (W, H) 픽셀(레시피마다 다름, rev6 geoSize), 없으면 GW, GH."""
+    W, H = size or (GW, GH)
     fx, fy = xy if xy is not None else fault_xy(color)
     recipe = int(float(color.get("RecipeNumber", "1") or 1))
     # 프레임 이름에 레시피 번호(.t.<번호>.jpg)가 없거나 그 번호의 프레임이 없으면 모든 프레임에서 찾는다(Para #49)
@@ -289,8 +291,8 @@ def choose_frame(color, frames, inverse, offset, xy=None):
         tx, ty = fx - frame["x"] - offset[0], fy - frame["y"] - offset[1]
         px = inverse[0][0] * tx + inverse[0][1] * ty
         py = inverse[1][0] * tx + inverse[1][1] * ty
-        if 0 <= px < GW and 0 <= py < GH:
-            candidates.append((min(px, GW - px, py, GH - py), frame, px, py))
+        if 0 <= px < W and 0 <= py < H:
+            candidates.append((min(px, W - px, py, H - py), frame, px, py))
     if not candidates:
         return None, None, None, 0
     candidates.sort(key=lambda c: c[0], reverse=True)

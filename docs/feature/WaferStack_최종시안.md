@@ -108,7 +108,7 @@ A 에 자리가 없는 부품은 B 모양을 A 토큰으로 옮김. 12-11 다섯
    정리 문서 '피드백 때 볼 곳' 답 받기: ~~① 같은 결함 0 ~ 1개인 Layer 매칭(Lot 2 RDL1 ↔ FS UBM)은 2개를 못 골라 수동 보정 필요로 남음 = '관통 없음으로 정하기' 길이 필요한지~~(12-11 넷째 답 = 매칭 1개로 보정 + 따로 표시) ② 기본 값 밖 추천이 틀릴 수 있음(Die 전체 보정 초점 = 매칭 2개면 찾음, Lot 1 PIDS5 ↔ RDL2 = 11.4 mm, Wafer 1장) = 기본 값 밖 후보에 기준(Wafer 2장 등)을 둘지 ③ 사이 Layer 보정 값 없어 판정 못 한 Wafer 의 이유 글 없음. 시안을 고치면 정리 문서도 다시 만듦(`tools/waferstack_cases.mjs` → `tools/waferstack_cases.py`).
    전에 고칠 것 받는 법 = 3-2절 확인 + 고칠 것 받아 고침 → 확정. 고치는 법 = 시안 HTML 을 바로 고침(7절 코드 지도), 고친 뒤 시험 다시.
 5. ~~시안 확정~~(12-11 다섯째): ② = A, ③ 판정 못 함 이유 글 넣음, 정리 문서 '피드백 때 볼 곳' → '남은 한계'(실제 자료로 볼 것 하나).
-6. **지금 여기 = 시험판(11절)**: ~~11절 '물을 것' 다섯 개~~(12-11 답, 11절 '답'). 11절 차례대로: ~~1 엔진 판정(+ 답 4 판정 설정 저장, 중단 되살리기 엔진 쪽)~~(12-11 여섯째 끝) → ~~2 엔진 읽기~~(12-11 일곱째 끝) → ~~3 화면~~(12-11 열셋째 끝) → ~~4 시험 기록 schema 3~~(12-11 열넷째 끝) → ~~5 전부 시험~~(12-11 열다섯째 끝) → ~~1440 머리 줄 한 줄, 시험판 zip~~(12-11 열여섯째, 소유자 "한줄에 들어가도록해, 작업 끝나면 시험판 .zip 줘") → ~~시험판 피드백 9가지~~(12-11 열일곱째, 5절 기록, 시험판 zip 다시) → ~~시험판 2차 피드백 8가지 + KLA YLD 100~~(12-16, 5절 기록, 시험판 zip 다시, 3번 = 조사 결과만 보고) → ~~소유자 3번 답(필터 Zone, Recipe, 리뷰 결과 이름)~~(12-16 둘째 구현, 5절 기록) → ~~시험판 zip~~(12-16 셋째, 브랜치 `ccr-95657e8e-ygnqub`) → ~~Camtek 리뷰 결과 이름(리스트 이름 (숫자), Slot 파일 이름 먼저)~~(12-16 넷째, 5절) → ~~음수 리뷰 결과 코드~~(12-16 다섯째, 답 가, 5절) → ~~시험판 zip~~(12-16 다섯째) → ~~고친 시험판으로 소유자가 써 봄~~ → **Wafer Stack 및 Camtek/KLA Wafer Map 개편(12-17 ~): Phase 1, 2, Drive 중간 점검, Phase 3 끝(12-17 넷째), Phase 4, 5 끝(12-18 셋째, 넷째, 시험판 zip), 다음 = 소유자가 시험판을 써 봄(6절)**.
+6. **지금 여기 = 시험판(11절)**: ~~11절 '물을 것' 다섯 개~~(12-11 답, 11절 '답'). 11절 차례대로: ~~1 엔진 판정(+ 답 4 판정 설정 저장, 중단 되살리기 엔진 쪽)~~(12-11 여섯째 끝) → ~~2 엔진 읽기~~(12-11 일곱째 끝) → ~~3 화면~~(12-11 열셋째 끝) → ~~4 시험 기록 schema 3~~(12-11 열넷째 끝) → ~~5 전부 시험~~(12-11 열다섯째 끝) → ~~1440 머리 줄 한 줄, 시험판 zip~~(12-11 열여섯째, 소유자 "한줄에 들어가도록해, 작업 끝나면 시험판 .zip 줘") → ~~시험판 피드백 9가지~~(12-11 열일곱째, 5절 기록, 시험판 zip 다시) → ~~시험판 2차 피드백 8가지 + KLA YLD 100~~(12-16, 5절 기록, 시험판 zip 다시, 3번 = 조사 결과만 보고) → ~~소유자 3번 답(필터 Zone, Recipe, 리뷰 결과 이름)~~(12-16 둘째 구현, 5절 기록) → ~~시험판 zip~~(12-16 셋째, 브랜치 `ccr-95657e8e-ygnqub`) → ~~Camtek 리뷰 결과 이름(리스트 이름 (숫자), Slot 파일 이름 먼저)~~(12-16 넷째, 5절) → ~~음수 리뷰 결과 코드~~(12-16 다섯째, 답 가, 5절) → ~~시험판 zip~~(12-16 다섯째) → ~~고친 시험판으로 소유자가 써 봄~~ → **Wafer Stack 및 Camtek/KLA Wafer Map 개편(12-17 ~): Phase 1, 2, Drive 중간 점검, Phase 3 끝(12-17 넷째), Phase 4, 5 끝(12-18 셋째, 넷째, 시험판 zip), Camtek 스캔 흑백만 결함 = Gray Crop(12-18 다섯째, 시험판 zip), 다음 = 소유자가 시험판을 써 봄(6절)**.
    화면 = `frontend/src/wsf/view.ts`(시안 스크립트를 그대로 옮김, Shadow DOM, 1 단계 + 2 단계).
 
 ## 5. 기록
@@ -285,16 +285,23 @@ A 에 자리가 없는 부품은 B 모양을 A 토큰으로 옮김. 12-11 다섯
   통과: `npm ci`, `npx tsc --noEmit`, `npm run build`, unittest discover 503개(건너뜀 1), 시험 파일 97개 하나씩 전부, test_waferstack_ui, test_desktop_ui, test_klamap_ui.
   Drive 실제 자료 회귀(status 문서 9절): 다시 받아 `tools/waferstack_drive_check.py` = 4절 숫자와 모두 같음, 발견 (e) 107.9 µm 도 같음, 앱 화면으로 열어 봄(Wafer 25, Layer 2, 결함 82, 관통 없음, 화면 오류 0, Lot 폴더 바이트 그대로). 받은 자료는 끝나고 지움.
   시험판 zip = `v14.yml` 을 이 브랜치로 실행(결과 링크는 소유자에게 보고).
+- 12-18 다섯째 (같은 브랜치, 소유자 "Camtek wafer map 은 흑백 이미지만 있어도 디펙과 사진 정보가 보여야 함, wafer stack 에도 동일하게", 보고 뒤 "그렇게 고쳐서 진행해"):
+  조사 = Camtek Wafer Map 은 바뀌지 않음(12-04 이후 `fileOf`, `geoHit`, `linkColor`, `cropCanvas` 변화 없음), 흑백만 Slot 도 Defect, Gray Crop 이 보임(가짜 Slot, Drive 실제 Slot). Wafer Stack 엔진은 처음부터 Color 사진만 찾아 Color 없는 결함을 '사진 없는 결함' 으로 뺐음.
+  고침(엔진): `waferstack._cam_scan` = Color 없음 → `_grays`(rev6 `geoChoose`, `tfSize`, `tfPix`, `cgCropSize` 와 같은 계산: `ScanResultImageList.txt` 프레임 가운데 좌표 + `frameToChuckPlane.ini`, 레시피마다 프레임 크기, Gray 픽셀, `RecipesInfo.ini` ColorPixelSize) 프레임 안이면 사진 = 그 Gray 프레임 + `gray` = [px, py, W, H, cw, ch, gp, Defect 박스 µm 가로, 세로](`surface_rows` 가 BoxWidth, BoxHeight 도 읽음). Color, Gray 둘 다 없을 때만 뺌. 관통 판정, 수동 보정 매칭 = 다른 사진 결함과 같음. `colorgray.choose_frame(size=)`, 어댑터 `ws_layer` 줄 끝에 `gray`.
+  고침(화면 `view.ts`): `grayCrop` = 사진을 받을 때 Camtek Wafer Map `cropCanvas` 와 같은 그림(Color 시야만큼 잘라 1380 × 1036, 흑백, Defect 박스 = rev6 `cgDefBox` 를 `virtual:rev6core` 에서, `vite.status.config.ts` 에도 플러그인) → 자세히 보기, 사진 새 창, 사진 매칭 창, 엑셀, 사진 zip, Status 파일(자른 그림을 넣어 둠) 모두 Gray Crop. 글 = 자세히 보기 사진 'Gray Crop (Defect 박스), Color 사진 없음, Gray 프레임 {이름}', 리스트 사진 칸 'G', 사진 새 창 머리 끝 ', Gray Crop (Defect 박스), Color 사진 없음'.
+  같이 고침: 사진 새 창이 Camtek 스캔 결함 사진 이름을 `Surface.flt` 로 보고 '사진 없음' 칸을 그리던 것(이름 = 사진 이름, 코드로 확인, 시험 Lot 은 Camtek 리뷰라 못 잡았음).
+  안 한 것(shortcut, 주석): 장비 프레임 기록(s_FrameData), 좌표 기준 고르기(`colorgray.COORD_MODES`)는 안 봄, 실제 Slot = 그대로 맞음.
+  시험 = `tests/test_waferstack.py` `test_read_camtek_scan_gray_only`(가짜). 통과 = `npx tsc --noEmit`, `npm run build`, unittest discover 504(건너뜀 1), 시험 파일 하나씩 전부, test_waferstack_ui, test_klamap_ui, test_desktop_ui. Drive 실제 Slot(status 문서 10절) = 흑백만으로 결함 5개 모두 남음(전 = 5개 모두 뺌), 실제 프레임 1장으로 앱 화면 = Defect 박스가 프레임 안 이상한 bump 위. 받은 자료는 끝나고 지움.
 
-## 6. 다른 세션에서 이어서 하기 (이 글을 새 세션 첫 메시지로, 12-18 넷째 고침)
+## 6. 다른 세션에서 이어서 하기 (이 글을 새 세션 첫 메시지로, 12-18 다섯째 고침)
 
 ```
 Para 저장소에서 진행하던 Wafer Stack 및 Camtek/KLA Wafer Map 개편 작업을 이어서 해 줘. Phase 1 ~ 5 와 시험판 .zip 은 끝났고, 다음은 내가 시험판을 써 보고 주는 피드백이야. 고칠 때마다 나한테 보고해.
 
-브랜치: 가장 새로운 작업 = `ccr-fd0f48ce-xpxny2`(12-18 넷째, Phase 5). `ccr-95657e8e-ygnqub` 도 같은 커밋이면 그것, 아니면 `ccr-fd0f48ce-xpxny2`.
+브랜치: 가장 새로운 작업 = `ccr-fd0f48ce-xpxny2`(12-18 다섯째, Camtek 스캔 흑백만 결함). `ccr-95657e8e-ygnqub` 도 같은 커밋이면 그것, 아니면 `ccr-fd0f48ce-xpxny2`.
   받기 = `git fetch origin ccr-fd0f48ce-xpxny2 && git checkout -B <이 세션 작업 브랜치> origin/ccr-fd0f48ce-xpxny2`, 그다음 `cd frontend && npm ci`.
   push = 이 세션 작업 브랜치 + `ccr-95657e8e-ygnqub`(소유자 12-18 "다른 AI 가 수정 내용을 보게 push", 빨리 감기만, 강제 push 금지).
-먼저 읽을 것: `CLAUDE.md` 맨 위 v14 절, `DESIGN.md`, `docs/feature/WaferStack_최종시안.md` 5절 맨 아래(12-17 ~ 12-18 넷째), `docs/feature/WaferStack_Drive검증_status.md`.
+먼저 읽을 것: `CLAUDE.md` 맨 위 v14 절, `DESIGN.md`, `docs/feature/WaferStack_최종시안.md` 5절 맨 아래(12-17 ~ 12-18 다섯째), `docs/feature/WaferStack_Drive검증_status.md`.
 
 [끝난 것 (커밋, push 완료)]
 - Phase 1 (`cc2bedb`): `param_manager/wafermap_profiles.py`(디바이스 프로파일: 내장 TB500 + 저장한 것, 같은 이름이면 저장한 것이 이김), `param_manager/klamap.py`, `param_manager/desktop_klamap.py`, `frontend/rev6core.mjs`, rev6 HTML, `CamtekDefectClass.tsx`, `camtekReview.ts`, `CamtekWaferMap.tsx`, `KlaWaferMap.tsx`
@@ -305,6 +312,7 @@ Para 저장소에서 진행하던 Wafer Stack 및 Camtek/KLA Wafer Map 개편 �
 - 발견 (e) 경고 = 2단계 띠 '디바이스 설정 필요' + [⚙ Wafer Map 환경 설정] [다시 읽기](5절 12-18 둘째).
 - Phase 4 (5절 12-18 셋째): 버그 5개, 다중 디바이스 `mkDie`, 사진 없는 불량 Bin 색칠과 툴팁, 판정 설정 [wafer map만 존재 Layer 건너뛰어 비교], 렉(그리기 나눔, 사진 6장 같이 + 끊기, Die 경로 한 번, 자세히 보기 리스트). 안 한 것 = `GRP_MAP`, `#dvTb` 가상 스크롤(이유 5절).
 - Phase 5 (5절 12-18 넷째): wafer map만 존재 Layer 지도 위 글 없앰(소유자), `tests/test_wafermap_profiles.py`, 전체 시험, Drive 실제 자료 회귀(status 문서 9절, 숫자 같음, 받은 자료 지움), 시험판 zip(`v14.yml`).
+- 흑백만 결함 (5절 12-18 다섯째): Camtek 스캔 Color 사진 없는 결함 = Gray 프레임 안이면 남김(Gray Crop, Defect 박스, Camtek Wafer Map 과 같은 계산), 관통 판정, 수동 보정 매칭에 들어감, 둘 다 없을 때만 뺌. Drive 실제 Slot 확인(status 문서 10절), 시험판 zip.
 
 [소유자가 정할 것 (12-17 넷째 보고에 적음, 아직 답 없음)]
 - 발견 (a), (b), (d) = status 문서 5절(리뷰 `.txt` pitch = XDIES, 리뷰 경로 klaToCam 0, slotCount 폴더 차례).

@@ -181,6 +181,38 @@ class FolderTest(unittest.TestCase):
             self.assertEqual((v['eq'], v['sk'], list(v['wafers'])), ('Camtek', 'scan', ['W001']))
             self.assertEqual(len(ws.read_layer(str(Wd.parent), tree=v['tree'])['defects']), 3)   # 둘러본 목록을 다시 씀
 
+    def test_read_camtek_scan_gray_only(self):
+        """Color 사진 없음 = 흑백 프레임 안이면 사진 있음(Gray Crop, Camtek Wafer Map 과 같이), 둘 다 없을 때만 뺌(소유자 12-18)."""
+        with tempfile.TemporaryDirectory() as t:
+            Wd = Path(t) / 'scan' / 'W001'
+            touch(Wd / 'ProductInfo.ini', '[Geometric]\nXDieIndex=1000.0\nYDieIndex=2000.0\n[ExportData]\ncMin=0\nrMax=9\n')
+
+            def rec(x, y, did):
+                b = bytearray(152)
+                struct.pack_into('<dd', b, 8, x, y)
+                struct.pack_into('<dd', b, 64, 6.0, 0.0)                   # BoxWidth 6 픽셀, BoxHeight 없음 = 4 픽셀
+                struct.pack_into('<i', b, 40, did)
+                b[62] = 1
+                return bytes(b)
+            (Wd / 'Surface.flt').write_bytes(rec(1100.0, 9100.0, 1) + rec(50000.0, 9100.0, 2) + rec(3000.0, 9100.0, 3))
+            touch(Wd / '3000.9100.c.0.1.jpeg')                           # 3번 = Color 있음 = 그대로 Color
+            # 프레임 좌표 = 가운데, 변환 = 0.5 µm 픽셀, offset = 프레임 1600 × 1024 픽셀(rev6 tfSize)
+            touch(Wd / 'ScanResultImageList.txt', 'Version=1\n1000.9000.t.jpeg,1000,9000\n5000.9000.t.jpeg,50000,9000\n')
+            touch(Wd / '1000.9000.t.jpeg')                               # 5000.9000 = 폴더에 없음 = 2번은 둘 다 없음
+            touch(Wd / 'frameToChuckPlane.ini', 'Scan_X=0.5 0 -400\nScan_Y=0 0.5 -256\n')
+            touch(Wd / 'RecipesInfo.ini', '[Recipe-1]\nScan2DPixelSize=0.5\nColorPixelSize=0.25\n')
+            r = ws.read_layer(str(Wd.parent))
+            self.assertEqual([d['raw']['id'] for d in r['defects']], [1, 3])
+            self.assertEqual([d['raw']['id'] for d in r['excluded']], [2])
+            g, c = r['defects']
+            self.assertEqual(g['photo'], os.path.join('W001', '1000.9000.t.jpeg'))
+            # 프레임 안 픽셀, 프레임 크기, Color 시야(1380 × 1036 × 0.25 / 0.5), Gray 픽셀, Defect 박스 µm(6, 4 픽셀 × Slot 픽셀 0.5)
+            self.assertEqual(g['gray'], [1000.0, 712.0, 1600, 1024, 690, 518, 0.5, 3.0, 2.0])
+            self.assertNotIn('gray', c)
+            self.assertEqual(c['photo'], os.path.join('W001', '3000.9100.c.0.1.jpeg'))
+            (Wd / 'frameToChuckPlane.ini').unlink()                      # 변환 파일 없음 = 흑백 자리 모름 = 뺌
+            self.assertEqual([d['raw']['id'] for d in ws.read_layer(str(Wd.parent))['excluded']], [1, 2])
+
     def test_survey_slots(self):
         """둘러보기(이름 + KLARF 머리만), Slot: KLA = KLARF Slot, Camtek = 같은 Wafer ID, Camtek 만 = 폴더 생성 차례(먼저 = 25)."""
         with tempfile.TemporaryDirectory() as t:
