@@ -319,7 +319,7 @@ class Session:
                        ws_add={'path'}, ws_drop={'root'}, ws_rescan=set(), ws_lot={'root', 'lot'}, ws_load={'use', 'tools', 'mem', 'skip_map_only'}, ws_layer={'key', 'start'}, ws_judge={'cfg', 'act', 'skip_map_only'},
                        ws_plan={'pair', 'kind', 'picks'}, ws_apply={'pair', 'kind', 'picks'}, ws_keep={'save'}, ws_recover={'act'}, ws_photo={'layer', 'i'}, ws_save={'name', 'kind', 'data', 'append'}, ws_stop=set(),
                        ws_verdict={'pair', 'v', 'memo'}, ws_lab_save={'data', 'append', 'done'}, ws_lab_pack=set(),
-                       ws_dev_list=set(), ws_dev_inspect={'folder'}, ws_dev_save={'profile'}, ws_dev_delete={'device'}, ws_dev_select={'device'},
+                       ws_dev_list=set(), ws_dev_inspect={'folder'}, ws_dev_save={'profile', 'overwrite'}, ws_dev_delete={'device'}, ws_dev_select={'device'},
                        ws_tb500_lookup={'lot', 'folder', 'sm'}, ws_tb500_history={'lot', 'sm', 'folder', 'code'}, ws_tb500_report={'id'})
         allowed.update(update_prepare=set(), update_set_local_source={'path'}, update_connections={'machines'},
                        update_collect={'recipes','machines','source','answers'}, update_preview={'mapping'},

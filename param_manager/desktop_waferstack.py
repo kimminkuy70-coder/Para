@@ -203,7 +203,9 @@ class DesktopWaferStack:
 
     def dev_save(self, params):
         data = (params or {}).get('profile') or params
-        res = self._profiles.save_profile(data)
+        res = self._profiles.save_profile(data, overwrite=(params or {}).get('overwrite') is True)
+        if not res.get('ok'):
+            return dict(res, **self.dev_list())          # 이미 있음 = 아무것도 안 바꿈, 화면이 덮어쓰기를 물음
         self._layer_cache.clear()
         self._device = res['profile']['device']
         return dict(res, **self.dev_list())

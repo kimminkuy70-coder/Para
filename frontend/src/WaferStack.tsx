@@ -85,12 +85,14 @@ function WsDevDlg({onClose}:{onClose:()=>void}){
     const r=await go<Prof>('ws_dev_inspect',{folder:f},'inspect');if(r){setInsp(r);setName(r.device);}}
   async function save(){if(!insp)return;
     const dev=name.trim(),aliases=dev===insp.device?insp.aliases:[];   // 이름을 고치면 폴더 이름에서 짐작한 별칭은 버림(엉뚱한 Lot 에 맞지 않게)
-    const r=await go<DevList&{profile:Prof;warnings?:string[]}>('ws_dev_save',{profile:{...insp,device:dev,aliases}},'save');
-    if(r){setList(r);setInsp(undefined);notify(`${r.profile.device} 저장${r.warnings?.length?': '+r.warnings.join(', '):''}`,r.warnings?.length?'info':'ok');}}
+    const r=await go<DevList&{ok:boolean;exists?:Prof;profile:Prof;warnings?:string[]}>('ws_dev_save',{profile:{...insp,device:dev,aliases},overwrite:!!dup},'save');
+    if(!r)return;setList(r);
+    if(!r.ok){notify(`${r.exists?.device} 는 이미 저장돼 있습니다. 덮어쓰려면 [덮어쓰기] 를 누르세요`,'info');return;}   // 다른 PC 가 막 저장한 경우(목록이 옛것)
+    setInsp(undefined);notify(`${r.profile.device} ${dup?'덮어씀':'저장'}${r.warnings?.length?': '+r.warnings.join(', '):''}`,r.warnings?.length?'info':'ok');}
   async function pick(device:string){const r=await go<DevList>('ws_dev_select',{device},'pick');if(r){setList(r);notify(device?`${device} 를 씁니다`:'Lot 이름으로 자동으로 고릅니다','ok');}}
   async function del(device:string){if(ask!==device){setAsk(device);return;}setAsk('');const r=await go<DevList>('ws_dev_delete',{device},'del');if(r){setList(r);notify(`${device} 를 지웠습니다`,'ok');}}
   const cur=list?.selected||'';
-  const tb=name.trim().toUpperCase()==='TB500';
+  const dup=list?.profiles.find(p=>p.device.toUpperCase()===name.trim().toUpperCase());   // 처음 한 번만 저장, 같은 이름 = 덮어쓰기(소유자 12-18)
   return <dialog id="wsDevDlg" ref={dlg} onClose={onClose} aria-labelledby="wsDevH">
     <header><div><h3 id="wsDevH">Wafer Map 환경 설정</h3><p className="lead">디바이스마다 Die 크기(pitch), Die 배치, KLA ↔ Camtek 좌표. 고르지 않으면 Lot 이름으로 자동으로 고릅니다.</p></div>
       <button type="button" className="x" aria-label="닫기" title="닫기 (Esc)" onClick={()=>dlg.current?.close()}>✕</button></header>
@@ -113,10 +115,11 @@ function WsDevDlg({onClose}:{onClose:()=>void}){
             <dt>KLA → Camtek</dt><dd>x + {um(insp.klaToCam[0])}, {um(insp.klaToCam[1])} − y</dd></dl>
           {[...(insp.warnings||[]),
             ...(insp.kind==='review'?['리뷰 맵(.txt)의 XDIES, YDIES 는 Die 크기라 실제 pitch 보다 작을 수 있습니다(실제 자료 TB500 = 약 0.1 mm). 스캔 결과 폴더(KLARF, Camtek 스캔)로 분석하는 것을 권합니다.']:[]),
-            ...(tb?['TB500 으로 저장하면 기본 내장 TB500 값 대신 이 값을 모든 TB500 Lot 에 씁니다.']:[])].map((w,i)=><p key={i} className="warn">{w}</p>)}
+            ...(dup?[dup.builtin?`${dup.device} 는 내장 값이 있습니다. [덮어쓰기] 를 누르면 내장 값 대신 이 값을 모든 ${dup.device} Lot 에 씁니다.`
+              :`${dup.device} 는 이미 저장돼 있습니다(${SRC[dup.source||'']||dup.source}${dup.updatedAt?', '+dup.updatedAt:''}). [덮어쓰기] 를 누르면 새 값으로 바꿉니다.`]:[])].map((w,i)=><p key={i} className="warn">{w}</p>)}
         </div></div>}
     </div>
-    <footer><button type="button" onClick={()=>dlg.current?.close()}>닫기</button>{insp&&<button type="button" className="primary" disabled={!!busy||!name.trim()} onClick={()=>void save()}>{busy==='save'?'저장 중…':'저장'}</button>}</footer>
+    <footer><button type="button" onClick={()=>dlg.current?.close()}>닫기</button>{insp&&<button type="button" className="primary" disabled={!!busy||!name.trim()} onClick={()=>void save()}>{busy==='save'?'저장 중…':dup?'덮어쓰기':'저장'}</button>}</footer>
   </dialog>;
 }
 

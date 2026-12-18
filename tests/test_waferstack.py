@@ -851,5 +851,28 @@ class AdapterTest(unittest.TestCase):
         self.assertIsNone(re.search(r'os\.(remove|unlink|rename|replace)|shutil\.', src))
 
 
+
+class ProfileSaveTest(unittest.TestCase):
+    """디바이스 설정 = 처음 한 번만 저장, 같은 이름은 사람이 덮어쓰기를 골라야 바뀜(소유자 12-18)."""
+
+    def test_save_once_then_overwrite(self):
+        from param_manager import wafermap_profiles as wp
+        with tempfile.TemporaryDirectory() as d:
+            st = wp.ProfileStore(share_dir=os.path.join(d, 's'), local_dir=os.path.join(d, 'l'))
+            first = dict(wp.builtin_tb500(), device='ABC', aliases=[])
+            self.assertTrue(st.save_profile(first)['ok'])
+            second = dict(first, pitchX=1000.0)
+            r = st.save_profile(second)
+            self.assertFalse(r['ok'])
+            self.assertEqual(r['exists']['device'], 'ABC')
+            self.assertNotEqual(st.get_profile('abc')['pitchX'], 1000.0)     # 묻지 않고는 안 바뀜
+            self.assertTrue(st.save_profile(second, overwrite=True)['ok'])
+            self.assertEqual(st.get_profile('ABC')['pitchX'], 1000.0)
+            self.assertFalse(st.save_profile(dict(second, device='TB500'))['ok'])   # 내장 TB500 도 같은 규칙
+            self.assertTrue(st.get_profile('TB500').get('builtin'))
+            self.assertTrue(st.save_profile(dict(second, device='TB500'), overwrite=True)['ok'])
+            self.assertEqual(st.get_profile('TB500')['pitchX'], 1000.0)
+
+
 if __name__ == '__main__':
     unittest.main()

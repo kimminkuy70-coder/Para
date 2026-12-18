@@ -257,14 +257,20 @@ A 에 자리가 없는 부품은 B 모양을 A 토큰으로 옮김. 12-11 다섯
   시험: `tools/test_waferstack_ui.mjs`(글 바꿈, 범례 두 묶음, ②-3 TB500 결과 표 + Lot History 창, ②-4 설정창 내장 TB500 + Esc, 스크린샷 `1c_tb500`, `1d_dev`). `npx tsc --noEmit` 0, `npm run build`(dist 커밋).
   통과: test_no_middle_dot, test_waferstack, test_desktop_ipc, test_tb500, test_wafer_map_basis, test_deploy_files, test_waferstack_ui, test_desktop_ui, test_klamap_ui. 창 타이밍으로 한 번씩 실패한 것(test_waferstack_ui 스크린샷 차례, test_desktop_ui TimeoutError)은 다시 돌려 통과.
 
+- 12-18 (소유자 "디바이스 설정 값 저장은 최초 1회만, 다시 덮어씌워 새로 저장 가능하게", "다른 AI 가 보게 push"): `wafermap_profiles.ProfileStore.save_profile(data, overwrite=False)` = 같은 디바이스 이름(대소문자 무시, 내장 TB500 포함)이 있으면 저장하지 않고 `{ok: False, exists}`, `overwrite=True` 일 때만 바꿈. `ws_dev_save` 에 `overwrite`(`desktop_ipc` 허용 값), 어댑터는 이미 있으면 아무것도 안 바꾸고 목록만 돌려줌.
+  설정창(`WaferStack.tsx` `WsDevDlg`): 이름이 목록에 있으면 단추 [저장] → [덮어쓰기] + 안내 줄(저장 위치, 저장 시각, 내장 TB500 이면 '내장 값 대신 모든 TB500 Lot 에'), 종전 TB500 경고 줄은 이것으로 바뀜. 다른 PC 가 막 저장해 목록이 옛것이면 엔진이 거절 → 목록 새로 받아 [덮어쓰기] 로 바뀜. 발견 (c) 끝.
+  발견 (e) 소유자 질문 "항상 그만큼 어긋나냐" = 아니오, status 문서 5절 (e) 에 경우와 크기 적음(그 경우에만 그 Layer 결함 모두 같은 양). 고치지 않음.
+  시험: `tests/test_waferstack.py` `ProfileSaveTest`(처음 저장, 묻지 않고 안 바뀜, 덮어쓰기, 내장 TB500 같은 규칙). 통과: test_waferstack, test_desktop_ipc, test_no_middle_dot, test_deploy_files, test_wafer_map_basis, test_waferstack_ui, `npx tsc --noEmit`, `npm run build`.
+  push = `ccr-d22a07c3-a3uugt` + `ccr-95657e8e-ygnqub`(같은 커밋, 빨리 감기).
+
 ## 6. 다른 세션에서 이어서 하기 (이 글을 새 세션 첫 메시지로, 12-17 넷째 고침)
 
 ```
 Para 저장소에서 진행하던 Wafer Stack 및 Camtek/KLA Wafer Map 개편 작업(Phase 4, Phase 5)을 이어서 완료하고 시험판 .zip 빌드 다운로드 링크까지 전달해 줘. 각 Phase 가 끝나면 나한테 보고하고 다음 Phase 로 넘어갈지 물어봐.
 
-브랜치: 가장 새로운 작업 = `ccr-d22a07c3-a3uugt`(`1ecdbee`, `ccr-95657e8e-ygnqub` 의 `cc2bedb` 위에 커밋 3개).
-  받기 = `git fetch origin ccr-d22a07c3-a3uugt && git checkout -B <이 세션 작업 브랜치> origin/ccr-d22a07c3-a3uugt`, 그다음 `cd frontend && npm ci`.
-  push = 이 세션에 정해진 작업 브랜치에만. `ccr-95657e8e-ygnqub` 로도 옮길지는 소유자에게 물음(12-17 넷째에 물었고 아직 답 없음).
+브랜치: 가장 새로운 작업 = `ccr-95657e8e-ygnqub` = `ccr-d22a07c3-a3uugt`(12-18, 두 브랜치 같은 커밋).
+  받기 = `git fetch origin ccr-95657e8e-ygnqub && git checkout -B <이 세션 작업 브랜치> origin/ccr-95657e8e-ygnqub`, 그다음 `cd frontend && npm ci`.
+  push = 이 세션 작업 브랜치 + `ccr-95657e8e-ygnqub`(소유자 12-18 "다른 AI 가 수정 내용을 보게 push", 빨리 감기만, 강제 push 금지).
 먼저 읽을 것: `CLAUDE.md` 맨 위 v14 절, `DESIGN.md`, `docs/feature/WaferStack_최종시안.md` 5절 맨 아래(12-17, 12-17 둘째, 셋째, 넷째), `docs/feature/WaferStack_Drive검증_status.md`.
 
 [끝난 것 (커밋, push 완료)]
@@ -272,12 +278,11 @@ Para 저장소에서 진행하던 Wafer Stack 및 Camtek/KLA Wafer Map 개편 �
 - Phase 2 (`cc2bedb` 백엔드, `c86cb2c` 마무리): `waferstack.py`, `desktop_waferstack.py`, `desktop_tb500.py`, `desktop_open.py`, `webserver.py` `GET /api/ws/photo`, `desktop_ipc.py`(`ws_dev_list`, `ws_dev_inspect`, `ws_dev_save`, `ws_dev_delete`, `ws_dev_select`, `ws_tb500_lookup`, `ws_tb500_history`, `ws_tb500_report`, 판정 설정 `skip_map_only`), `desktop.ts` `fetchWsPhoto(layer, i, signal)`(HTTP 바이트, 503 = `ws_photo` IPC), Camtek Wafer Map 읽기 고침(`R6.retryRead` 없음)
 - Drive 실데이터 중간 점검 (`bf94da4`): `docs/feature/WaferStack_Drive검증_status.md`(방법, 한계, 숫자, 확인 안 한 것, 발견 (a) ~ (e)), 다시 돌리기 `tools/waferstack_drive_check.py`. 엔진 안 고침.
 - Phase 3 (`1ecdbee`, 5절 12-17 넷째): `frontend/src/tb500Parts.tsx`(TB500 결과 표, Lot History, Report 를 두 화면이 같이 씀), 1단계 폴더 목록 아래 TB500 조회 결과(`<slot name="tb500">`, `#wsTb5Slot`), [⚙ Wafer Map 환경 설정](`#devBtn` → `#wsDevDlg`), `YLD 100` → `wafer map만 존재`, 범례 두 묶음, `.tb5-proc` 넘침
+- 디바이스 설정 저장 = 처음 한 번, 같은 이름은 [덮어쓰기](5절 12-18).
 
 [소유자가 정할 것 (12-17 넷째 보고에 적음, 아직 답 없음)]
-- 발견 (c): 설정 창에서 이름을 `TB500` 으로 저장하면 내장 TB500 대신 그것을 모든 TB500 Lot 에 씀. 지금 = 경고만, 막지 않음.
-- 발견 (e): 반전 Layer(Camtek 리뷰)에 다른 pitch 가 없으면 Die 안 x 가 107.9 µm 어긋남(TB500 이 아닌 디바이스 + 프로파일 없음 + 다른 Layer 모두 Camtek 리뷰일 때). TB500 Lot 은 내장 pitch 라 괜찮음. 안 고침.
+- 발견 (e): 반전 Layer(Camtek 리뷰)에 다른 pitch 가 없으면 Die 안 x 가 '실제 pitch − Die 크기'(이 디바이스 107.9 µm)만큼 어긋남(TB500 이 아닌 디바이스 + 프로파일 없음 + 다른 Layer 모두 Camtek 리뷰일 때만, 그 Layer 결함 모두 같은 양). TB500 Lot 은 내장 pitch 라 괜찮음. 안 고침(소유자에게 경우를 설명함 12-18, 알림을 넣을지 답 없음).
 - 발견 (a), (b), (d) = status 문서 5절(리뷰 `.txt` pitch = XDIES, 리뷰 경로 klaToCam 0, slotCount 폴더 차례).
-- push 대상: 위 브랜치 줄.
 
 [이어서 할 남은 작업]
 1. Phase 4 (2단계 원래 디자인 유지 + 다중 디바이스 + 사진 없는 불량 Bin + 5개 버그 수정 + 렉 최적화):
@@ -304,7 +309,7 @@ Para 저장소에서 진행하던 Wafer Stack 및 Camtek/KLA Wafer Map 개편 �
 - 실제 Lot 이름처럼 보이는 `A2417K` 는 저장소의 가짜 시험 자료(`tests/waferstack_ui_lot.py` 등)라 써도 됨.
 
 [절대 가드레일]
-- 이 세션 작업 브랜치 외 다른 브랜치(`main`, `version_v14`, `version_rev1`, `ccr-95657e8e-ygnqub` 등) 수정/push/병합 금지(`ccr-95657e8e-ygnqub` 는 소유자가 말하면), `__version__` 변경 금지
+- 이 세션 작업 브랜치와 `ccr-95657e8e-ygnqub` 외 다른 브랜치(`main`, `version_v14`, `version_rev1` 등) 수정/push/병합 금지, `__version__` 변경 금지
 - 실제 Drive 파일, 이미지, 실제 Lot/Wafer/S-M/고객 ID 절대 저장소 커밋 금지
 - 화면, 문서, 주석, 커밋 메시지에 중간점(U+00B7) 금지, 화면 문구에 GitHub 표기 금지, `DESIGN.md` 토큰 준수
 - `param_manager/desktop_waferstack.py`의 쓰기 `open()`은 `save()`의 2개(`'ab'`, `'xb'`)만 유지 (`test_adapter_writes_only_local` 준수)

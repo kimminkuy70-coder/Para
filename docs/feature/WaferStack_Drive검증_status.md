@@ -78,10 +78,11 @@ Lot 폴더 안 Layer 폴더 = 12개(재리뷰 폴더, ★ SPLIT 폴더, Map 변�
 
 - (a) 리뷰 `.txt` 분석의 pitch = 맵 XDIES, YDIES = **Die 크기**(37.14 x 44.79 mm)이지 pitch 가 아님. 실제 pitch 보다 107.9 µm, 115.3 µm 작다(0.29 %, 0.26 %). 리뷰 폴더로 프로파일을 저장하면 이 값이 들어간다.
 - (b) 리뷰 `.txt` 분석은 TB500 이어도 klaToCam 을 0, pitchY 로 둔다(KLARF, 스캔 갈래는 TB500 이면 86.5, 44815.0). `_normalize_profile` 은 값이 이미 있으면 그대로 저장한다.
-- (c) (a), (b) 와 이어짐: 프로파일 저장 이름이 `TB500` 이면 로컬 프로파일이 내장 TB500 을 덮는다(`list_profiles` = 로컬이 내장보다 먼저). 곧 리뷰 폴더를 분석해 `TB500` 으로 저장하면 TB500 Lot 전부가 pitch 37140, klaToCam 0, 44790 으로 바뀐다. Phase 3 설정창에서 막거나 알릴지 정할 것.
+- (c) (a), (b) 와 이어짐: 프로파일 저장 이름이 `TB500` 이면 로컬 프로파일이 내장 TB500 을 덮는다(`list_profiles` = 로컬이 내장보다 먼저). 곧 리뷰 폴더를 분석해 `TB500` 으로 저장하면 TB500 Lot 전부가 pitch 37140, klaToCam 0, 44790 으로 바뀐다. Phase 3 설정창에서 막거나 알릴지 정할 것. → 12-18 고침(소유자 "저장은 처음 한 번만, 다시 저장하면 덮어쓰기"): 같은 이름(내장 TB500 포함)은 설정창에서 [덮어쓰기] 를 눌러야 바뀜(`ProfileStore.save_profile(overwrite=)`, `ws_dev_save` `overwrite`).
 - (d) 리뷰 `.txt` 의 Slot 수 = 폴더 나열 차례에 따라 다름(맨 위 맵을 읽고 첫 하위 폴더 하나만 더 봄 → ★ SPLIT 안 맵이 빠질 수 있음, 이번 = 24 / 25). 스캔 갈래 Slot X 는 폴더 이름에서 디바이스를 짐작하므로(ProductInfo 에 디바이스 이름 없음) 폴더 이름에 TB500 이 없으면 klaToCam 0, pitchY 가 된다(이번은 폴더 이름을 바꿔서 이 경우).
 - (e) **판정에 닿는 것**: 반전 Layer(FS UBM)의 Die 안 x 반전 = `pitch` → `pitch_fallback` → `txt_pitch` 차례(`waferstack._mirror`). 다른 pitch 가 없으면 `txt_pitch`(= Die 크기, (a))를 써서 실제 자료에서 x 가 **107.9 µm** 어긋났다(결함 13개 모두, 관통 판정 범위 50 µm 보다 큼, `bad` 알림 없음).
   앱에서는 TB500 Lot 이면 내장 프로파일 pitch 가 들어가 0.6 µm 차이라 문제 없다. 문제가 되는 경우 = TB500 이 아닌 디바이스 + 저장한 프로파일 없음 + 다른 Layer 가 모두 Camtek 리뷰(리뷰는 pitch 가 없음).
+  어긋남 크기 = 실제 pitch − Die 크기(이 디바이스 107.9 µm), 그 Layer 의 결함 모두 같은 양. 위 경우가 아니면 0(다른 Layer 의 pitch 또는 프로파일 pitch 를 씀). 그 디바이스를 설정창에서 한 번 저장하고 Lot 이름에 디바이스 이름이 있거나 [이것 쓰기] 로 고르면 생기지 않음.
 
 ## 6. 다시 확인하는 법(다른 AI 용)
 

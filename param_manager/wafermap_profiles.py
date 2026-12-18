@@ -876,12 +876,16 @@ class ProfileStore:
             return self.get_profile("TB500") or builtin_tb500()
         return None
 
-    def save_profile(self, data: dict) -> dict:
+    def save_profile(self, data: dict, overwrite: bool = False) -> dict:
         if not isinstance(data, dict):
             raise ValueError("프로파일 형식이 올바르지 않습니다")
         dev = clean_device_name(data.get("device"))
         if not dev:
             raise ValueError("디바이스 이름을 입력하세요")
+        # 처음 한 번만 저장, 같은 이름(내장 TB500 포함)은 사람이 덮어쓰기를 골랐을 때만 바꿈(소유자 12-18)
+        prev = next((p for p in self.list_profiles() if p["device"].upper() == dev.upper()), None)
+        if prev and not overwrite:
+            return {"ok": False, "exists": prev}
         payload = dict(data)
         payload["device"] = dev
         payload["updatedAt"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
