@@ -620,6 +620,8 @@ def _mirror(L, k2c=None):
             mir_bb[w] = nb
         L['bad_bins'] = mir_bb
     eff_pitch = L['pitch'] or L.get('pitch_fallback') or L.get('txt_pitch')
+    # 실제 pitch(이 Layer, 다른 Layer, 디바이스 설정) 없이 반전 = 맵 Die 크기 또는 반전 못 함 → 화면이 디바이스 설정을 권함(소유자 12-18)
+    L['flip_guess'] = not (L['pitch'] or L.get('pitch_fallback')) and any(d['pos'] for d in L['defects'])
     if eff_pitch is None and any(d['pos'] for d in L['defects']):
         L['bad'].append(dict(path='', why='Die 크기를 몰라 Die 안 좌표는 반전 못 함 (Die 번호만 반전)'))
     for d in L['defects']:

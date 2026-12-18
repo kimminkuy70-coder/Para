@@ -262,6 +262,10 @@ A 에 자리가 없는 부품은 B 모양을 A 토큰으로 옮김. 12-11 다섯
   발견 (e) 소유자 질문 "항상 그만큼 어긋나냐" = 아니오, status 문서 5절 (e) 에 경우와 크기 적음(그 경우에만 그 Layer 결함 모두 같은 양). 고치지 않음.
   시험: `tests/test_waferstack.py` `ProfileSaveTest`(처음 저장, 묻지 않고 안 바뀜, 덮어쓰기, 내장 TB500 같은 규칙). 통과: test_waferstack, test_desktop_ipc, test_no_middle_dot, test_deploy_files, test_wafer_map_basis, test_waferstack_ui, `npx tsc --noEmit`, `npm run build`.
   push = `ccr-d22a07c3-a3uugt` + `ccr-95657e8e-ygnqub`(같은 커밋, 빨리 감기).
+- 12-18 둘째 (소유자 "경고 띄우고 디바이스 설정하게해, 진행 상황 저장해서 push"): 발견 (e) 경고. 엔진 `waferstack._mirror` 가 실제 pitch(이 Layer `pitch`, 다른 Layer 또는 디바이스 설정 `pitch_fallback`) 없이 반전하면 Layer 에 `flip_guess`, 어댑터 결과 Layer `flipGuess`.
+  화면 `wsf/markup.ts` `#pitchBan`(`.ban`, `#cfgBan` 아래) + `view.ts` `renderPitchBan`(buildLot 에서): '디바이스 설정 필요', 그 Layer 이름, 어긋날 수 있다는 글, [⚙ Wafer Map 환경 설정](`io.devOpen`) [다시 읽기](`askKeep` → `readStack(usedUnits())`, 프로파일이 바뀌면 Layer 캐시 키 `pkey`, `fb` 가 달라 새로 읽음). 반전 값은 그대로(경고만).
+  시험: `test_waferstack.py` `test_flip`(KLA = 경고 없음, Camtek 리뷰 pitch 없음 = `flip_guess` + 맵 Die 크기로 반전, `pitch_fallback` 있음 = 경고 없음), `test_waferstack_ui.mjs`(시험 자료 = 실제 pitch 있음 = `#pitchBan` 숨김). 경고가 뜨는 화면은 시험 자료가 없어 눌러 보지 않음.
+  통과: test_waferstack, test_desktop_ipc, test_no_middle_dot, test_deploy_files, test_waferstack_ui, `npx tsc --noEmit`, `npm run build`.
 
 ## 6. 다른 세션에서 이어서 하기 (이 글을 새 세션 첫 메시지로, 12-17 넷째 고침)
 
@@ -279,9 +283,9 @@ Para 저장소에서 진행하던 Wafer Stack 및 Camtek/KLA Wafer Map 개편 �
 - Drive 실데이터 중간 점검 (`bf94da4`): `docs/feature/WaferStack_Drive검증_status.md`(방법, 한계, 숫자, 확인 안 한 것, 발견 (a) ~ (e)), 다시 돌리기 `tools/waferstack_drive_check.py`. 엔진 안 고침.
 - Phase 3 (`1ecdbee`, 5절 12-17 넷째): `frontend/src/tb500Parts.tsx`(TB500 결과 표, Lot History, Report 를 두 화면이 같이 씀), 1단계 폴더 목록 아래 TB500 조회 결과(`<slot name="tb500">`, `#wsTb5Slot`), [⚙ Wafer Map 환경 설정](`#devBtn` → `#wsDevDlg`), `YLD 100` → `wafer map만 존재`, 범례 두 묶음, `.tb5-proc` 넘침
 - 디바이스 설정 저장 = 처음 한 번, 같은 이름은 [덮어쓰기](5절 12-18).
+- 발견 (e) 경고 = 2단계 띠 '디바이스 설정 필요' + [⚙ Wafer Map 환경 설정] [다시 읽기](5절 12-18 둘째).
 
 [소유자가 정할 것 (12-17 넷째 보고에 적음, 아직 답 없음)]
-- 발견 (e): 반전 Layer(Camtek 리뷰)에 다른 pitch 가 없으면 Die 안 x 가 '실제 pitch − Die 크기'(이 디바이스 107.9 µm)만큼 어긋남(TB500 이 아닌 디바이스 + 프로파일 없음 + 다른 Layer 모두 Camtek 리뷰일 때만, 그 Layer 결함 모두 같은 양). TB500 Lot 은 내장 pitch 라 괜찮음. 안 고침(소유자에게 경우를 설명함 12-18, 알림을 넣을지 답 없음).
 - 발견 (a), (b), (d) = status 문서 5절(리뷰 `.txt` pitch = XDIES, 리뷰 경로 klaToCam 0, slotCount 폴더 차례).
 
 [이어서 할 남은 작업]

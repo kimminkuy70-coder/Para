@@ -648,6 +648,7 @@ class DesktopWaferStack:
                        nxw=dict(Counter(d['w'] for d in L['excluded'])),      # Wafer 마다 사진 없어 뺀 결함 수(Top view 머리)
                        badBins=L.get('bad_bins') or {},                       # 사진 없는 불량 Bin Die(Wafer → {"X,Y": Bin})
                        stations=L.get('stations') or {},
+                       flipGuess=bool(L.get('flip_guess')),                   # 반전 Layer 를 실제 pitch 없이 그림 = 디바이스 설정 경고
                        **dict(zip(('pitch', 'pitchHow'), pitch(L))))
                   for L in self.layers]
         base = {k: {w: [_r(v[0]), _r(v[1])] for w, v in b.items()} for k, b in self.out['base'].items()}

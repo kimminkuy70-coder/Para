@@ -218,6 +218,13 @@ class FolderTest(unittest.TestCase):
             self.assertEqual(db['pos'], ws.kla_to_cam(KF.PX - 100.0, 44000.0))
             self.assertEqual(b['maps']['W1'], {(min(xs) + max(xs) - x, y) for x, y in a['maps']['W1']})
             self.assertEqual((db['raw0'], db['row'], 'raw0' in da), ((da['die'], da['pos']), 1, False))   # 시험 기록: 반전 전 값, 읽은 차례
+            self.assertFalse(b['flip_guess'])                                    # KLA = 이 Layer pitch 있음
+        # Camtek 리뷰 반전 Layer: pitch 없음 + 대신 쓸 값 없음 = 맵 Die 크기로 반전, 디바이스 설정 경고(12-18)
+        cam = lambda **k: dict(dict(maps={'W1': {(0, 0), (4, 0)}}, defects=[dict(die=(1, 0), pos=(10.0, 5.0))], pitch=None, eq='Camtek', bad=[]), **k)
+        R = cam(txt_pitch=(900.0, 800.0)); ws._mirror(R)
+        self.assertEqual((R['flip_guess'], R['defects'][0]['die'], R['defects'][0]['pos']), (True, (3, 0), (890.0, 5.0)))
+        R = cam(txt_pitch=(900.0, 800.0), pitch_fallback=(1000.0, 800.0)); ws._mirror(R)
+        self.assertEqual((R['flip_guess'], R['defects'][0]['pos']), (False, (990.0, 5.0)))
 
 
 def far_pair(w, die, d):

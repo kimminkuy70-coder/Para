@@ -571,7 +571,7 @@ function buildLot(r,R){
   LP=LAYERS.map((_,l)=>l).filter(l=>wafers.some(x=>x.layers[l].fm));
   CFGH.length=0;PEND=null;banOff=false;LAB.vd={};LAB.key='';phReset();pwClose();
   wafer=Math.max(0,Math.min(wafer,wafers.length-1));if(!LP.includes(layer))layer=LP.length?LP[LP.length-1]:NL-1;   // 자료 없는 Layer 로 열지 않음(시안 = 모든 Layer 자료 있음)
-  judgeLot(r);
+  judgeLot(r);renderPitchBan(r);
   sel=null;hiTrack=-1;hovS=null;mo=null;qt=null;maps.ready=false;DV.key='';DV.chk.clear();
   buildSlots();
 }
@@ -1962,6 +1962,12 @@ async function applyCfg(n,act){if(cfgBusy)return false;cfgBusy=true;const a=tota
   toast(`${act} 완료(${d.join(', ')}): 관통 결함 ${a.t} → ${b.t}개, 수동 보정 필요 Layer 매칭 ${a.qf} → ${b.qf}개(후보 ${a.f} → ${b.f}), 관통 판정 확인 필요 ${a.qj} → ${b.qj}개(결함 ${a.c} → ${b.c}). 사람이 고른 사진 매칭 = 그대로`);return true;}
 async function recalc(){if(!PEND)return;const h={cfg:{...CFG},at:new Date()};if(await applyCfg(PEND,'다시 계산')){CFGH.push(h);banOff=false;renderBan();}$('cfgBtn').focus();}
 async function undoCfg(){const h=CFGH[CFGH.length-1];if(!h)return;if(await applyCfg(h.cfg,'되돌리기')){CFGH.pop();banOff=false;renderBan();}$('cfgBtn').focus();}
+// 반전 Layer 를 실제 Die 크기(pitch) 없이 그림 = 디바이스 설정을 권함(소유자 12-18). 저장 또는 [이것 쓰기] 뒤 [다시 읽기] = 그 값으로 반전
+function renderPitchBan(r){const b=$('pitchBan'),ks=r.layers.filter(x=>x.flipGuess).map(x=>x.key);
+  if(!ks.length){b.hidden=true;return;}
+  b.innerHTML=`<b>디바이스 설정 필요</b><span>${ks.map(esc).join(', ')}: 좌우 반전 Layer 인데 실제 Die 크기(pitch)를 읽을 Layer 도, 저장된 디바이스 설정도 없어 리뷰 맵 Die 크기로 반전함. 이 Layer 결함의 Die 안 x 가 Die 사이 간격만큼 어긋날 수 있음</span><span class="sub">스캔 폴더로 디바이스를 저장하거나 [이것 쓰기]로 고른 뒤 [다시 읽기]</span><span class="sp"></span>${io.devOpen?'<button type="button" class="sm amb" id="pbDev">⚙ Wafer Map 환경 설정</button>':''}<button type="button" class="sm" id="pbRead">다시 읽기</button>`;b.hidden=false;}
+$('pitchBan').addEventListener('click',e=>{const id=e.target.closest('button')?.id;if(id==='pbDev')io.devOpen?.();
+  else if(id==='pbRead'&&!loading&&!reading)askKeep(()=>{const us=usedUnits();if(us.length)void readStack(us);});});
 $('cfgBan').addEventListener('click',e=>{const id=e.target.closest('button')?.id;if(id==='recalc')recalc();else if(id==='undoRecalc')undoCfg();
   else if(id==='undoCfg'||id==='banX'){if(id==='banX')banOff=true;else PEND=null;renderBan();$('cfgBtn').focus();}});
 

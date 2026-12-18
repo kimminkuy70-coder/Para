@@ -20,6 +20,7 @@ export const MARKUP=`<div class="wsm">
 
 <div id="s2" hidden>
 <div class="ban" id="cfgBan" role="status" hidden></div>
+<div class="ban" id="pitchBan" role="status" hidden></div>
 <div class="strip fix" id="stripFix" role="region" aria-label="수동 보정 필요"></div>
 <div class="strip jc" id="stripJc" role="region" aria-label="관통 판정 확인 필요" hidden></div>
 <section class="card sc" style="--i:0" aria-label="Lot, Wafer">

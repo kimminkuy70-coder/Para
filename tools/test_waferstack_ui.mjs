@@ -390,6 +390,7 @@ try{
   await page.locator('.wsf #popBtn',{hasText:'⧉ 새 창'}).waitFor();
   assert.ok(await page.locator('.wsf .pop-ph').isHidden(),'새 창을 닫으면 원래 자리');
 
+  assert.ok(await page.locator('.wsf #pitchBan').isHidden(),'반전 Layer 도 실제 pitch 있음 = 디바이스 설정 경고 없음');
   // ⑫ 판정 설정: 바꿈 → 띠 [다시 계산] → [↶ 되돌리기]
   await page.locator('.wsf #cfgBtn').click();await page.locator('.wsf #cf-judge').fill('30');await page.locator('.wsf #cgSave').click();
   await page.locator('.wsf #cfgBan #recalc').click();
